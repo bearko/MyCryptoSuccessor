@@ -206,3 +206,11 @@ describe('R4-19：文字 130% の上の帯', () => {
     expect(css).toMatch(/html\.is-uxc\.is-t130 #isl-ui\.uxm-on \.uxm-date \.uxm-long \{ display: none; \}/);
   });
 });
+
+describe('R4-15：最初から は危ない操作の形', () => {
+  it('セーブの札の「最初から」に is-danger', () => {
+    const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
+    const f = main.slice(main.indexOf('function openSaveMenu()'), main.indexOf('function restart()'));
+    expect(f).toMatch(/t\('最初から', 'Start over'\),[\s\S]*'is-danger',\s*\],\s*\]\);/);
+  });
+});

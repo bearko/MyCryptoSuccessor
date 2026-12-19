@@ -993,3 +993,8 @@ html.is-uxc #isl-ui :is(.isl-site-head small, .isl-site-row, .isl-cv-bullet) {
 html.is-uxc #isl-ui .isl-note-meters .isl-cv-bullet {
   border-radius: 0;
 }
+
+/* 束 Q（R4-15）：設定の「最初から」（会社が消える）は、ほかのキーから離して置く（赤い形は今の入口の is-danger） */
+html.is-uxc #isl-ui .isl-sys-list > .isl-btn.is-danger {
+  margin-top: 24px;
+}

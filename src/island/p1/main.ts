@@ -3941,6 +3941,8 @@ function openSaveMenu() {
           [t('やり直す', 'Start over'), () => restart(), 'is-danger'],
           [t('やめる', 'Cancel'), () => undefined],
         ]),
+      // 束 Q（R4-15）：会社が消える操作は、危ない操作の見た目（赤・ほかのキーから離す。c-skin.css）
+      'is-danger',
     ],
   ]);
 }
