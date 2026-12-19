@@ -20,7 +20,7 @@ import { execute, newDeleg, type PropAct } from '../../src/island/p1/deleg';
 import { lightOpt } from '../../src/island/p1/events';
 import { boardAuto, boardDue } from '../../src/island/p1/board';
 import { marksOf, tipPanels, type MapMark } from '../../src/island/p1/mapmarks';
-import { adGain, bestSell, type SellMove } from '../../src/island/p1/moves';
+import { goalMoves, logMove, planAll, runMove, type Move } from '../../src/island/p1/planmoves';
 import { benchToChange, lowMat } from '../../src/island/p1/orders';
 import { storeFix } from '../../src/island/p1/stock';
 import { bestReply, reply } from '../../src/island/p1/cs';
@@ -46,10 +46,8 @@ import {
   hasLetter,
   heroStats,
   hire,
-  invest,
   jamOf,
   learn,
-  levelUp,
   lvOf,
   myShops,
   myWorkshop,
@@ -68,7 +66,6 @@ import {
   ringsDue,
   runAd,
   sessionSec,
-  setPart,
   setShelf,
   signFee,
   siteDiggable,
@@ -80,13 +77,10 @@ import {
   step,
   topicProgress,
   tutSpot,
-  whatIf,
   type DayResult,
   type P1State,
   type Report,
   type Stage,
-  type StageIf,
-  type WhatIf,
 } from '../../src/island/p1/model';
 import { MONTH_CAP, SIM_TIME, routeOf, runOnce, sweepTarget, type Action, type RunOpts, type RunResult } from './sim';
 
@@ -327,94 +321,30 @@ const skillGuide = (s: P1State, src: Guide['src'], id: string): Guide => {
   return g(src, `パネル「${k?.name ?? id}」`, k && !isResearch(k) ? k.cost : 0, k && isResearch(k) ? rpCost(k) : 0, () => learn(s, id));
 };
 
-/** 販売の手（moves.ts の bestSell）→ 案内 */
-function fromSell(s: P1State, m: SellMove): Guide {
-  const a = m.act;
-  const name = `販売:${m.kind}${m.key ? `(${m.key})` : ''}`;
-  if (!a) return g('fix', `${name}（画面を開くだけ）`, 0, 0, null);
-  if (a.k === 'build') return g('fix', name, m.cost, 0, () => (typeof build(s, a.id, a.i, a.j, a.dir) === 'string' ? 'place' : null));
-  return g('fix', name, m.cost, m.rp ?? 0, exec(s, a as PropAct));
-}
-/** SCM の販売の内訳の打ち手（scm.ts の whatIfUp）→ 案内。画面へ送るだけの手は、その画面でいちばん目立つ 1 手まで */
-function fromSellIf(s: P1State, w: WhatIf): Guide {
-  switch (w.kind) {
-    case 'shop': {
-      const at = w.at;
-      const dir = at ? (allowedDirs(s, 'general_store', at[0], at[1])[0] as Dir | undefined) : undefined;
-      return g('fix', '販売:次のお店を建てる', P1B.general_store.cost, 0, at && dir ? () => (typeof build(s, 'general_store', at[0], at[1], dir) === 'string' ? 'place' : null) : null);
-    }
-    case 'shelf':
-      return g('fix', '販売:棚 +1', w.cost ?? 0, 0, w.uid != null ? () => invest(s, w.uid!, 'shelves') : null);
-    case 'pull':
-      return skillLock(s, SKILL.host) === null || skillLock(s, SKILL.host) === 'money' || skillLock(s, SKILL.host) === 'rp' ? skillGuide(s, 'fix', 'host') : g('fix', '販売:売り場の強さ（スキルツリーを開くだけ）', 0, 0, null);
-    case 'part':
-      return g('fix', '販売:アルバイト +1', 0, 0, w.uid != null ? () => (setPart(s, w.uid!, (s.shops[w.uid!]?.part ?? 0) + 1) ? null : 'max') : null);
-    case 'fixtures':
-      return g('fix', '販売:陳列の什器', 0, 0, w.uid != null ? () => invest(s, w.uid!, 'fixtures') : null);
-    case 'known': {
-      const ad = ADS.map((a) => ({ a, v: adGain(s, a.id) })).filter((x) => (s.ads[x.a.id] ?? 0) <= 0 && x.v > 0).sort((p, q) => q.v - p.v)[0];
-      return ad ? g('fix', `販売:宣伝（${ad.a.id}）`, adCost(s, ad.a.id), 0, () => runAd(s, ad.a.id)) : g('fix', '販売:認知（宣伝の画面を開くだけ）', 0, 0, null);
-    }
-    default:
-      return g('fix', `販売:別の商品「${w.key ?? ''}」（市場データを開くだけ）`, 0, 0, null);
-  }
-}
-/** ①〜③ の打ち手（model.ts の whatIf）→ 案内。見込みの計算が当てた手（人は bestFor・作業台は人つき）と同じに打つ */
-function fromIf(s: P1State, w: StageIf): Guide {
-  const m = w.move;
-  const tag = `${w.stage}:`;
-  switch (m.kind) {
-    case 'invest':
-      return g('fix', `${tag}設備「${m.id}」`, m.cost, 0, () => {
-        const e = invest(s, m.uid, m.id);
-        if (e) return e;
-        if (m.id === 'bench') {
-          const p = bestFor(s, 'craft');
-          const free = s.slots.findIndex((sl) => sl.worker == null);
-          if (p && free >= 0 && s.money >= personCost(s, p)) putPerson(s, p, 'craft', free);
-        }
-        return null;
-      });
-    case 'skill':
-      return g('fix', `${tag}パネル「${SKILL[m.id]?.name ?? m.id}」`, m.cost, m.rp ?? 0, () => learn(s, m.id));
-    case 'level':
-      return g('fix', `${tag}パネル「${SKILL[m.id]?.name ?? m.id}」Lv${m.lv}`, m.cost, m.rp ?? 0, () => levelUp(s, m.id));
-    case 'person':
-      return g('fix', `${tag}人を置く（${m.task}${m.hire ? '・雇う' : ''}${m.replace != null ? '・替える' : ''}）`, m.hire ? signFee(s, m.hero) : 0, 0, () => putPerson(s, { hero: m.hero, hire: m.hire }, m.task, m.target, m.replace));
-    case 'build': {
-      const lot = anyLot(s, m.id);
-      return g('fix', `${tag}建てる「${m.id}」`, m.cost, 0, lot ? () => (typeof build(s, m.id, ...lot) === 'string' ? 'place' : null) : null);
-    }
-    default:
-      return fromSellIf(s, m.w);
-  }
-}
-
 /**
- * いま画面が出している「次の一手」：上の帯の札（工房・お店が無ければ建てる）→ SCM の詰まりの段の「いちばんの改善案」
- * （uix/screens/supply.ts の bestUp と同じ：販売は bestSell、ほかは whatIf の効く手の先頭。月次報告の 1 行も同じ手）。
- * 効く手が無いときは「いま効く改善案が見つからない」（画面を開くだけ）
+ * 打ち手の層の手（planmoves.ts の Move）→ 案内。その場で打てる手は runMove（確かめの 1 枚の「この案を実行」と同じ）、
+ * 建てる手は案内の場所（無ければ空き地）に建てる。払えない手は費用つき（足りない）、人がいない・画面を開くだけの手は run が null
+ */
+export function fromPlan(s: P1State, m: Move): Guide {
+  const name = `${m.src}:${m.id}`;
+  if (m.block && s.money >= m.cost.money && (s.rp ?? 0) >= m.cost.rp) return g('fix', `${name}（${m.block}）`, 0, 0, null);
+  if (m.plan) return g('fix', name, m.cost.money, m.cost.rp, () => { const r = runMove(s, m); return r.ok ? null : (r.err ?? 'gone'); });
+  const go = m.go;
+  if (go?.k === 'build') {
+    const dir = go.at ? (allowedDirs(s, go.id, go.at[0], go.at[1])[0] as Dir | undefined) : undefined;
+    const lot: [number, number, Dir] | null = go.at && dir ? [go.at[0], go.at[1], dir] : (tutSpot(s, go.id) ?? anyLot(s, go.id));
+    return g('fix', name, m.cost.money, 0, lot ? () => { if (typeof build(s, go.id, ...lot) === 'string') return 'place'; logMove(s, m); return null; } : null);
+  }
+  if (go?.k === 'present') return g('fix', name, 0, 0, () => (typeof present(s) === 'string' ? 'present' : null));
+  return g('fix', `${name}（画面を開くだけ）`, 0, 0, null);
+}
+/**
+ * いま画面が出している「いちばんの案」：打ち手の層（planmoves.ts の planAll。SCM・月次報告・上の帯の札と同じ決め方）の先頭。
+ * 「掘る」は発掘の手順（月 1 回）が受け持つので、ここでは次の手を見る
  */
 export function fixOf(s: P1State): Guide | null {
-  const mine = s.buildings.filter((b) => b.owner === 'me');
-  if (!myWorkshop(s)) {
-    if (mine.some((b) => b.id === 'workshop')) return null;
-    const lot = tutSpot(s, 'workshop') ?? anyLot(s, 'workshop');
-    return g('fix', '次の一手:工房を建てる', P1B.workshop.cost, 0, lot ? () => (typeof build(s, 'workshop', ...lot) === 'string' ? 'place' : null) : null);
-  }
-  if (!myShops(s).length) {
-    if (mine.some((b) => P1B[b.id]?.kind === 'shop')) return null;
-    const lot = tutSpot(s, 'general_store') ?? anyLot(s, 'general_store');
-    return g('fix', '次の一手:お店を建てる', P1B.general_store.cost, 0, lot ? () => (typeof build(s, 'general_store', ...lot) === 'string' ? 'place' : null) : null);
-  }
-  const bn = jamOf(s);
-  if (bn === 'sell') {
-    const big = bestSell(s);
-    if (big) return fromSell(s, big);
-  }
-  const ups = whatIf(s, bn).filter((w) => w.ok);
-  if (!ups.length) return g('fix', `${bn}:いま効く改善案が見つからない（画面を開くだけ）`, 0, 0, null);
-  return fromIf(s, ups[0]);
+  const m = planAll(s).find((x) => x.id !== 'dig');
+  return m ? fromPlan(s, m) : null;
 }
 
 /** 作業台の作る物（「作る物を変える」の指示）：市場データのおすすめ（recommend）のコモン。作れなければセンス */
@@ -476,6 +406,11 @@ export function fromMark(s: P1State, m: MapMark): Guide {
   }
   if (go.k === 'screen') {
     if (go.id === 'staff' && m.kind === 'people') return person('transport', null, '運搬係を置く');
+    // サプライチェーンの画面（倉庫がいっぱい・作りすぎ）：その画面の「いちばんの案」を打つ
+    if (go.id === 'supply') {
+      const fx = fixOf(s);
+      return fx ? { ...fx, src: 'mark', label: `${name}→${fx.label}` } : g('mark', `${name}→サプライチェーン（手なし）`, 0, 0, null);
+    }
     if (go.id === 'store') {
       const fx = storeFix(s);
       return fx ? g('mark', `${name}→倉庫を強化（${fx.k}）`, fx.cost, 0, exec(s, fixAct(fx))) : g('mark', `${name}→倉庫（手なし）`, 0, 0, null);
@@ -778,8 +713,10 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
       const cap2 = o.perMonth ?? 2;
       if (setupTown()) {
         // 立ち上げ（その町の最初の締めの前）：上の帯の札を 1 日 1 手（工房 → お店 → 止まっている段の改善案）
-        const fx = fixOf(s);
-        if (fx && (fx.run == null || afford(s, fx)) && (jamStopped(s) || !myWorkshop(s) || !myShops(s).length)) tryGuide(fx);
+        // （打ち手の層の先頭が「建てる」「止まり」「手空きの人を置く」のあいだ。細い段を太くする手は、月の締めの 1 手で）
+        const head = planAll(s).find((x) => x.id !== 'dig');
+        const fx = head && (head.src === 'setup' || head.src === 'stall') ? fromPlan(s, head) : null;
+        if (fx && (fx.run == null || afford(s, fx))) tryGuide(fx);
         if (o.plus && myWorkshop(s) && myShops(s).length) {
           const mk = marksNow().find((x) => x.pri >= 76);
           if (mk) tryGuide(fromMark(s, mk));
@@ -837,9 +774,18 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
           moves.push('mine:研究成果を発表');
           count('mine');
         }
-        const digs = o.digs ?? 1;
+        // 画面の「いちばんの案」が「〇〇を掘る」（1 位を 2 か月守って発表がまだ）の月は、その案のとおりにもう 1 回掘る
+        const digs = (o.digs ?? 1) + ((o.digs ?? 1) > 0 && planAll(s)[0]?.id === 'dig' ? 1 : 0);
         if (!s.digRun && D.runs < digs && !setupTown()) {
           let k = digSiteOf(s);
+          // 画面の案内（発表への手：深い層の許可のパネル・次の荒れ地の発掘許可）に従う（パネルは続けて 3 枚まで）
+          for (let n = 0; n < 3 && k == null; n++) {
+            const gm = goalMoves(s, false).find((x) => x.plan && !x.block);
+            if (!gm || !runMove(s, gm).ok) break;
+            moves.push(`fix:${gm.src}:${gm.id}`);
+            count('fix');
+            k = digSiteOf(s);
+          }
           if (k == null && !o.strict) {
             // 案内に無い手：掘れる荒れ地が無い → 深い層の許可（発掘画面の一言）か、次の荒れ地の発掘許可（荒れ地の吹き出し）
             const blocked = s.dig.sites.some((x, i) => x.permit && !x.done && !siteDiggable(s, i));
@@ -949,15 +895,6 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
   out.side += 0;
   out.ms = performance.now() - t0;
   return out;
-}
-
-/** 立ち上げのあいだ、流れのどこかの段が止まっている（人がいない・作る物が無い・売り場が開いていない） */
-function jamStopped(s: P1State): boolean {
-  if (!myWorkshop(s) || !myShops(s).length) return true;
-  if (!s.slots.some((sl) => sl.worker != null && sl.sku)) return true;
-  if (!s.staff.some((x) => x.task === 'transport')) return true;
-  if (!s.staff.some((x) => x.task === 'buy')) return true;
-  return !myShops(s).some((b) => s.shops[b.uid]?.staff != null || (s.shops[b.uid]?.part ?? 0) > 0);
 }
 
 // ---------------------------------------------------------------- clumsy：通常の方針から手を抜く（sim.ts の runOnce のつなぎ口）

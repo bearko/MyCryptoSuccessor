@@ -2338,6 +2338,7 @@ function goMark(m: MapMark) {
   if (g.id === 'buy') openBuy(ctx);
   else if (g.id === 'staff') openStaff(ctx);
   else if (g.id === 'store') openWorkshop(ctx, { invest: true });
+  else if (g.id === 'supply') openSupply(ctx);
   else if (g.id === 'shop' && g.uid != null) openShop(ctx, g.uid);
   else if (g.id === 'cs') openInboxScreen();
 }
