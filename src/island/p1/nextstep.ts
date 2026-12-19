@@ -13,7 +13,7 @@ import { TOP_STREAK, type Mat } from './data';
 import { DEF } from '../defs';
 import { clearGoal, gateToll, has, myShops, recipeOf, type P1State } from './model';
 import { digDue, planMoves, type Move } from './planmoves';
-import { capitalLine } from './capital';
+import { capitalLine, duelLast } from './capital';
 
 export type NextState = 'done' | 'booked' | 'todo';
 export interface NextItem {
@@ -105,8 +105,21 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   const cap = capitalLine(s);
   // （都でも、工房とお店がまだ無いあいだは、立ち上げの手が先：旗艦店は工房のあとでないと建てられない。所見 W5Q1-08）
   if (cap && ms[0]?.src !== 'setup') {
-    const items: NextItem[] = [{ label: cap.text, st: cap.act >= 4 ? ('done' as NextState) : ('todo' as NextState) }, ...ms.slice(0, 2).map((m) => ({ label: m.title, st: 'todo' as NextState }))];
-    return { kind: 'goal', title: t(`都の総力戦：${cap.title}`, `Capital showdown: ${cap.title}`), items, go: { k: 'capital' } };
+    // 束 Q（所見 W5Q1-09）：3 幕は、今月のカードを出すまでが「都の総力戦」。出したあと（と、王者に勝ったあと）は、都の売上を伸ばす手・発表の準備が次の一手
+    //（カードだけでは届かないとき、何をすればよいかが出ていなかった：札は「カードを出す」としか言わない）
+    const c = s.capital;
+    const duel = c?.act === 3 && !c.won ? c.duel : null;
+    const last = duelLast(s);
+    const gap: NextItem[] = duel && last && !last.win ? [{ label: t(`先月は王者まで あと ${last.gap.toLocaleString('en-US')} G`, `Last month: ${last.gap.toLocaleString('en-US')} G short of the champion`), st: 'todo' }] : [];
+    if (c?.act === 3 && (c.won || duel?.card) && ms.length) {
+      const top = ms[0];
+      const head: NextItem[] = c.won ? [{ label: cap.text, st: 'booked' }] : gap.length ? gap : [{ label: cap.text, st: 'booked' }];
+      const list = [...head, ...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : []), ...ms.slice(1, 3).map((m) => ({ label: m.title, st: 'todo' as NextState }))].slice(0, 3);
+      return { kind: 'move', title: top.title, items: list, go: { k: 'move', move: top } };
+    }
+    const items: NextItem[] = [{ label: cap.text, st: cap.act >= 4 ? ('done' as NextState) : ('todo' as NextState) }, ...gap, ...ms.slice(0, 2).map((m) => ({ label: m.title, st: 'todo' as NextState }))].slice(0, 3);
+    const title = duel && !duel.card ? t('都の総力戦：今月のカードを出す', 'Capital showdown: play this month’s card') : t(`都の総力戦：${cap.title}`, `Capital showdown: ${cap.title}`);
+    return { kind: 'goal', title, items, go: { k: 'capital' } };
   }
   // 束 Q（所見 W5Q1-05）：町を制覇したあとは、次の町への道が次の一手（関所を開く → ランドマップで町を選ぶ）。その下に、いま効く手を 2 つまで
   if (s.cleared && !cap) {

@@ -88,6 +88,33 @@ html.is-uxc .uxb-cap-move b {
   font-size: 20px;
 }
 /* 手札：方針のカード ＋ 相性の札 */
+/* 束 Q（所見 W5Q1-09）：3 幕の先月の結果（数え方つき）と、都の声援の行 */
+html.is-uxc .uxb-cap-last {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0;
+  border-left: 4px solid var(--ux-k3, #8a8f98);
+}
+html.is-uxc .uxb-cap-last.is-win {
+  border-left-color: var(--ux-good, #2f9e62);
+}
+html.is-uxc .uxb-cap-last.is-lose {
+  border-left-color: var(--ux-bad, #c8483f);
+}
+html.is-uxc .uxb-cap-last b {
+  font-size: 18px;
+  word-break: auto-phrase;
+}
+html.is-uxc .uxb-cap-last span,
+html.is-uxc .uxb-cap-last small {
+  font-size: 16px;
+}
+html.is-uxc .uxb-cap-cheer {
+  margin: 6px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ux-amber, #ffc857);
+}
 html.is-uxc .uxb-cap-hand {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
