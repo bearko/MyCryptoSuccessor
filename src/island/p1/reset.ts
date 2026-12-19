@@ -5,9 +5,9 @@
  * 被災した町は、手で直す（安い）か、ヒーローに復興支援金を送って任せる（割高・遅い・自動）。docs/ISLAND_PHASE1.md「ランクアップの災害と復興」
  */
 import { acctReset } from './acct';
-import { MANAGER, P1B, PRODUCT, SECTORS, SKILL, grantOf, isAntique, isResearch, skuParts, type Sku, type Tier } from './data';
+import { MANAGER, P1B, PRODUCT, RESET, SECTORS, SKILL, grantOf, isAntique, isResearch, skuParts, type Sku, type Tier } from './data';
 import { book, delegateCostOf, repairCostOf, repairDaysOf, repairOrder, ruinCount, RUIN, sectorDef, type Land, type RuinLike, type SectorRec } from './company';
-import { assign, cellsOf, trimForSector, newDig, reviveMul, spend, staffOf, wasteSpots, type DigState, type P1State, type PBuilding, type ResetRec } from './model';
+import { assign, cellsOf, trimForSector, newDig, reviveMul, spend, staffOf, wageMul, wasteSpots, type DigState, type P1State, type PBuilding, type ResetRec } from './model';
 
 const TIER_ORDER: Tier[] = ['C', 'U', 'R', 'E', 'L'];
 const rankOf = (t0: Tier) => TIER_ORDER.indexOf(t0);
@@ -115,6 +115,11 @@ function ruinSnap(snap: Record<string, unknown>, sector: string, round: number):
  * - 展示館が廃墟（荒れ地に戻る）になったら、飾っていた遺物は研究ノートに戻る
  * - 研究ノート・研究 Lv・レシピ・制覇・エンブレム・ブランド力・調査依頼状・ランドマップ・最深記録は残る
  */
+/** 束 Q（W3B）：ランクアップの支度金（行き先のランクの grantOf ＋ いまの人の給料の RESET.wageMonths か月ぶん）。進出の画面の額と同じ */
+export function grantFor(s: Pick<P1State, 'staff' | 'skills' | 'skillLv'> & Partial<P1State>, tier: Tier): number {
+  const wages = s.staff.reduce((a, x) => a + x.wage, 0) * wageMul(s as P1State);
+  return grantOf(tier) + Math.round(wages * RESET.wageMonths);
+}
 export function resetForTier(s: P1State, tier: Tier, to: string): ResetRec {
   const land = s.land as Land;
   // 所持金：全額徴収 → 支度金（行き先のランクで。Uncommon 30,000 G・Rare RESET.grantR）。
@@ -128,9 +133,9 @@ export function resetForTier(s: P1State, tier: Tier, to: string): ResetRec {
     }
   }
   const levy = Math.max(0, Math.round(s.money)) + fundsLeft;
+  const grant = grantFor(s, tier);
   s.money = 0;
   book(s, 'levy', levy - fundsLeft);
-  const grant = grantOf(tier);
   s.money += grant;
   book(s, 'grant', grant);
   // 経理（段 F）：その四半期のここまでの税と、払いきれていない税は帳消し（徴収に入る）

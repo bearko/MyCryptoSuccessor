@@ -269,7 +269,8 @@ describe('ランドマップ（航路図）・進出', () => {
       expect(LN, k).toContain(k);
     }
     // 操作：出店（レバー）・移動・ランクアップの確かめ・セクター長と復興の箱（今の要素）・寄付パネル・戻る
-    for (const k of ['W.startMove(ctx, id)', 'W.startMove(ctx, target)', 'openRankUpUx(ctx, id)', 'W.managerBox(ctx, s, id)', 'W.reviveBox(ctx, s, id)', "ctx.skills?.('dig_donate')", 'W.openLand(ctx)', 'W.letterLockOf(s, id)', 'W.needText(s, d)', 'W.TIER_NOTE[d.tier]', 'W.sectorBars(', 'W.antiquesHeld(s, d.tier)', 'W.grantOf(d.tier)', 'W.DONATE_LINE()', 'W.clearCondText(']) expect(LN, k).toContain(k);
+    // 束 Q（W3B）：支度金は連れていく人の給料ぶんを足した額（reset.ts の grantFor。進出の確かめと同じ額）
+    for (const k of ['W.startMove(ctx, id)', 'W.startMove(ctx, target)', 'openRankUpUx(ctx, id)', 'W.managerBox(ctx, s, id)', 'W.reviveBox(ctx, s, id)', "ctx.skills?.('dig_donate')", 'W.openLand(ctx)', 'W.letterLockOf(s, id)', 'W.needText(s, d)', 'W.TIER_NOTE[d.tier]', 'W.sectorBars(', 'W.antiquesHeld(s, d.tier)', 'W.grantFor(s, d.tier)', 'W.DONATE_LINE()', 'W.clearCondText(']) expect(LN, k).toContain(k);
     // となりの町の窓：他社の数・需要の多い商品・入国料・理由
     for (const k of ['v.rivals', 'v.hot', 'v.fee', 'v.why', 'v.go()']) expect(LN, k).toContain(k);
   });

@@ -12,7 +12,7 @@ import { crowned, hasBusiness, lastRank, letterLockOf, letterLocked } from './la
 import { ROADS, TIER_NOTE, managerBox, needText, openLand, reviveBox, reviveLine, sectorIcon, startMove, stateText } from './landui';
 import { DONATE_LINE } from './mine';
 import { clearGoal, clearWaiting } from './model';
-import { antiquesHeld, rankUpTier, reviveView } from './reset';
+import { antiquesHeld, grantFor, rankUpTier, reviveView } from './reset';
 import { after, open } from './screens';
 import { heroIcon, heroName, money } from './ui';
 
@@ -32,6 +32,7 @@ export const uxwDeps = {
   SECTORS,
   TIERS,
   grantOf,
+  grantFor,
   clearCondText,
   crowned,
   hasBusiness,
