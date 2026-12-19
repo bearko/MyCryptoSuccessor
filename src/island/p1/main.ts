@@ -116,6 +116,7 @@ import {
   grantFirst,
   holdReport,
   runTick,
+  runWaiting,
   startRun,
   wasteName,
   wasteSpots,
@@ -2169,6 +2170,8 @@ function askPermit(k: number) {
  * 発掘作業を始める（荒れ地の吹き出しの「⛏ 発掘する（15 秒）」）。時間は止めない（止まっていたら 1 倍で流す。月末ポーズからなら次の月へ）。
  * 作業のあいだは月の締めがあっても月末ポーズと月次報告を出さず、作業のあとにまとめ報告（finishDig）
  */
+/** 発掘を始める前の町の速さ（⏩ だったときだけ覚える。終えたら戻す） */
+let digSpeedBack = 0;
 function startDig(k: number) {
   const wasPause = !!s.monthPause;
   const r = startRun(s, k);
@@ -2184,6 +2187,12 @@ function startDig(k: number) {
   r.wait = 1;
   const note = wasPause ? t('発掘を始めたので、次の月が始まったよ', 'Digging started the next month') : undefined;
   if (speed === 0) speed = 1;
+  // 束 Q（所見 W5Q2-02）：発掘のあいだ、町の時間は 1 倍で流す（⏩ のままだと、15〜21 秒の作業のあいだに町が 50〜75 日進み、
+  // 月の締めが 2〜3 回過ぎて、そのあいだの月は計画の手を 1 つも打てなかった）。作業を終えたら、もとの速さへ戻す
+  if (speed > 1) {
+    digSpeedBack = speed;
+    speed = 1;
+  }
   // 発掘との出会いの最初の 1 回は 1 倍で（はじめての 15 秒を落ち着いて）
   if (s.flags.digMeet === 'tap') {
     s.flags.digMeet = 'open';
@@ -2368,6 +2377,11 @@ function flushHeld() {
 function finishDig() {
   const end = endRun(s);
   if (!end) return;
+  // 発掘の前の速さへ戻す（作業のあいだに月をまたいで月末ポーズになるときは、あとで speed が 0 になる。その前に戻しておけば、次の月も同じ速さ）
+  if (digSpeedBack) {
+    if (speed === 1) speed = digSpeedBack;
+    digSpeedBack = 0;
+  }
   // 掘りきった荒れ地：町に戻ったら、復興・ダンジョンの入り口の演出
   if (end.revived) townFx.push({ kind: 'revive', site: end.revived.site, homes: end.revived.homes });
   if (end.found != null) townFx.push({ kind: 'dungeon', site: end.found, homes: 0 });
@@ -3456,7 +3470,8 @@ function learnTick() {
     save();
   }
   if (learnOn(s) && learnPart(s) !== 'skill' && s.flags.pfTut) pfStep('hire');
-  if (!learnDue(s) || !tutFree() || talkQ.length || root.querySelector('.isl-talk') || s.digRun) return;
+  // （計画中にも出すようになったので、月次報告・ほかの画面が開いているあいだは待つ：報告 → ランキングの紹介 → この会話の順）
+  if (!learnDue(s) || !tutFree() || talkQ.length || root.querySelector('.isl-talk') || s.digRun || sheetOpen() || reportSoon) return;
   s.flags.learn = 'go';
   save();
   if (s.flags.pfTut) pfStep('scm');
@@ -6518,8 +6533,11 @@ function frameBody(now: number) {
     if (runTick(s, dt)) finishDig();
     else refreshTimer();
   }
-  if (!held) acc += dt * speed;
-  if (!held && speed > 0) tickAnim(dt * speed);
+  // 束 Q（所見 W5Q2-02 のつづき）：発掘の最初の 1 打を待っているあいだ（残り時間が減りはじめる前）は、町の時間も進めない
+  //（壁を押さずに置いておくと、残り時間は減らないのに町だけが進み、月の締めがいくつも過ぎていた）
+  const digWait = !!s.digRun && runWaiting(s) && s.flags.digTry !== 'run';
+  if (!held && !digWait) acc += dt * speed;
+  if (!held && speed > 0 && !digWait) tickAnim(dt * speed);
   // 段 TRADE1a：止めているあいだも境界の番所は描く（問屋の人は動かさない）
   // 段 TRADE1b：縮小した地図のトラックは止めているあいだも往復する
   else if (s.land && (s.orders?.length || !anim.gates || overviewOn())) tradeAnim(false);

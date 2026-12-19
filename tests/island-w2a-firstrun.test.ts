@@ -230,6 +230,27 @@ describe('次の一手（束 Q・W2A）', () => {
     expect(learnOn(s)).toBe(false);
     expect(learnDue(s)).toBe(false);
   });
+  it('「買う人を雇おう」は、2 か月目の計画の最初に話す（素材が減っている・報告の細い所が ① 調達）。所見 W5Q2-03', () => {
+    const s = month2();
+    // 計画中（1 か月目の締めのあと）・素材が減っている → 出す（前は、月が動きだすまで出さなかった）
+    s.monthPause = true;
+    s.mats = {};
+    expect(matsLow(s)).toBe(true);
+    expect(learnDue(s)).toBe(true);
+    // 素材は足りているが、月次報告の細い所が ① 調達 → 出す
+    const full = month2();
+    full.monthPause = true;
+    for (const k of Object.keys(full.mats)) (full.mats as Record<string, number>)[k] = 999;
+    expect(matsLow(full)).toBe(false);
+    full.reports[full.reports.length - 1].bottleneck = 'buy';
+    expect(learnDue(full)).toBe(true);
+    // 素材も足りていて、細い所も別 → 計画中は出さない（2 か月目の締めを過ぎて、月が動いていれば出す）
+    full.reports[full.reports.length - 1].bottleneck = 'sell';
+    expect(learnDue(full)).toBe(false);
+    full.monthPause = false;
+    full.reports.push({ ...full.reports[0] });
+    expect(learnDue(full)).toBe(true);
+  });
   it('人が足りない・止まっている：打ち手の層のいちばん効く手を出す（同じ決まりを 2 つ作らない）', () => {
     const s = month2();
     s.flags.learn = 'done';
