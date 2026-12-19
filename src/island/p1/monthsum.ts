@@ -9,6 +9,7 @@ import { TOP_STREAK } from './data';
 import { stageCaps, type P1State, type Report, type Stage } from './model';
 import { boughtAsGoods, monthNote, type MoveGo } from './planmoves';
 import { didCount, didLines } from './headrun';
+import { handDid } from './handover';
 import { budgetOpen } from './budget';
 import { quarterNow } from './acct';
 
@@ -157,7 +158,7 @@ export function monthSum(s: P1State, r: Report, prev: Report | null, jam: Stage)
     why: whyLine(s, r, prev),
     flow: flowSum(s, r, latest),
     jam,
-    did: didLines(s, r, 3),
+    did: [...handDid(r), ...didLines(s, r, 3)], // 束 Q（W3C）：任せた人の 1 行を先頭に
     didMore: Math.max(0, didCount(r) - 3),
     goal: { streak: Math.min(streak, TOP_STREAK), need: TOP_STREAK, got: gl?.got ?? 0, all: gl?.all ?? 0, present, done },
     mile: latest ? mileOf(s, streak, done, present) : null,
