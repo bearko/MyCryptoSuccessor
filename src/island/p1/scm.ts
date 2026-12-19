@@ -11,6 +11,7 @@ import { TASK_NAME } from './heroui';
 import { after, openAds, openBuy, openData, openHire, openShop, openStaff, openWorkshop, type Ctx } from './screens';
 import { openSkills } from './tree';
 import { goodsName, type SellMove } from './moves';
+import { TPL_OPEN } from './templateui';
 import { canPay, costText, moveOfIf, moveOfPlan, moveOfSell, planAll, runMove, runnable, sizeWord, type Move, type MoveGo } from './planmoves';
 import { lowMat } from './orders';
 import { manualPlan, planOf } from './plan';
@@ -318,6 +319,8 @@ export function execMove(ctx: Ctx, m: Move): boolean {
  */
 export function openMove(ctx: Ctx, m: Move, done?: () => void) {
   const fin = () => done?.();
+  // 束 Q（W3A）：前の町の型で開業は、置き場所と主力を選び直せる 1 枚（p1/templateui.ts）
+  if (m.tpl && TPL_OPEN.fn?.(ctx)) return fin();
   if (runnable(m) && m.free) {
     execMove(ctx, m);
     return fin();

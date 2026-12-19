@@ -176,6 +176,14 @@ import { pickHooks } from './heroui';
 import { openDigSummary, openMonthReport } from './report';
 import { bootUxs, loadUxs } from './uxs';
 import { uxw, type UxwAct } from '../uix/screens/w-slots';
+import { goalStat } from './goalui';
+import { TPL_OPEN, openTpl } from './templateui';
+import { tplDue } from './template';
+import { allocate, nextMax } from './surplus';
+import { openSurplus } from './surplusui';
+import { NOTE_GO } from './notego';
+import { arriveVoice, townVoices } from './townvoice';
+import { autoAccept, missionDot } from './goallamps';
 import { cheerAreaTop, cheerDept, cheerFirstSale, cheerHire, cheerInit, cheerSfx, cheerTrophy, cheerTrophyTap, cutShortNow, townShow } from './cheerfx';
 import { openOrg } from './orgui';
 import { openSkills } from './tree';
@@ -764,8 +772,9 @@ let hudChip: { v: ReturnType<typeof chipOf> } | null = null;
 function renderJam() {
   const c = chipOf(s);
   hudChip = { v: c };
-  statJam.hidden = !c;
-  if (!c) return;
+  // 束 Q（W3A）：「制覇まで」は灯の札（goalChip）が言うので、課題の札では出さない
+  statJam.hidden = !c || (c.k === 'goal' && !goalChip.el.hidden);
+  if (!c || statJam.hidden) return;
   const key = c.k === 'jam' ? `jam:${c.stage}` : c.k;
   if (key === jamKey) return;
   jamKey = key;
@@ -812,7 +821,9 @@ const speedBtns = SPEEDS.map((v) =>
 );
 const speedBox = h('div', 'isl-speed');
 speedBox.append(...speedBtns);
-hud.append(statMoney, statBrand, statFlame, statSales, statRank, statSector, statDate, statJam, statEv, statInbox, h('div', 'isl-spacer'), speedBox);
+// 束 Q（W3A）：「制覇まで ●●○」の札（p1/goalui.ts）。押すと次の一手の行と同じ行き先
+const goalChip = goalStat(() => nextGo(nextNow()?.go ?? null));
+hud.append(statMoney, statBrand, statFlame, statSales, statRank, statSector, statDate, statJam, statEv, statInbox, goalChip.el, h('div', 'isl-spacer'), speedBox);
 
 /** 流れの案内：売れたけれど、店内のレジでまだ払っていない額（上の帯にはまだ出さない） */
 let tourUnpaid = 0;
@@ -940,6 +951,7 @@ function renderHud() {
   speedBtns.forEach((b, k) => b.classList.toggle('is-on', SPEEDS[k] === speed));
   // 見習い期間で時間を止めている段・月末ポーズのあいだは、速さのボタンを薄く（押しても進まない）
   speedBox.classList.toggle('is-off', tutHold() || !!s.monthPause);
+  goalChip.render(s);
   renderJam();
   renderEv();
   renderInbox();
@@ -2833,6 +2845,10 @@ function arrive(target: string, fresh: boolean, manager: number | null, reset: b
   if (a.ruin) s.flags.ruinTalk = true;
   // 束 Q（W2B）：物語のきっかけ（到着の案内のあとに出る：会話の列の後ろ）
   if (fresh) storyEmit(s, { k: 'arrive', sector: target, tier: sectorDef(target).tier });
+  // 束 Q（W3A）：町に着いたら、その町の依頼を自動で 1 つ受ける・上の町に着いたら町の声
+  autoAccept(s);
+  const tv = arriveVoice(s, reset);
+  if (tv) news(tv, { kind: 'voice' });
   moving = false;
   // 部門の紹介は、到着の案内の日には出さない（1 日に 1 つずつ。mine.ts の deptTalkNext）
   s.flags.talkDay = s.day;
@@ -2862,6 +2878,22 @@ function topicsEl(sector: string): HTMLElement {
   return row;
 }
 
+/** 束 Q（W3A）：前の町の型で開業の 1 枚（p1/templateui.ts）。選んでいる置き場所を地図で光らせる印 */
+let tplMark: { i: number; j: number; label: string } | null = null;
+function tplOffer(): boolean {
+  return openTpl(ctx, {
+    look: (at, label) => {
+      tplMark = at ? { i: at[0], j: at[1], label } : null;
+      if (at) tweenTo(at[0], at[1]);
+      // 1 枚の外に見える所（スマホは上、PC は左）へ寄せる（template.css で 1 枚を下・右に置く）
+      if (at && tween) innerWidth < 600 ? (tween.y1 += (H * 0.18) / cam.zoom) : (tween.x1 += 250 / cam.zoom);
+      dirty = true;
+    },
+    self: () => openBuildTab(),
+    after: () => (save(), renderAll()),
+  });
+}
+TPL_OPEN.fn = () => tplOffer();
 /** 到着の案内を出す。最初の一手が工房なら、閉じたら建築を開く。2 枚目（リサーチ）には「市場データを開く」ボタン、お題の枚にはお題の絵 */
 function showIntro(pages: ArrivePage[]) {
   const id = s.sector ?? 'c1';
@@ -2877,7 +2909,8 @@ function showIntro(pages: ArrivePage[]) {
   const cap = inCapital(s);
   talk(withData, ws || cap ? t('はじめよう！', 'Let’s go!') : t('建築を開く', 'Open Build'), () => {
     seen();
-    if (!ws && !cap) openBuildTab();
+    // 束 Q（W3A）：2 つ目からの町は、まず「前の町の型で開業」の 1 枚（「自分で一から」で建築へ）
+    if (!ws && !cap && !tplOffer()) openBuildTab();
   });
 }
 
@@ -3235,6 +3268,7 @@ function renderMissions() {
       plain: nx.plain,
       open: nextOpen,
       welcome: hello,
+      dot: missionDot(s),
       go: () => nextGo(nx.go),
       toggle: () => {
         nextOpen = !nextOpen;
@@ -3374,7 +3408,19 @@ function nextGo(g: NextGo | null) {
     if (sp) openPop(sp[0], sp[1]);
     return;
   }
+  if (g.k === 'surplus') return void surplusOpen();
 }
+/** 束 Q（W3A）：余った資金の行き先の 1 枚（p1/surplusui.ts。月次報告の行のキーからも：notego.ts） */
+function surplusOpen() {
+  openSurplus(ctx, {
+    build: () => {
+      buildCat = 'big';
+      openBuildTab();
+    },
+    after: () => (save(), renderAll()),
+  });
+}
+NOTE_GO.surplus = () => surplusOpen();
 /**
  * 束 Q（W2A）：2 か月目の「買う人を雇おう」（もとの段 scm・recruit・hire）。研究 → 雇う → 置く の画面へ。
  * 研究：本社を開け（無料）、研究ポイントが足りなければ研究ノートから 1 回だけ足す（もとの段の rpTalk と同じ。行き止まりにしない）
@@ -6084,6 +6130,10 @@ function advance(days: number) {
       sfx.play('levelup');
     }
     for (const id of r.missions) news(t(`依頼「${MISSIONS.find((m) => m.id === id)?.title ?? ''}」を達成しました`, `Request done: ${MISSIONS.find((m) => m.id === id)?.title ?? ''}`));
+    // 束 Q（W3A）：依頼を済ませたら、次の依頼を自動で 1 つ受ける（p1/goallamps.ts）
+    for (const _ of r.missions) autoAccept(s);
+    // 束 Q（W3A）：町の声（はじめてのお店・1 位・制覇・復興・都。月に 2 本まで。p1/townvoice.ts）
+    for (const x of townVoices(s, r)) news(x, { kind: 'voice' });
     // 段 K：新しく選べるようになった経営方針
     for (const id of takePolNews(s)) {
       const p = POLICY_OF[id];
@@ -6127,6 +6177,8 @@ function advance(days: number) {
     }
     if (r.report) {
       const rep = r.report;
+      // 束 Q（W3A）：余った資金の毎月の割り振り（決めていれば。p1/surplus.ts）
+      if (s.flags.surplusPct) rep.alloc = allocate(s, nextMax(s)) ?? undefined;
       // 発掘作業のあいだ：月の締めは行うが、月末ポーズと月次報告の画面・ニュースのトーストは作業のあとにまとめて（finishDig）
       if (holdReport(s)) {
         heldNews.push(() => reportNews(rep));
@@ -6524,6 +6576,7 @@ function frameBody(now: number) {
     const sp = tutSpotNow();
     const ms = sp ? null : mapSpotNow();
     anim.mark = sp ? { i: sp[0], j: sp[1], label: t('ここに建ててみて！', 'Build here!') } : ms ? { i: ms[0], j: ms[1], label: t('ここをタップ！', 'Tap here!') } : null;
+    if (!anim.mark && tplMark) anim.mark = tplMark;
     const un = upNow();
     const ghost: P1Ghost | null = placing ? { id: placing.id, i: placing.i, j: placing.j, dir: placing.dir, ok: !placeErr(), area: P1B[placing.id]?.kind === 'shop', hot: has(s, 'flow') && !placing.move ? hotCells(s) : undefined, up: placing.up && un ? { lv: placing.up, spots: un.glow } : undefined } : null;
     lastDraw = now;
@@ -6559,6 +6612,8 @@ function titleCam() {
  */
 function firstOpen() {
   if (s.buildings.some((b) => b.owner === 'me') || tutOf(s) === 0) return;
+  // 束 Q（W3A）：型で開業の町は、到着の案内のあとに型の 1 枚（案内を見たあとなら、いま）
+  if (tplDue(s)) return void (needsIntro(s) || tplOffer());
   openBuildTab();
 }
 /** 題の画面を抜けた（［はじめる］［つづきから］・幕の裏）：時間を動かし、最初の会話・お知らせを出す。町は引いた絵から、いつもの寄りへ */
@@ -6836,6 +6891,8 @@ function qaOpen(id: string): true | string {
     ayumi: () => openAyumi(),
   },
   state: () => s,
+  /** 束 Q（W3A）：余った資金の行き先の 1 枚・前の町の型で開業の 1 枚（出す町なら）を開く */
+  w3a: { surplus: () => surplusOpen(), tpl: () => tplOffer() },
   /**
    * 束 Q・W4C：Legendary の都。open()：準備中（soon）を外し、依頼状 'L' を足す（このページのあいだだけ。セーブは変えない）・
    * go()：都へ進出（セクター長は手の空いた人）・panel()：都の総力戦の札を開く

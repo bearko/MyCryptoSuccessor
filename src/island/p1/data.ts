@@ -1092,6 +1092,11 @@ export const MARKET = {
    * 他社が雪だるま式に膨らむ（1 社が 4 品を同時に真似て売上が倍になる）のを止める。他社がもとから扱う商品は数えない
    */
   copyPerRival: { C: 1, U: 1, R: 1, E: 1, L: 1 } as Record<Tier, number>,
+  /**
+   * 束 Q（W3A・R1-09）：圧勝。月の締めで 1 位、かつ売上が 2 位のこの倍以上なら、その月で「1 位を守る」を満たす
+   * （2 か月目を待たない。研究成果の発表が済んでいれば、その月に制覇）。Legendary の都には当てない
+   */
+  landslide: 2,
 };
 /** 他社 1 社が真似できる自社の商品の数（MARKET.copyPerRival。無いランクは上限なし） */
 export const copyCapOf = (tier?: Tier): number => MARKET.copyPerRival[tier ?? 'C'] ?? Infinity;

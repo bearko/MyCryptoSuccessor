@@ -79,6 +79,7 @@ import { goodsName, sellMoves, type SellAct, type SellMove } from './moves';
 import { autoDuty, findLot, heroNm, reserveOf, runnerOf, type PropAct } from './deleg';
 import { fromStock, storeFix } from './stock';
 import { shelfGain } from './orders';
+import { tplDue, tplMove, tplRun, type TplPick } from './template';
 
 // ---------------------------------------------------------------- 型
 
@@ -131,6 +132,8 @@ export interface Move {
   alts?: Move[];
   /** 先に出す（作りすぎて工房にたまっている商品の、売る棚を増やす手。見込みの数より先に効く） */
   pri?: boolean;
+  /** 束 Q（W3A）：前の町の型で開業（置き場所 2 つと主力。runMove が template.ts の tplStart で打つ。画面は型で開業の札で選び直せる） */
+  tpl?: TplPick;
 }
 
 // ---------------------------------------------------------------- 小さな道具
@@ -1291,6 +1294,9 @@ export const planReset = () => (memo = null);
 function decide(s: P1State): Move[] {
   if (inTut(s)) return [];
   const mine = s.buildings.filter((b) => b.owner === 'me');
+  // 束 Q（W3A）：2 つ目からの町に着いた月：前の町の型で開業（いちばんの案）
+  const tm = tplDue(s) ? tplMove(s) : null;
+  if (tm) return [tm];
   // 1. 立ち上げ：工房・お店
   // 立ち上げの「お店を建てる」（工房が工事中のあいだも、並べて建てられる。所見 W5Q1-06）
   const firstShop = (): Move[] => [mk({ id: 'build:general_store', src: 'setup', stage: 'sell', why: t('作った物を売るお店を建てます', 'Build a shop to sell what you make'), title: t('お店を建てる', 'Build a shop'), cost: { money: P1B.general_store.cost, rp: 0, monthly: P1B.general_store.upkeep ?? 0 }, go: { k: 'build', id: 'general_store' } })];
@@ -1522,6 +1528,11 @@ export function costText(m: Pick<Move, 'cost'>): string {
 
 /** 実行する（その場で打てる手だけ。plan.ts の applyPlan）。did：実際に起きたことの文。打てたら記録する */
 export function runMove(s: P1State, m: Move): PlanRes {
+  if (m.tpl) {
+    const r = tplRun(s, m.tpl);
+    planReset();
+    return r;
+  }
   if (m.proc) {
     const did: string[] = [];
     for (const [mat, n] of Object.entries(m.proc) as [Mat, number][]) {
@@ -1542,7 +1553,7 @@ export function runMove(s: P1State, m: Move): PlanRes {
   return r;
 }
 /** その手を、その場で実行できるか（plan か、調達の量を替える手） */
-export const runnable = (m: Move) => (!!m.plan || !!m.proc) && !m.block;
+export const runnable = (m: Move) => (!!m.plan || !!m.proc || !!m.tpl) && !m.block;
 /**
  * 作る物を替えたあと：調達の月の量を手で決めている（「売れる数に合わせる」を使っている）なら、新しい品ぞろえで決め直す
  * （素材が「先月と同じ」のまま 1 か月遅れないように。自動のままなら何もしない：自動は作業台に合わせて量が替わる）
