@@ -1163,12 +1163,16 @@ html.is-uxc .uxs-one-rank.is-bad {
 }
 html.is-uxc .uxs-one-sales {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
 }
+html.is-uxc .uxs-one-sales > .uxs-one-mini {
+  margin-left: auto;
+}
 html.is-uxc .uxs-one-money {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   display: grid;
   grid-template-columns: auto 1fr;
   white-space: nowrap;
