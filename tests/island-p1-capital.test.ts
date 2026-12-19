@@ -272,10 +272,10 @@ describe('4. 3 幕：王者との 3 か月', () => {
     expect(duelMul(s).mul).toBeCloseTo(fit, 5);
     expect(playCard(s, 'nope')).toBe('hand');
     const champ = rivalsOf('l1').find((r) => r.id === d.champ)!.name;
-    // 売上 80 は王者 100 に届かないが、効くカード（×1.3）で 104 と数えて 1 勝
-    const log = capitalMonth(s, { revenue: 80, area: [{ name: champ, sales: 100, me: false }] })!;
-    expect(log).toMatchObject({ sales: 80, mine: 104, champ: 100, win: true, cheer: 1 });
-    expect(duelLast(s)).toMatchObject({ mine: 104, gap: 0 });
+    // 売上 90 は王者 100 に届かないが、効くカード（×1.15）で 103.5 と数えて 1 勝
+    const log = capitalMonth(s, { revenue: 90, area: [{ name: champ, sales: 100, me: false }] })!;
+    expect(log).toMatchObject({ sales: 90, mine: Math.round(90 * fit), champ: 100, win: true, cheer: 1 });
+    expect(duelLast(s)).toMatchObject({ mine: Math.round(90 * fit), gap: 0 });
     expect(d.wins).toBe(1);
     expect(d.round).toBe(2);
     capitalMonth(s, { revenue: 200, area: [{ name: champ, sales: 100, me: false }] });
@@ -304,7 +304,7 @@ describe('4. 3 幕：王者との 3 か月', () => {
     expect(aidPerMonth(s)).toBeGreaterThan(aid0);
     expect(c.won).toBeFalsy();
   });
-  it('やり直すたびに、都の声援が +25%（数えに掛かる・上限 +100%）。王者の半分の売上でも、カードを出し続ければ 3 回目のやり直しで届く', () => {
+  it('やり直すたびに、都の声援が大きくなる（数えに掛かる・上限つき）。王者の半分の売上でも、カードを出し続ければ 3 回目のやり直しで届く', () => {
     const s = inCap();
     act1(s);
     const c = s.capital!;
