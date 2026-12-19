@@ -95,17 +95,17 @@ function makeRow(row: HTMLElement, id: string, li: number, head: string | undefi
   let can = false;
   if (card) {
     can = !!row.querySelector(':scope > .uxp-card-body > .uxp-card-desc, :scope > .uxp-card-body > .uxp-card-foot');
-    row.classList.add('uxf-card');
+    row.classList.add('uxfd-card');
   } else {
     const kids = [...row.children] as HTMLElement[];
     const keep = head ? kids.filter((k) => k.matches(head)) : kids.slice(0, 1);
     if (!keep.length) return;
-    keep.forEach((k) => k.classList.add('uxf-keep'));
+    keep.forEach((k) => k.classList.add('uxfd-keep'));
     can = kids.length > keep.length;
   }
   if (!can) return;
   const open = openRow.get(`${id}:${li}`) === name || !!row.querySelector(PIN);
-  row.classList.add('uxf-row');
+  row.classList.add('uxfd-row');
   row.classList.toggle('is-open', open);
   row.dataset.uxfL = String(li);
   row.dataset.uxfName = name;
@@ -116,7 +116,7 @@ function makeRow(row: HTMLElement, id: string, li: number, head: string | undefi
 /** 行を開く（同じリストのほかの行は閉じる）。open が false なら閉じる */
 function setOpen(host: HTMLElement, id: string, row: HTMLElement, open: boolean) {
   const li = row.dataset.uxfL ?? '0';
-  host.querySelectorAll<HTMLElement>(`.uxf-row.is-open[data-uxf-l="${li}"]`).forEach((r) => {
+  host.querySelectorAll<HTMLElement>(`.uxfd-row.is-open[data-uxfd-l="${li}"]`).forEach((r) => {
     if (r === row || r.querySelector(PIN)) return;
     r.classList.remove('is-open');
     r.setAttribute('aria-expanded', 'false');
@@ -137,7 +137,7 @@ function wire(host: HTMLElement, id: () => string) {
   };
   host.addEventListener('click', (e) => {
     const tg = e.target as HTMLElement | null;
-    const row = tg?.closest<HTMLElement>('.uxf-row');
+    const row = tg?.closest<HTMLElement>('.uxfd-row');
     if (!row || !host.contains(row)) return;
     const inner = tg?.closest(INNER);
     if (inner && inner !== row && row.contains(inner)) return;
@@ -145,7 +145,7 @@ function wire(host: HTMLElement, id: () => string) {
   });
   host.addEventListener('keydown', (e) => {
     const tg = e.target as HTMLElement | null;
-    if (!tg?.classList.contains('uxf-row') || (e.key !== 'Enter' && e.key !== ' ')) return;
+    if (!tg?.classList.contains('uxfd-row') || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     toggle(tg);
   });
@@ -155,18 +155,18 @@ function wire(host: HTMLElement, id: () => string) {
 export function foldUx(_ctx: Ctx, host: HTMLElement, id: string) {
   const spec = FOLD_SPECS[id];
   if (!spec || !host.isConnected) return;
-  host.querySelectorAll(':scope > .uxf-ans').forEach((x) => x.remove());
+  host.querySelectorAll(':scope > .uxfd-ans').forEach((x) => x.remove());
   host.dataset.uxfId = id;
   wire(host, () => host.dataset.uxfId ?? id);
-  host.classList.add('uxf-host');
+  host.classList.add('uxfd-host');
   // 2. 説明の文
-  const notes = spec.notes ? [...host.querySelectorAll<HTMLElement>(spec.notes)].filter((n) => !n.closest('.uxf-ans') && !n.querySelector(PIN)) : [];
-  notes.forEach((n) => n.classList.add('uxf-note'));
-  host.classList.toggle('uxf-why', whyOn.has(id));
+  const notes = spec.notes ? [...host.querySelectorAll<HTMLElement>(spec.notes)].filter((n) => !n.closest('.uxfd-ans') && !n.querySelector(PIN)) : [];
+  notes.forEach((n) => n.classList.add('uxfd-note'));
+  host.classList.toggle('uxfd-why', whyOn.has(id));
   // 3・4. 行
   let hotRows: HTMLElement[] = [];
   (spec.lists ?? []).forEach((ls, li) => {
-    const items = [...host.querySelectorAll<HTMLElement>(ls.item)].filter((x) => !x.closest('.uxf-ans'));
+    const items = [...host.querySelectorAll<HTMLElement>(ls.item)].filter((x) => !x.closest('.uxfd-ans'));
     runs(items).forEach((run, ri) => {
       const flags = run.map((r) => ({ hot: !!ls.hot && (r.matches(ls.hot) || !!r.querySelector(ls.hot)), done: !!ls.done && (r.matches(ls.done) || !!r.querySelector(ls.done)), pin: !!r.querySelector(PIN) || r.matches(PIN) }));
       if (li === 0) hotRows.push(...run.filter((_, i) => flags[i].hot));
@@ -175,14 +175,14 @@ export function foldUx(_ctx: Ctx, host: HTMLElement, id: string) {
       // 並べ直す（いまの組の場所のまま）
       const parent = run[0].parentElement;
       if (!parent) return;
-      parent.querySelectorAll(`:scope > .uxf-more-key[data-uxf-g="${gk}"]`).forEach((x) => x.remove());
+      parent.querySelectorAll(`:scope > .uxfd-more-key[data-uxfd-g="${gk}"]`).forEach((x) => x.remove());
       const anchor = document.createComment('');
       run[0].before(anchor);
       order.forEach((i) => anchor.before(run[i]));
       anchor.remove();
       order.forEach((i, k) => {
         const r = run[i];
-        r.classList.toggle('uxf-more', k >= shown);
+        r.classList.toggle('uxfd-more', k >= shown);
         // 押すと選ぶ・開く札（is-tap）は、もとの押し方のまま（たたまない。並べ方と「ほか N 件」だけ）
         if (ls.row !== false && !r.classList.contains('is-tap')) makeRow(r, id, li, ls.head, rowName(r, spec));
       });
@@ -190,24 +190,24 @@ export function foldUx(_ctx: Ctx, host: HTMLElement, id: string) {
         const n = run.length - shown;
         const key = uxKey(el('b', moreText(n)), () => {
           moreOn.add(gk);
-          run.forEach((r) => r.classList.remove('uxf-more'));
+          run.forEach((r) => r.classList.remove('uxfd-more'));
           key.remove();
           uxSfx('page', { step: 2 });
-        }, { kind: 'weak', ico: 'down', cls: 'uxf-more-key', attrs: { 'data-uxf-g': gk, 'aria-label': moreText(n) } });
+        }, { kind: 'weak', ico: 'down', cls: 'uxfd-more-key', attrs: { 'data-uxfd-g': gk, 'aria-label': moreText(n) } });
         run[order[run.length - 1]].after(key);
       }
     });
   });
-  if (spec.hot) hotRows = [...host.querySelectorAll<HTMLElement>(spec.hot)].filter((x) => !x.closest('.uxf-ans'));
+  if (spec.hot) hotRows = [...host.querySelectorAll<HTMLElement>(spec.hot)].filter((x) => !x.closest('.uxfd-ans'));
   // 1. 答えの 1 行と主のキー（答えのキーが琥珀の主なら、ほかの主のキーはふつうの面に：琥珀は 1 画面に 1 つ）
   const ans = answer(host, id, spec, hotRows, notes.length > 0);
   host.prepend(ans);
-  if (ans.querySelector('.uxf-ans-key')) host.querySelectorAll('.ux-key--main, .isl-btn.is-on').forEach((b) => !b.closest('.uxf-ans') && !b.classList.contains('uxf-proxied') && b.classList.add('uxf-dim-main'));
+  if (ans.querySelector('.uxfd-ans-key')) host.querySelectorAll('.ux-key--main, .isl-btn.is-on').forEach((b) => !b.closest('.uxfd-ans') && !b.classList.contains('uxfd-proxied') && b.classList.add('uxfd-dim-main'));
   // 先に見せる物：同じ箱の中で先頭へ（DOM は動かさず、並びの順だけ。描き直しで作り直す画面でも残らない）
   if (spec.first)
     host.querySelectorAll<HTMLElement>(spec.first).forEach((x) => {
-      x.classList.add('uxf-first');
-      x.parentElement?.classList.add('uxf-firstp');
+      x.classList.add('uxfd-first');
+      x.parentElement?.classList.add('uxfd-firstp');
     });
 }
 
@@ -216,40 +216,40 @@ function answer(host: HTMLElement, id: string, spec: FoldSpec, hot: HTMLElement[
   const n = hot.length;
   const first = hot[0];
   const name = first ? shortName(first.dataset.uxfName ?? rowName(first, spec)) : '';
-  const main = [...host.querySelectorAll<HTMLButtonElement>('.ux-key--main')].find((b) => !b.closest('.uxf-ans') && !b.closest('.uxf-more') && !b.disabled) ?? null;
-  host.querySelectorAll('.uxf-proxied, .uxf-dim-main').forEach((b) => b.classList.remove('uxf-proxied', 'uxf-dim-main'));
+  const main = [...host.querySelectorAll<HTMLButtonElement>('.ux-key--main')].find((b) => !b.closest('.uxfd-ans') && !b.closest('.uxfd-more') && !b.disabled) ?? null;
+  host.querySelectorAll('.uxfd-proxied, .uxfd-dim-main').forEach((b) => b.classList.remove('uxfd-proxied', 'uxfd-dim-main'));
   let text = n ? (spec.say?.(n, name) ?? t(`手を打つ物が ${n} つあります`, `${n} things need you`)) : (spec.calm?.() ?? CALM());
   const metric = !n && spec.metric ? spec.metric(host) : null;
   let key: HTMLElement | null = null;
   const target = (n && spec.press ? (first.matches(spec.press) ? (first as HTMLButtonElement) : first.querySelector<HTMLButtonElement>(spec.press)) : null) ?? (spec.main && main && (n || spec.mainCalm) ? main : null);
   if (target && !target.disabled) {
     const label = (n && spec.label?.(name)) || txt(target);
-    key = uxKey(el('b', label), () => target.click(), { kind: 'main', cls: 'uxf-ans-key', strong: true });
-    if (target.matches('.ux-key--main, .isl-btn.is-on')) target.classList.add('uxf-proxied');
+    key = uxKey(el('b', label), () => target.click(), { kind: 'main', cls: 'uxfd-ans-key', strong: true });
+    if (target.matches('.ux-key--main, .isl-btn.is-on')) target.classList.add('uxfd-proxied');
   } else if (n && first) {
     const label = spec.label?.(name) ?? t('見る', 'Show');
     key = uxKey(el('b', label), () => {
       setOpen(host, id, first, true);
-      first.classList.remove('uxf-more');
+      first.classList.remove('uxfd-more');
       first.scrollIntoView({ block: 'center', behavior: 'auto' });
-    }, { kind: 'main', cls: 'uxf-ans-key', strong: true });
+    }, { kind: 'main', cls: 'uxfd-ans-key', strong: true });
     // 行の中に琥珀の主のキーがあれば、答えのキーが主（琥珀は 1 つ）
-    first.querySelectorAll('.ux-key--main').forEach((b) => b.classList.add('uxf-dim-main'));
+    first.querySelectorAll('.ux-key--main').forEach((b) => b.classList.add('uxfd-dim-main'));
   }
   if (!n && spec.calmText) text = spec.calmText(host) ?? text;
   const whyKey = why
     ? uxKey(el('b', t('？', '?')), () => {
         if (whyOn.has(id)) whyOn.delete(id);
         else whyOn.add(id);
-        host.classList.toggle('uxf-why', whyOn.has(id));
+        host.classList.toggle('uxfd-why', whyOn.has(id));
         whyKey?.setAttribute('aria-pressed', String(whyOn.has(id)));
         uxSfx('page', { step: 2 });
-      }, { kind: 'weak', cls: 'uxf-why-key', attrs: { 'aria-label': t('説明', 'Explain'), 'aria-pressed': String(whyOn.has(id)) } })
+      }, { kind: 'weak', cls: 'uxfd-why-key', attrs: { 'aria-label': t('説明', 'Explain'), 'aria-pressed': String(whyOn.has(id)) } })
     : null;
   return el(
-    `div.uxf-ans${n ? '.is-act' : '.is-calm'}`,
+    `div.uxfd-ans${n ? '.is-act' : '.is-calm'}`,
     { role: 'status' },
-    el('div.uxf-ans-top', uxLamp(n ? '' : 'cyan', true), el('p.uxf-ans-t', el('b', text), metric ? el('span.uxf-ans-m', metric) : null), whyKey),
+    el('div.uxfd-ans-top', uxLamp(n ? '' : 'cyan', true), el('p.uxfd-ans-t', el('b', text), metric ? el('span.uxfd-ans-m', metric) : null), whyKey),
     key,
   );
 }
