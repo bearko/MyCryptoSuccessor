@@ -32,6 +32,7 @@ import { HEAD_OPEN_TALK, HEAD_PICK_TALK, headTalkDue, talkMode } from './headtal
 import { openTrophies, resetTrophyBook, syncTrophies, trophyEl, trophyTick } from './trophyui';
 import { lessonPopEl, openLessons } from './lessonui';
 import { takeFresh } from './lesson';
+import { lessonMilestones } from './lessonms';
 import { craftedText, makeTicker, type NewsOpt } from './ticker';
 import { openBudget } from './budgetui';
 import { budgetOpen } from './budget';
@@ -4444,7 +4445,13 @@ function trophyFlush() {
  */
 const lessonQ: number[] = [];
 let lessonWait = 0;
+let lessonMsDay = -1;
 function lessonCheck() {
+  // 束 Q（W4T）：節目の教え（ふだんは model.ts の step が毎日渡す。古いセーブを開いたときは、ここで、もう過ぎた節目のぶんを渡す）
+  if (lessonMsDay !== s.day) {
+    lessonMsDay = s.day;
+    lessonMilestones(s);
+  }
   if (!s.lessons?.fresh.length) return;
   lessonQ.push(...takeFresh(s));
   save();
@@ -5682,6 +5689,7 @@ function qaCalm() {
   talkQ.length = 0;
   trophyQ.length = 0;
   lessonQ.length = 0;
+  lessonMsDay = -1;
   cardToasts.length = 0;
   heldToasts = [];
   heldNews = [];

@@ -94,7 +94,11 @@ export interface LessonGot {
   hero: number;
   day: number;
   month: number;
-  via: 'prop' | 'meet';
+  /** 束 Q（W4T）：ms＝節目（はじめての制覇・リーダー・部長・経営会議・使者との約束・都。lessonms.ts） */
+  via: 'prop' | 'meet' | 'ms';
+  /** 束 Q（W4T）：どの節目か（via 'ms'）・受け継いだ町（セクタの id）。古いセーブには無い */
+  ms?: string;
+  sec?: string;
 }
 /**
  * 段 S1（s.lessons。無くてよい項目なのでセーブの版は上げない。古いセーブは教えなしから）：受け継いだ教え（調査の id → 記録）・
@@ -106,6 +110,13 @@ export interface LessonState {
   last: Record<string, number>;
   fresh: number[];
   n: number;
+  /**
+   * 束 Q（W4T。どれも無くてよい項目）：節目ごとに渡した教え（節目の名前 → ヒーロー。lessonms.ts）・
+   * いっしょに働いた月数（調査の id → 月の締めの回数。終章の「長く働いた順」）・時間を止めて見せた受け取りの場面の数
+   */
+  ms?: Record<string, number>;
+  tog?: Record<string, number>;
+  big?: number;
 }
 export const newLessons = (): LessonState => ({ got: {}, met: {}, last: {}, fresh: [], n: 0 });
 const L = (s: P1State): LessonState => (s.lessons ??= newLessons());
@@ -146,7 +157,9 @@ export function meetHero(s: P1State, hero: number | null | undefined) {
  * 候補：先月承認した提案の結果が見込みの向きに動いた人（先）・かかわった回数が LESSON.need に届いた人（多い順）。どちらも、いま会社にいる人だけ
  */
 export function lessonMonth(s: P1State, r: Report): number[] {
-  if (LESSON_OFF.on || early(s) || s.reports.length < LESSON.first) return [];
+  if (LESSON_OFF.on) return [];
+  togMonth(s);
+  if (early(s) || s.reports.length < LESSON.first) return [];
   const S = L(s);
   const here = new Set(s.staff.map((x) => x.hero));
   const seen = new Set<string>();
@@ -166,7 +179,7 @@ export function lessonMonth(s: P1State, r: Report): number[] {
   const out: number[] = [];
   for (const c of cands.sort((a, b) => b.k - a.k || a.hero - b.hero).slice(0, LESSON.perMonth)) {
     const k = String(baseId(c.hero));
-    S.got[k] = { hero: c.hero, day: s.day, month: r.month, via: c.via };
+    S.got[k] = { hero: c.hero, day: s.day, month: r.month, via: c.via, ...(s.sector ? { sec: s.sector } : {}) };
     delete S.met[k];
     delete S.last[k];
     S.n = Object.keys(S.got).length;
@@ -174,6 +187,17 @@ export function lessonMonth(s: P1State, r: Report): number[] {
     out.push(c.hero);
   }
   return out;
+}
+/** 束 Q（W4T）：いっしょに働いた月数を 1 つ足す（月の締めごと。いま会社にいる人。効き目には使わない：終章の「長く働いた順」） */
+function togMonth(s: P1State) {
+  const seen = new Set<number>();
+  for (const st of s.staff) {
+    const b = baseId(st.hero);
+    if (b == null || seen.has(b)) continue;
+    seen.add(b);
+    const T = (L(s).tog ??= {});
+    T[String(b)] = (T[String(b)] ?? 0) + 1;
+  }
 }
 /** まだ知らせていない教え（画面が 1 回だけ出す。取り出したら空に） */
 export function takeFresh(s: P1State): number[] {
