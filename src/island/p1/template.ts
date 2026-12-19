@@ -43,7 +43,10 @@ export type TplStep =
   | { k: 'order'; m: Mat; lots: number; cost: number }
   | { k: 'buyer' }
   | { k: 'hauler' }
-  | { k: 'clerk' }
+  /** n：何軒目のお店の店員か（0＝1 軒目。無ければ 0） */
+  | { k: 'clerk'; n?: number }
+  /** 束 Q（W3A）：2 軒目からのお店（前の町の数まで。置き場所は見込み客の多い所） */
+  | { k: 'shop2'; id: string; cost: number }
   | { k: 'shelf'; cost: number }
   | { k: 'part'; n: number; monthly: number };
 export interface TplPick {
@@ -60,6 +63,8 @@ export interface TplRun {
   sector: string;
   /** 1 軒目のお店の uid（建てたお店） */
   shop?: number;
+  /** 2 軒目からのお店の uid（建てた順） */
+  more?: number[];
 }
 
 /** 決まりの数 */
@@ -68,6 +73,8 @@ export const TPL = {
   keepDays: 90,
   /** 素材の最初の注文（ロット。作業台ごと） */
   lots: 2,
+  /** 型で建てるお店の数の上限（1 軒目を含む） */
+  shops: 4,
 };
 
 const inTut = (s: Pick<P1State, 'tut'>) => typeof s.tut === 'number' && s.tut < 99;
@@ -147,7 +154,9 @@ export function spotsFor(s: P1State, id: string, max = 3): Spot[] {
 
 /** 主力の候補（この町の売れ筋：まだ誰も売っていない品を先に・いま作れる物だけ。最大 3） */
 export function mainOptions(s: P1State, max = 3): Sku[] {
-  const rows = market(s).filter((r) => !r.need);
+  // 作れる物（Uncommon からの町の「魔法の釜・商品開発」は Uncommon 版の要るもの：コモン版は作れる）
+  const ok = (x: Sku) => [null, 'mats', 'full'].includes(craftCheck(s, x, null));
+  const rows = market(s).filter((r) => (!r.need || r.need.kind === 'pot' || r.need.kind === 'dev') && ok(makeSku(r.p.key)));
   rows.sort((a, b) => Number(b.gap) - Number(a.gap) || Number(a.saturated) - Number(b.saturated) || b.demand - a.demand);
   return rows.slice(0, max).map((r) => makeSku(r.p.key));
 }
@@ -204,9 +213,13 @@ export function tplSteps(s: P1State, sh: TownShape, pick: TplPick): TplStep[] {
     out.push({ k: 'order', m, lots, cost: unitPrice(s, m) * lots * LOT });
   }
   // 人：調達係・運搬係は前の町と同じ数（少なくとも 1 人）・1 軒目の店員
+  // お店：前の町と同じ数まで（上限 TPL.shops）。2 軒目からは見込み客の多い所へ、店員つき
+  const nShops = Math.max(1, Math.min(TPL.shops, sh.shops));
+  for (let k = 1; k < nShops; k++) out.push({ k: 'shop2', id: shopId, cost: P1B[shopId].cost });
   for (let k = 0; k < Math.max(1, sh.buyers); k++) out.push({ k: 'buyer' });
-  for (let k = 0; k < Math.max(1, sh.haulers); k++) out.push({ k: 'hauler' });
-  out.push({ k: 'clerk' });
+  // 運ぶ人：前の町と同じ数（お店 2 軒に 1 人は）
+  for (let k = 0; k < Math.max(1, sh.haulers, Math.ceil(nShops / 2)); k++) out.push({ k: 'hauler' });
+  for (let k = 0; k < nShops; k++) out.push({ k: 'clerk', n: k });
   // 棚とアルバイト：前の町の 1 軒目と同じ（設備投資の段の値段のまま）
   const base = P1B[shopId]?.shelves ?? 1;
   const want = Math.max(base, Math.min(base + INVEST.shelves.cost.length, sh.shop?.shelves ?? base));
@@ -253,9 +266,11 @@ export function stepText(x: TplStep): string {
     case 'hauler':
       return t('運ぶ人を置く', 'Assign a hauler');
     case 'clerk':
-      return t('店員を置く', 'Assign a clerk');
+      return x.n ? t(`${x.n + 1} 軒目に店員を置く`, `Assign a clerk to shop ${x.n + 1}`) : t('店員を置く', 'Assign a clerk');
     case 'shelf':
       return t('棚を 1 段足す', 'Add a shelf');
+    case 'shop2':
+      return t(`${DEF[x.id]?.name ?? x.id}をもう 1 軒（見込み客の多い所）`, `Another ${DEF[x.id]?.name ?? x.id} (where most customers are)`);
     case 'part':
       return t(`アルバイトを ${x.n} 人`, `${x.n} part-timers`);
   }
@@ -271,11 +286,11 @@ function freeFor(s: P1State, task: Task): number | null {
   xs.sort((a, b) => aptitude(b.stats, task) - aptitude(a.stats, task));
   return xs[0]?.hero ?? null;
 }
-/** 手元に残すお金（ひと月の給料と維持費の半分。あとでの手は、これを割らない分だけ払う） */
+/** 手元に残すお金（ひと月の給料と維持費。あとでの手は、これを割らない分だけ払う：資金をマイナスにしない） */
 function keepOf(s: P1State): number {
   const wages = sum(s.staff.map((x) => x.wage));
   const upkeep = sum(s.buildings.filter((b) => b.owner === 'me').map((b) => P1B[b.id]?.upkeep ?? 0));
-  return (wages + upkeep) * 0.5;
+  return wages + upkeep;
 }
 
 /** 1 つの手を打つ。'wait'＝工事待ち・'money'＝払えない・'skip'＝打てない（外す）・null＝打った */
@@ -283,6 +298,10 @@ function stepRun(s: P1State, run: TplRun, x: TplStep, keep: number): 'wait' | 'm
   const ws = myWorkshop(s);
   const shop = run.shop != null ? myShops(s).find((b) => b.uid === run.shop) : undefined;
   const pay = (c: number) => s.money - c >= keep;
+  const shopN = (n: number) => {
+    const uid = n === 0 ? run.shop : run.more?.[n - 1];
+    return uid != null ? myShops(s).find((b) => b.uid === uid) : undefined;
+  };
   switch (x.k) {
     case 'build': {
       if (!pay(x.cost) && keep > 0) return 'money';
@@ -327,16 +346,32 @@ function stepRun(s: P1State, run: TplRun, x: TplStep, keep: number): 'wait' | 'm
       const e = order(s, x.m, x.lots);
       return e == null ? null : e === 'money' ? 'money' : 'skip';
     }
+    case 'shop2': {
+      // 工房とお店の 1 軒目が建ってから（置き場所を見込みで選ぶので）
+      if (!ws || !shop) return 'wait';
+      if (!pay(x.cost)) return 'money';
+      const at = spotsFor(s, x.id, 1)[0];
+      if (!at) return 'skip';
+      const b = build(s, x.id, at.at[0], at.at[1], at.at[2]);
+      if (typeof b === 'string') return b === 'money' ? 'money' : 'skip';
+      (run.more ??= []).push(b.uid);
+      return null;
+    }
     case 'buyer':
     case 'hauler':
     case 'clerk': {
       const task: Task = x.k === 'buyer' ? 'buy' : x.k === 'hauler' ? 'transport' : 'shop';
-      if (task === 'shop' ? !shop : !ws) return 'wait';
+      const sb = x.k === 'clerk' ? shopN(x.n ?? 0) : undefined;
+      if (task === 'shop' ? !sb : !ws) {
+        // 2 軒目からのお店が「あとで」のまま諦めたら、その店員の手も外す
+        if (x.k === 'clerk' && (x.n ?? 0) > 0 && !run.q.some((y) => y.k === 'shop2') && (run.more?.length ?? 0) < (x.n ?? 0)) return 'skip';
+        return 'wait';
+      }
       if (headCovers(s)) return null;
-      if (task === 'shop' && s.shops[shop!.uid]?.staff != null) return null;
+      if (task === 'shop' && s.shops[sb!.uid]?.staff != null) return null;
       const h = freeFor(s, task);
       if (h == null) return 'skip';
-      return assign(s, h, task, task === 'shop' ? shop!.uid : null) == null ? null : 'skip';
+      return assign(s, h, task, task === 'shop' ? sb!.uid : null) == null ? null : 'skip';
     }
     case 'shelf': {
       if (!shop) return 'wait';
@@ -399,7 +434,7 @@ export function tplLater(s: P1State): TplStep[] {
   if (!run) return [];
   const ws = !!myWorkshop(s);
   const shop = run.shop != null && myShops(s).some((b) => b.uid === run.shop);
-  return run.q.filter((x) => 'cost' in x && x.cost > 0 && (x.k === 'build' || ((x.k === 'bench' || x.k === 'order') && ws) || (x.k === 'shelf' && shop)));
+  return run.q.filter((x) => 'cost' in x && x.cost > 0 && (x.k === 'build' || ((x.k === 'bench' || x.k === 'order') && ws) || ((x.k === 'shelf' || x.k === 'shop2') && shop)));
 }
 /** 費用の合計（建てる・設備・素材。人を置くのは無料） */
 export const stepsCost = (xs: TplStep[]) => sum(xs.map((x) => ('cost' in x ? x.cost : 0)));
