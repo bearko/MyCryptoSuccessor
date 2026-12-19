@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MANAGER, RESET, TIERS, UNCOMMON_RIVAL, rivalDef } from '../src/island/p1/data';
+import { MANAGER, RESET, TIERS, UNCOMMON_RIVAL, rivalDef, SECTORS } from '../src/island/p1/data';
 import { managerRate, pl, quarters, runSector, sectorState, type SectorRec } from '../src/island/p1/company';
 import { letterLocked, moveTo, recOf } from '../src/island/p1/land';
 import { allowedDirs, assign, build, deserializeP1, gateToll, heroStats, monthRevenue, newP1, openGate, serializeP1, setShelf, startCraft, step, type P1State } from '../src/island/p1/model';
@@ -101,7 +101,8 @@ describe('関所の先：ランドセクタ', () => {
     // 段 H1：Epic は開いていて、出店には Epic の調査依頼状が要る
     expect(sectorState(land, 'e1')).toBe('open');
     expect(letterLocked(s, 'e1')).toBe(true);
-    expect(sectorState(land, 'l1')).toBe('cloud');
+    // 束 Q・W4C：Legendary の都は雲から出た（仕上がるまでは準備中。soon を外すと open）
+    expect(sectorState(land, 'l1')).toBe(SECTORS.find((x) => x.id === 'l1')!.soon ? 'soon' : 'open');
     land.mine.push('u1', 'u2');
     expect(sectorState(land, 'r1')).toBe('open');
   });

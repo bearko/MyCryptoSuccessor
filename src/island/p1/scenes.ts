@@ -12,6 +12,8 @@ import { CH1, CHEERS } from './scenes/ch1';
 import { CH2 } from './scenes/ch2';
 import { CH3 } from './scenes/ch3';
 import { CH4 } from './scenes/ch4';
+// 束 Q・W4C：第 5 章（Legendary の都）
+import { CH5 } from './scenes/ch5';
 
 export const SCENES: StoryScene[] = [
   // ---------------------------------------------------------------- 序章「看板を掲げる日」
@@ -35,5 +37,6 @@ export const SCENES: StoryScene[] = [
   ...CH2,
   ...CH3,
   ...CH4,
+  ...CH5,
   ...CHEERS,
 ];
