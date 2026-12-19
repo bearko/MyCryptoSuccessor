@@ -120,3 +120,13 @@ describe('R7-06：ランクアップの災害の演出の途中で読み直す',
     expect(f).toContain('if (!talkQ.length) showIntro(introPages(s));');
   });
 });
+
+describe('R7-08：横持ちの札', () => {
+  it('札の CSS と時間を止める条件が同じ高さ・向き', async () => {
+    const { ROTATE_QUERY } = await import('../src/island/uix/screens/rotate-q');
+    const css = readFileSync(new URL('../src/island/uix/screens/rotate.css', import.meta.url), 'utf8');
+    expect(css).toContain(`@media ${ROTATE_QUERY}`);
+    const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
+    expect(main).toMatch(/const uiHold = \(\) => !s\.digRun && \(rotateHeld\(\) \|\|/);
+  });
+});

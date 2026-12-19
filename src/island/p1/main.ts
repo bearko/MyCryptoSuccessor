@@ -173,6 +173,7 @@ import { openSide } from './side';
 import { loadKeep, saveMark } from './savekeep';
 import { saveNewer } from './savefix';
 import type { SaveStopKind } from '../uix/screens/savestop';
+import { rotateHeld } from '../uix/screens/rotate-q';
 import { openRescue } from './rescueui';
 import { rescueDue } from './rescue';
 import { opensFirst, resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
@@ -4654,6 +4655,8 @@ function renderAreaPill() {
 root.append(worldUi, issueEl, meetEl, chiefEl, hud, ticker.el, sectorPill, areaPill, zoomBox, pointEl, missionBox, tourEl, toasts, advisor, nextBtn, placeBox, popEl, foot, selBox, ghostUi);
 resize();
 renderAll();
+// 束 Q（R7-08）：高さの低い横長では「縦にして遊んでね」の札（出し入れは CSS・出ているあいだは時間を止める）
+void import('../uix/screens/rotate').then((m) => m.installRotate());
 // 始めたばかりなら、建築の一覧を開いておく
 if (!s.buildings.some((b) => b.owner === 'me')) openBuildTab();
 
@@ -5467,7 +5470,7 @@ function tutHold(): boolean {
   return hlOf(st, s) !== 'speed';
 }
 /** 発掘作業のあいだは止めない（研究ノートを開いていても流れる。憲章 1-2 の例外） */
-const uiHold = () => !s.digRun && (!!placing || !!menu || !!pop || sheetOpen() || !!root.querySelector('.isl-modal') || tutHold() || !!s.monthPause || meetPing);
+const uiHold = () => !s.digRun && (rotateHeld() || !!placing || !!menu || !!pop || sheetOpen() || !!root.querySelector('.isl-modal') || tutHold() || !!s.monthPause || meetPing);
 let lastHeld = false;
 
 /** 束 Q（R7-05）：毎コマの処理で例外が出ても、次のコマは必ず呼ぶ。出たら保存と時間を止めて知らせる（壊れたかもしれない状態でセーブを上書きしない） */
