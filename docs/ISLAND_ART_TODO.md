@@ -78,6 +78,7 @@
 | 明るい本店（1×1） | `public/island/b/hq_bright/rd.png`・`lu.png` | 1 マス 200×200（工房と同じ規格） | 工房 `workshop` と同じ（土台の縁を合わせ済み）。明るい漆喰の壁・はちみつ色の木組み・金床の看板・光る炉の窓・煙突の細い煙 | いまの工房の正面・背面それぞれの `edit-images-v2` |
 | 種の袋 | `public/island/story/seed_sack.png` | 32×32・1 枚 | 袋の底の真ん中を置く点に | `generate-image-v2`（64 案から） |
 | 老舗の主（＋他社の店主の色ちがい） | `public/island/story/elder.png`（紺の羽織）・`elder_rival.png`（えんじの羽織。表にない予備） | 64×64・2 枚 | MCH のヒーローの立ち絵と同じ枠（足もとが下端の近く）。腕組み・家紋の前掛け・武器なし | `generate-with-style-v2`（MCH のヒーロー 4 人を画風の手本に。32 案から） |
+| 使者の立ち絵 3 | `public/island/story/envoy_0.png`（ルビー：赤い外套と宝石の留め具）・`envoy_1.png`（ストロベリー：麦わら帽と赤いスカーフ）・`envoy_2.png`（ブルーベリー：紺の上着と櫂） | 64×64・3 枚 | MCH のヒーローの立ち絵と同じ枠。向きはやや正面寄り（左向きにそろえるなら左右反転で） | `generate-with-style-v2` 1 回（3 人を 1 つの指示にまぜ、32 案から 1 人ずつ） |
 | ux_shelf | 物置の棚 | 設備投資「物置の整理」の絵 | 同上 | 12×12 | a tiny storage shelf with three rows of small boxes, front view, dark 1px outline, pixel art, transparent background; 12px |
 | ux_wrench | 道具（スパナ） | 設備投資「道具の新調」の絵 | 同上 | 12×12 | a tiny wrench laid diagonally, dark 1px outline, pixel art, transparent background; 12px |
 | ux_cup | 休憩所（湯気の立つ湯のみ） | 設備投資「職人の休憩所」の絵 | 同上 | 12×12 | a tiny mug with two wisps of steam, side view, dark 1px outline, pixel art, transparent background; 12px |
