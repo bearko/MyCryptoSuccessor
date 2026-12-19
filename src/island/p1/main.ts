@@ -185,7 +185,7 @@ import { saveNewer } from './savefix';
 import { rotateHeld } from './rotateq';
 import { openRescue } from './rescueui';
 import { rescueDue } from './rescue';
-import { opensFirst, resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
+import { opensFirst, resolveSub, subDefs, subTiny, tabHint, type ScreenId, type SubDef } from './menus';
 import { openGrowth } from './growthui';
 import { openCharisma } from './hrui';
 import { openGa, openTax } from './acctui';
@@ -206,8 +206,9 @@ import { version } from '../../../package.json';
 import { uxLegacy, uxSetVol, uxSfx, uxSound, uxSoundInit, uxVol, type UxScene } from '../uix/sound';
 import { boardDue, boardOf, boardQuarter, closeText } from './board';
 import { openBoard, type BoardHooks } from './boardui';
+import { selfDecideRows } from './headrun';
 import { KNOW_TALK, SLOT_TALK, slotNews, slotsOf, takePolNews } from './policy';
-import { FACTORY, POLICY_OF, unitsX } from './data';
+import { FACTORY, POLICY_OF, SECTORS, unitsX } from './data';
 import { openPolicyView } from './policyui';
 // 段 K3：経営方針発表会のカードの場面（boardui.ts の BOARD_SCENES に登録する）
 import './policycardsui';
@@ -219,13 +220,16 @@ import { BUDGET_TALK, CHIP_SRC, CLEAR_LINE, FOOT_TALK, HIRE_LINES, RP_LINE, DUNG
 import type { Stage } from './model';
 import { openBooks, openBrand, openLand, openRankUp, startMove } from './landui';
 import { pendingReset, rankUpTier } from './reset';
+import { CAPITAL_ID, TASK_OF, buildFlagship, aidTowns, capitalCleared, capitalLine, ensureCapital, inCapital, unseenReports } from './capital';
+import { openCapital, openCapitalQuake } from './capitalui';
 import { playDisaster } from './disaster';
 import { markSeen as storyMark, seenList, storyBefore, storyClear, storyDue, storyEmit, storyHooks, storyLoaded, storyNext, storyReady, storyTaken, chapterName, sceneOf, allScenes, storySeen, type StoryEvent, type StoryPage, type StoryScene } from './story';
+import { finaleDebug, finaleInit, finaleReplay, isFinScene, startFinale } from './finaleui';
 import { brandAdd, sectorDef, sectorState, tierLabel, TIER_NAME } from './company';
 import { advanceGo, advanceOf, camCell, camShift, edgeNear, enteredSector, gridDelta, layerOf, needLine, sectorBadges, sectorFacts, switchSector, type SectorBadge } from './world';
 import type { Sku as SkuT } from './data';
 import { STRIP, corners, overviewScale, worldOf } from './worldrender';
-import { landCleared, letterLockOf, letterLocked, playable } from './land';
+import { landCleared, letterLockOf, letterLocked, moveTo as moveSector, playable } from './land';
 import { prologueStage, PRO_SCENE } from './prologue';
 import { awayMark, hasBuyer, learnDue, learnOn, learnPart, nextStep, welcomeText, type AwayMark, type NextGo, type NextStep } from './nextstep';
 import { defaultName, fitName, NAME_MAX, nameWidth } from './disaster';
@@ -1303,7 +1307,7 @@ function renderFoot() {
     ...subsOf(menu).map((x) => {
       const b = h('button', `isl-sub ${sub === x.key ? 'is-on' : ''} ${needsOff(x) ? 'is-off' : ''} ${hm === menu && hk === x.key && sub !== x.key ? 'is-guide' : ''} ${subLocked(menu as Menu, x.key) ? 'is-lock' : ''}`);
       b.type = 'button';
-      b.append(h('b', 'is-full', x.name), h('b', 'is-short', x.short), h('small', '', x.note));
+      b.append(h('b', 'is-full', x.name), h('b', 'is-short', x.short), h('b', 'is-tiny', subTiny(menu as Menu, x.key, x.short)), h('small', '', x.note));
       if (x.key === 'missions' && ready) b.classList.add('has-dot');
       // 人材登用：「人材の募集」を開放するまでは 🔒。開放したあと、はじめて人事を開いたときにロックが外れる演出
       if (x.needs === 'hire') {
@@ -1357,6 +1361,7 @@ function renderBand(m: Menu) {
   if (key === bandKey) return;
   bandKey = key;
   deptBand.style.setProperty('--br', d.color);
+  deptBand.dataset.dept = m;
   const go = h('button', 'isl-dband-go');
   go.type = 'button';
   go.addEventListener('click', () => {
@@ -2793,6 +2798,25 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
     });
     return;
   }
+  // 束 Q・W4C：Legendary の都へは仕切り直しをしない：短い揺れと「残ったもの＝全部」の札のあと、到着の案内へ
+  const cap = fresh && sectorDef(target).tier === 'L' ? ensureCapital(s) : null;
+  if (cap && !cap.quake) {
+    cap.quake = true;
+    save();
+    renderAll();
+    // 場面の会話は「移動中」だと待たされて出ない（会話の器の決まり）ので、場面のあいだだけ移動中を外す（ランクアップの「前」の場面と同じ）。
+    // 外さないと、第 5 章の題のカードのあとで役人と見習いの 2 枚が出ず、揺れの札も到着の案内も出ないまま止まる（まとめ役の通しで再現）
+    moving = false;
+    storyThen({ k: 'rankup', tier: 'L', at: 'before' }, () => {
+      moving = true;
+      // 1 幕の題のカードは、ここでは出さない（題のカードが 2 枚続くため）。到着の案内のあと、capitalCheck が出す
+      openCapitalQuake(ctx, { money: money(s.money), staff: s.staff.length, skills: s.skills.length, towns: aidTowns(s).length }, () => {
+        moving = false;
+        arrive(target, fresh, manager, true);
+      });
+    });
+    return;
+  }
   sfx.play('win');
   moving = false;
   arrive(target, fresh, manager, false);
@@ -2844,9 +2868,11 @@ function showIntro(pages: ArrivePage[]) {
     renderAll();
   };
   const withData = pages.map((pg): TutPage => (pg.kind === 'research' ? { text: pg.text, button: [t('市場データを開く', 'Open market data'), () => (seen(), openData(ctx))] } : pg.kind === 'topic' ? { text: pg.text, el: () => topicsEl(id) } : { text: pg.text }));
-  talk(withData, ws ? t('はじめよう！', 'Let’s go!') : t('建築を開く', 'Open Build'), () => {
+  // 束 Q・W4C：都では、到着の案内のあとに建築の一覧を開かない（町の長との場面 → 1 幕の題のカード → 都の総力戦の札、の順に続く。建てる入口は札の「旗艦店を建てる」）
+  const cap = inCapital(s);
+  talk(withData, ws || cap ? t('はじめよう！', 'Let’s go!') : t('建築を開く', 'Open Build'), () => {
     seen();
-    if (!ws) openBuildTab();
+    if (!ws && !cap) openBuildTab();
   });
 }
 
@@ -2891,6 +2917,80 @@ function sectorChecks() {
     uxw.cheer!({ host: root, kind: 'land', title, say: body, bonus: { label: t('ブランド力', 'Brand'), n: BRAND.landClear }, actions: acts });
     return;
   }
+}
+
+/** 置ける最初のマス（確かめの口） */
+function islandDebugAllowed(id: string): [number, number] | null {
+  for (let j = 0; j < s.n; j++) for (let i = 0; i < s.n; i++) if (allowedDirs(s, id, i, j).length && !canPlaceAt(s, id, i, j, allowedDirs(s, id, i, j)[0])) return [i, j];
+  return null;
+}
+/**
+ * 束 Q・W4C：都の総力戦（会話も画面も開いていないとき）：幕が変わったら題のカード → 札／部長の 3 行の報告／都の制覇のお祝い（1 回）
+ */
+function capitalCheck() {
+  const c = s.capital;
+  if (!c || !inCapital(s) || arriveBusy || moving || placing || pop || tour || sheetOpen() || talkQ.length || storyPlaying || storyCard || root.querySelector('.isl-modal, .isl-rp-reveal, .isl-picker, .uxs-title')) return;
+  if (capitalCleared(s) && !c.cheered) {
+    c.cheered = true;
+    save();
+    return onCapitalClear();
+  }
+  // 出す場面（町の長との出会い ほか）が待っているあいだは、幕の題のカードを先に出さない（場面のあとで出す）
+  if (storyWaiting()) return;
+  // 都の長の教えを受け取る場面（着いたときの 1 つ）も、幕の題のカードより先に
+  if (lessonQ.length || lessonWait || s.lessons?.fresh.length) return;
+  if ((c.shown ?? 0) < c.act && c.act <= 3 && uxc.title) return capitalTitle(() => openCapital(ctx, money, ctx.showShop!));
+  if (unseenReports(c).length) return openCapital(ctx, money, ctx.showShop!, 'report');
+}
+/** 束 Q・W4C：いまの幕の題のカード（幕が変わったとき 1 回）→ then */
+function capitalTitle(then: () => void) {
+  const c = s.capital;
+  const line = capitalLine(s);
+  if (!c || !line || !uxc.title) return then();
+  c.shown = c.act;
+  save();
+  const [no, title] = line.title.split('　');
+  sfx.play('win');
+  storyCard = true;
+  uxc.title({
+    root,
+    no: no ?? line.title,
+    title: title ?? '',
+    bg: assetUrl((catalogRaw as { titleBg: string }).titleBg),
+    done: () => {
+      storyCard = false;
+      then();
+    },
+  });
+}
+/**
+ * 束 Q・W4C：都を制覇した瞬間に 1 回（月の締め・発表のどちらでも、制覇の札を閉じたあと）。終章の束（W4D）はここからつなぐ。
+ * 祝いは制覇のカットインと 1 枚まで（終章の入口 startFinale はまとめ役がここに 1 行足す）
+ */
+function onCapitalClear() {
+  brandAdd(s, BRAND.landClear, t('Legendary の都を制覇', 'Conquered the Legendary capital'));
+  save();
+  // 終章（F1「最後の発表」）がすぐ続くので、祝いは短く：発表の札（制覇のカットイン）で制覇したときは札を足さない。月の締めで制覇したときだけ 1 枚
+  if (s.capital?.via !== 'present') {
+    sfx.play('win');
+    const acts: UxwAct[] = [[t('最後の発表へ', 'To the final presentation'), () => renderAll(), 'is-on']];
+    uxw.cheer!({ host: root, kind: 'land', title: t('Legendary の都を制覇！', 'The Legendary capital is yours!'), say: LAND_CLEAR_LINE('L', 1), bonus: { label: t('ブランド力', 'Brand'), n: BRAND.landClear }, actions: acts });
+  } else renderAll();
+  // 束 Q（W4D）：終章「Successor」へ。町の長の祝いのひと言・お祝いの札・教えの場面が済んでから始める
+  finaleWhenClear();
+}
+/** 終章の入口：待っている会話・場面・札が全部済んでから（終章の幕の上や、エンディングのあとに割りこませない） */
+function finaleWhenClear() {
+  const busy = () => arriveBusy || storyPlaying || storyCard || !!talkQ.length || storyWaiting() || !!lessonQ.length || !!lessonWait || !!trophyQ.length || trophyWait !== 0 || !!root.querySelector('.isl-modal, .isl-rp-reveal, .isl-talk');
+  let calm = 0;
+  let n = 0;
+  const tick = () => {
+    // 続けて 2 回（0.6 秒）空いていたら始める（場面と場面のすきまで始めない）。1 分待っても空かなければ始める（終章の側でも、ほかの窓が閉じるのを待つ）
+    calm = busy() ? 0 : calm + 1;
+    if (calm >= 2 || ++n > 200) return startFinale();
+    window.setTimeout(tick, 300);
+  };
+  window.setTimeout(tick, 600);
 }
 
 /** 関所のマスを開く（カメラも寄せる） */
@@ -2967,6 +3067,8 @@ nextText.append(nextSmall, nextBig);
 nextBtn.append(nextIcon, nextText);
 nextBtn.addEventListener('click', (e) => {
   e.stopPropagation();
+  // 束 Q（W2H）：札を開いたまま押したら（PC）、札と吹き出しを閉じて地図で月を始める（見出しの「▶ N 月へ」と同じ）
+  if (s.monthPause && sheetOpen()) return nextMini.click();
   nextMonth();
 });
 /** ボタンが消える演出のあいだ（すぐに hidden にしない） */
@@ -2994,8 +3096,16 @@ function nextMonth(v = 1) {
  * 段 UX1（A-2）：画面（シート）・吹き出し・メニューを開いていても隠さない（計画のために SCM やスキルツリーを開いている間も、
  * 「次の月へ」が見える）。窓（会話・カード・提案書・報告の暗幕）のあいだは隠す。会話は focus（懐中時計を囲む案内）のあるものだけ出す
  */
-const nextShown = () => !!s.monthPause && !placing && !tour && !sheetOpen() && !root.querySelector('.isl-modal:not(.has-focus), .isl-rp-reveal');
-/** 段 UX1（A-2）：画面（シート）を開いているあいだは、見出しの ✕ の横に小さく「▶ N 月へ」（懐中時計は画面の中身に重ねない） */
+const nextShown = () => !!s.monthPause && !placing && !tour && (nextOverSheet() || !sheetOpen()) && !root.querySelector('.isl-modal:not(.has-focus), .isl-rp-reveal');
+/** 束 Q（W2H）：札を開いていても懐中時計を出す置き方か（スマホ＝札のあいだは上の帯の小さなキー・PC の右の柱＝柱の下に札と重ねずに出す）。それ以外（幅 600〜999 など）は見出しの「▶ N 月へ」のまま */
+function nextOverSheet() {
+  return innerWidth < 600 || root.classList.contains('is-rail');
+}
+/**
+ * 段 UX1（A-2）：画面（シート）を開いているあいだの「▶ N 月へ」。束 Q（W2H・R4-04）で、スマホと PC（右の柱）は見出しに出さない
+ * （入口は 1 つ：スマホは上の帯の右端の小さなキー＝uix/screens/phonebar.ts から呼ぶ、PC は右の柱の下の懐中時計）。
+ * 幅 600〜999 の置き方（右の柱が無い）だけ、今までどおり見出しの ✕ の横に出す
+ */
 // 束 Q・W1E（所見 R3-14）：画面を開いているあいだは時間が止まるので、押したら開いている画面と吹き出しを閉じて、地図で月を始める
 const nextMini = btn(
   '',
@@ -3011,7 +3121,7 @@ nextMini.title = t('次の月へ（計画中。▶⏩ でも進む）', 'Next mo
 function renderNext() {
   if (nextLeaving) return;
   const d = date(s);
-  const head = s.monthPause && !s.digRun && !placing && !tour ? root.querySelector('.isl-sheet .isl-sheet-head') : null;
+  const head = s.monthPause && !s.digRun && !placing && !tour && !nextOverSheet() ? root.querySelector('.isl-sheet .isl-sheet-head') : null;
   if (head) {
     const mini = d ? t(`▶ ${d.month} 月へ`, `▶ M${d.month}`) : t('▶ 次の月へ', '▶ Next month');
     if (nextMini.textContent !== mini) nextMini.textContent = mini;
@@ -3095,9 +3205,12 @@ function renderMissions() {
   // 束 Q（W2A）：手引きのあとは、先頭に「次の一手」の 1 行（受けた依頼は ▾ で開く）
   const nx = !st && !showCleared && uxc.nextLine ? nextNow() : null;
   const hello = nx && welcomeUntil > now ? welcomeLine : null;
-  const items: unknown[] = [missionFold, pendingClear, showCleared ? cleared : null, st && !showCleared ? [st.id, st.goal(s), (st.checks ?? []).map(([l, ok]) => [l, ok(s, seenNow())])] : null, active.map((m) => [m.id, s.missions[m.id], missionProgress(s, m.id)]), [...justChecked], nx ? [nx.title, nx.items, nextOpen, hello, isEn] : null];
+  // 束 Q・W4C／W4D：都の総力戦の札・物語を終えたあとの行。「次の一手」の行があるときは、その行が都の幕と読み返しを言う（nextstep.ts）ので、ここでは出さない
+  const cap = nx ? null : capitalLine(s);
+  const fin = !nx && !!s.finale?.done;
+  const items: unknown[] = [cap, fin, missionFold, pendingClear, showCleared ? cleared : null, st && !showCleared ? [st.id, st.goal(s), (st.checks ?? []).map(([l, ok]) => [l, ok(s, seenNow())])] : null, active.map((m) => [m.id, s.missions[m.id], missionProgress(s, m.id)]), [...justChecked], nx ? [nx.title, nx.items, nextOpen, hello, isEn] : null];
   const key = JSON.stringify(items);
-  missionBox.hidden = !!placing || (!st && !showCleared && !active.length && !nx);
+  missionBox.hidden = !!placing || (!st && !showCleared && !active.length && !nx && !cap && !fin);
   if (key === missionKey) return;
   missionKey = key;
   if (nx) {
@@ -3155,6 +3268,21 @@ function renderMissions() {
     }
     list.append(row);
   }
+  if (cap) {
+    const row = h('button', 'isl-mis is-capital');
+    row.type = 'button';
+    row.append(h('span', 'isl-mis-box', cap.act >= 4 ? '✓' : String(cap.act)), h('b', 'isl-mis-text', t(`都の総力戦：${cap.title}`, `Capital showdown: ${cap.title}`)), h('small', 'isl-mis-go', `${cap.text} ▶`));
+    row.addEventListener('click', () => openCapital(ctx, money, ctx.showShop!));
+    list.append(row);
+  }
+  if (fin) {
+    // 束 Q（W4D）：物語を終えたあとの行（読み返す口。研究ノートの「あゆみ」と同じ一覧を開く）
+    const row = h('button', 'isl-mis is-capital');
+    row.type = 'button';
+    row.append(h('span', 'isl-mis-box', '✓'), h('b', 'isl-mis-text', t('Lime 復興 完了', 'Lime restored')), h('small', 'isl-mis-go', t('物語を「あゆみ」で読み返す ▶', 'Read the story again ▶')));
+    row.addEventListener('click', () => openAyumi());
+    list.append(row);
+  }
   for (const m of active) list.append(missionRow(m));
   justChecked = new Set();
   missionBox.replaceChildren(head, list);
@@ -3196,7 +3324,7 @@ let welcomeUntil = 0;
 let welcomeLine: string | null = null;
 function nextNow(): NextStep | null {
   const now = performance.now();
-  const key = [s.tut, s.reports.length, s.flags.learn, s.skills.length, s.staff.length, s.monthPause ? 1 : 0, Math.sign(s.money), s.buildings.length, menu ?? '', sheetOpen() ? 1 : 0].join('|');
+  const key = [s.tut, s.reports.length, s.flags.learn, s.skills.length, s.staff.length, s.monthPause ? 1 : 0, Math.sign(s.money), s.buildings.length, menu ?? '', sheetOpen() ? 1 : 0, s.capital?.act ?? 0, s.finale?.done ? 1 : 0].join('|');
   if (nextCache && nextCache.key === key && now - nextCache.at < 3000) return nextCache.v;
   let v: NextStep | null = null;
   try {
@@ -3217,6 +3345,8 @@ function nextGo(g: NextGo | null) {
   if (g.k === 'month') return nextMonth();
   if (g.k === 'ranking') return goSub('marketing', 'ranking');
   if (g.k === 'chief') return startPresent();
+  if (g.k === 'capital') return openCapital(ctx, money, ctx.showShop!);
+  if (g.k === 'ayumi') return openAyumi();
 }
 /**
  * 束 Q（W2A）：2 か月目の「買う人を雇おう」（もとの段 scm・recruit・hire）。研究 → 雇う → 置く の画面へ。
@@ -4348,6 +4478,7 @@ function openSettingsUx() {
                 done();
               },
             },
+            ...selfDecideRows(s, save),
           ],
         },
         {
@@ -4855,6 +4986,7 @@ function setStyle(e: HTMLElement, k: 'bottom' | 'top', v: string) {
   if (e.style[k] !== v) e.style[k] = v;
 }
 function layout() {
+  uxm.lay?.();
   const rail = RAIL.matches;
   root.classList.toggle('is-rail', rail);
   setVar(root, '--rail-w', rail ? `${Math.round(foot.getBoundingClientRect().width)}px` : '0px');
@@ -4925,6 +5057,7 @@ function renderAll() {
   layout();
   if (titleUp) return;
   sectorChecks();
+  capitalCheck();
   storyCheck();
   deptChecks();
   deptTalk();
@@ -5008,7 +5141,8 @@ function lessonCheck() {
  */
 function lessonFlush() {
   if (!lessonQ.length || lessonWait) return;
-  if (toasts.querySelector('.isl-toast') || holdToasts() || digOpen() || root.querySelector('.isl-modal, .isl-rp-reveal')) {
+  // 進出・到着のひと続きと、待っている物語の場面（都の長との出会い ほか）が終わってから（教えの場面が、出会いの前や災害の前に割りこまない）
+  if (arriveBusy || storyPlaying || storyCard || storyWaiting() || toasts.querySelector('.isl-toast') || holdToasts() || digOpen() || root.querySelector('.isl-modal, .isl-rp-reveal')) {
     lessonWait = window.setTimeout(() => {
       lessonWait = 0;
       lessonFlush();
@@ -5045,6 +5179,8 @@ function lessonFlush() {
         talk(pg, lessonOk(), () => {
           lessonWait = 0;
           lessonFlush();
+          // 受け取る場面のあとに待っている物（都の幕の題のカード・物語の場面）を出す（時間が止まっていても）
+          renderAll();
         });
       });
     return;
@@ -5064,6 +5200,8 @@ function lessonFlush() {
     e.remove();
     lessonWait = 0;
     lessonFlush();
+    // お知らせのあとに待っている物（都の幕の題のカード ほか）を出す（時間が止まっていても）
+    if (!lessonQ.length && inCapital(s)) renderAll();
   }, 6500);
 }
 /** 段 UI6：初めて部長を任命するとき（候補を選ぶ前）のマインちゃんの一言。画面の上に出す */
@@ -5120,6 +5258,11 @@ let storyPlaying = false;
 let storyCard = false;
 /** 場面の 1 枚を、会話の 1 枚に（chief：その町の町の長） */
 const scenePage = (pg: StoryPage): TutPage => (pg.chief ? { ...pg, who: chiefOf(pg.chief) ?? undefined, role: t('町の長', 'Town head') } : pg);
+/** 出す場面が待っているか（見るだけ。印は付けない） */
+function storyWaiting(): boolean {
+  const tut = tutOf(s);
+  return !!storyNext(s, tut < TUT_DONE ? (TUT[tut]?.id ?? null) : null);
+}
 /** 何も開いていないとき、出す場面があれば出す（renderAll から毎回） */
 function storyCheck() {
   if (storyPlaying || talkQ.length || moving || talkWaits(uiNow()) || pendingReset(s)) return;
@@ -5132,6 +5275,7 @@ function storyCheck() {
  * replay：あゆみ・確かめの口から（記録も、見たあとに起きることも、変えない）
  */
 function playScene(sc: StoryScene, o: { replay?: boolean; then?: () => void } = {}) {
+  if (o.replay && isFinScene(sc.id)) return finaleReplay(sc.id); // 束 Q（W4D）：終章とエンディングは、短い版で見直す（finaleui.ts）
   storyPlaying = true;
   storyTaken(sc.id);
   if (!o.replay) {
@@ -5184,6 +5328,7 @@ function openAyumi() {
   });
 }
 storyHooks.ayumi = openAyumi;
+finaleInit({ s: () => s, root, save, render: renderAll }); // 束 Q（W4D）：終章「Successor」（入口 startFinale は都の制覇から）
 
 function deptTalk() {
   // 段 UI5b：読み込んだときに兼任を外した（役職は 1 人 1 つ）：マインちゃんの一言（会話が出せるときに 1 回）
@@ -5934,6 +6079,9 @@ function advance(days: number) {
     }
     // 注文が届いた：問屋の人が工房に入って在庫になり、卸問屋へ帰っていく
     // 段 TRADE1b：輸入のトラックが境の拠点に着いた「ユーホタウンから ゴブレット 40 個（関税 58 G）」
+    // 束 Q・W4C：都の総力戦（援軍が届いた・部長が課題を解いた・社長の手で済んだ）
+    if (r.capital?.aid) news(t(`援軍が旗艦店に着いた：${r.capital.aid} 個`, `Reinforcements reached the flagship: ${r.capital.aid}`), { kind: 'logi' });
+    for (const d of r.capital?.self ?? []) toast(t(`都の課題：${TASK_OF[d].what()}（社長）`, `Capital task done: ${TASK_OF[d].what()} (you)`));
     for (const f of r.feeds ?? []) news(t(`${sectorDef(f.from).name}から ${skuName(f.sku)} ${f.n} 個（関税 ${money(f.duty)}）`, `${f.n} ${skuName(f.sku)} from ${sectorDef(f.from).name} (duty ${money(f.duty)})`), { kind: 'logi' });
     for (const o of r.orders ?? []) {
       // 段 TRADE1a：となり町からの取り寄せ「ユーホタウンから ガラス 10 個（関税 58 G）」
@@ -6427,7 +6575,7 @@ function welcomeBack() {
 function titleCont(): TitleCont | null {
   if (tutOf(s) === 0 && !s.buildings.some((b) => b.owner === 'me')) return null;
   const d = date(s);
-  return { town: sectorDef(s.sector ?? 'c1').name, year: d?.year ?? null, month: d?.month ?? null, rank: s.reports[s.reports.length - 1]?.rank ?? null };
+  return { town: sectorDef(s.sector ?? 'c1').name, year: d?.year ?? null, month: d?.month ?? null, rank: s.reports[s.reports.length - 1]?.rank ?? null, ...(s.finale?.done ? { cleared: true } : {}) };
 }
 /** 題の画面が出ている（うしろの町を流す・抜けたら寄る）。出さずに始めたときは偽のまま */
 let titleShown = false;
@@ -6467,7 +6615,7 @@ void import('./scenes').then((m) => {
   storyLoaded(s, m.SCENES);
   renderAll();
 });
-void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf: (st) => (hudChip && st === s ? hudChip.v : chipOf(st)), activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }))
+void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, next: () => nextMini.click(), api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf: (st) => (hudChip && st === s ? hudChip.v : chipOf(st)), activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }))
   .then(() => homeCam())
   .catch(() => undefined)
   .then(bootReady);
@@ -6641,6 +6789,8 @@ function qaOpen(id: string): true | string {
 }
 
 (window as unknown as { islandDebug: unknown }).islandDebug = {
+  /** 束 Q（W4D）：終章。play(part?)・ending()・replay(id)・reset()・state()・sfx() */
+  finale: finaleDebug,
   /** 束 Q（W2B）：物語の場面。play(id)：出す（記録は変えない。{ mark: true } で本番と同じに見た記録も残す）・list()：登録した場面と見たか・due()：待っている場面・ayumi()：あゆみを開く */
   story: {
     play: (id: string, o: { mark?: boolean } = {}) => {
@@ -6654,6 +6804,41 @@ function qaOpen(id: string): true | string {
     ayumi: () => openAyumi(),
   },
   state: () => s,
+  /**
+   * 束 Q・W4C：Legendary の都。open()：準備中（soon）を外し、依頼状 'L' を足す（このページのあいだだけ。セーブは変えない）・
+   * go()：都へ進出（セクター長は手の空いた人）・panel()：都の総力戦の札を開く
+   */
+  capital: {
+    open: () => {
+      const d = SECTORS.find((x) => x.id === CAPITAL_ID)!;
+      delete d.soon;
+      if (!s.letters.includes('L')) s.letters.push('L');
+      renderAll();
+      return 'ok';
+    },
+    go: () => {
+      const free = s.staff.find((x) => x.task == null && !x.heads?.length) ?? s.staff.find((x) => x.task !== 'manager');
+      const e = moveSector(s, CAPITAL_ID, s.buildings.some((b) => b.owner === 'me') ? (free?.hero ?? null) : null);
+      if (!e) afterMove(CAPITAL_ID, true, free?.hero ?? null);
+      return e ?? 'ok';
+    },
+    panel: () => openCapital(ctx, money, ctx.showShop!),
+    /** 町の長の家のマス（発表の吹き出しを開く撮影用） */
+    chief: () => {
+      const b = chiefHome(s);
+      return b ? [b.i, b.j] : null;
+    },
+    /** 工房（無ければ）と旗艦店を、いちばん見込みの良い場所に建てる（撮影用） */
+    build: () => {
+      if (!s.buildings.some((b) => b.owner === 'me' && b.id === 'workshop')) {
+        const at = islandDebugAllowed('workshop');
+        if (at) build(s, 'workshop', at[0], at[1], allowedDirs(s, 'workshop', at[0], at[1])[0]);
+      }
+      const r = buildFlagship(s);
+      renderAll();
+      return typeof r === 'string' ? r : 'ok';
+    },
+  },
   /** 束 Q（QA キット。docs/QA_KIT.md）：セーブを読み込んで描き直す・「ふつうに遊んできた人の状態」にそろえる・いま画面に出るもの */
   load: qaLoad,
   settle: qaSettleNow,

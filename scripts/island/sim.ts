@@ -41,6 +41,9 @@ import { LAND_IDS, dipOpts, landName, newDipStat, type DipStat } from '../../src
 import { DIPLO, EVENT } from '../../src/island/p1/data';
 import { CARD } from '../../src/island/p1/data';
 import { DUO, HERO_FIT } from '../../src/island/p1/data';
+import { CAPITAL, FLAGSHIP, LEGEND_RIVAL } from '../../src/island/p1/data';
+import { bestCard, buildFlagship, flagshipOf, inCapital, playCard } from '../../src/island/p1/capital';
+import { deserializeP1 } from '../../src/island/p1/model';
 import { P2_OFF } from '../../src/island/p1/voice';
 import { DUOS, type DuoOptId } from '../../src/island/p1/duo';
 import { lessonCounts, LESSON_TYPES } from '../../src/island/p1/lesson';
@@ -382,6 +385,8 @@ export interface RunResult {
   v26: { ev: EventStat; dip: DipStat; rel: Record<string, number> };
   /** v28（段 P2：ヒーローの組み合わせ）：見つけた組み合わせ・出したカードの数・選んだ手 */
   v28: { found: string[]; made: number; opt: Partial<Record<DuoOptId, number>> };
+  /** 束 Q・W4C：Legendary の都（月の締めごとの幕・3 幕の勝ち負け・やり直し・制覇した月）。都に着かなければ無い */
+  cap?: { acts: number[]; wins: number; losses: number; retries: number; cleared: number | null };
   /** v30（段 I1：予算で任せる）：部長が予算の中で実行した施策の数と額・予算の効きで浮いた額・雇った／減らした従業員・給料・頼みの数・終わりの従業員と予算で任せた部門 */
   v30?: BudgetStat & { crewEnd: number; heads: number };
   /** v32（段 I2：経営会議と社内監査）：会議の数（自動プレイは全部「推奨」）・話し手・選んだ番号・期末の結果・監査の指摘 */
@@ -1548,6 +1553,8 @@ export function policy(s: P1State, c: Ctx): Action[] {
   if (!CS_OFF.on) csPlace(s, c, acts, budget, reserve, take, can, dg);
   // v24（段 H2）：法務と M&A の手（SIM_LEGAL。Epic の町だけ）
   legalPlace(s, c, acts, budget, reserve, take, can, dg);
+  // 束 Q・W4C：Legendary の都の 3 幕（旗艦店・部長を置く・王者に返すカード）
+  capitalPlace(s, c, acts, budget, reserve);
   // v26（段 UI4）：突発のできごと・外交のカード（出た日に選ぶ。SIM_EVENT）
   // v28（段 P2）：ヒーローの組み合わせのカードも、できごとと同じ方針で選ぶ（最短＝いまのまま・通常＝おすすめ・100%＝見込みのいちばん大きい手）
   for (const x of cardInbox(s)) if (x.src === 'event' || x.src === 'diplo' || x.src === 'duo') acts.push({ kind: 'event', run: () => simEvent(s, x, c.policy) });
@@ -1718,6 +1725,30 @@ export const SIM_LEGAL: Record<PolicyId, { supply: number; patent: 'soon' | 'all
 /** v24 の計測の記録（買収の打診・調査・提示・断られた数） */
 const lgLog = { offers: 0, dd: 0, sent: 0, refused: 0 };
 export const legalLog = () => ({ ...lgLog });
+/**
+ * 束 Q・W4C：Legendary の都の 3 幕の手（通常・100%）。
+ * 1 幕：工房のあと、旗艦店をいちばん見込みの良いマスに（資金が値段 ＋ reserve あれば）。2 幕：課題が済んでいない部門のうち部長のいない部門に、
+ * 手の空いた人を部長に（1 日 1 人。任せて解いてもらう）。3 幕：月の手にいちばん相性の良いカードを出す
+ */
+function capitalPlace(s: P1State, c: Ctx, acts: Action[], budget: number, reserve: number) {
+  const cap = s.capital;
+  if (!cap || !inCapital(s) || cap.act >= 4) return;
+  if (!flagshipOf(s) && budget >= (P1B[FLAGSHIP]?.cost ?? 0) + reserve) acts.push({ kind: 'build', what: FLAGSHIP, run: () => buildFlagship(s) });
+  if (cap.act === 2 && c.policy !== 'rta') {
+    for (const def of DEPTS) {
+      const d = def.id;
+      if (cap.tasks[d]?.done != null || headOf(s, d)) continue;
+      const free = s.staff.filter((x) => x.task == null && !x.resting && !x.heads?.length).sort((a, b) => quality(b, d) - quality(a, d))[0];
+      if (!free) break;
+      acts.push({ kind: 'lead', run: () => setHead(s, d, free.hero) });
+      break;
+    }
+  }
+  if (cap.act === 3 && cap.duel && !cap.won && !cap.duel.card) {
+    const card = bestCard(s, cap.duel.move);
+    if (card) acts.push({ kind: 'skill', run: () => playCard(s, card) });
+  }
+}
 function legalPlace(s: P1State, c: Ctx, acts: Action[], budget: number, reserve: number, take: (id: string, keep?: number) => boolean, can: (id: string) => boolean, dg: (d: DutyId) => boolean) {
   const P = SIM_LEGAL[c.policy];
   if (!legalHere(s) || c.policy === 'rta') return;
@@ -2314,8 +2345,10 @@ export function routeOf(p: PolicyId): string[] {
   if (p === 'rta') return ['c1', byFee('C')[0], byFee('U')[0]];
   // v16（Rare の町 ①）：通常は Uncommon の 2 町で発表 → Rare の依頼状 → Rare の 1 町。100% は Rare の FULL_RARE 町まで
   // v23（段 H1：Epic の町 ①）：通常は Rare の 2 町で発表 → Epic の依頼状 → Epic の 1 町（3 回目の災害）。100% は Rare の FULL_RARE 町 → Epic の 3 町
-  if (p === 'normal') return ['c1', ...byFee('C').slice(0, 2), ...byFee('U').slice(0, 2), ...byFee('R').slice(0, 2), ...byFee('E').slice(0, 1)];
-  return ['c1', ...byFee('C'), ...byFee('U'), ...byFee('R').slice(0, FULL_RARE), ...byFee('E')];
+  // 束 Q・W4C：通常は Epic の 2 町で発表 → Legendary の依頼状 → 都（l1）。100% は Epic の 3 町 → 都。都が準備中（soon）のあいだは前のまま
+  const L = byFee('L');
+  if (p === 'normal') return ['c1', ...byFee('C').slice(0, 2), ...byFee('U').slice(0, 2), ...byFee('R').slice(0, 2), ...byFee('E').slice(0, L.length ? 2 : 1), ...L];
+  return ['c1', ...byFee('C'), ...byFee('U'), ...byFee('R').slice(0, FULL_RARE), ...byFee('E'), ...L];
 }
 
 // ---------------------------------------------------------------- 1 回の自動プレイ
@@ -2336,6 +2369,8 @@ export interface RunOpts {
    */
   acts?: (acts: Action[], s: P1State, atPause: boolean) => Action[];
   dig?: { perMonth?: number | null; pending?: number; cap?: number };
+  /** 束 Q・W4C：途中のセーブ（serializeP1）から始める。at は route のいまの町の番号 */
+  start?: { save: string; at: number };
   route?: string[];
   monthCap?: number;
 }
@@ -2356,10 +2391,11 @@ export function runOnce(p: PolicyId, seed: number, o: RunOpts = {}): RunResult {
       SIM_SHARD.hook = h;
     }
   }
-  const s = newP1(seed);
+  // 束 Q・W4C：途中のセーブから（route の at 番目の町にいる。都の確かめ用）
+  const s = o.start ? deserializeP1(o.start.save)! : newP1(seed);
   Object.assign(csLog, { pr: 0, prBrand: 0, put: 0, notice: 0, ads: 0 });
   AD_TIER.auto.upper = SIM_AD[p];
-  const c: Ctx = { policy: p, route: o.route ?? routeOf(p), at: 0, lineup: [], lineupDirty: true, shopsThisMonth: 0, monthEnd: null, lastBn: null, ban: new Set(o.ban ?? []), onlyFirst: !!o.onlyFirst, dayInMonth: 0, handCarry: 0, rpMoves: 0, runLeft: 0, runsMonth: 0, divesMonth: 0, preInv: 0, preG: 0 };
+  const c: Ctx = { policy: p, route: o.route ?? routeOf(p), at: o.start?.at ?? 0, lineup: [], lineupDirty: true, shopsThisMonth: 0, monthEnd: null, lastBn: null, ban: new Set(o.ban ?? []), onlyFirst: !!o.onlyFirst, dayInMonth: 0, handCarry: 0, rpMoves: 0, runLeft: 0, runsMonth: 0, divesMonth: 0, preInv: 0, preG: 0 };
   const res: RunResult = { policy: p, seed, sectors: [], actions: {}, days: 0, done: false, skillsAt: [], spend: { money: 0, tools: 0, fees: 0, end: 0 }, research: { C: 0, U: 0, allC: null }, recipes: 0, rpLeft: { end: 0, afterAll: 0, allAt: null }, v12: { revived: 0, dungeons: 0, dives: 0, best: 0, found: { U: 0, R: 0, E: 0, L: 0 }, got: { U: 0, R: 0, E: 0, L: 0 }, museum: false, income: 0, marks: 0 }, v14: { donations: 0, donateG: 0, donateRp: 0, inf: {}, infRp: 0, rpDug: 0 }, v14b: { levy: 0, grant: 0, preDonate: 0, lost: 0, delegated: 0, doneMonths: [], undone: 0, funds: 0, grow: 0, growHeroes: 0, redigRp: 0, resWaitU: 0 }, v16: { levy: 0, grant: 0, preDonate: 0, lost: 0, hitC: 0, hitU: 0, delegated: 0, delegatedU: 0, resWaitR: 0, comebackR: 0 }, v17: { promos: 0, passives: 0, items: 0, lvEnd: [], rarEnd: [], byTier: {} }, v18: { duties: 0, dutiesEnd: 0, heads: 0, headsEnd: 0, props: 0, approved: 0, sectorOk: 0, acts: 0, firstLead: null, firstHead: null }, v19: { chEnd: {}, ch: 0, hired: {}, morale: [], want: 0, stay: 0, quit: 0, pay: 0, pay0: 0 }, v20: { paid: 0, saved: 0, quarters: 0, preInv: 0, preG: 0, fatigue: [], morale: [], slow: [] }, v21: { rev: 0, wages: 0, months: 0, morale: [], high: [] }, v22: { got: 0, answered: 0, auto: 0, expired: 0, good: 0, sat: [], warns: 0, flames: 0, flameMonths: 0, pr: 0, prBrand: 0, put: 0, notice: 0, ads: 0, brandEnd: {}, gradeEnd: {} }, v23: { levy: 0, grant: 0, preDonate: 0, lost: 0, hitC: 0, hitU: 0, hitR: 0, kept: 0, delegated: 0, delegatedR: 0, resWaitE: 0, comebackE: 0 }, v24: { ma: 0, maG: 0, acqRev: 0, patents: 0, stopped: 0, royalty: 0, suits: 0, won: 0, lost: 0, settled: 0, contracts: 0, saved: 0, penalty: 0, preDonateG: 0 }, v25: { made: {}, pop: {}, boxed: {}, auto: {}, months: {}, src: {} }, v26: { ev: newEventStat(), dip: newDipStat(), rel: {} }, v28: { found: [], made: 0, opt: {} } };
   /** v19：雇ったことのあるヒーロー（はじめの 3 人も入れる。新しく来た人を数える） */
   const heroSeen = new Set(s.staff.map((x) => x.hero));
@@ -2374,7 +2410,7 @@ export function runOnce(p: PolicyId, seed: number, o: RunOpts = {}): RunResult {
   /** v13：いま取れる C・U の研究パネル（全部開けたあとに入る RP は、使い道の無い余り） */
   const cuResearch = fullSkills().filter((k) => isResearch(k)).map((k) => k.id);
   let progress = { got: -1, claimed: -1, day: 0 };
-  let cur = newRun('c1');
+  let cur = newRun(o.start ? (s.sector ?? 'c1') : 'c1');
   res.sectors.push(cur);
   let skillsSeen = 0;
   const invSeen: { n: number; sector: string | undefined; by: Record<string, number> } = { n: 0, sector: s.sector, by: {} };
@@ -2818,6 +2854,17 @@ export function runOnce(p: PolicyId, seed: number, o: RunOpts = {}): RunResult {
       if (presentLock(s) === 'research') cur.dig.resWait++;
       // v15：他社の巻き返し（Uncommon のセール）が始まった月
       if (r.comeback) cur.comeback++;
+      // 束 Q・W4C：都の総力戦の記録（表 31）
+      if (inCapital(s) && s.capital) {
+        const k = (res.cap ??= { acts: [], wins: 0, losses: 0, retries: 0, cleared: null });
+        k.acts.push(s.capital.act);
+        k.retries = s.capital.retries ?? 0;
+        if (r.duel) {
+          if (r.duel.win) k.wins++;
+          else k.losses++;
+        }
+        if (s.capital.act === 4 && k.cleared == null) k.cleared = r.month;
+      }
       cur.log.push({ m: r.month, rank: r.rank, rev: r.revenue, top: Math.max(...r.area.filter((x) => !x.me).map((x) => x.sales)), money: Math.round(s.money), bn: r.bottleneck, read: readBn(s) });
       o.onMonth?.(s, cur.id, r.month);
       c.monthEnd = r;
@@ -3435,21 +3482,40 @@ export function tables(rep: Report2): string {
     }
     out.push('');
   }
+  // 束 Q・W4C：Legendary の都（3 幕の総力戦）
+  if (rep.runs.some((r) => r.cap)) {
+    out.push('### 表 31：Legendary の都（3 幕の総力戦。束 Q・W4C）');
+    out.push('');
+    out.push(`シード ${seeds.join('・')}。都に着いた通しだけ。月は都の月の締めの回数（旗艦店などのお店が開いてから 30 日ごと）。「2 幕」「3 幕」はその幕に入っていた最初の締め。3 幕は王者との 3 か月（${CAPITAL.duel.need} 勝で制覇の条件・2 敗でやり直し）。老舗の強さは LEGEND_RIVAL.base ${LEGEND_RIVAL.base}・2 幕の課題 ${CAPITAL.tasks} / 11・部長は ${CAPITAL.headDays[0]}〜${CAPITAL.headDays[1]} 日。目安：都にいる月数の中央 6〜9 か月・詰まって止まるシード 0。`);
+    out.push('');
+    out.push('| 方針 | 都に着いた | 制覇 | 都にいた月数（中央・範囲） | 2 幕 | 3 幕 | 3 幕の勝ち・負け（平均） | やり直した（のべ） | 止まったシード |');
+    out.push('|---|---|---|---|---|---|---|---|---|');
+    for (const p of pols) {
+      const runs = rep.runs.filter((r) => r.policy === p && r.cap);
+      if (!runs.length) continue;
+      const done = runs.filter((r) => r.cap!.cleared != null);
+      const months = done.map((r) => r.cap!.cleared!).sort((a, b) => a - b);
+      const med = months.length ? months[Math.floor((months.length - 1) / 2)] : NaN;
+      const first = (n: number) => mean(runs.map((r) => r.cap!.acts.findIndex((a) => a >= n) + 1).filter((x) => x > 0));
+      out.push(`| ${POLICY_NAME[p]} | ${runs.length}/${rep.runs.filter((r) => r.policy === p).length} | ${done.length}/${runs.length} | ${months.length ? `${med}（${range(months)}）` : '—'} | ${first(2).toFixed(1)} | ${first(3).toFixed(1)} | ${mean(runs.map((r) => r.cap!.wins)).toFixed(1)}・${mean(runs.map((r) => r.cap!.losses)).toFixed(1)} | ${runs.reduce((a, r) => a + r.cap!.retries, 0)} | ${runs.filter((r) => r.cap!.cleared == null).map((r) => r.seed).join('・') || '—'} |`);
+    }
+    out.push('');
+  }
   // 表 25（段 I2 で足した。計測の比べ用）：方針 × ランクの実時間（秒。シードの平均）と、シードごとの合計（秒）
   {
     out.push('### 表 25：方針 × ランクの実時間（秒。シードの平均）');
     out.push('');
     out.push(`シード ${seeds.join('・')} の平均。ランクごとは、着いてから離れるまで（再発掘を除く。Common はチュートリアルを含む）。前後の比べ（目安：合計 ±3%・ランクごと ±5%）に使う。`);
     out.push('');
-    out.push('| 方針 | 合計 | C | U | R | E | シードごとの合計 |');
-    out.push('|---|---|---|---|---|---|---|');
+    out.push('| 方針 | 合計 | C | U | R | E | L | シードごとの合計 |');
+    out.push('|---|---|---|---|---|---|---|---|');
     for (const p of pols) {
       const runs = rep.runs.filter((r) => r.policy === p);
       if (!runs.length) continue;
       const tierSec = (tier: Tier) => mean(runs.map((x) => x.sectors.filter((r) => r.tier === tier && !r.revisit).reduce((a, r) => a + (secOf(p, r, 'left') ?? 0), 0) + (tier === 'C' ? SIM_TIME[p].tutorial : 0)));
       const f = (v: number) => Math.round(v).toLocaleString('en-US');
       const bySeed = [...runs].sort((a, b) => a.seed - b.seed).map((r) => f(totalSec(r))).join('・');
-      out.push(`| ${POLICY_NAME[p]} | ${f(mean(runs.map(totalSec)))} | ${f(tierSec('C'))} | ${f(tierSec('U'))} | ${f(tierSec('R'))} | ${f(tierSec('E'))} | ${bySeed} |`);
+      out.push(`| ${POLICY_NAME[p]} | ${f(mean(runs.map(totalSec)))} | ${f(tierSec('C'))} | ${f(tierSec('U'))} | ${f(tierSec('R'))} | ${f(tierSec('E'))} | ${f(tierSec('L'))} | ${bySeed} |`);
     }
     out.push('');
   }
@@ -3643,8 +3709,8 @@ export function tables(rep: Report2): string {
       `3 シードの平均（最小〜最大）。「v24」は段 UI1 の前の main の同じ 3 シード（\`V24_TIER\`）。C・U・R・E は ±5% が目安。カードの数はランクごとの月の締め 1 回あたり（出た・時間を止めて出した・上限で受け箱に回った）。上限は C ${CARD.cap.C}・U ${CARD.cap.U}・R 以上 ${CARD.cap.R} 枚／月・同じヒーロー月 1・同じ種類は ${CARD.kindGap} か月あける。方針：通常だけ、ヒーローの提案（店員・職人・調達係・手の空いた人）のおすすめを部長の提案と同じ条件で受ける（受ける手：${[...SIM_CARD_TAKE].map((k) => TAKE_NAME[k] ?? k).join('・')}。出店・品ぞろえの入れ替え・パネルの順・人の配置・宣伝は方針のまま）。最短・100% はカードを使わない（カードは作られるが選ばない）。「受けた」は、カードの手か、部長の提案を承認した数。`,
     );
     out.push('');
-    out.push('| 方針 | 合計（v24） | うち C（v24） | うち U（v24） | うち R（v24） | うち E（v24） | カード／月 C（出す・受け箱） | U | R | E | 任せて実行 | 詰まって止まるシード |');
-    out.push('|---|---|---|---|---|---|---|---|---|---|---|---|');
+    out.push('| 方針 | 合計（v24） | うち C（v24） | うち U（v24） | うち R（v24） | うち E（v24） | カード／月 C（出す・受け箱） | U | R | E | 任せて実行 | 部長が実行／社長に上がった（R・E の月あたり） | 詰まって止まるシード |');
+    out.push('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const p of pols) {
       const runs = rep.runs.filter((r) => r.policy === p);
       if (!runs.length) continue;
@@ -3659,7 +3725,14 @@ export function tables(rep: Report2): string {
       };
       const tot = mean(runs.map(totalSec));
       const auto = mean(runs.map((r) => Object.values(r.v25.auto).reduce((a, n) => a + (n ?? 0), 0)));
-      out.push(`| ${POLICY_NAME[p]} | ${pc(tot, B.total)} | ${pc(byTier('C'), B.C)} | ${pc(byTier('U'), B.U)} | ${pc(byTier('R'), B.R)} | ${pc(byTier('E'), B.E)} | ${per('C')} | ${per('U')} | ${per('R')} | ${per('E')} | ${auto.toFixed(1)} | ${runs.filter((r) => !r.done).length} |`);
+      // 束 Q（W2C）：部長が実行した小さな提案・社長に上がった提案（月あたり）
+      const headUp = (tier: Tier) => {
+        const m = runs.reduce((a, r) => a + (r.v25.months[tier] ?? 0), 0);
+        if (!m) return '—';
+        const f = (k: 'head' | 'up') => (runs.reduce((a, r) => a + ((r.v25 as { head?: Record<string, number>; up?: Record<string, number> })[k]?.[tier] ?? 0), 0) / m).toFixed(2);
+        return `${f('head')}／${f('up')}`;
+      };
+      out.push(`| ${POLICY_NAME[p]} | ${pc(tot, B.total)} | ${pc(byTier('C'), B.C)} | ${pc(byTier('U'), B.U)} | ${pc(byTier('R'), B.R)} | ${pc(byTier('E'), B.E)} | ${per('C')} | ${per('U')} | ${per('R')} | ${per('E')} | ${auto.toFixed(1)} | ${headUp('R')}・${headUp('E')} | ${runs.filter((r) => !r.done).length} |`);
     }
     out.push('');
     out.push('出どころごと（1 回の通しあたりの平均：出た数・受けた数と割合）');

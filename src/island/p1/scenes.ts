@@ -12,6 +12,9 @@ import { PRO } from './scenes-pro';
 import { CH2 } from './scenes/ch2';
 import { CH3 } from './scenes/ch3';
 import { CH4 } from './scenes/ch4';
+// 束 Q・W4C：第 5 章（Legendary の都）
+import { CH5 } from './scenes/ch5';
+import { FIN } from './scenes-fin';
 
 export const SCENES: StoryScene[] = [
   // ---------------------------------------------------------------- 序章「看板を掲げる日」（束 Q・W2A。scenes-pro.ts）
@@ -21,5 +24,7 @@ export const SCENES: StoryScene[] = [
   ...CH2,
   ...CH3,
   ...CH4,
+  ...CH5,
   ...CHEERS,
+  ...FIN, // 束 Q（W4D）：終章とエンディング（あゆみから見直す口。scenes-fin.ts）
 ];

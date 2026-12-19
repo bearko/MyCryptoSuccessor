@@ -12,6 +12,8 @@ import { t } from '../../i18n';
 import { inTutorial } from './card';
 import { duoDex } from './duo';
 import { everHead } from './headtalk';
+import { capitalCleared } from './capital';
+import { heirTrophy } from './finale';
 import { landCleared } from './land';
 import { storySeen } from './story';
 import type { P1State } from './model';
@@ -99,9 +101,25 @@ export const TROPHIES: TrophyDef[] = [
     id: 'epic_clear',
     icon: '👑',
     name: () => t('若き後継者', 'The Young Successor'),
-    cond: () => t('Epic ランドを制覇する（いまのゲームのクリア）', 'Conquer the Epic lands (clears the game for now)'),
+    cond: () => t('Epic ランドを制覇する（第 4 章）', 'Conquer the Epic lands (Chapter 4)'),
     from: () => t('孫権のパッシブ', 'Sun Quan’s passive'),
     test: (s) => !!s.flags.landEpic || landCleared(s, 'E'),
+  },
+  // 束 Q（W4C・W4D）：第 5 章（都の制覇）と終章
+  {
+    id: 'capital_clear',
+    icon: '🏛',
+    name: () => t('1st プレジデント', 'The First President'),
+    cond: () => t('Legendary の都を制覇する（第 5 章）', 'Conquer the Legendary capital (Chapter 5)'),
+    from: () => t('ジョージ・ワシントンのパッシブ', 'George Washington’s passive'),
+    test: (s) => capitalCleared(s),
+  },
+  {
+    id: 'heir',
+    icon: '🖋',
+    name: () => t('受け継ぐ者', 'The Successor'),
+    cond: () => t('終章「Successor」を見届ける（Lime のクリア）', 'See the finale, “Successor”, through (clears Lime)'),
+    test: (s) => heirTrophy(s),
   },
 ];
 export const TROPHY_BY_ID: Record<string, TrophyDef> = Object.fromEntries(TROPHIES.map((x) => [x.id, x]));

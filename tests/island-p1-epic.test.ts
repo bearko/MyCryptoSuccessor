@@ -163,8 +163,8 @@ describe('1. Epic の町を開く', () => {
       // Epic の復刻品・骨董は他社の sells に入れない
       for (const r of rivalsOf(d.id)) expect(Object.keys(r.sells).some((k) => k.startsWith('Relic-'))).toBe(false);
     }
-    // Legendary はいまのまま雲
-    expect(SECTORS.find((x) => x.id === 'l1')!.cloud).toBe(true);
+    // 束 Q・W4C：Legendary の都は雲から出た（Epic の 2 町で発表 → 依頼状で入れる。tests/island-p1-capital.test.ts）
+    expect(SECTORS.find((x) => x.id === 'l1')!.cloud).toBeUndefined();
     expect(TIERS.E).toMatchObject({ n: 26, rival: 5, demand: 4.5, commonPull: 0.25 });
     const r = rivalsOf('e1')[0];
     expect(rivalBase0(r, 'E', 'e1')).toBeCloseTo(r.base * 5 * EPIC_RIVAL.base, 5);
@@ -318,9 +318,11 @@ describe('3. Epic の発掘', () => {
     expect(presentPages(s)[1].text).toContain('[[分けた]]');
     expect(present(s)).toMatchObject({ rp: 937, letter: null });
     const t2 = townAt('e2', 'E', ['e1']);
-    expect(presentPages(t2)[2].text).toContain('Legendary の都はまだ雲の向こう');
+    // 束 Q・W4C：Legendary の都が遊べるようになったので「雲の向こう」とは言わない（都へ進出できる）
+    expect(presentPages(t2)[2].text).not.toContain('雲の向こう');
     expect(present(t2)).toMatchObject({ letter: 'L' });
-    expect(presentAfter('L', 0, false, 'E')).toContain('雲の向こう');
+    expect(presentAfter('L', 0, false, 'E')).toContain('都');
+    expect(presentAfter('L', 0, false, 'E')).not.toContain('雲の向こう');
   });
 });
 

@@ -555,3 +555,52 @@ html.is-uxc .uxd-nw {
 html.is-uxc .uxd-prop-screen > .uxd-more {
   justify-content: flex-start;
 }
+
+/* 束 Q（W2C）：カードの上で決裁する（引き換え・変わること・社長に上がった理由・くわしく） */
+html.is-uxc .uxd-lever {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 0;
+  padding: 6px 8px;
+  background: var(--ux-paper);
+  color: var(--ux-ink);
+  box-shadow: inset 0 0 0 2px var(--ux-ink);
+}
+html.is-uxc .uxd-lever-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+html.is-uxc .uxd-lever-lose {
+  color: #9c2238;
+}
+html.is-uxc.is-cvd .uxd-lever-lose {
+  color: #8a4408;
+}
+html.is-uxc .uxd-up {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--ux-amber);
+}
+html.is-uxc .uxd-detail {
+  min-height: 44px;
+}
+html.is-uxc .uxd-card > .uxp-foot .uxd-foot-keys {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+html.is-uxc .uxd-card > .uxp-foot .uxd-foot-keys > .uxd-detail {
+  flex: none;
+}

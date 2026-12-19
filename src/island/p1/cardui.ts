@@ -106,6 +106,25 @@ export function cardChoose(ctx: Ctx, s: P1State, c: Card, k: number, isRec: bool
   close(res, label);
 }
 
+/**
+ * 束 Q（W2C）：カードの上で承認する（提案書を通らない）。提案書と同じ Plan を同じ approveCard で打つ。
+ * 棚の主力が外れる手は、今までどおり先に 3 択（cardChoose へ）。打てなければ（資金・研究ポイント）トーストで知らせてカードを残す
+ */
+export function cardApprove(ctx: Ctx, s: P1State, c: Card, k: number, isRec: boolean, label: string, close: (res: ChooseRes | null, label: string) => void, quiet: () => void, delegOn: () => boolean) {
+  const plan = planOfChoice(s, c, k);
+  if (!plan || shelfGate(s, plan).length) return cardChoose(ctx, s, c, k, isRec, label, close, quiet, delegOn);
+  const r = approveCard(s, c.id, plan);
+  if (!r.ok) {
+    ctx.toast(r.err === 'rp' ? t('研究ポイントが足りません', 'Not enough RP') : r.err === 'money' ? t('資金が足りません', 'Not enough funds') : t('この提案はもう打てません', 'This proposal can no longer be made'));
+    if (r.err === 'gone') close(null, label);
+    return;
+  }
+  if (delegOn() && trustOn(s, c)) ctx.toast(t(`🤝 ${heroName(c.hero!)}に、同じ種類の手を任せました（受け箱からいつでも戻せます）`, `🤝 Trusted ${heroName(c.hero!)} with this kind of move (undo any time from the inbox)`));
+  if (PROPOSAL_SRC.includes(c.src)) sayToast(ctx.toast, c.hero, 'approved', c.id);
+  picked = c.choices[k];
+  close({ ok: true, did: r.did.join(t('・', ' · ')) }, label);
+}
+
 /** カードを出す（時間が止まる）。選ぶと手を打って閉じる。足りないときはトーストで知らせてカードを残す */
 export function showCard(ctx: Ctx, c: Card, hooks: CardHooks) {
   const s = ctx.s();

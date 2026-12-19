@@ -27,7 +27,8 @@ export function rankUpTier(s: Pick<P1State, 'land'>, target: string): Tier | nul
   if (!land || land.mine.includes(target)) return null;
   const tier = sectorDef(target).tier;
   const top = Math.max(...land.mine.map((id) => rankOf(sectorDef(id).tier)));
-  return rankOf(tier) > top ? tier : null;
+  // 束 Q・W4C：Legendary の都へは仕切り直しをしない（資金・人・パネル・部門・全社方針を全部持ち込む総力戦。揺れの演出だけ：capital.ts）
+  return rankOf(tier) > top && tier !== 'L' ? tier : null;
 }
 
 /** 写し（またはいまの町）の在庫のうち、そのランクの町で骨董として売れる復刻品（SKU → 個数）。倉庫・お店の裏・棚 */

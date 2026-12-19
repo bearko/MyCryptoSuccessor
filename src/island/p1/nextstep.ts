@@ -12,6 +12,7 @@ import { t } from '../../i18n';
 import { TOP_STREAK, type Mat } from './data';
 import { clearGoal, has, myShops, recipeOf, type P1State } from './model';
 import { planMoves, type Move } from './planmoves';
+import { capitalLine } from './capital';
 
 export type NextState = 'done' | 'booked' | 'todo';
 export interface NextItem {
@@ -25,7 +26,10 @@ export type NextGo =
   | { k: 'rescue' }
   | { k: 'month' }
   | { k: 'ranking' }
-  | { k: 'chief' };
+  | { k: 'chief' }
+  /** 束 Q（W4C・W4D）：都の総力戦の札を開く／物語を読み返す（あゆみ） */
+  | { k: 'capital' }
+  | { k: 'ayumi' };
 export interface NextStep {
   kind: 'learn' | 'rescue' | 'move' | 'goal';
   title: string;
@@ -88,7 +92,15 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     return { kind: 'learn', title: t('買う人を雇う', 'Hire a buyer'), items: learnItems(s), go: { k: 'learn', part } };
   }
   if (s.money < 0) return { kind: 'rescue', title: t('資金を立て直す', 'Get funds back on track'), items: [{ label: t('資金がマイナスです', 'Funds are below zero'), st: 'todo' }], go: { k: 'rescue' } };
+  // 束 Q（W4D）：物語を終えたあとは、読み返す口（会社はそのまま続けられる）
+  if (s.finale?.done) return { kind: 'goal', title: t('Lime 復興 完了', 'Lime restored'), items: [{ label: t('物語を「あゆみ」で読み返す', 'Read the story again'), st: 'done' }], go: { k: 'ayumi' } };
   const ms = moves(s).filter((m) => m.id !== 'dig' || !s.digRun);
+  // 束 Q（W4C）：都では、いまの幕が次の一手（1 幕 旗を立てる → 2 幕 11 部門 → 3 幕 王者との 3 か月）。その下に、いま効く手を 2 つまで
+  const cap = capitalLine(s);
+  if (cap) {
+    const items: NextItem[] = [{ label: cap.text, st: cap.act >= 4 ? ('done' as NextState) : ('todo' as NextState) }, ...ms.slice(0, 2).map((m) => ({ label: m.title, st: 'todo' as NextState }))];
+    return { kind: 'goal', title: t(`都の総力戦：${cap.title}`, `Capital showdown: ${cap.title}`), items, go: { k: 'capital' } };
+  }
   if (ms.length) {
     const top = ms[0];
     const items: NextItem[] = ms.slice(1, 3).map((m) => ({ label: m.title, st: 'todo' as NextState }));

@@ -232,6 +232,39 @@ export const EPIC_RIVAL: typeof UNCOMMON_RIVAL = {
   sale: { target: 1.3, min: 0.15, months: 3, cool: 1, max: 2 },
 };
 /**
+ * Legendary の都の老舗 4 社の強さ（束 Q・W4C。EPIC_RIVAL と同じ形。ランクの倍率 TIERS.L.rival ×8 にさらに掛ける）。
+ * base 80：仕切り直しなしで全部持ち込んだ会社（1 か月目から Epic の終わりと同じくらい売れる）が、3 幕で 1〜2 回は王者に負けて、
+ * 都にいる月数が 6〜9 か月になる強さ（自動プレイの通常。docs/ISLAND_BALANCE.md）。
+ * 巻き返しのセールは無い（max 0）：都では王者（売上 1 位の老舗）が 3 幕で毎月 1 手を打つ（capital.ts の MOVES）。
+ * 商圏の取り合い（AREA_TUNE）は無い（都は 1 町だけ。置き場所の遊びは 1 幕の旗艦店のヒートマップで）
+ */
+export const LEGEND_RIVAL: typeof UNCOMMON_RIVAL = {
+  base: 80,
+  town: {},
+  growth: 0.015,
+  baseCap: 1.1,
+  entryAfter: 3,
+  sale: { target: 1.3, min: 0.15, months: 3, cool: 1, max: 0 },
+};
+/**
+ * Legendary の都の 3 幕の総力戦（束 Q・W4C。決まりは capital.ts・docs/ISLAND_PHASE1.md「Legendary の都」）。
+ * - brand：都の売れ方へのブランド力の重み。自社の売り場の強さ ×(1 ＋ min(cap, max(0, ブランド力 − from) × per))（老舗は名前で売る＝ブランド力で並ぶ）
+ * - aid：援軍。出店した町（都を除く。復興が half 以上）が every 日ごとに、町のランクの per[ランク] × SALES1.units 個 × 復興の割合を送る。
+ *   3 幕で 2 敗するたびに ×(1 ＋ retry × 負けた回数)。届く日数は、地図のふち（境）から旗艦店までの道のり ÷ 荷車の速さ
+ * - tasks：2 幕で 3 幕へ進むのに要る「都の課題」の数（11 のうち）。headDays：部長が自分で解く日数（出来の高い人ほど短い）
+ * - duel：3 幕。rounds か月のうち need 勝で制覇の条件。fit：出した全社方針のカードと王者の手の相性（効く・ふつう・効かない・出さない）が、
+ *   その月の都での自社の売り場の強さに掛かる。tire：2 敗でやり直すたびに、王者の手の上乗せが ×(1 − tire × やり直した回数)
+ */
+/** 旗艦店の建物の id（デパート） */
+export const FLAGSHIP = 'department';
+export const CAPITAL = {
+  brand: { from: 300, per: 0.0008, cap: 0.8 },
+  aid: { per: { C: 3, U: 5, R: 8, E: 12, L: 0 } as Record<Tier, number>, half: 0.5, every: 30, retry: 0.25 },
+  tasks: 7,
+  headDays: [30, 60] as [number, number],
+  duel: { rounds: 3, need: 2, tire: 0.3, fit: { good: 1.3, normal: 1.1, bad: 0.9, none: 1 } },
+};
+/**
  * Epic の町の商圏の取り合い（段 H1。RARE_AREA と同じ式・同じ項目）。Epic の地図は 26 × 26 マスと Rare（21）より広いので、
  * 距離の重み d0 を広さに合わせて少し伸ばした（Rare 1.3 → 1.6 マス。1 軒で届く町の割合が Rare と同じくらい）。ほかは Rare と同じ
  */
@@ -245,7 +278,7 @@ export const areaTuneOf = (tier?: Tier) => AREA_TUNE[tier ?? 'C'] ?? RARE_AREA;
 /** 営業の奥義の予告（理解度 15。効き目は段 I。表示だけ） */
 export const SALES_MASTERY = () => t('奥義 1：撤退した他社の土地を、出店許可なしで取れる（準備中）', 'Mastery 1: take over land left by a closed rival with no permit (coming soon)');
 /** そのランクの他社の強さ（Uncommon・Rare・Epic。Common は null） */
-export const RIVAL_TUNE: Partial<Record<Tier, typeof UNCOMMON_RIVAL>> = { U: UNCOMMON_RIVAL, R: RARE_RIVAL, E: EPIC_RIVAL };
+export const RIVAL_TUNE: Partial<Record<Tier, typeof UNCOMMON_RIVAL>> = { U: UNCOMMON_RIVAL, R: RARE_RIVAL, E: EPIC_RIVAL, L: LEGEND_RIVAL };
 
 // ---------------------------------------------------------------- 建てられる建物
 
@@ -279,6 +312,8 @@ export const P1_BUILDINGS: P1Building[] = [
   { id: 'amusement', kind: 'fun', cost: 40000, days: 20, upkeep: 5000, soon: true },
   // 段 FACTORY1a：「大型施設 → 工場（準備中）」は外した（工場は工房の建て替え：FACTORY。入り口を 1 つに）
   { id: 'harbor', kind: 'big', cost: 120000, days: 30, upkeep: 9000, soon: true },
+  // 束 Q・W4C：Legendary の都の旗艦店（大型施設の枠。絵はいちばん大きいお店のデパート・2 × 2）。都でだけ・会社で 1 つ（model.ts の canBuild・capital.ts）
+  { id: 'department', kind: 'shop', cost: 300000, days: 12, upkeep: 12000, shelves: 3, pull: 2.2 },
   // 遺物の展示館（発掘 v2 の 4 段目）：復興した土地にだけ・会社で 1 つ。値段はブティック（Common の大きめの建物）と同じくらい
   { id: 'museum', kind: 'museum', cost: 15000, days: 10, upkeep: 600 },
 ];
@@ -293,7 +328,7 @@ export const BUILD_CATS: { id: string; name: string; icon: string; ids: string[]
   { id: 'logi', name: t('物流・倉庫', 'Logistics'), icon: '📦', ids: ['warehouse', 'logistics'] },
   { id: 'food', name: t('飲食', 'Food'), icon: '🍜', ids: ['ramen', 'cafe', 'bakery'] },
   { id: 'fun', name: t('娯楽', 'Leisure'), icon: '🎡', ids: ['arcade', 'amusement'] },
-  { id: 'big', name: t('大型施設', 'Large sites'), icon: '🏭', ids: ['harbor'] },
+  { id: 'big', name: t('大型施設', 'Large sites'), icon: '🏭', ids: ['department', 'harbor'] },
   // 発掘 v2 の 4 段目：復興した土地ができると開く
   { id: 'relic', name: t('遺物', 'Relics'), icon: '🏛', ids: ['museum'] },
 ];
@@ -960,8 +995,36 @@ export const SECTORS: SectorDef[] = [
       intro: [goal(t('クリプト・サン・シティ', 'Crypto Sun City')), RESEARCH_E, FIRST_POT],
     },
   },
-  // ---------------------------------------------------------------- Legendary（雲の向こう）
-  { id: 'l1', tier: 'L', name: t('ヤマピーキングダム', 'Yamapi Kingdom'), fee: 0, at: [50, 23], grid: [0, 0], cloud: true, profile: { tag: t('ブランド力で売る、ランドいちばんの都', 'The capital of the land, won by brand power'), intro: [] } },
+  // ---------------------------------------------------------------- Legendary（束 Q・W4C：王のいない都。3 幕の総力戦は capital.ts）
+  // 他社は老舗 4 社：「名前で売る」＝物は外から仕入れ、ブランド力が高い（売り場の強さはランクの倍率 × LEGEND_RIVAL）。買収できない（legal.ts）。
+  // 都の売れ方にはブランド力が強く効く（CAPITAL.brand）。入国料 0（Epic の 2 町で発表 → Legendary の調査依頼状。災害と徴収は無い：reset.ts の rankUpTier）。
+  {
+    id: 'l1',
+    tier: 'L',
+    name: t('ヤマピーキングダム', 'Yamapi Kingdom'),
+    fee: 0,
+    at: [50, 23],
+    grid: [0, 0],
+    profile: {
+      rivals: [
+        rv('gansoya', t('元祖ヤマピー堂', 'Original Yamapi-do'), { Sensu: 1.4, Lantern: 1.3, Mallet: 1.2, Hat: 1.1, JapaneseDoll: 1 }, 19000, 'import', 0.22),
+        rv('outo', t('王都百貨', 'Royal City Department'), { Scissors: 1.3, 'Node-Doll': 1.3, Chair: 1.1, Parasol: 1, MusicBox: 1 }, 17000, 'general_store', 0.18),
+        rv('norenkai', t('のれん会本舗', 'Noren Guild Honpo'), { Knife: 1.2, Ribbon: 1.2, Sensu: 1.1, Goblet: 1 }, 15000, 'greengrocer', 0.15),
+        rv('goyotashi', t('御用達商会', 'By-Appointment Trading'), { Compass: 1.2, Quill: 1.2, Lantern: 1, Hat: 1 }, 14000, 'watch', 0.13),
+      ],
+      gap: ['Moai', 'Monocle'],
+      demand: { Moai: 1.5, Monocle: 1.5 },
+      routesOpen: true,
+      homes: 1.4,
+      ads: 1.2,
+      tag: t('ブランド力で売る、ランドいちばんの都', 'The capital of the land, won by brand power'),
+      intro: [
+        t('[[ヤマピーキングダム]]へようこそ！ 名前で売る都だよ。目標は[[都の総力戦]]の 3 幕を勝ち抜くこと。', 'Welcome to [[Yamapi Kingdom]], a city that sells by name! Your goal: win the three acts of the [[capital showdown]].'),
+        t('1 幕は[[旗艦店]]。建築の[[大型施設]]で、老舗の商圏のまん中に割り込む場所を選ぼう！', 'Act 1 is your [[flagship store]]. From [[Large sites]], pick a spot that cuts into the old shops’ trade areas!'),
+        t('まずは[[工房]]から。これまでの町が[[援軍]]の商品を送ってくれるよ。', 'Start with the [[workshop]]. Your past towns will send [[reinforcement]] goods.'),
+      ],
+    },
+  },
 ];
 
 /** すべてのセクタの同業他社（id はセクタをまたいで重ならない） */
@@ -1747,7 +1810,8 @@ export const DIG_BALANCE: {
     R: { first: 15, lv: [8, 15, 20, 25], topic: 250, tablet: 125, present: 375 },
     // Epic の町 ①（段 H1）：お題・石板・発表は Rare の 2.5 倍（研究パネルの値段 rpPrice.E も Rare の 2.5 倍）。出土品 1 個ぶんは変えない
     E: { first: 15, lv: [8, 15, 20, 25], topic: 625, tablet: 312, present: 937 },
-    L: { first: 15, lv: [8, 15, 20, 25], topic: 0, tablet: 0, present: 0 },
+    // Legendary の都（束 Q・W4C）：お題・石板・発表は Epic の 2.5 倍（研究パネルの値段 rpPrice.L も Epic の約 2.5 倍）
+    L: { first: 15, lv: [8, 15, 20, 25], topic: 1560, tablet: 780, present: 2340 },
   },
   // 地層の硬さ（層ごと・手前 → 奥。1 打の強さ 1 のときに打つ回数の範囲）。v11：正面の壁を手前から奥へ。奥ほど硬い
   hard: {
@@ -1779,11 +1843,20 @@ export const DIG_BALANCE: {
       [7, 8],
       [8, 9],
     ],
+    // Legendary の都（束 Q・W4C）：壁は Epic と同じ（都で長く掘らせない。3 幕の総力戦のうち発掘は「お題 4 つのうち 2 つ」だけ）
+    L: [
+      [4, 5],
+      [5, 5],
+      [5, 6],
+      [6, 7],
+      [7, 8],
+      [8, 9],
+    ],
   },
   // 荒れ地 1 か所の正面の壁（横 7 × 縦 9。スマホの縦長の全画面に合う形）
-  wall: { C: [7, 9], U: [7, 9], R: [7, 9], E: [7, 9] },
+  wall: { C: [7, 9], U: [7, 9], R: [7, 9], E: [7, 9], L: [7, 9] },
   // 壁に埋まっているもの（マス × 層 1 枚あたり）。v10 の断面（Common 140 マス・Uncommon 168 マス × エクステ 24%・素材 14%）と、1 か所の出土の数がそろうように
-  odds: { C: { ext: 0.178, mat: 0.104 }, U: { ext: 0.16, mat: 0.093 }, R: { ext: 0.14, mat: 0.09 }, E: { ext: 0.125, mat: 0.08 } },
+  odds: { C: { ext: 0.178, mat: 0.104 }, U: { ext: 0.16, mat: 0.093 }, R: { ext: 0.14, mat: 0.09 }, E: { ext: 0.125, mat: 0.08 }, L: { ext: 0.125, mat: 0.08 } },
   // 自動発掘：適性の速さ 1.0 で 1 日に打つ回数
   autoPerDay: 3,
   // 発掘のスキルツリー（仮。Lv が上がるほど levelCost で ×2・×3.5・×5.5・×8）
@@ -1830,14 +1903,14 @@ export const DIG_BALANCE: {
     hint: 2,
     // 深い層の許可：掘れる層の数（Lv0〜5）。ダンジョンの深さは DIG_BALANCE.dungeon.deep
     // Rare：Lv2 で 3 層目・Lv3 で 4 層目・Lv4 で 5 層目。Epic：Lv5 で 6 層目（1 段上）
-    deep: { C: [2, 3, 3, 3, 3, 3], U: [2, 2, 3, 4, 4, 4], R: [2, 2, 3, 4, 5, 5], E: [2, 2, 3, 4, 5, 6] },
+    deep: { C: [2, 3, 3, 3, 3, 3], U: [2, 2, 3, 4, 4, 4], R: [2, 2, 3, 4, 5, 5], E: [2, 2, 3, 4, 5, 6], L: [2, 2, 3, 4, 5, 6] },
     // 研究の目利き：研究 Lv の上限（Lv0〜5）と、深い層ほど研究が進みやすい倍率（層 n で 1 + 0.25 × (n − 1) × 倍率 個ぶん）
     cap: [3, 4, 5, 5, 5, 5],
     deepMul: [0, 0, 0, 1, 1.5, 2],
     // 発破（段 DIG3：爆弾は地中に埋まっている。掘り出すと爆発。費用なし）：埋まっている数と範囲（N × N）。威力（はがす層の数）は power の段 1・1・2・2・3
     bombs: [2, 3, 4, 5, 6],
     // 調整 v44：Rare・Epic の荒れ地ほど多く埋まる（発破の火薬代で壁を崩していた 100% の手の代わり）
-    bombTier: { C: 0, U: 1, R: 3, E: 5 },
+    bombTier: { C: 0, U: 1, R: 3, E: 5, L: 5 },
     blastSize: [3, 3, 3, 4, 5],
     // 掘削ドリル：押したマス 1 つを奥へ N 層・1 回の燃料代（G）
     drill: [3, 4, 5, 6, 7],
@@ -1864,11 +1937,11 @@ export const DIG_BALANCE: {
   sessionSec: 15,
   repeatMs: 170,
   // 発掘許可の申請料（仮。セクタの 1 か所目は無料）
-  permitFee: { C: 2000, U: 8000, R: 20000, E: 50000 },
+  permitFee: { C: 2000, U: 8000, R: 20000, E: 50000, L: 50000 },
   // 自動プレイ：1 秒に 4 打
   simTapsPerSec: 4,
   // お題の層（v13）
-  topicLayer: { C: [1, 2, 2], U: [2, 3, 3, 3], R: [2, 3, 4, 4], E: [3, 4, 5, 5] },
+  topicLayer: { C: [1, 2, 2], U: [2, 3, 3, 3], R: [2, 3, 4, 4], E: [3, 4, 5, 5], L: [3, 4, 5, 5] },
   // 復刻品：研究 Lv3 で開く・売値 ×1.25・独占 4 か月・需要 12 個（gap の商品の平均 20.5 の 0.6 倍）・3〜4 日・1 ロット 4 個（アンコモンは半分）
   // Epic の復刻品（段 H1）：Rare から 1 段上（売値 ×10・工期 5〜6 日・製造の適性 48・宝石 +1・布か紙 +2）
   relic: { openLv: 3, priceMul: 1.05, monopolyMonths: 3, demandBase: 12, days: [3, 4], batch: 4, rare: { price: 5, days: [4, 5], minCraft: 40, gem: 1, more: 2 }, epic: { price: 10, days: [5, 6], minCraft: 48, gem: 1, more: 2 } },
@@ -1904,6 +1977,14 @@ export const DIG_BALANCE: {
         [8, 9],
       ],
       E: [
+        [5, 5],
+        [5, 6],
+        [6, 7],
+        [7, 8],
+        [8, 9],
+        [9, 10],
+      ],
+      L: [
         [5, 5],
         [5, 6],
         [6, 7],
@@ -1952,6 +2033,15 @@ export const DIG_BALANCE: {
         [0.85, 0.15, 0, 0],
         [0.8, 0.2, 0, 0],
         [0.74, 0.26, 0, 0],
+      ],
+      // Legendary の都（束 Q・W4C）：上のランクは無い（都のダンジョンは Legendary だけ）
+      L: [
+        [1, 0, 0, 0],
+        [1, 0, 0, 0],
+        [1, 0, 0, 0],
+        [1, 0, 0, 0],
+        [1, 0, 0, 0],
+        [1, 0, 0, 0],
       ],
     },
     pick: 9,
@@ -2796,6 +2886,8 @@ export const POLICIES: PolicyDef[] = [
   { id: 'esg', kind: 'corp', dept: 'general', icon: '🌳', name: t('サステナビリティ経営', 'Sustainability'), note: t('環境と社会に配慮し、むだを出さずに長く続ける', 'Care for people and the environment; waste less and last longer'), fx: [{ k: 'upkeep', v: 0.06 }], w: { short: 0.3, long: 0.7, morale: 0.5, sat: 0.5, brand: 1.2, rp: 0.3 }, themes: ['brand', 'workplace'], open: { k: 'tablet', ids: ['tab_c6'] } },
   { id: 'leanStartup', kind: 'corp', dept: 'marketing', icon: '🧪', name: t('リーン・スタートアップ', 'Lean startup'), note: t('新しい品は小さく出して、売れ方を見て直し、また出す', 'Launch small, learn from sales, fix and launch again'), fx: [{ k: 'known', v: 0.12 }], w: { short: 0.4, long: 0.8, morale: 0.3, sat: 0.6, brand: 0.3, rp: 0.6 }, themes: ['sell', 'rp'], open: { k: 'tablet', ids: ['tab_c7'] } },
   { id: 'ambidex', kind: 'corp', dept: 'rnd', icon: '🤹', name: t('両利きの経営', 'Ambidexterity'), note: t('いまの事業を深めつつ、まだ無い事業を探る。片方だけにしない', 'Deepen today’s business while exploring tomorrow’s — never just one'), fx: [{ k: 'demand', v: 0.015 }, { k: 'rp', v: 0.045 }], w: { short: 0.3, long: 0.7, morale: 0.3, sat: 0.3, brand: 0.4, rp: 1.2 }, themes: ['rp', 'sell'], open: { k: 'tablet', ids: ['tab_c8'] } },
+  // ---- 全社方針：Legendary の都の石板（束 Q・W4C。2 枚で 1 つ）
+  { id: 'succession', kind: 'corp', dept: 'hr', icon: '🎓', name: t('後継者の育成計画', 'Succession planning'), note: t('次に任せる人を早くから選び、仕事を少しずつ渡しながら育てる', 'Choose who comes next early and grow them by handing over work bit by bit'), fx: [{ k: 'apt', v: 1.5 }], w: { short: 0.3, long: 0.9, morale: 0.8, sat: 0.3, brand: 0.4, rp: 0.3 }, themes: ['people', 'morale'], open: { k: 'tablet', ids: ['tab_l1a', 'tab_l1b'] } },
   // ---- 事業別：マーケティング
   { id: 'stp', kind: 'dept', dept: 'marketing', icon: '🎯', name: t('STP マーケティング', 'STP marketing'), note: t('お客さんを分け、狙う相手を決め、他社とちがう立ち位置で届ける', 'Segment customers, pick a target, and position apart from rivals'), fx: [{ k: 'ads', v: 0.09 }], w: wOf('brand'), themes: ['sell', 'brand'], open: { k: 'panel', id: 'pol_mk' } },
   { id: 'blueOcean', kind: 'dept', dept: 'marketing', icon: '🌊', name: t('ブルー・オーシャン戦略', 'Blue ocean strategy'), note: t('他社と奪い合う市場を避け、まだ競う相手のいない市場をつくる', 'Skip the crowded market and create one with no rivals yet'), fx: [{ k: 'rally', v: 0.12 }], w: wOf('brand'), themes: ['brand', 'sell'], open: { k: 'tablet', ids: ['tab_u1a', 'tab_u1b'] } },
@@ -2868,6 +2960,7 @@ export const POL_SIDES: Record<string, { side: PolSide[]; when: string }> = {
   esg: { side: [mo('general', 3), sfx('matPrice', -0.02), ev('complaint', -0.5)], when: t('町が増え、建物の維持費が重くなってきたとき', 'When towns multiply and upkeep weighs heavy') },
   leanStartup: { side: [mo('marketing', 2), ev('trend', 0.5), ev('defect', 0.3)], when: t('新しい商品をいくつも試したいとき', 'When you want to try many new goods') },
   ambidex: { side: [mo('rnd', 2), mo('strategy', 2), sfx('labor', -0.04)], when: t('いまの商売が回り、次の柱も探したいとき', 'When today’s business runs and you want the next pillar') },
+  succession: { side: [mo('hr', 3), mo('strategy', 1), sfx('labor', -0.03)], when: t('任せてきた人たちに、次の席を渡す準備をしたいとき', 'When you want to ready the people you trusted for the next seat') },
   // ---- 事業別：マーケティング
   stp: { side: [mo('marketing', 3), ev('trend', 0.4), less('store')], when: t('宣伝にお金をかけていて、効き目を上げたいとき', 'When you spend on ads and want them to hit harder') },
   blueOcean: { side: [mo('marketing', 2), ev('rivalsale', -0.5), sfx('known', -0.03)], when: t('他社の反撃が強く、1 位を守るのがつらいとき', 'When rivals hit back hard and holding #1 is tough') },
@@ -3230,7 +3323,7 @@ export type FacLv = 0 | 1 | 2;
 // ---------------------------------------------------------------- 地層の発掘と研究ポイント（docs/ISLAND_PHASE1.md「地層の発掘と研究ポイント」）
 
 /** 発掘場のあるランク（Common・Uncommon・Rare・Epic。Legendary は雲の向こう） */
-export type DigTier = 'C' | 'U' | 'R' | 'E';
+export type DigTier = 'C' | 'U' | 'R' | 'E' | 'L';
 export interface Stratum {
   name: string;
   /** 1 マスの硬さ（打つ回数。1 打の強さ 1 のとき）の範囲 */
@@ -3297,6 +3390,21 @@ export const DIG: Record<DigTier, { w: number; h: number; layers: Stratum[]; mat
       { name: t('裂け目のふた', 'Lid on the rift'), hard: DIG_BALANCE.hard.E[5], color: '#241d33' },
     ],
   },
+  // Legendary の都（束 Q・W4C）：名前で売る都の下に眠る物（大通りの石畳・老舗の蔵・古い看板・暖簾・空いた席の土台・約束の石）。色は仮（docs/ISLAND_ART_TODO.md）
+  L: {
+    w: DIG_BALANCE.wall.L[0],
+    h: DIG_BALANCE.wall.L[1],
+    mat: 2,
+    mats: ['cloth', 'paper', 'gem'],
+    layers: [
+      { name: t('大通りの石畳', 'Avenue paving'), hard: DIG_BALANCE.hard.L[0], color: '#8a7c62' },
+      { name: t('老舗の蔵の跡', 'Old shop storehouse'), hard: DIG_BALANCE.hard.L[1], color: '#75603f' },
+      { name: t('古い看板の山', 'Heap of old signboards'), hard: DIG_BALANCE.hard.L[2], color: '#62503a' },
+      { name: t('暖簾の層', 'Layer of shop curtains'), hard: DIG_BALANCE.hard.L[3], color: '#4f3f3a' },
+      { name: t('空いた席の土台', 'Footing of the empty seat'), hard: DIG_BALANCE.hard.L[4], color: '#3f3346' },
+      { name: t('約束の石', 'Stone of the promise'), hard: DIG_BALANCE.hard.L[5], color: '#2a2034' },
+    ],
+  },
 };
 /**
  * ダンジョンの壁（発掘 v2 の 4 段目。セクタで最後に掘りきった荒れ地の底から見つかる。入るたびに作り直す）：横 7 × 縦 9 × 奥行き 6 層。
@@ -3315,6 +3423,7 @@ export const DUNGEON_DIG: Record<DigTier, { w: number; h: number; layers: Stratu
   U: { w: DIG_BALANCE.dungeon.wall[0], h: DIG_BALANCE.dungeon.wall[1], mat: DIG.U.mat, mats: DIG.U.mats, layers: DUNGEON_LAYERS().map((x, k) => ({ ...x, hard: DIG_BALANCE.dungeon.hard.U[k] })) },
   R: { w: DIG_BALANCE.dungeon.wall[0], h: DIG_BALANCE.dungeon.wall[1], mat: DIG.R.mat, mats: DIG.R.mats, layers: DUNGEON_LAYERS().map((x, k) => ({ ...x, hard: DIG_BALANCE.dungeon.hard.R[k] })) },
   E: { w: DIG_BALANCE.dungeon.wall[0], h: DIG_BALANCE.dungeon.wall[1], mat: DIG.E.mat, mats: DIG.E.mats, layers: DUNGEON_LAYERS().map((x, k) => ({ ...x, hard: DIG_BALANCE.dungeon.hard.E[k] })) },
+  L: { w: DIG_BALANCE.dungeon.wall[0], h: DIG_BALANCE.dungeon.wall[1], mat: DIG.L.mat, mats: DIG.L.mats, layers: DUNGEON_LAYERS().map((x, k) => ({ ...x, hard: DIG_BALANCE.dungeon.hard.L[k] })) },
 };
 /**
  * 荒れ地（未開拓エリア）：発掘場のあるセクタの地図に 2 × 2 マスを 4 か所。1 か所が 1 つの発掘場。
@@ -3324,7 +3433,7 @@ export const WASTE = { count: 4, size: 2 };
 /** 壁に埋まっているものの割合（マス × 層 1 枚あたり。お題・石板のほかに）：エクステ・素材。残りは土だけ */
 export const DIG_ODDS = DIG_BALANCE.odds;
 /** 石板を置く層（Common 1 枚・Uncommon 2 枚・Rare 2 枚・Epic 2 枚） */
-export const TABLET_LAYERS: Record<DigTier, number[]> = { C: [2], U: [1, 3], R: [1, 3], E: [2, 4] };
+export const TABLET_LAYERS: Record<DigTier, number[]> = { C: [2], U: [1, 3], R: [1, 3], E: [2, 4], L: [2, 4] };
 /** 発掘隊（仕事「発掘」）：発掘作業のあいだだけ、適性の速さ 1.0 で 1 日に打つ回数（手で掘るほうが速い） */
 export const DIG_AUTO = { perDay: DIG_BALANCE.autoPerDay };
 
@@ -3371,7 +3480,12 @@ export const DIG_SITES: Record<string, { topics: number[]; finds: number[] }> = 
   e1: { topics: [4008, 4016, 4050, 4111], finds: [4036, 4095, 4172, 4105, 4017, 4113, 4151, 4154, 4157, 4055] },
   e2: { topics: [4041, 4163, 4191, 4034], finds: [4159, 4184, 4139, 4112, 4131, 4023, 4005, 4020, 4092, 4108] },
   e3: { topics: [4143, 4046, 4038, 4121], finds: [4047, 4122, 4019, 4089, 4093, 4155, 4160, 4039, 4045, 4042] },
+  // Legendary の都（束 Q・W4C）：見習いの道具が、受け継がれて極まった姿（虹の筆パレ・審判の槌・冕冠・王妃の黄金時計）。お題は 4 つのうち 2 つで発表できる（DIG_TOPIC_NEED）。
+  // お題以外は、王家と名前（暖簾）の品（カタログの Legendary。いまの商品のシリーズ・どのダンジョンの出土品とも重ならない）。Legendary の復刻品は無い（RELICS は C〜E の町だけ）
+  l1: { topics: [5104, 5034, 5036, 5111], finds: [5009, 5061, 5017, 5050, 5095, 5105, 5016, 5008, 5038, 5143] },
 };
+/** 発表に要るお題の数（無い町はお題の全部）。Legendary の都は 4 つのうち 2 つ（3 幕の総力戦の 1 つとして発掘を重くしない） */
+export const DIG_TOPIC_NEED: Record<string, number> = { l1: 2 };
 
 /** エクステの id → シリーズの key（catalog.json の series.key。カタログに無ければ「#id」） */
 let seriesKeys: Map<number, string> | null = null;
@@ -3433,7 +3547,8 @@ export const DUNGEON_FINDS: Record<string, Partial<Record<Tier, number[]>>> = ((
   const out: Record<string, Partial<Record<Tier, number[]>>> = {};
   for (const id of Object.keys(DIG_SITES)) {
     // Rare のセクタ：上のランクは Epic・Legendary（2 × 2）。Epic のセクタ：Legendary だけ
-    const ups: Tier[] = id.startsWith('e') ? ['L'] : id.startsWith('r') ? ['E', 'L'] : id.startsWith('u') ? ['R', 'E', 'L'] : ['U', 'R', 'E'];
+    // Legendary の都（束 Q・W4C）：上のランクは無い（都のダンジョンは都の出土品だけ）
+    const ups: Tier[] = id.startsWith('l') ? [] : id.startsWith('e') ? ['L'] : id.startsWith('r') ? ['E', 'L'] : id.startsWith('u') ? ['R', 'E', 'L'] : ['U', 'R', 'E'];
     const poolOf = (r: Tier) => (id.startsWith('e') ? (pools[r] ?? []).filter((x) => !eSeries.has(seriesOf(x))) : (pools[r] ?? []));
     out[id] = Object.fromEntries(ups.map((r) => [r, shuffle(poolOf(r), `dungeon:${id}:${r}`).slice(0, DIG_BALANCE.dungeon.pick).sort((a, b) => a - b)]));
   }
@@ -3548,7 +3663,7 @@ for (const p of RELICS) PRODUCT[p.key] = p;
  * - Rare：Rare の 4 町の荒れ地（お題・出土品）のシリーズの Rare の復刻品だけが売れる。いまの商品（Common は commonPull のまま）・
  *   Common・Uncommon の復刻品はいまどおり。Common・Uncommon のダンジョンで出た Rare のシリーズは入れない（Rare の町では売れない）。
  * - Epic（段 H1）：Epic の 3 町の荒れ地のシリーズの Epic の復刻品・Rare の荒れ地のシリーズの Rare の復刻品 ＋ これまでの各ダンジョンで掘った
- *   Rare 以上のシリーズの「骨董の需要」（antique。値段と需要は ANTIQUE）。Legendary（まだ無い。soon）は骨董のデータだけ。
+ *   Rare 以上のシリーズの「骨董の需要」（antique。値段と需要は ANTIQUE）。Legendary（束 Q・W4C）は Epic と同じ物が売れる。
  * relics・antique はシリーズの key。町ごとの違いは無し（ランクの単位で決める）
  */
 export interface SeriesMarket {
@@ -3566,7 +3681,9 @@ export const MARKET_SERIES: Record<Tier, SeriesMarket> = (() => {
   // 骨董の需要：これまでの各ダンジョン（Common・Uncommon・Rare・Epic のセクタ）の奥で出る Rare 以上のシリーズ（荒れ地のシリーズとは重ならない）
   const antique = uniq(Object.values(DUNGEON_FINDS).flatMap((x) => [...(x.R ?? []), ...(x.E ?? []), ...(x.L ?? [])]));
   // Epic の町 ①（段 H1）：Epic の町では、Epic の荒れ地のシリーズの Epic の復刻品・Rare の荒れ地のシリーズの Rare の復刻品（前のランクの復刻品）・骨董が売れる
-  return { C: {}, U: {}, R: { relics: rDig }, E: { relics: [...new Set([...rDig, ...eDig])].sort(), antique }, L: { soon: true, antique } };
+  // 束 Q・W4C：Legendary の都では、Epic の町で売れる物（Rare・Epic の復刻品と骨董）がそのまま売れる（総力戦：持ち込んだ物を全部使う。Legendary の復刻品は無い）
+  const eRelics = [...new Set([...rDig, ...eDig])].sort();
+  return { C: {}, U: {}, R: { relics: rDig }, E: { relics: eRelics, antique }, L: { relics: eRelics, antique } };
 })();
 /** 復刻品のランク（Rare 以上の復刻品：Rare・Epic。ほかは null） */
 export const relicTier = (p: Pick<ProductDef, 'relic'> | undefined): Tier | null => (p?.relic?.epic ? 'E' : p?.relic?.rare ? 'R' : null);
@@ -3645,6 +3762,9 @@ export const TABLETS: Tablet[] = [
   { id: 'tab_e2b', sector: 'e2', title: t('掘りすぎない約束', 'The promise not to over-dig'), text: t('「土は借りもの。掘ったら埋め戻す」――畑の石に刻まれた約束。Lime の人々は、栄えすぎた昔をくり返さないと誓った。', '“The earth is only lent to us. What you dig, fill back in.” — a promise carved on a field stone. Lime’s people swore never to repeat the days of too much.') },
   { id: 'tab_e3a', sector: 'e3', title: t('太陽の塔', 'The sun tower'), text: t('人々は町でいちばん高い塔に灯をともした。霧の向こうのルビーやストロベリーのランドに、Lime がまだここにいると知らせるために。', 'They lit a beacon atop the tallest tower in town, to tell Ruby, Strawberry and the other lands beyond the mist that Lime was still here.') },
   { id: 'tab_e3b', sector: 'e3', title: t('返事の光', 'An answering light'), text: t('ある晩、霧の向こうで小さな光がまたたいた。返事だったのかもしれない。9 つのランドは、まだ同じ空の下にある。', 'One night, a small light flickered beyond the mist. Perhaps it was an answer. The nine lands still lie under the same sky.') },
+  // Legendary の都（束 Q・W4C）：王のいない都。石板の本文は物語の案（findings/R8_story.md 7 章）のまま
+  { id: 'tab_l1a', sector: 'l1', title: t('空いた席', 'The empty seat'), text: t('都をつくった人々は、王を置かなかった。いちばん高い席を空け、「継ぐ者が来たら、ここで約束を読め」と刻んだ。', 'Those who built the capital set no king. They left the highest seat empty and carved: “When the one who inherits comes, read the promise here.”') },
+  { id: 'tab_l1b', sector: 'l1', title: t('約束', 'The promise'), text: t('栄えは、ひとりで持てば地を裂く。分ければ町になり、渡せば国になる。9 つのランドが、また 1 つの卓を囲む日まで。', 'Prosperity held alone splits the earth. Shared, it becomes a town; handed on, a nation — until the nine lands gather at one table again.') },
 ];
 export const TABLET: Record<string, Tablet> = Object.fromEntries(TABLETS.map((x) => [x.id, x]));
 /**
@@ -3684,6 +3804,8 @@ export const TABLET_KNOW: Record<string, string> = {
   tab_e2b: t('困りごとから考えた畑は、少ない種でも皆を満たした。', 'Fields planned from people’s troubles fed everyone, even from few seeds.'),
   tab_e3a: t('塔の灯の油は貴重だった。人々は、どの灯にどれだけ油を使ったかを数えた。', 'Beacon oil was precious. They counted how much oil each light burned.'),
   tab_e3b: t('灯ごとに油を数えると、むだに燃えている灯が分かった。', 'Counting oil light by light showed which ones burned for nothing.'),
+  tab_l1a: t('都の人々は、席を継ぐ者を、席が空く前から選んで育てた。', 'The capital chose and raised those who would inherit a seat long before it fell empty.'),
+  tab_l1b: t('仕事を少しずつ渡しながら育てると、渡す日に慌てなかった。', 'Handing over work little by little meant no panic on the day of handover.'),
 };
 
 /**
@@ -3713,6 +3835,8 @@ export const SECTOR_CHIEF: Record<string, number> = {
   e1: 15008, // 坂本龍馬（人と人をつないで立て直した町）
   e2: 15011, // 卑弥呼（種と土への祈り・掘りすぎない約束）
   e3: 15027, // ガリレオ・ガリレイ（空を見上げ、霧の向こうへ灯を送る塔）
+  // Legendary（束 Q・W4C）：都の長は王ではなく影（いちばん高い席を空けて、継ぐ者を待つ）
+  l1: 15004, // ジョージ・ワシントン（王にならなかった人）
 };
 
 /**
@@ -3744,10 +3868,11 @@ export const DIG_THEME: Record<string, string> = {
   e1: t('人々が集まった寄り合いの丘', 'the hill where people gathered'),
   e2: t('守られた種の畑', 'the fields of the saved seeds'),
   e3: t('霧へ灯を送る太陽の塔', 'the sun tower that sends light into the mist'),
+  l1: t('王のいない都の約束', 'the promise of the kingless capital'),
 };
 
 /** 発掘の依頼の報酬（RP。セクタの id の頭の文字＝ランク：Common 40・Uncommon 80・Rare 200・Epic 500） */
-export const DIG_REQUEST_RP: Record<string, number> = { c: 40, u: 80, r: 200, e: 500 };
+export const DIG_REQUEST_RP: Record<string, number> = { c: 40, u: 80, r: 200, e: 500, l: 1250 };
 /** 発掘の依頼（セクタに 1 つ）：古い〇〇を掘り出す（お題以外の出土品から）。報酬は RP（Common 40・Uncommon 80・Rare 200） */
 export const DIG_REQUEST: Record<string, { ext: number; name: string; from: string }> = {
   c1: { ext: 1111, name: t('懐中時計', 'Pocket Watch'), from: t('タオックスの町内会', 'Taox council') },
@@ -3770,6 +3895,7 @@ export const DIG_REQUEST: Record<string, { ext: number; name: string; from: stri
   e1: { ext: 4172, name: t('ワニ革財布', 'Crocodile Leather Wallet'), from: t('分け合いの帳面の係', 'The keeper of the sharing ledger') },
   e2: { ext: 4184, name: t('光合成オオスカシバ', 'Photosynthetic Clearwing Moth'), from: t('畑の虫の博士', 'A field-insect scholar') },
   e3: { ext: 4160, name: t('月明かりのハンギングアクアリウム', 'Moonlit Hanging Aquarium'), from: t('太陽の塔の灯守', 'The keeper of the sun tower’s light') },
+  l1: { ext: 5009, name: t('王妃の指輪', 'Queen’s Ring'), from: t('都の古い宝物係', 'The capital’s old treasure keeper') },
 };
 
 // ---------------------------------------------------------------- 商品開発・宣伝・調査・依頼・給与

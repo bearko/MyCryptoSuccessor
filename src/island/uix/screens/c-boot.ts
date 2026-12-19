@@ -25,6 +25,8 @@ export function installC(d: UxcDeps) {
   uxc.title = (o) => void import('./story').then((m) => m.titleCardUx(o));
   uxc.tablet = (o) => void import('./story').then((m) => m.tabletUx(o));
   uxc.ayumi = (o) => void import('./story').then((m) => m.ayumiUx(o));
+  // 束 Q（W4D）：終章とエンディング（起動の束に入れない）
+  uxc.finale = (o) => void import('./finale').then((m) => m.playFinaleUx(o));
   // 今の要素のまま着せ替える画面（お知らせ・窓・チュートリアル ほか）：絵文字をドットの絵に・主役のボタンを前の層へ
   const root = typeof document !== 'undefined' ? document.getElementById('isl-ui') : null;
   if (root && !dressed) {

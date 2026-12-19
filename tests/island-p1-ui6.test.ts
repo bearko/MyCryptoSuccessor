@@ -196,7 +196,8 @@ describe('トロフィー', () => {
     expect(new Set(TROPHIES.map((x) => x.id)).size).toBe(TROPHIES.length);
     expect(TROPHIES.length).toBeGreaterThanOrEqual(3);
     // 束 Q（W4S）：章の節目のトロフィー 3 つ（第 1 章の終わり・第 3 章の真ん中・第 4 章の使者）を足したので、上限 6 → 8
-    expect(TROPHIES.length).toBeLessThanOrEqual(8);
+    // 束 Q：章の節目（第 1・3・4 章）に、第 5 章（都の制覇）と終章の 2 つを足した。章ごとに 1 つまで＋はじめての 4 つ
+    expect(TROPHIES.length).toBeLessThanOrEqual(10);
     for (const d of TROPHIES) {
       expect(d.name().length).toBeGreaterThan(0);
       expect(d.cond().length).toBeGreaterThan(0);

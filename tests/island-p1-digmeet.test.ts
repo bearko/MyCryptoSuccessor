@@ -143,7 +143,7 @@ describe('町の長と研究成果の発表', () => {
       expect(chiefOf(sec)).toBe(id);
     }
     expect(new Set(Object.values(SECTOR_CHIEF)).size).toBe(Object.keys(SECTOR_CHIEF).length);
-    expect(chiefOf('l1')).toBeNull();
+    expect(chiefOf('zz')).toBeNull();
     const s = month2(3);
     const home = chiefHome(s)!;
     expect(home.owner).toBe('town');
@@ -227,7 +227,7 @@ describe('町の長と研究成果の発表', () => {
     expect(topicsPage('r1')).toContain('お題 4 つと出土品 2 種を[[この町で 12 個ずつ]]');
     // Epic（段 H1）：裂けた大地を人々がどう立て直そうとしたか。この町で 14 個ずつ
     expect(topicsPage('e1')).toContain('お題 4 つと出土品 2 種を[[この町で 14 個ずつ]]');
-    expect(topicsPage('l1')).toBeNull();
+    expect(topicsPage('zz')).toBeNull();
   });
 });
 
@@ -350,7 +350,7 @@ describe('発掘の依頼', () => {
     for (const [sec, q] of Object.entries(DIG_REQUEST)) {
       expect(DIG_SITES[sec].finds, sec).toContain(q.ext);
       const m = MISSIONS.find((x) => x.id === `${sec}_dig`)!;
-      expect(m).toMatchObject({ sector: sec, dig: q.ext, reward: 0, rp: sec.startsWith('e') ? 500 : sec.startsWith('r') ? 200 : sec.startsWith('u') ? 80 : 40 });
+      expect(m).toMatchObject({ sector: sec, dig: q.ext, reward: 0, rp: sec.startsWith('l') ? 1250 : sec.startsWith('e') ? 500 : sec.startsWith('r') ? 200 : sec.startsWith('u') ? 80 : 40 });
       expect(m.title).toContain('古い');
       expect(rewardText(m)).toBe(`報酬 研究 ${m.rp} RP`);
     }

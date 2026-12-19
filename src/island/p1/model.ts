@@ -2,6 +2,7 @@
  * フェーズ 1 の中身（画面に依存しない。tests/island-p1.test.ts）。
  * 1 日ごとに：工事 → 従業員（休む・働く）→ クラフト → 運搬 → 陳列と販売。月末に報告とランキング。
  */
+import { slimReports } from './reportslim';
 import { t } from '../../i18n';
 import { allSeries, heroById } from '../../game/catalog';
 import { DEF, type Def } from '../defs';
@@ -33,6 +34,8 @@ import {
   WASTE,
   DIG_ODDS,
   DIG_SITES,
+  DIG_TOPIC_NEED,
+  FLAGSHIP,
   RESEARCH_NEED,
   RP_GAIN,
   RP_PER_DUST,
@@ -160,6 +163,8 @@ import { migratePol, migrateSlots, polFx, polSync, type PolState } from './polic
 import { lessonFx, lessonMonth, type LessonState } from './lesson';
 import { lessonMilestones } from './lessonms';
 import type { StoryState } from './story';
+import { capitalConquer, capitalDay, capitalMonth, capitalMoveMul, capitalPull, capitalWon, inCapital, type CapDay, type CapitalState, type DuelLog } from './capital';
+import type { FinaleState } from './finale';
 import { deptLevel } from './dept';
 import { repairTop, saveBroken } from './savefix';
 
@@ -402,6 +407,8 @@ export interface Report {
   trade?: { share: number; prev: number | null; quit: { rid: string; uid: number }[]; refill: { rid: string; uid: number }[]; gone: string[]; back?: string[] };
   /** この月の締めで他社の巻き返し（セール）が始まった（Uncommon。その月の 2 位の会社の名前と id・月数） */
   comeback?: { by: string; rid: string; months: number; bonus: number };
+  /** 束 Q・W4C：都の 3 幕の、この月の王者との勝ち負け */
+  duel?: DuelLog;
   /** この月に制覇してもらったエンブレム */
   emblem?: number;
   /**
@@ -464,6 +471,8 @@ export interface Report {
 export interface Flags {
   /** 市場データを開いた */
   data: boolean;
+  /** 束 Q（W2C）：設定「小さな提案も自分で決める」（入なら、部長は小さな提案を実行せずにカードで上げる。headrun.ts。無くてよい項目・既定は切） */
+  selfDecide?: boolean;
   /** 最初の月の報告のあとのランキングの紹介を見た */
   ranking: boolean;
   /** クリアのお祝いを見た */
@@ -510,6 +519,8 @@ export interface Flags {
   landRare?: boolean;
   /** Epic ランド制覇のお祝いを見た（段 H1：Epic の町 ①） */
   landEpic?: boolean;
+  /** 束 Q・W4C：Legendary の都を制覇した（3 幕の総力戦。capital.ts の capitalConquer が立てる） */
+  landLegend?: boolean;
   /** 市場データを開いたセクタ（id）。2 か所目以降のリサーチの案内に使う */
   dataSeen?: string[];
   /** スキルツリーの開いた外周（U・R・E・L）。そのランクのセクタに出店したあと、ツリーを開いたときの演出で開く */
@@ -846,10 +857,20 @@ export interface P1State {
    */
   story?: StoryState;
   /**
+   * 束 Q・W4C（capital.ts）：Legendary の都の 3 幕の総力戦（幕・援軍・都の課題・王者との 3 か月）。会社のもの（SECTOR_KEYS に入れない）。
+   * 無くてよい項目なのでセーブの版は上げない（都に着いたときに作る）
+   */
+  capital?: CapitalState;
+  /**
    * 束 Q（W2D・cheer.ts）：節目のお祝いの札を何回見たか（鍵：'trophy'・'hire@<月>'・'top@<町>'・'dept@<部門>' ほか）。
    * 会社のもの（SECTOR_KEYS に入れない）。無くてよい項目なのでセーブの版は上げない（古いセーブは何も見ていない）
    */
   seenCheer?: Record<string, number>;
+  /**
+   * 束 Q（W4D・finale.ts）：終章「Successor」とエンディングの進み（次に出す場面・机に置いた教え・クリアしたか）。会社のもの。
+   * 無くてよい項目なのでセーブの版は上げない（古いセーブは終章の前から）
+   */
+  finale?: FinaleState;
 }
 
 /** ランクアップの災害 1 回の記録（演出・自動プレイの計測） */
@@ -1737,6 +1758,11 @@ export function canBuild(s: P1State, id: string): PlaceErr | null {
   if (b.soon) return 'soon';
   if (b.requires && !has(s, b.requires)) return 'locked';
   if (b.kind === 'workshop' && s.buildings.some((x) => x.owner === 'me' && x.id === 'workshop')) return 'limit';
+  // 束 Q・W4C：旗艦店（デパート）は Legendary の都でだけ・1 つ
+  if (id === FLAGSHIP) {
+    if (s.tier !== 'L') return 'locked';
+    if (s.buildings.some((x) => x.owner === 'me' && x.id === FLAGSHIP)) return 'limit';
+  }
   // 段 TRADE1b：工房を建てる前でも、となり町の工房の商品を輸入できる町なら、物流拠点とお店は建てられる（新しい町の最初の一手）
   if (b.kind !== 'workshop' && !s.buildings.some((x) => x.owner === 'me' && x.id === 'workshop') && !((b.kind === 'depot' || b.kind === 'shop') && feedReady(s).length)) return 'locked';
   // 遺物の展示館：会社で 1 つ・復興した土地があるセクタだけ
@@ -3409,7 +3435,7 @@ function pull(s: P1State, b: PBuilding, sh: ShopState, x: Sku, clerk: Clerk = 'n
   const [k, r] = skuParts(x);
   // 段 UI5c：値引きした在庫品は、そのぶん売り場で目に留まる（値段 ×(1 − c)・強さ ×(1 + c)。売上の上乗せはしない）
   const cut = sh.clear != null ? clearCut(s, sh, x) : 0;
-  return (1 + cut) * (P1B[b.id].pull ?? 1) * skillPull(s) * shopPull(s, b, sh, x) * brandPull(s.brand, lvMul(s, 'd_ops')) * (1 + 0.1 * invLv(b, 'sign')) * (1 + adBoost(s)) * service * sh.sat * (r === 'U' ? UNCOMMON.pull : r === 'C' ? TIERS[s.tier ?? 'C'].commonPull : 1) * goodsMul(s, k, r) * knownOf(s, k);
+  return (1 + cut) * (P1B[b.id].pull ?? 1) * capitalPull(s) * skillPull(s) * shopPull(s, b, sh, x) * brandPull(s.brand, lvMul(s, 'd_ops')) * (1 + 0.1 * invLv(b, 'sign')) * (1 + adBoost(s)) * service * sh.sat * (r === 'U' ? UNCOMMON.pull : r === 'C' ? TIERS[s.tier ?? 'C'].commonPull : 1) * goodsMul(s, k, r) * knownOf(s, k);
 }
 /**
  * スキルの売り場の強さ（すべてのお店）：接客の研修 ×1.15・ブランドの看板 ×1.25・接客の匠 ×1.2・インセンティブ ×1.05・
@@ -3670,7 +3696,7 @@ export function saleBonus(s: P1State, rid: string): number {
 }
 /** 他社のエクステ以外の月の売上（セール中はその会社だけ ＋saleBonus） */
 /** 段 F：Uncommon からの町は単価が高い（priceMul。自社と同じだけ。巻き返しのセールの足し分は自社の売上から決まるので掛けない） */
-export const rivalBase = (s: P1State, r: RivalState) => (s.area ? r.base * areaBaseMul(s, r.id) * priceMul(s) : r.base * priceMul(s) + saleBonus(s, r.id));
+export const rivalBase = (s: P1State, r: RivalState) => (s.area ? r.base * areaBaseMul(s, r.id) * priceMul(s) : r.base * priceMul(s) * (1 + capitalMoveMul(s, r.id)) + saleBonus(s, r.id));
 /**
  * 巻き返しの効き目（1 ＝そのまま）。他社の反撃と同じく、ポイントカード（−50%。レベルで伸びる）・汎用の rally の効き目で弱まる
  */
@@ -4264,6 +4290,8 @@ export function siteInfo(s: P1State, id: string, i: number, j: number, dir: Dir)
 
 export interface DayResult {
   finished: PBuilding[];
+  /** 束 Q・W4C：都の総力戦（幕が進んだ・援軍が届いた・都の課題が済んだ） */
+  capital?: CapDay;
   /** 段 FACTORY1a：建て替えが終わった工房（形と台の数が替わった） */
   rebuilt?: PBuilding[];
   crafted: Sku[];
@@ -4418,6 +4446,9 @@ export function step(s: P1State): DayResult {
   // 段 TRADE1b：毎週、となり町の工房の商品がトラックで境の拠点に着く（運ぶ前の商品に入る。お店へは荷車）
   const fa = feedDay(s);
   if (fa.length) res.feeds = fa;
+  // 束 Q・W4C：Legendary の都の 3 幕の総力戦（援軍・幕・都の課題）
+  const cd = capitalDay(s);
+  if (cd) res.capital = cd;
   // 調達：調達係が工房から卸問屋まで歩いて行き、次の買い付けが届くまでもつ量を買って帰る（月の上限・資金・置き場所の中で）
   const ws0 = myWorkshop(s);
   const shopB = wholesaler(s);
@@ -5111,7 +5142,10 @@ export function endMonth(s: P1State): Report {
   // 制覇の 2 つ目の条件：そのセクタの研究成果の発表（発掘 v2 の 5 段目。お題のあるセクタだけ）
   const goal = clearGoal(s);
   if (goal.all > 0) report.goal = { present: goal.present, got: goal.got, all: goal.all, ...(goal.res ? { res: goal.res } : {}) };
-  const won = s.topStreak >= TOP_STREAK && goal.present;
+  // 束 Q・W4C：Legendary の都は「2 か月続けて 1 位」の代わりに、3 幕の王者との 3 か月で 2 勝
+  const duel = capitalMonth(s, report);
+  if (duel) report.duel = duel;
+  const won = (inCapital(s) ? capitalWon(s) : s.topStreak >= TOP_STREAK) && goal.present;
   // 他社の巻き返し（Uncommon）：1 位の月の締めで、2 位の会社が翌月からセール（セール中・休みのあいだ・制覇した月とそのあとは始めない）
   const cb = comebackMonth(s, top && !won && !s.cleared, area, !wasTop);
   if (cb) report.comeback = cb;
@@ -5134,6 +5168,7 @@ export function endMonth(s: P1State): Report {
     gainItem(s, HERO_GROWTH.items.clear[s.tier ?? 'C']);
   }
   if (won) s.cleared = true;
+  if (won && inCapital(s) && !s.flags.landLegend) capitalConquer(s);
   // 広報の良いニュース（段 G）：町の制覇
   if (won && !wasCleared) prNews(s, 'clear', t(`${sectorDef(s.sector ?? 'c1').name}を制覇`, `Conquered ${sectorDef(s.sector ?? 'c1').name}`));
   // カスタマーサポートと炎上（段 G）：先月の数字から問い合わせ・満足度・炎上のおそれと炎上
@@ -5157,6 +5192,7 @@ export function endMonth(s: P1State): Report {
     s.dig.month = { found: 0, lv: 0, rp: 0 };
   }
   s.reports.push(report);
+  slimReports(s);
   s.monthSales = {};
   s.monthUnits = {};
   s.matUsedLast = { ...s.matUsed };
@@ -5785,6 +5821,8 @@ export function deserializeP1(json: string, fix = true): P1State | null {
       // お店の札・作業台を補ったときは、建っている建物にそろえる
       if (lost.includes('shops') || lost.includes('slots')) syncFacilities(s);
     }
+    // 束 Q（W2C・R6-17）：古い月次報告は見出しの数字だけに（直近 12 か月は全部）
+    slimReports(s);
     return s;
   } catch {
     return null;
@@ -6935,7 +6973,7 @@ function strSeed(x: string): number {
 /** 発掘場のあるセクタ（Common・Uncommon・Rare・Epic で出土品の決まったセクタ）のランク。無ければ null */
 export function digTierOf(sector: string): DigTier | null {
   const tier = SECTORS.find((x) => x.id === sector)?.tier;
-  return DIG_SITES[sector] && (tier === 'C' || tier === 'U' || tier === 'R' || tier === 'E') ? tier : null;
+  return DIG_SITES[sector] && (tier === 'C' || tier === 'U' || tier === 'R' || tier === 'E' || tier === 'L') ? tier : null;
 }
 
 // ---------------------------------------------------------------- 荒れ地（未開拓エリア）
@@ -8427,6 +8465,8 @@ export function endRun(s: P1State): RunEnd | null {
 
 /** そのセクタのお題（エクステの id。上の層から） */
 export const topicsOf = (sector: string) => DIG_SITES[sector]?.topics ?? [];
+/** 発表に要るお題の数（束 Q・W4C：Legendary の都は 4 つのうち 2 つ。ほかの町はお題の全部） */
+export const topicNeed = (sector: string, all = topicsOf(sector).length) => Math.min(all, DIG_TOPIC_NEED[sector] ?? all);
 /** 掘り出したお題の数 / お題の数 */
 export function topicProgress(s: Pick<P1State, 'dig'>): [number, number] {
   if (!s.dig) return [0, 0];
@@ -8468,7 +8508,7 @@ export function presentLock(s: P1State): PresentErr | null {
   if (!s.dig) return 'no-site';
   if (s.presented.includes(s.dig.sector)) return 'done';
   const [a, b] = topicProgress(s);
-  if (a < b) return 'not-yet';
+  if (a < topicNeed(s.dig.sector, b)) return 'not-yet';
   const r = presentRes(s);
   return r && r.have < r.need ? 'research' : null;
 }
@@ -8523,7 +8563,8 @@ export function present(s: P1State): { rp: number; letter: Tier | null; conquere
   if (letter) s.letters.push(letter);
   // 制覇：1 位を 2 か月続けていれば、発表した瞬間に（月の締めを待たない）。エンブレムとブランド力もここで
   let conquered = false;
-  if (!s.cleared && (s.topStreak ?? 0) >= TOP_STREAK) {
+  if (!s.cleared && (inCapital(s) ? capitalWon(s) : (s.topStreak ?? 0) >= TOP_STREAK)) {
+    if (inCapital(s)) capitalConquer(s, 'present');
     s.cleared = true;
     s.emblem = (s.emblem ?? 0) + 1;
     gainItem(s, HERO_GROWTH.items.clear[s.tier ?? 'C']);
@@ -8594,7 +8635,7 @@ export function ensureDig(s: P1State) {
   if (s.dig && s.buildings) syncRevive(s);
 }
 /** 版 3 の断面（横 7・上から掘る形）の、層ごとの行数 */
-const OLD_ROWS: Record<DigTier, number[]> = { C: [7, 7, 6], U: [6, 6, 6, 6], R: [], E: [] };
+const OLD_ROWS: Record<DigTier, number[]> = { C: [7, 7, 6], U: [6, 6, 6, 6], R: [], E: [], L: [] };
 /** 版 3・4 の断面（上から掘る形）で崩していた、いちばん深い層の数（掘れる層の下限に残す。版 3 → 4 の移し替えで使う） */
 export function oldDigDeep(s: Pick<P1State, 'dig'>): Partial<Record<DigTier, number>> {
   const out: Partial<Record<DigTier, number>> = {};

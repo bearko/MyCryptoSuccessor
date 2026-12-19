@@ -144,8 +144,8 @@ export function hideDock() {
   dockPad();
 }
 export function mineTip(ctx: Ctx, screen: string, body: HTMLElement) {
-  // 閉じてほしい画面：右上の ✕ を金色に光らせる（👆）
-  body.closest('.isl-sheet')?.querySelector('.isl-sheet-head .isl-btn')?.classList.toggle('is-guide', !!ctx.closeGlow?.(screen));
+  // 閉じてほしい画面：右上の ✕ を金色に光らせる（👆）。✕ は見出しの最後のキー（前に部門のキー・「▶ N 月へ」が入ることがある。束 Q・W2H）
+  body.closest('.isl-sheet')?.querySelector('.isl-sheet-head > .isl-btn:last-child')?.classList.toggle('is-guide', !!ctx.closeGlow?.(screen));
   const text = ctx.tip?.(screen);
   if (!text) {
     hideDock();

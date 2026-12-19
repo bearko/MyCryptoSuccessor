@@ -81,7 +81,8 @@ describe('復刻品のデータ', () => {
   it('発掘で出るエクステ 1 つに 1 つ（いまの 17 商品とキーが重ならない）。ランクは出たセクタのランク（Rare はアンコモンの格で作る Rare の復刻品）', () => {
     // Rare の町 ①：Rare の荒れ地の出土品と、ダンジョンの奥で出る Rare のエクステにも復刻品
     // 段 H1：Epic の荒れ地の出土品と、ダンジョンの奥で出る Epic のエクステにも（Epic の復刻品）
-    const ids = new Set([...Object.values(DIG_SITES).flatMap((d) => [...d.topics, ...d.finds]), ...Object.values(DUNGEON_FINDS).flatMap((x) => [...(x.R ?? []), ...(x.E ?? [])])]);
+    // 束 Q・W4C：Legendary の都の出土品には復刻品が無い（Legendary の復刻品はまだ無い）
+    const ids = new Set([...Object.entries(DIG_SITES).filter(([id]) => id !== 'l1').flatMap(([, d]) => [...d.topics, ...d.finds]), ...Object.values(DUNGEON_FINDS).flatMap((x) => [...(x.R ?? []), ...(x.E ?? [])])]);
     expect(RELICS).toHaveLength(ids.size);
     for (const p of RELICS) {
       expect(isRelic(p.key)).toBe(true);

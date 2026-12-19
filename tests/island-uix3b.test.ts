@@ -19,8 +19,8 @@ import { marginRate, stackParts } from '../src/island/uix/screens/biz';
 import { RARE_AREA } from '../src/island/p1/data';
 
 const src = (f: string) => readFileSync(new URL(`../src/island/${f}`, import.meta.url), 'utf8');
-const FILES = ['buy.ts', 'shop.ts', 'supply.ts', 'biz.ts', 'cs.ts', 'trade.ts', 'tariff.ts', 'stock.ts', 'together.ts', 'b-kit.ts', 'b-icons.ts', 'b-boot.ts', 'b-deps.ts', 'b-slots.ts'];
-const CSS_FILES = ['buy.css', 'shop.css', 'supply.css', 'biz.css', 'cs.css', 'trade.css', 'stock.css', 'together.css', 'b-kit.css'];
+const FILES = ['buy.ts', 'shop.ts', 'supply.ts', 'biz.ts', 'cs.ts', 'trade.ts', 'tariff.ts', 'stock.ts', 'together.ts', 'capital.ts', 'b-kit.ts', 'b-icons.ts', 'b-boot.ts', 'b-deps.ts', 'b-slots.ts'];
+const CSS_FILES = ['buy.css', 'shop.css', 'supply.css', 'biz.css', 'cs.css', 'trade.css', 'stock.css', 'together.css', 'capital.css', 'b-kit.css'];
 const CSS = CSS_FILES.map((f) => [f, src(`uix/screens/${f}`).replace(/\/\*[\s\S]*?\*\//g, '')] as const);
 /** 入口（本体のファイル）と、差し込み口の名前 */
 const ENTRIES: [string, string][] = [
