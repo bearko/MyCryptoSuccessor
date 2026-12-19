@@ -54,6 +54,8 @@ export function fieldInit(h: FieldHost) {
   H = h;
   layer = document.createElement('div');
   layer.className = 'uxf-marks';
+  // 地図の押しを通す（#isl-ui の子は pointer-events: auto に戻される。印のボタンだけが押せる）
+  layer.style.pointerEvents = 'none';
   h.root.append(layer);
   lastDay = h.s().day;
   // 窓の束は先に読んでおく（押した瞬間に出るように）
@@ -161,7 +163,7 @@ async function start(id: number) {
     host: H.root,
     kind,
     ico: FIELD_LOOK[kind].ico,
-    title: spotName(s, kind),
+    title: FIELD_LOOK[kind].name(),
     tape: visit ? t('社長の現場視察', 'CEO site visit') : t('現場の手伝い', 'Hands-on help'),
     verb: FIELD_LOOK[kind].verb(),
     taps: FIELD.taps[kind],
@@ -243,6 +245,8 @@ function tick() {
   // 印の置き場所（毎コマ。数は 2 つまで）
   const hide = H.busy();
   layer.hidden = hide;
+  // 窓・会話・報告が上に出た（月の締めなど）：手伝いの窓は閉じる（終わっていなければ損なし）
+  if (hide && open) open.close();
   if (hide) return;
   const spots = fieldOf(s).spots;
   // セーブの読み直しなどで、無い印が残っていたら片づける

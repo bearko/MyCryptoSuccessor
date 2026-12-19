@@ -172,6 +172,7 @@ html.is-uxc .uxf-result { flex: 1 1 100%; display: flex; align-items: center; ga
 /* 終わったら窓を低く（遊ぶ所を縮め、手のやり方の行を消す。下 3 分の 1 に収める） */
 html.is-uxc .uxf-win.is-done .uxf-stage { height: 64px; opacity: 0.55; }
 html.is-uxc .uxf-win.is-done .uxf-verb { display: none; }
+html.is-uxc .uxf-win.has-say .uxf-stage { display: none; }
 html.is-uxc .uxf-say { flex: 1 1 100%; display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; background: var(--ux-paper); color: var(--ux-ink); }
 html.is-uxc .uxf-face { flex: none; width: 48px; height: 48px; overflow: hidden; }
 html.is-uxc .uxf-face img,
