@@ -171,6 +171,7 @@ import { pickHooks } from './heroui';
 import { openDigSummary, openMonthReport } from './report';
 import { bootUxs, loadUxs } from './uxs';
 import { uxw, type UxwAct } from '../uix/screens/w-slots';
+import { cheerAreaTop, cheerDept, cheerFirstSale, cheerHire, cheerInit, cheerSfx, cheerTrophy, cheerTrophyTap, cutShortNow, townShow } from './cheerfx';
 import { openOrg } from './orgui';
 import { openSkills } from './tree';
 import { goalSeen, goalStep } from './goal';
@@ -524,6 +525,7 @@ const ctx: Ctx = {
   tip: (screen) => tutTip(screen),
   closeGlow: (screen) => !!tutStep()?.closeOn?.includes(screen),
   sfx: (k, gain, rate) => sfx.play(k, gain, rate),
+  hired: (id) => cheerHire(id),
   moved: (target, fresh, manager) => afterMove(target, fresh, manager),
   // 初めて復興を任せた（1 回だけ。発掘 v2 の 7 段目）
   delegated: () => {
@@ -806,7 +808,7 @@ function brandNews() {
     statBrand.classList.add(e.d > 0 ? 'is-up' : 'is-down');
   }
   if (fresh.some((e) => e.d > 0)) {
-    sfx.play('levelup');
+    cheerSfx('brand');
     // 段 FX2：上の帯のブランド力の札で光る（小さな手応え。1 秒に 1 つ）
     fxAtEl('collect-burst', statBrand, { palette: FX_PAL.gold, dy: 30, scale: innerWidth < 600 ? 1 : 4 / 3, thin: 'small' });
   }
@@ -2595,7 +2597,6 @@ function showLetter(rp: number, letter: Tier | null, chief: number | null, left 
   if (conquered) uxSfx('conquest');
   else {
     sfx.play('mining');
-    setTimeout(() => sfx.play(conquered ? 'clear' : 'win'), 500);
   }
   // 制覇したら、閉じたあとに初めての制覇のお祝い（フェーズ 1 クリア！）
   const then = (f: () => void) => () => {
@@ -2622,6 +2623,7 @@ function showLetter(rp: number, letter: Tier | null, chief: number | null, left 
       hero: face != null ? (size) => heroIcon(face, size) : null,
       actions: acts,
       fx: () => letterFx(conquered),
+      short: conquered && cutShortNow(s),
     });
   }
 }
@@ -2679,6 +2681,8 @@ function gateFx() {
 /** ほかのセクタへ移ったあと：地図を描き直し、真ん中へ。マインちゃんが一言 */
 /** セクタを移っている最中（画面を閉じたときの renderAll で、到着の案内を二重に出さない） */
 let moving = false;
+/** 束 Q（W2D）：進出・到着のひと続き（前の場面 → 災害 → 章の場面 → 町の名札 → 到着の案内）の最中。このあいだ、お祝いの大きな札は待つ */
+let arriveBusy = false;
 function afterMove(target: string, fresh: boolean, manager: number | null) {
   moving = true;
   closeSheet();
@@ -2698,6 +2702,7 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
   save();
   // ランクアップの災害と徴収（発掘 v2 の 7 段目）：演出（災害 → 被害 → 通知 → サインとハンコ → 支度金）のあと、行き先の町の案内へ
   const rs = pendingReset(s);
+  arriveBusy = true;
   if (rs) {
     // 演出のあいだは moving のまま（到着の案内を先に出さない）
     renderAll();
@@ -2723,6 +2728,7 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
 }
 /** 移ったあとの案内（到着の案内・戻ってきた・マネージャー。文は mine.ts の arrivalPages）。reset：ランクアップの災害のあと */
 function arrive(target: string, fresh: boolean, manager: number | null, reset: boolean) {
+  if (fresh && townShow(target, () => arrive(target, fresh, manager, reset))) return;
   const a = arrivalPages(s, { target, fresh, manager, reset });
   if (a.ruin) s.flags.ruinTalk = true;
   // 束 Q（W2B）：物語のきっかけ（到着の案内のあとに出る：会話の列の後ろ）
@@ -2733,11 +2739,13 @@ function arrive(target: string, fresh: boolean, manager: number | null, reset: b
   save();
   if (a.intro) {
     showIntro(a.pages);
+    arriveBusy = false;
     renderAll();
     return;
   }
   renderAll();
   talk(a.pages.map((pg) => ({ text: pg.text })), t('はじめよう！', 'Let’s go!'), () => renderAll());
+  arriveBusy = false;
 }
 
 /** お題のエクステの絵の並び（到着の案内・研究成果の発表）。未発見はシルエットと「？？？」 */
@@ -2781,9 +2789,11 @@ function sectorChecks() {
   if (rs) {
     const target = s.sector ?? 'c1';
     moving = true;
+    arriveBusy = true;
     playDisaster(root, s, rs, { sfx: (k, g, r) => sfx.play(k, g, r), toast: (x) => toast(x), save }, () => {
       moving = false;
-      arrive(target, !(s.flags.sectorIntro ?? []).includes(target), null, true);
+      // 読み直したあとも、章の終わり → 次の章の題のカードを抜かさない（まだ見ていない場面だけ出る）
+      storyThen({ k: 'rankup', tier: sectorDef(target).tier, at: 'after' }, () => arrive(target, !(s.flags.sectorIntro ?? []).includes(target), null, true));
     });
     return;
   }
@@ -3394,7 +3404,7 @@ function tourStage() {
             sfx.play('sale');
             tourUnpaid = Math.max(0, tourUnpaid - yen);
             renderHud();
-            tourOn('sold');
+            cheerFirstSale(box, () => tourOn('sold'));
           }),
         );
         tour.inside = box;
@@ -3993,6 +4003,7 @@ function openSettingsUx() {
           rows: [
             { k: 'fader', id: 'bgm', label: 'BGM', value: v.bgm, max: 10, set: (n) => uxSetVol({ bgm: n }) },
             { k: 'fader', id: 'se', label: t('効果音', 'Effects'), value: v.se, max: 10, set: (n) => (uxSetVol({ se: n }), uxSfx('deposit')) },
+            { k: 'fader', id: 'amb', label: t('環境音', 'Ambience'), value: v.amb ?? 6, max: 10, set: (n) => uxSetVol({ amb: n }) },
             { k: 'switch', id: 'mute', label: t('消音', 'Mute'), value: v.mute, on: t('消音', 'Muted'), off: t('鳴らす', 'On'), set: (x) => uxSetVol({ mute: x }) },
           ],
         },
@@ -4593,8 +4604,10 @@ function trophyFlush() {
     return;
   }
   const d = trophyQ.shift()!;
+  if (cheerTrophy(d, () => ((trophyWait = 0), trophyFlush()))) return void (trophyWait = -1);
   const e = trophyEl(d);
   e.dataset.text = d.id;
+  cheerTrophyTap(e);
   toasts.append(e);
   placeToasts();
   sfx.play('win');
@@ -4675,7 +4688,7 @@ function lessonFlush() {
         const pg = lessonScene(s, hero);
         const n = lessonPageNo(s, hero);
         if (pg[2]) pg[2] = { ...pg[2], el: () => lessonPageEl(hero, n) ?? h('div') };
-        sfx.play('levelup');
+        cheerSfx('lesson');
         talk(pg, lessonOk(), () => {
           lessonWait = 0;
           lessonFlush();
@@ -4723,6 +4736,7 @@ function deptChecks() {
 }
 /** 「新しい部門」の演出：画面の真ん中に部門のアイコンと名前（光って消える） */
 function newDeptBanner(d: DeptId) {
+  if (cheerDept(d)) return;
   const el = h('div', 'isl-newdept');
   el.style.setProperty('--br', DEPT[d].color);
   el.append(h('small', '', t('新しい部門', 'New department')), h('i', '', DEPT[d].icon), h('b', '', DEPT[d].name));
@@ -5153,7 +5167,12 @@ uxSoundInit({
   },
   root,
   pop: popEl,
+  // 束 Q（W2D）：曲の色（会話・炎上や赤字）と環境音（地図＝波・工房と発掘＝槌）
+  mood: () => (root.querySelector('.isl-talk') ? 'talk' : s.money < 0 || !statFlame.hidden ? 'tense' : null),
+  ambient: () => (digOpen() || root.querySelector('.uxs-bench-stage') ? 'hammer' : uxSceneNow() === 'map' && !sheetOpen() ? 'waves' : null),
 });
+// 束 Q（W2D）：節目の祝い（p1/cheerfx.ts）
+cheerInit({ root, s: () => s, save, free: () => !arriveBusy && !storyPlaying && !storyCard && !talkQ.length && !moving && !placing && !menu && !pop && !sheetOpen() && !root.querySelector('.isl-modal, .isl-rp-reveal, .isl-talk'), openTrophies: () => openTrophies(ctx), openDept: (d) => goSub(d, subsOf(d)[0]?.key ?? ''), openRanking: () => openRanking(ctx), money: () => statMoney, camWide: (k) => ((cam.x = 0), (cam.y = (s.n - 1) * 55), (cam.zoom = homeZoom(DPR, innerWidth < 600) * k), (tween = null), (dirty = true)), camHome: (ms) => { const z1 = homeZoom(DPR, innerWidth < 600); const at = homeAt(z1) ?? { x: 0, y: (s.n - 1) * 55 }; tween = { x0: cam.x, y0: cam.y, x1: at.x, y1: at.y, z0: cam.zoom, z1, t0: performance.now(), dur: ms }; } });
 
 // ---------------------------------------------------------------- 時間
 
@@ -5644,7 +5663,7 @@ function levelNews(ups: LevelUp[]) {
     for (const k of x.passives) news(t(`${heroName(x.hero)}のパッシブ「${PASSIVES[k].name}」が開いた`, `${heroName(x.hero)} unlocked the passive “${PASSIVES[k].name}”`), { kind: 'hr', group: 'passive', name: heroName(x.hero) });
     if (x.cap) news(t(`${heroName(x.hero)}が上限 Lv ${x.to}！ 強化アイテムで昇格できるよ`, `${heroName(x.hero)} hit the level cap (${x.to})! Promote with an item`), { kind: 'hr' });
   }
-  sfx.play('levelup');
+  cheerSfx('level');
 }
 
 function playShutters() {
@@ -5782,6 +5801,8 @@ function afterReport() {
     talk(RANK_LINES().map((text) => ({ text })), t('ランキングを見る', 'Open ranking'), () => openRanking(ctx));
   } else if (s.cleared && !s.flags.clearSeen) {
     clearModal();
+  } else if (cheerAreaTop(() => ((speed = 1), renderHud()))) {
+    // 束 Q（W2D）：はじめてエリア 1 位になった月のお祝い（閉じたら時間を戻す）
   } else {
     speed = 1;
     renderHud();

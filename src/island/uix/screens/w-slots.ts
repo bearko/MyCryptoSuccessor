@@ -42,6 +42,8 @@ export interface LetterView {
   actions: UxwAct[];
   /** 今の花火（ドットの効果）。札が出たときに鳴らす */
   fx: () => void;
+  /** 束 Q（W2D）：短い版（判定の待ちなし・カットイン 1.2 秒）。3 つ目の町から・設定の「演出の長さ：短く」は 1 回目から */
+  short?: boolean;
 }
 
 /** お祝いの窓（フェーズ 1 クリア・ランド制覇）。p1/main.ts の clearModal・sectorChecks が出していた中身 */
@@ -55,6 +57,45 @@ export interface CheerView {
   /** 添える数字（「ブランド力 +N」） */
   bonus?: { label: string; n: number };
   actions: UxwAct[];
+}
+
+/**
+ * 束 Q（W2D）：お祝いの札（大の段）。採用・新しい部門・はじめての売上・エリア 1 位・トロフィー・教え（W4T）が同じ器を使う。
+ * 渡すのは 種類・題・顔・ひと言・判の字・主のキーだけ（見た目は uix/screens/cheer.ts）
+ */
+export interface CelebrateView {
+  host: HTMLElement;
+  /** 種類（CSS の目印 uxw-cel--<kind>）：'hire'・'dept'・'firstSale'・'areaTop'・'trophy'・'lesson' ほか */
+  kind: string;
+  title: string;
+  /** 題の上の小さな帯（「新しい部門」など） */
+  tape?: string;
+  /** 立ち絵（64px の升の絵。p1/ui.ts の heroIcon など）。板の上に立つ */
+  face?: HTMLElement | null;
+  faceScale?: 1 | 2 | 3;
+  /** 話す人の名前（吹き出しの帯） */
+  who?: string;
+  /** ひと言（[[ ]] は強調。1 秒で読める長さ） */
+  say: string;
+  /** 声（音の口 blip の voice） */
+  voice?: number;
+  /** 判の字（「採用」「開設」「達成」…） */
+  stamp: string;
+  /** 「できるようになること」など（2 行まで） */
+  lines?: string[];
+  /** 札の色（部門の色など） */
+  color?: string;
+  /** 題の左の絵（uxIcon の名前） */
+  icon?: string;
+  /** 主のキー（押すと閉じてから動く） */
+  main?: { label: string; fn: () => void };
+  /** この ms で自分から閉じる（止めない札） */
+  auto?: number;
+  /** 時間を止める（.isl-modal を付ける） */
+  modal?: boolean;
+  /** 紙ふぶき（既定は出す） */
+  party?: boolean;
+  onClose?: () => void;
 }
 
 /** となりの町の窓（境界の町の名前・縮小の札から。p1/main.ts の openSectorCard が出していた中身） */
@@ -166,6 +207,10 @@ export interface UxwScreens {
   letter?: (v: LetterView) => void;
   /** お祝いの窓 */
   cheer?: (v: CheerView) => void;
+  /** 束 Q（W2D）：お祝いの札（大の段）・小さな札・町に着いた名札 */
+  celebrate?: (v: CelebrateView) => { close: () => void };
+  cheerMini?: (v: { host: HTMLElement; text: string; icon?: string; color?: string; ms?: number; go?: () => void }) => { close: () => void };
+  townPlate?: (v: { host: HTMLElement; name: string; rank: string; color: string; line: string; face?: HTMLElement | null; ms: number; onSkip: () => void }) => { close: () => void };
   /** ランドマップ */
   land?: (ctx: Ctx) => void;
   /** ランクが上がる進出の確かめ */

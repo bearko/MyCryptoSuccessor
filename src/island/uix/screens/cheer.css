@@ -1,0 +1,177 @@
+/* 束 Q（W2D）：お祝いの札（大の段）。採用・新しい部門・はじめての売上・エリア 1 位・トロフィー・教え。
+   見た目は管制卓の札（conquer.css の uxw-end と同じ板・判）。角丸なし・日本語は 16px 以上・押せる物は 44px 以上。 */
+
+html.is-uxc .uxw-cel {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(56px + var(--ux-safe-t, 0px)) 12px calc(12px + var(--ux-safe-b, 0px));
+  background: rgba(9, 11, 24, 0.5);
+  cursor: pointer;
+  --cel: var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxw-cel,
+html.is-uxc #isl-ui .uxw-town {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+html.is-uxc #isl-ui .isl-modal.uxw-town { background: transparent; padding: 0; }
+html.is-uxc #isl-ui .isl-modal.uxw-cel {
+  display: flex;
+  padding: calc(56px + var(--ux-safe-t, 0px)) 12px calc(12px + var(--ux-safe-b, 0px));
+  background: var(--ux-dz50s, none), rgba(9, 11, 24, 0.62);
+}
+html.is-uxc .uxw-cel.is-out { opacity: 0; transition: opacity 160ms steps(4, end); }
+html.is-uxc .uxw-cel-card {
+  position: relative;
+  width: min(420px, 100%);
+  padding-top: 96px;
+}
+html.is-uxc .uxw-cel.is-in .uxw-cel-card { animation: ux-card-in 260ms steps(6, end) both; }
+/* 偉人の立ち絵：板の上に立つ（64px の 3 倍。いまの人事票の 2 倍） */
+html.is-uxc .uxw-cel-stand {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 2;
+  width: 192px;
+  height: 120px;
+  margin-left: -96px;
+  pointer-events: none;
+}
+html.is-uxc .uxw-cel-stand .ux-stand { position: absolute; left: 0; }
+html.is-uxc .uxw-cel-plate {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 10px;
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 0 4px 0 0 var(--cel), 4px 4px 0 rgba(4, 6, 14, 0.55);
+}
+html.is-uxc .uxw-cel-plate > * { position: relative; }
+html.is-uxc .uxw-cel-plate > .ux-screws { position: absolute; }
+html.is-uxc .uxw-cel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+html.is-uxc .uxw-cel-tt { flex: 1; min-width: 0; display: grid; gap: 4px; justify-items: start; }
+html.is-uxc .uxw-cel-head h2 {
+  margin: 0;
+  font-size: var(--ux-t15, 1.25rem);
+  line-height: 1.25;
+  font-weight: 400;
+  color: var(--cel);
+  letter-spacing: 0.04em;
+  text-shadow: 2px 2px 0 var(--ux-k0);
+  word-break: keep-all;
+}
+html.is-uxc .uxw-cel-lamps { display: flex; justify-content: flex-end; gap: 6px; }
+html.is-uxc .uxw-cel-lines {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 6px 8px;
+  list-style: none;
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 4px 0 0 0 var(--cel);
+}
+html.is-uxc .uxw-cel-lines li { display: flex; align-items: center; gap: 8px; min-height: 1.75rem; font-size: 1rem; }
+html.is-uxc .uxw-cel-lines li > span { flex: 1; min-width: 0; }
+html.is-uxc .uxw-cel-bubble {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 8px 10px;
+  background: var(--ux-paper);
+  color: var(--ux-ink);
+  box-shadow: inset 0 0 0 2px var(--ux-ink), inset 0 -4px 0 0 var(--ux-paper2);
+}
+html.is-uxc .uxw-cel-say { margin: 0; min-height: 1.5em; font-size: 1rem; line-height: 1.5; }
+html.is-uxc .uxw-cel-say .uxw-em { color: #a3360a; font-weight: 400; }
+html.is-uxc .uxw-cel-keys { display: flex; justify-content: center; }
+html.is-uxc .uxw-cel-keys > button { min-height: 48px; min-width: 60%; }
+html.is-uxc .uxw-cel-hint { margin: 0; text-align: center; font-size: 0.75rem; }
+html.is-uxc .uxw-cel-stamp { margin-left: auto; }
+
+/* 小さな札（大の段の 2 回目から・止めない）：上の帯の下に 1 枚。押すと、その先へ */
+html.is-uxc .uxw-cel-mini {
+  position: fixed;
+  left: 50%;
+  top: calc(64px + var(--ux-safe-t, 0px));
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(380px, calc(100% - 24px));
+  min-height: 48px;
+  margin-left: max(-190px, calc(-50% + 12px));
+  padding: 6px 10px;
+  border: 0;
+  background: var(--ux-k1, #1a1c2e);
+  color: var(--ux-paper, #f4ecd4);
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 4px 0 0 0 var(--cel, var(--ux-amber)), 4px 4px 0 rgba(4, 6, 14, 0.55);
+  font: inherit;
+  font-size: 1rem;
+  text-align: left;
+  cursor: pointer;
+  animation: ux-card-in 200ms steps(5, end) both;
+}
+html.is-uxc .uxw-cel-mini > span { flex: 1; min-width: 0; }
+html.is-uxc .uxw-cel-mini.is-out { opacity: 0; transition: opacity 200ms steps(4, end); }
+
+/* 町に着いた見せ場：町の名札（広い見え方から寄るあいだに出て消える） */
+html.is-uxc .uxw-town {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  cursor: pointer;
+}
+html.is-uxc .uxw-town-plate {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  width: min(380px, calc(100% - 32px));
+  padding: 12px 16px;
+  background: var(--ux-k1, #1a1c2e);
+  color: var(--ux-paper, #f4ecd4);
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 0 4px 0 0 var(--rk, var(--ux-amber)), 4px 4px 0 rgba(4, 6, 14, 0.55);
+}
+html.is-uxc .uxw-town.is-in .uxw-town-plate { animation: uxw-town-in 360ms steps(8, end) both; }
+html.is-uxc .uxw-town.is-out .uxw-town-plate { opacity: 0; transition: opacity 240ms steps(5, end); }
+@keyframes uxw-town-in {
+  0% { transform: translate3d(0, 24px, 0); opacity: 0; }
+  100% { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+html.is-uxc .uxw-town-face {
+  grid-row: span 3;
+  width: 64px;
+  height: 64px;
+  /* 町の長は、まだ影だけ（会ってから顔が見える） */
+  filter: brightness(0) drop-shadow(0 0 0 rgba(0, 0, 0, 0)) opacity(0.85);
+}
+html.is-uxc .uxw-town-rank { justify-self: start; }
+html.is-uxc .uxw-town-name {
+  margin: 0;
+  font-size: var(--ux-t2, 1.5rem);
+  line-height: 1.2;
+  font-weight: 400;
+  color: var(--rk, var(--ux-amber));
+  text-shadow: 2px 2px 0 var(--ux-k0);
+}
+html.is-uxc .uxw-town-line { margin: 0; font-size: 1rem; line-height: 1.4; }
+html.is-calm .uxw-cel-card,
+html.is-calm .uxw-town-plate,
+html.is-calm .uxw-cel-mini { animation: none !important; }

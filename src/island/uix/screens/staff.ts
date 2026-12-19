@@ -461,7 +461,7 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
         uxSfx(fee > 0 ? 'cash' : 'confirm');
         const pic = card.querySelector<HTMLElement>('.uxh-cand-pic .uxp-face');
         justHired = { hero: id, from: pic?.getBoundingClientRect() ?? null, ghost: pic ? (pic.cloneNode(true) as HTMLElement) : null, fee };
-        ctx.toast(t(`${H.heroName(id)}が仲間になりました`, `${H.heroName(id)} joined`));
+        if (!ctx.hired?.(id)) ctx.toast(t(`${H.heroName(id)}が仲間になりました`, `${H.heroName(id)} joined`));
         H.after(ctx);
       });
       const bars = aptBars(stats);

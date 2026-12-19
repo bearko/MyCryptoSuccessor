@@ -229,6 +229,9 @@ export function setFxEnabled(v: boolean) {
  * 効果 id を画面の (x, y)（CSS px。効果の原点＝足もと・中心）で 1 回鳴らす。出したら true。
  * 地図のマスに付けるときは anchor で毎コマの位置を渡す。
  */
+/** 束 Q（W2D）：音の口（花火がはじける時刻に firework を鳴らす。p1/cheerfx.ts が入れる。delay：玉を打ち上げるまでの ms） */
+export const fxSound: { burst?: (delay: number) => void } = {};
+
 export function playFx(id: FxId, x: number, y: number, o: PlayOpts = {}): boolean {
   if (!fxOn()) return false;
   // 控えめ：花火・紙吹雪・光の柱は出さない。ほかは小さく
@@ -277,6 +280,7 @@ export function playFx(id: FxId, x: number, y: number, o: PlayOpts = {}): boolea
   const v: Live = { id, layer, inst, frame: createFrame(w, h), img: g.createImageData(w, h), cv, g, x, y, dy: o.dy ?? 0, css, ink: o.ink ?? true, wait: (o.delay ?? 0) / 1000, age: 0, life: (o.life ?? (mod.meta.loop ? 2000 : Infinity)) / 1000, anchor: o.anchor, host: o.host, keep: o.keep };
   live.push(v);
   stats.played++;
+  if (id === 'firework-burst') fxSound.burst?.(o.delay ?? 0);
   stats.peak = Math.max(stats.peak, live.length);
   if (!raf) {
     last = performance.now();
