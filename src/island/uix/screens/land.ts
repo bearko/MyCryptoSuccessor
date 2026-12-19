@@ -505,8 +505,8 @@ export function openRankUpUx(ctx: Ctx, target: string) {
       el(
         'p.uxw-ru-grant',
         t(
-          `新しい町は、ランドからの復興の支度金 ${W.money(W.grantOf(d.tier))} で始めます。被災するのは、いままで出店した ${n} つの町すべて（${tiers}）。被災した町は、手で直すか、ヒーローに復興を任せられます。出店許可申請の費用はかかりません。`,
-          `You start the new town with a ${W.money(W.grantOf(d.tier))} recovery grant from the land. All ${n} towns you have opened (${tiers}) are hit. Ruined towns can be repaired by hand or left to a hero. No permit fee.`,
+          `新しい町は、ランドからの復興の支度金 ${W.money(W.grantFor(s, d.tier))} で始めます。被災するのは、いままで出店した ${n} つの町すべて（${tiers}）。被災した町は、手で直すか、ヒーローに復興を任せられます。出店許可申請の費用はかかりません。`,
+          `You start the new town with a ${W.money(W.grantFor(s, d.tier))} recovery grant from the land. All ${n} towns you have opened (${tiers}) are hit. Ruined towns can be repaired by hand or left to a hero. No permit fee.`,
         ),
       ),
     );
@@ -529,7 +529,7 @@ export function openRankUpUx(ctx: Ctx, target: string) {
         leverBox({
           what: t(`${tn} へ進出する`, `Expand into ${tn}`),
           rows: [
-            [t('支度金', 'Grant'), W.money(W.grantOf(d.tier))],
+            [t('支度金', 'Grant'), W.money(W.grantFor(s, d.tier))],
             [t('被災する町', 'Towns hit'), `${n}`],
           ],
           label: t('進出', 'GO'),

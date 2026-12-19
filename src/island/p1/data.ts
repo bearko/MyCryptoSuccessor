@@ -2088,6 +2088,11 @@ export const RESET = {
    * （自動プレイで決めた。docs/ISLAND_BALANCE.md の v23）
    */
   grantE: 150000,
+  /**
+   * 束 Q（W3B）：支度金に、連れていく人の給料の wageMonths か月ぶんを足す（reset.ts の grantFor）。人を多く抱えて上の町へ移った会社は、
+   * 着いた月から給料で資金がマイナスになっていた（案内に従う人：Uncommon・Rare に着いた月に 0〜3 か月、最低 −13k）。必要なお金は変えない
+   */
+  wageMonths: 2,
   /** 手で直す：元の建物の値段の rate（最低 min G）・元の工期の days 倍（最低 1 日） */
   repair: { rate: 0.4, min: 1000, days: 0.4 },
   /**
