@@ -182,9 +182,25 @@ export function buildHud(host: UxmHost) {
   let lastBrand: number | null = null;
   let deltaAcc = 0;
   let deltaAt = 0;
+  // 束 Q（W2C・所見 R3-21）：減ったぶんの理由（その月の費用の科目のうち、増えたもの。2 行まで）
+  let costSeen: Record<string, number> | null = null;
+  let costAcc: Record<string, number> = {};
+  const noteCost = (mc: Record<string, number | undefined> | undefined) => {
+    if (!mc) return;
+    const prev = costSeen;
+    costSeen = Object.fromEntries(Object.entries(mc).map(([k, v]) => [k, v ?? 0]));
+    if (!prev) return;
+    for (const [k, v] of Object.entries(costSeen)) {
+      const d = v - (prev[k] ?? 0);
+      if (d > 0) costAcc[k] = (costAcc[k] ?? 0) + d;
+    }
+  };
   const showDelta = (n: number) => {
-    fundsD.replaceChildren(n < 0 ? mIcon('down', { color: '#ff5964', scale: 1 }) : '', `${n < 0 ? '-' : '+'}${fmtN(Math.abs(n))}`);
+    const why = n < 0 ? costWhy(costAcc) : [];
+    costAcc = {};
+    fundsD.replaceChildren(n < 0 ? mIcon('down', { color: '#ff5964', scale: 1 }) : '', `${n < 0 ? '-' : '+'}${fmtN(Math.abs(n))}`, ...why.map((x) => el('span.uxm-delta-why', x)));
     fundsD.classList.toggle('is-down', n < 0);
+    fundsD.classList.toggle('has-why', why.length > 0);
     restart(fundsD, 'is-on');
   };
   const flip = (e: HTMLElement) => restart(e, 'is-flip');
@@ -209,6 +225,7 @@ export function buildHud(host: UxmHost) {
       funds = nf;
       sales = ns;
     }
+    noteCost(s.monthCost as Record<string, number | undefined> | undefined);
     if (fv !== fundsV) {
       // 増えた・減ったぶんは、数字の上に小さく出す（日々の出入りはまとめて、0.9 秒に 1 回まで）
       deltaAcc += fv - fundsV;
@@ -474,4 +491,23 @@ export function dressMapUi(root: HTMLElement) {
   st.setProperty('--uxm-i-lock', url('lock', '#97a1cf', '#151829'));
   st.setProperty('--uxm-i-unlock', url('unlock', '#ffb81f', '#151829'));
   return { frame };
+}
+
+/** 束 Q（W2C・所見 R3-21）：費用の科目の名前（月次報告の費用の内訳と同じ言葉） */
+const COST_NM: Record<string, () => string> = {
+  materials: () => t('素材', 'materials'),
+  wages: () => t('給料', 'wages'),
+  part: () => t('パート', 'part-timers'),
+  upkeep: () => t('維持費', 'upkeep'),
+  build: () => t('建築・設備', 'building'),
+  ads: () => t('宣伝', 'ads'),
+  duty: () => t('関税', 'duty'),
+};
+/** 減ったぶんの理由（増えた費用の大きい順に 2 行まで：「−2,400 素材」） */
+export function costWhy(acc: Record<string, number>): string[] {
+  return Object.entries(acc)
+    .filter(([k, v]) => v >= 1 && COST_NM[k])
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map(([k, v]) => `−${Math.round(v).toLocaleString('en-US')} ${COST_NM[k]()}`);
 }

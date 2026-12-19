@@ -193,3 +193,21 @@ export const headName = (s: P1State, d: DeptId) => {
   const h = headOf(s, d);
   return h ? heroNm(h.hero) : '';
 };
+
+/** 設定の行「小さな提案も自分で決める」（部長と提案が開いてから。既定は切） */
+export function selfDecideRows(s: P1State, save: () => void): { k: 'switch'; id: string; label: string; value: boolean; note: string; set: (x: boolean) => void }[] {
+  if (!propsOpen(s) || !budgetOpen(s)) return [];
+  return [
+    {
+      k: 'switch',
+      id: 'selfDecide',
+      label: t('小さな提案も自分で決める', 'Decide small proposals myself'),
+      value: !!s.flags.selfDecide,
+      note: t('切：資金の 1% 未満で予算の内の手は、部長が実行して月次報告で知らせる', 'Off: heads carry out moves under 1% of funds and within budget, and report monthly'),
+      set: (x) => {
+        s.flags.selfDecide = x || undefined;
+        save();
+      },
+    },
+  ];
+}
