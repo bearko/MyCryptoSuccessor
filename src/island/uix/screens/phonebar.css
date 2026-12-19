@@ -1,0 +1,575 @@
+/* 束 Q（W2H）：スマホ（幅 600 未満）の常設の物の置き方と、色の役割・閉じ方（docs/ISLAND_UIX.md「常設の物の置き方（スマホ）」「色の役割」「閉じ方」）。
+   #isl-ui の uxm-phone（幅 600 未満）・uxm-sheet（札を開いている）・uxm-short（札を開いていて高さ 700 未満）は phonebar.ts が付ける。
+   PC（幅 600 以上）の置き方は変えない（このファイルで PC に効くのは「色の役割」の節だけ）。 */
+
+/* ==================================================================== 色の役割（スマホ・PC 共通）
+   琥珀の面は「いま押してほしい主の操作」だけ・1 画面に 1 つ。選んでいるタブ・サブタブ・速さは「沈んだ明るい面＋上に琥珀のランプ 1 点」 */
+html.is-uxc #isl-ui.uxm-on .isl-tab.is-on .uxm-cap,
+html.is-uxc #isl-ui.uxm-on .isl-tab.is-center.is-on .uxm-cap {
+  background: var(--ux-k4);
+  box-shadow: inset 2px 2px 0 rgba(4, 6, 14, 0.45), inset -2px -2px 0 var(--ux-k3);
+}
+html.is-uxc #isl-ui.uxm-on .isl-tab.is-on {
+  color: var(--ux-paper);
+}
+html.is-uxc #isl-ui.uxm-on .isl-tab.is-on .is-dim,
+html.is-uxc #isl-ui.uxm-on .isl-tab.is-center .is-dim {
+  display: block;
+}
+html.is-uxc #isl-ui.uxm-on .isl-tab.is-on .is-lit,
+html.is-uxc #isl-ui.uxm-on .isl-tab.is-center .is-lit {
+  display: none;
+}
+/* 選んでいる印：上の琥珀のランプ 1 点 */
+html.is-uxc #isl-ui.uxm-on .isl-tab.is-on .uxm-cap::before,
+html.is-uxc #isl-ui.uxm-on .isl-sub.is-on::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 14px;
+  height: 4px;
+  margin-left: -7px;
+  background: var(--ux-amber);
+  box-shadow: 0 0 0 2px var(--ux-k0);
+  pointer-events: none;
+}
+/* 経営企画：ほかのキーと同じ面（届いた物があるときだけ、赤いランプで呼ぶ：.uxm-badge） */
+html.is-uxc #isl-ui.uxm-on .isl-tab.is-center {
+  --ux-face: var(--ux-k3);
+  --ux-hi: var(--ux-k4);
+  --ux-lo: var(--ux-k1);
+  --ux-side: #10121f;
+  color: var(--ux-paper);
+}
+html.is-uxc #isl-ui.uxm-on .isl-tab.is-center span {
+  text-shadow: none;
+}
+html.is-uxc #isl-ui.uxm-on .isl-tab.is-center .uxm-cap::after {
+  content: none;
+}
+/* サブタブ：選んでいる物は沈んだ明るい面 */
+html.is-uxc #isl-ui.uxm-on .isl-sub {
+  position: relative;
+}
+html.is-uxc #isl-ui.uxm-on .isl-sub.is-on {
+  background: var(--ux-k4);
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 4px 4px 0 0 rgba(4, 6, 14, 0.4), inset -4px -4px 0 0 var(--ux-k3);
+  color: var(--ux-paper);
+}
+html.is-uxc #isl-ui.uxm-on .isl-sub.is-on small {
+  color: var(--ux-k5);
+}
+/* 速さ：点いているキーは沈んだ明るい面＋ランプ。止めているのは日付の横の字「止めています」で示す */
+html.is-uxc #isl-ui.uxm-on .uxm-hud .isl-speed .isl-btn.is-on::after {
+  background: var(--ux-k4);
+  box-shadow: inset 2px 2px 0 rgba(4, 6, 14, 0.45), inset -2px -2px 0 var(--ux-k3);
+}
+html.is-uxc #isl-ui.uxm-on .uxm-hud .isl-speed .isl-btn.is-on .is-lit {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-hud .isl-speed .isl-btn.is-on .is-dim {
+  display: block;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-hud .isl-speed .isl-btn.is-on::before {
+  translate: none;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-stop {
+  color: var(--ux-cyan);
+  font-size: 1rem;
+  line-height: 1.25rem;
+}
+/* 計画中の貼り札：字だけ（点滅しない・琥珀の面にしない） */
+html.is-uxc #isl-ui.uxm-on .uxm-plan {
+  background: var(--ux-k0);
+  color: var(--ux-amber);
+  box-shadow: inset 0 0 0 2px var(--ux-amber-lo);
+  animation: none;
+}
+/* 小さな名前（スマホの札の中の 1 行だけ） */
+html.is-uxc #isl-ui .isl-sub .is-tiny {
+  display: none;
+}
+
+/* ==================================================================== 閉じ方（スマホ・PC 共通）
+   ① 札・窓・全画面の札：見出しの右上の ✕（44×44）。② 演出・作業：その画面の言葉のまま、弱いキーの形で下の左 */
+html.is-uxc #isl-ui .isl-sheet-head > .isl-btn.ux-x,
+html.is-uxc #isl-ui .isl-news-list .isl-btn.isl-news-x {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
+
+/* ==================================================================== A. 地図のとき（スマホ） */
+html.is-uxc #isl-ui .uxm-act,
+html.is-uxc #isl-ui .uxm-newskey,
+html.is-uxc #isl-ui .uxm-hudnext {
+  display: none;
+}
+/* 上の帯は 2 段：資金・今月の売上・順位／★・ニュースの一覧・日付・速さ */
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-hud {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  column-gap: 6px;
+  padding: 8px 8px 6px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-gauge {
+  flex: none;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-chip {
+  order: 1;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-newskey {
+  align-self: flex-end;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-newskey .ux-lamp {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-newskey .ux-lamp:not(.is-on) {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-rank {
+  order: 0;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-date {
+  order: 3;
+  min-width: 0;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-hudnext {
+  order: 4;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-hud .isl-speed {
+  order: 5;
+}
+/* せまい幅（380 未満）：日付は短い書き方（5/1）。一覧のキーは 2 段目（★ の横）。数字は縮めない */
+@media (max-width: 380px) {
+  html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-newskey {
+    order: 2;
+  }
+  html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-chip > .uxm-face {
+    padding: 0 2px;
+  }
+  html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-date .uxm-long {
+    display: none;
+  }
+  html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-date .uxm-short {
+    display: inline;
+  }
+}
+/* ニュースの帯：地図の上には常に出さない（流れは裏で続く。一覧は ★ の横のキー） */
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-news.uxm-ticker {
+  visibility: hidden;
+  pointer-events: none;
+}
+/* ミッションの札：ニュースの帯のぶんを空けない */
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-missions {
+  top: calc(var(--news-top, 56px) + 4px);
+}
+/* 一覧は上の帯のすぐ下 */
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-news-list {
+  top: var(--hud-h, 120px) !important;
+}
+
+/* 行動の帯（下の帯のすぐ上・52px）：左＝印の列、右端＝主のキー「N 月に進む ▶」 */
+html.is-uxc #isl-ui.uxm-on.uxm-phone:not(.uxm-sheet) .uxm-act {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 6px;
+  box-sizing: border-box;
+  width: calc(100% - 12px);
+  max-width: 520px;
+  height: 52px;
+  margin: 0 auto 2px;
+  padding: 0 4px;
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-k0), 0 2px 0 rgba(4, 6, 14, 0.5);
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone.is-placing .uxm-act {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-act-l {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  height: 52px;
+  min-width: 0;
+  padding: 0 8px 0 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-act-l::-webkit-scrollbar {
+  display: none;
+}
+/* 続きがある：右の端に影 */
+html.is-uxc #isl-ui.uxm-on .uxm-act.has-more .uxm-act-l {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+/* 印の札：今の札（.isl-stat）は、上の帯の中と同じく新しい見た目の下に透明で重ねる（押す先・読み上げ・チュートリアルの目印） */
+html.is-uxc #isl-ui.uxm-on .uxm-act .isl-stat {
+  position: absolute;
+  inset: -8px 0;
+  z-index: 1;
+  display: block;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: transparent;
+  font-size: 1rem;
+  opacity: 0;
+  overflow: hidden;
+  cursor: pointer;
+  animation: none;
+  translate: none;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-act .isl-stat::before,
+html.is-uxc #isl-ui.uxm-on .uxm-act .isl-stat::after {
+  content: none;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-act :has(> .isl-stat.is-ux-down) > .uxm-face {
+  transform: translateY(2px);
+  filter: brightness(1.25);
+}
+html.is-uxc #isl-ui.uxm-on .uxm-act :has(> .isl-stat:focus-visible) > .uxm-face {
+  outline: 2px solid var(--ux-cyan);
+  outline-offset: 2px;
+}
+/* チュートリアルの目印（課題・受け箱を光らせる）：札の顔を四隅のかぎで囲む */
+html.is-uxc #isl-ui.uxm-on .uxm-act .uxm-tag:has(> .isl-stat.is-guide) > .uxm-face {
+  outline: 3px solid var(--ux-amber);
+  outline-offset: 1px;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-act .uxm-tags {
+  flex: none;
+  flex-wrap: nowrap;
+  flex-basis: auto;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-act .uxm-tag--sector b {
+  max-width: 8.5rem;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-act-r {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-act-r:not(:has(> :not([hidden]))) {
+  display: none;
+}
+/* 主のキー：行動の帯の右端（浮かせない・幅 160px 以上・高さ 44px 以上） */
+html.is-uxc #isl-ui.uxm-on .uxm-act .isl-next-month {
+  position: static;
+  inset: auto;
+  min-width: 160px;
+  min-height: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0 12px 4px 8px;
+  background: linear-gradient(var(--ux-amber) 0 calc(100% - 4px), #7a3f06 calc(100% - 4px));
+  filter: drop-shadow(2px 2px 0 rgba(4, 6, 14, 0.55));
+  animation: none;
+  transform: none;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-act .isl-next-month small {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-act .isl-next-month .isl-next-ic {
+  width: 32px;
+  height: 32px;
+}
+/* 新しい知らせ（4 秒）：印の列の上に 1 行 */
+html.is-uxc #isl-ui.uxm-on .uxm-freshnews {
+  grid-area: 1 / 1;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 8px 0 4px;
+  border: 0;
+  background: #17120a;
+  box-shadow: inset 0 0 0 2px var(--ux-k0);
+  color: var(--ux-amber);
+  font: 400 1rem/44px var(--ux-jp);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-fresh .uxm-freshnews {
+  display: flex;
+  animation: ux-key-in 220ms steps(5, end) both;
+}
+html.is-uxc.is-calm #isl-ui.uxm-on.uxm-fresh .uxm-freshnews {
+  animation: none;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-fresh-tag {
+  flex: none;
+  padding: 0 6px;
+  background: var(--ux-k2);
+  color: var(--ux-paper);
+  font: 400 var(--ux-n15) / 28px var(--ux-num);
+}
+html.is-uxc #isl-ui.uxm-on .uxm-fresh-t {
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
+}
+html.is-uxc #isl-ui.uxm-on.uxm-fresh .uxm-act-l {
+  visibility: hidden;
+}
+
+/* 下の帯：高さ 64px＋セーフエリア（キー 56px・名前 16px） */
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tabbar,
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-drawer {
+  margin-bottom: var(--ux-safe-b);
+  padding: 4px 4px 4px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-drawer {
+  margin-bottom: 2px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tab {
+  min-width: 52px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-key {
+  padding: 2px 2px 6px;
+  background: linear-gradient(var(--ux-k0) 0 6px, var(--ux-side) 6px);
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-cap,
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tab.is-center .uxm-cap {
+  min-height: 48px;
+  height: 48px;
+  padding: 4px 0 0;
+  gap: 0;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tab.is-ux-down .uxm-cap,
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tab.is-on .uxm-cap {
+  transform: translateY(3px);
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tab span.is-full,
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tab span.is-short {
+  font-size: 1rem;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tab .uxm-cap .ux-ico {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* ==================================================================== B. 札を開いたとき（スマホ） */
+/* 上の帯は 1 段：資金・日付・右端に「▶ N月」（計画中）か速さ */
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-hud {
+  flex-wrap: nowrap;
+  align-items: center;
+  padding: 6px 8px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-g-sales,
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-rank,
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-chip,
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-newskey,
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-plan,
+html.is-uxc #isl-ui.uxm-on.uxm-sheet.uxm-plan .uxm-hud .isl-speed {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-gauge .ux-tape {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-date {
+  flex: 1 1 auto;
+  height: auto;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-date .uxm-day,
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-date .uxm-month {
+  display: none;
+}
+/* 小さな主のキー：琥珀の面にしない（琥珀の面は札の中の主の操作に譲る）。字と縁だけ琥珀 */
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-hudnext:not([hidden]) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 72px;
+  height: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 10px;
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-amber-lo), inset 0 -4px 0 var(--ux-k0);
+  color: var(--ux-amber);
+  font: 400 1rem/1 var(--ux-jp);
+  white-space: nowrap;
+}
+/* 小さい端末（高さ 700 未満）：上の帯を隠し、見出しに資金だけ */
+html.is-uxc #isl-ui.uxm-on.uxm-short .isl-hud {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-short .isl-sheet {
+  padding-top: calc(6px + var(--ux-safe-t));
+}
+html.is-uxc #isl-ui.uxm-on .uxm-headfunds {
+  flex: none;
+  margin-left: auto;
+  color: var(--ux-paper);
+  font-size: var(--ux-n15);
+  line-height: 44px;
+  white-space: nowrap;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-headfunds.is-bad {
+  color: var(--ux-bad);
+}
+html.is-uxc #isl-ui.uxm-on .uxm-headfunds::after {
+  content: '';
+}
+
+/* 札：上端と中身の窓の高さは、部門を移っても変わらない（札は上の帯の下から下の帯の上まで、いつも同じ高さ） */
+html.is-uxc #isl-ui.uxm-on.uxm-sheet > .isl-sheet:not(.uxs-rp) {
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 4px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet > .isl-sheet:not(.uxs-rp) > .isl-sheet-box {
+  height: 100%;
+  max-height: 100%;
+  padding: 8px 6px 6px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet > .isl-sheet:not(.uxs-rp) .isl-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* 見出し（52px）：題（切らない）・部門のキー・✕ */
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-head {
+  flex-wrap: nowrap;
+  min-height: 52px;
+  padding: 0 0 8px 2px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-head h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-deptkey {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  font: 400 1rem/1 var(--ux-jp);
+  white-space: nowrap;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-deptkey.is-on {
+  background: var(--ux-k4);
+}
+/* 題が入りきらないとき：部門のキーは絵と「›」だけ → それでも入らなければ題を 2 行の小さい字に（切らない） */
+html.is-uxc #isl-ui.uxm-on .isl-sheet-head.uxm-tight .uxm-deptkey-t {
+  font-size: 0;
+}
+html.is-uxc #isl-ui.uxm-on .isl-sheet-head.uxm-tight .uxm-deptkey-t::after {
+  content: '›';
+  font-size: 1rem;
+}
+html.is-uxc #isl-ui.uxm-on .isl-sheet-head.uxm-wrap h2 {
+  font-size: 1rem;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* 部門の帯（理解度・担当・パネル）：ふだんは出さない。「人事 ›」で引き出す */
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-box > .isl-dband {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-box.uxm-band-open > .isl-dband:not([hidden]) {
+  display: flex;
+  margin-bottom: 6px;
+  animation: ux-key-in 180ms steps(4, end) both;
+}
+html.is-uxc.is-calm #isl-ui.uxm-on.uxm-sheet .isl-sheet-box.uxm-band-open > .isl-dband {
+  animation: none;
+}
+/* サブタブ：見出しのすぐ下に 1 行（44px）。名前は短く、幅を均等に。5 つを超えるときは横に送れる */
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-box > .isl-subs {
+  flex: none;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: stretch;
+  gap: 2px;
+  margin: 0 0 6px;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  background: none;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-box > .isl-subs::-webkit-scrollbar {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-box > .isl-subs.uxm-one {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-box > .isl-subs > .isl-sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  border-radius: 0;
+  white-space: nowrap;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-box > .isl-subs.uxm-many > .isl-sub {
+  flex: 0 0 auto;
+  min-width: 64px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-box > .isl-subs > .isl-sub :is(.is-full, .is-short, small) {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-box > .isl-subs > .isl-sub .is-tiny {
+  display: block;
+  overflow: hidden;
+  font-size: 1rem;
+  text-overflow: clip;
+}
+/* チュートリアルが名前で呼んでいるサブタブは、光っているあいだ呼んだ名前（short）で */
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-box > .isl-subs > .isl-sub.is-guide {
+  flex: 0 0 auto;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-box > .isl-subs > .isl-sub.is-guide .is-tiny {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-sheet-box > .isl-subs > .isl-sub.is-guide .is-short {
+  display: block;
+  font-size: 1rem;
+}
+/* 下の帯の上の段（サブタブを出していた所）は、札を開いているあいだ出さない（下は下の帯 1 段だけ） */
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-panel:not(:has(> .isl-goalgot:not([hidden]))) {
+  display: none;
+}
+
+/* ==================================================================== PC（右の柱）：札を開いていても「次の月へ」は柱の下（札と重ねない。部門の柱の空いた下の所） */
+html.is-uxc #isl-ui.uxm-on.is-rail:has(> .isl-sheet) > .isl-next-month {
+  right: 130px;
+  z-index: 6;
+}

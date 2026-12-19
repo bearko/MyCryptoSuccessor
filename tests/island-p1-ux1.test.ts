@@ -27,10 +27,17 @@ describe('A. 時間の止まり方', () => {
     expect(line).not.toContain('!menu');
     expect(line).not.toContain('!pop');
     expect(line).toContain('.isl-modal:not(.has-focus)');
-    // 画面（シート）を開いているあいだは、見出しの ✕ の横に小さく「▶ N 月へ」
-    expect(m).toContain("root.querySelector('.isl-sheet .isl-sheet-head')");
+    // 束 Q（W2H・R4-04）：画面（シート）を開いていても「次の月へ」に届く。見出しの「▶ N 月へ」はやめて、入口は 1 つ：
+    // スマホは上の帯の右端の小さなキー（押すと nextMini と同じ：札を閉じて月を始める）、PC は懐中時計が札の上に残る（押すと札を閉じる）
+    expect(line).toContain('(nextOverSheet() || !sheetOpen())');
+    expect(m).toContain('return innerWidth < 600 || root.classList.contains(\'is-rail\');');
+    // 見出しの「▶ N 月へ」は、右の柱の無い幅（600〜999）だけ
+    expect(m).toContain('!nextOverSheet() ? root.querySelector(\'.isl-sheet .isl-sheet-head\') : null');
     expect(m).toContain('head.insertBefore(nextMini, head.lastElementChild)');
     expect(src('p1.css')).toContain('.isl-sheet-head .isl-btn.isl-next-mini');
+    expect(m).toContain('next: () => nextMini.click()');
+    expect(m).toContain('if (s.monthPause && sheetOpen()) return nextMini.click();');
+    expect(ux('phonebar.ts')).toContain('host.next?.()');
   });
   it('A-3：見習い期間の最後の会話は、懐中時計を金色の枠で囲む', () => {
     expect(TUT_END).toHaveLength(3);

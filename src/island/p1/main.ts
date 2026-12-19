@@ -180,7 +180,7 @@ import { saveNewer } from './savefix';
 import { rotateHeld } from './rotateq';
 import { openRescue } from './rescueui';
 import { rescueDue } from './rescue';
-import { opensFirst, resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
+import { opensFirst, resolveSub, subDefs, subTiny, tabHint, type ScreenId, type SubDef } from './menus';
 import { openGrowth } from './growthui';
 import { openCharisma } from './hrui';
 import { openGa, openTax } from './acctui';
@@ -1275,7 +1275,7 @@ function renderFoot() {
     ...subsOf(menu).map((x) => {
       const b = h('button', `isl-sub ${sub === x.key ? 'is-on' : ''} ${needsOff(x) ? 'is-off' : ''} ${hm === menu && hk === x.key && sub !== x.key ? 'is-guide' : ''} ${subLocked(menu as Menu, x.key) ? 'is-lock' : ''}`);
       b.type = 'button';
-      b.append(h('b', 'is-full', x.name), h('b', 'is-short', x.short), h('small', '', x.note));
+      b.append(h('b', 'is-full', x.name), h('b', 'is-short', x.short), h('b', 'is-tiny', subTiny(menu as Menu, x.key, x.short)), h('small', '', x.note));
       if (x.key === 'missions' && ready) b.classList.add('has-dot');
       // 人材登用：「人材の募集」を開放するまでは 🔒。開放したあと、はじめて人事を開いたときにロックが外れる演出
       if (x.needs === 'hire') {
@@ -1329,6 +1329,7 @@ function renderBand(m: Menu) {
   if (key === bandKey) return;
   bandKey = key;
   deptBand.style.setProperty('--br', d.color);
+  deptBand.dataset.dept = m;
   const go = h('button', 'isl-dband-go');
   go.type = 'button';
   go.addEventListener('click', () => {
@@ -2886,6 +2887,8 @@ nextText.append(nextSmall, nextBig);
 nextBtn.append(nextIcon, nextText);
 nextBtn.addEventListener('click', (e) => {
   e.stopPropagation();
+  // 束 Q（W2H）：札を開いたまま押したら（PC）、札と吹き出しを閉じて地図で月を始める（見出しの「▶ N 月へ」と同じ）
+  if (s.monthPause && sheetOpen()) return nextMini.click();
   nextMonth();
 });
 /** ボタンが消える演出のあいだ（すぐに hidden にしない） */
@@ -2913,8 +2916,16 @@ function nextMonth(v = 1) {
  * 段 UX1（A-2）：画面（シート）・吹き出し・メニューを開いていても隠さない（計画のために SCM やスキルツリーを開いている間も、
  * 「次の月へ」が見える）。窓（会話・カード・提案書・報告の暗幕）のあいだは隠す。会話は focus（懐中時計を囲む案内）のあるものだけ出す
  */
-const nextShown = () => !!s.monthPause && !placing && !tour && !sheetOpen() && !root.querySelector('.isl-modal:not(.has-focus), .isl-rp-reveal');
-/** 段 UX1（A-2）：画面（シート）を開いているあいだは、見出しの ✕ の横に小さく「▶ N 月へ」（懐中時計は画面の中身に重ねない） */
+const nextShown = () => !!s.monthPause && !placing && !tour && (nextOverSheet() || !sheetOpen()) && !root.querySelector('.isl-modal:not(.has-focus), .isl-rp-reveal');
+/** 束 Q（W2H）：札を開いていても懐中時計を出す置き方か（スマホ＝札のあいだは上の帯の小さなキー・PC の右の柱＝柱の下に札と重ねずに出す）。それ以外（幅 600〜999 など）は見出しの「▶ N 月へ」のまま */
+function nextOverSheet() {
+  return innerWidth < 600 || root.classList.contains('is-rail');
+}
+/**
+ * 段 UX1（A-2）：画面（シート）を開いているあいだの「▶ N 月へ」。束 Q（W2H・R4-04）で、スマホと PC（右の柱）は見出しに出さない
+ * （入口は 1 つ：スマホは上の帯の右端の小さなキー＝uix/screens/phonebar.ts から呼ぶ、PC は右の柱の下の懐中時計）。
+ * 幅 600〜999 の置き方（右の柱が無い）だけ、今までどおり見出しの ✕ の横に出す
+ */
 // 束 Q・W1E（所見 R3-14）：画面を開いているあいだは時間が止まるので、押したら開いている画面と吹き出しを閉じて、地図で月を始める
 const nextMini = btn(
   '',
@@ -2930,7 +2941,7 @@ nextMini.title = t('次の月へ（計画中。▶⏩ でも進む）', 'Next mo
 function renderNext() {
   if (nextLeaving) return;
   const d = date(s);
-  const head = s.monthPause && !s.digRun && !placing && !tour ? root.querySelector('.isl-sheet .isl-sheet-head') : null;
+  const head = s.monthPause && !s.digRun && !placing && !tour && !nextOverSheet() ? root.querySelector('.isl-sheet .isl-sheet-head') : null;
   if (head) {
     const mini = d ? t(`▶ ${d.month} 月へ`, `▶ M${d.month}`) : t('▶ 次の月へ', '▶ Next month');
     if (nextMini.textContent !== mini) nextMini.textContent = mini;
@@ -4491,6 +4502,7 @@ function setStyle(e: HTMLElement, k: 'bottom' | 'top', v: string) {
   if (e.style[k] !== v) e.style[k] = v;
 }
 function layout() {
+  uxm.lay?.();
   const rail = RAIL.matches;
   root.classList.toggle('is-rail', rail);
   setVar(root, '--rail-w', rail ? `${Math.round(foot.getBoundingClientRect().width)}px` : '0px');
@@ -6067,7 +6079,7 @@ void import('./scenes').then((m) => {
   storyLoaded(s, m.SCENES);
   renderAll();
 });
-void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf: (st) => (hudChip && st === s ? hudChip.v : chipOf(st)), activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }))
+void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, next: () => nextMini.click(), api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf: (st) => (hudChip && st === s ? hudChip.v : chipOf(st)), activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }))
   .then(() => homeCam())
   .catch(() => undefined)
   .then(bootReady);

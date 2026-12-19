@@ -31,6 +31,8 @@ export interface UxmHooks {
   popCam?: (i: number, j: number, size: number) => UxmCam | null;
   /** 吹き出しを閉じた：カメラの戻り先（null なら動かさない） */
   popClose?: () => UxmCam | null;
+  /** 束 Q（W2H）：配置を決める前（layout() の頭）。スマホの帯の組み替え（phonebar.ts） */
+  lay?: () => void;
 }
 export const uxm: UxmHooks = {};
 
@@ -58,6 +60,8 @@ export interface UxmHost {
   popSector: () => boolean;
   /** 全部を描き直す（renderAll） */
   refresh: () => void;
+  /** 束 Q（W2H）：月末ポーズを解いて月を始める（開いている札・吹き出しを閉じる。札の上の帯の小さな主のキー） */
+  next?: () => void;
   /**
    * 本体の関数（読むだけ）。新しい画面の束は本体のコードを import せず、ここから受け取る
    * （入のときだけ読む束が、本体の束の分かれ方を変えないように）
