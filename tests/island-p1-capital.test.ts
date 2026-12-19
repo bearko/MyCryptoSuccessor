@@ -116,6 +116,8 @@ describe('1. 都を開く・入る', () => {
     expect(s.resets?.length ?? 0).toBe(resets);
     expect(s.tier).toBe('L');
     expect(s.capital?.act).toBe(1);
+    // 都の長（ワシントンの影）の教えを 1 つ（教えの束の口 lessonGrant(s, 'capital', …)）
+    expect(s.lessons?.ms?.capital).toBeTruthy();
     // 古い写し（Epic の町の建物）は廃墟にならない
     expect((s.land!.recs.e1.snap!.buildings as PBuilding[]).some((b) => b.owner === 'me')).toBe(true);
   });

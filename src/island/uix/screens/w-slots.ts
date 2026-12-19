@@ -126,7 +126,7 @@ export interface DisasterView {
   /** 何回めの災害か（協定書の「第 N 回」） */
   nth: number;
   /** 残ったもの：研究ポイント・ヒーローの数・引き継いだ研究パネルの数・運んだ骨董の数 */
-  kept: { rp: number; heroes: number; panels: number; antiques: number };
+  kept: { rp: number; heroes: number; panels: number; antiques: number; /** 束 Q（W4T）：受け継いだ教え（偉人の教え＋町の教え。会社のもので、災害でも残る） */ lessons?: number };
   /** 店の名前（まだ決めていなければ null：協定書のサインの前に入力する） */
   storeName: string | null;
   defaultName: string;
@@ -140,6 +140,17 @@ export interface DisasterView {
   rain: (map: HTMLElement, host: HTMLElement) => boolean;
   /** 終わった（演出を見た印を付けて保存し、到着の案内へ） */
   done: () => void;
+  /**
+   * 束 Q（W4S）：世界の理由と人の声（無くてよい）。storm：町の人の言い伝え（災害の段の題の下）・damage：見習いの 1 行（被害の段）・
+   * notice：ランド復興局の役人の 1 行（通知の紙の上）。hero：顔に使うヒーローの id
+   */
+  voice?: { storm?: string; damage?: DsVoice; notice?: DsVoice };
+}
+/** 束 Q（W4S）：災害の演出の中で話す人の 1 行 */
+export interface DsVoice {
+  name: string;
+  hero: number;
+  text: string;
 }
 /** 「〇〇への道が開いた！」のお知らせ（p1/landui.ts の startMove が出していた文） */
 export interface RoadView {

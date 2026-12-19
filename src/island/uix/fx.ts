@@ -119,7 +119,7 @@ function coin(c: CanvasRenderingContext2D, x: number, y: number, f: number) {
 }
 
 /** 金貨が from から to へ飛ぶ（買う＝資金から品物へ／入金＝店から資金へ） */
-export function coinsFly(from: Pt, to: Pt, n = 8, onHit?: () => void) {
+export function coinsFly(from: Pt, to: Pt, n = 8, onHit?: () => void, life = 0.52) {
   if (isCalm()) {
     onHit?.();
     return;
@@ -130,7 +130,7 @@ export function coinsFly(from: Pt, to: Pt, n = 8, onHit?: () => void) {
     const my = Math.min(from.y, to.y) - 30 - Math.random() * 50 + Math.abs(to.y - from.y) * 0.2;
     push({
       t: -k * 0.045,
-      life: 0.52,
+      life,
       end: k === n - 1 ? onHit : null,
       draw(c, p) {
         const u = p.t / p.life;

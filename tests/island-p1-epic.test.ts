@@ -314,7 +314,8 @@ describe('3. Epic の発掘', () => {
     expect(presentLock(s)).toBe('research');
     s.dig!.dug[DIG_SITES.e1.finds[1]] = need.dug;
     expect(presentLock(s)).toBeNull();
-    expect(presentPages(s)[1].text).toContain('分け合う心');
+    // 束 Q（W4S）：町の長はその人の声で、その町の昔（Epic：分け合って立て直した）を語る
+    expect(presentPages(s)[1].text).toContain('[[分けた]]');
     expect(present(s)).toMatchObject({ rp: 937, letter: null });
     const t2 = townAt('e2', 'E', ['e1']);
     expect(presentPages(t2)[2].text).toContain('Legendary の都はまだ雲の向こう');

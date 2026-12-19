@@ -7,11 +7,12 @@
 import { t } from '../../i18n';
 import { csMove } from './cs';
 import { diploMoved } from './diplo';
-import { ADS, BRAND, LETTER_NEED, MANAGER, P1B, SECTORS, TOP_STREAK, hasArea, type Mat, type Sku, type Task, type Tier } from './data';
+import { ADS, BRAND, LETTER_NEED, MANAGER, P1B, SECTOR_CHIEF, SECTORS, TOP_STREAK, hasArea, type Mat, type Sku, type Task, type Tier } from './data';
 import { brandAdd, book, newLand, sectorDef, sectorState, TIER_NAME, type SectorRec } from './company';
 import { adWide, assign, trimForSector, dropStaleArea, ensureDig, fitEquipment, groundOf, hasLetter, letterProgress, newP1, postFree, SECTOR_TASKS, staffOf, syncFacilities, syncGround, type P1State, type Report } from './model';
 import { rankUpTier, resetForTier } from './reset';
 import { ensureCapital } from './capital';
+import { lessonGrant } from './lessonms';
 
 /** セクタごとに持つもの（セクタを離れるときに写しを取り、戻ったら戻す） */
 export const SECTOR_KEYS = [
@@ -249,8 +250,10 @@ export function moveTo(s: P1State, target: string, manager: number | null): Move
   // 復興した荒れ地の小道
   syncGround(s);
   land.cur = target;
-  // 束 Q・W4C：Legendary の都に初めて着いた：3 幕の総力戦を始める（仕切り直しはしない）
+  // 束 Q・W4C：Legendary の都に初めて着いた：3 幕の総力戦を始める（仕切り直しはしない）。都の長（ワシントンの影）の教えを 1 つ
+  const capNew = !s.capital && sectorDef(target).tier === 'L';
   ensureCapital(s);
+  if (capNew) lessonGrant(s, 'capital', SECTOR_CHIEF[target] ?? null);
   return null;
 }
 

@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { splitPrecache } from './scripts/precache';
 
-/** Files the service worker caches at install: the app shell. The rest is cached on first use. */
-const SHELL = [/^index\.html$/, /^assets\//, /^mch-atlas\//, /^icons\//, /^manifest\.webmanifest$/, /^mch\/Image\/(Icons|Characters|LandSectors)\//];
-
-/** Writes dist/sw.js from scripts/sw-template.js with the precache list and a content hash. */
+/** Files the service worker keeps for offline play (core at install, the rest a little at a time while playing). Other files are cached on first use. */
+const SHELL = [/^index\.html$/, /^assets\//, /^mch-atlas\//, /^icons\//, /^manifest\.webmanifest$/, /^mch\/Image\/(Icons|Characters|LandSectors)\//, /^island\//];
+/** Writes dist/sw.js from scripts/sw-template.js with the precache lists and a content hash. */
 function pwa(): Plugin {
   let outDir = 'dist';
   return {
@@ -22,17 +22,44 @@ function pwa(): Plugin {
         .map((f) => relative(outDir, f).split(sep).join('/'))
         .filter((f) => f !== 'sw.js')
         .sort();
-      // 段 UIX5a：新しい画面が既定になったので、その束（boot・s-boot・sparts・micons ほか）と分かれた書体のファイル（125 個・合わせて約 0.8MB。
-      // 事前に保存する分の約 7%）も事前に保存する（はじめて開いたあと、通信が無くても同じ見た目で遊べるように）。
+      // 段 UIX5a：新しい画面の束と分かれた書体のファイルも保存する（はじめて開いたあと、通信が無くても同じ見た目で遊べるように）。
       // 見本帳の kit（src/island/uix/kit.ts のチャンク）だけは、使ったときに覚える（sw-template.js の「初めて使ったときに保存」）
       const shell = files.filter((f) => SHELL.some((re) => re.test(f)) && !/^assets\/kit-/.test(f));
       const hash = createHash('sha256');
       for (const f of shell) hash.update(f).update(readFileSync(join(outDir, f)));
-      const precache = ['./', ...shell.filter((f) => f !== 'index.html')];
+      const { core, later } = splitPrecache(
+        shell.map((f) => ({ f, size: statSync(join(outDir, f)).size })),
+        readFileSync(join(outDir, 'index.html'), 'utf8'),
+      );
       const sw = readFileSync('scripts/sw-template.js', 'utf8')
         .replace('__VERSION__', hash.digest('hex').slice(0, 12))
-        .replace('__PRECACHE__', JSON.stringify(precache));
+        .replace('__CORE__', JSON.stringify(core))
+        .replace('__LATER__', JSON.stringify(later));
       writeFileSync(join(outDir, 'sw.js'), sw);
+    },
+  };
+}
+
+/**
+ * 束 Q・W2E：あとから足す地図の絵（public/island/props/*.png・b/<id>/rd.png）の一覧を、組み立てのときに作る（virtual:island-art）。
+ * 絵がまだ無いときに読みにいかない（404 を出さない）ため。絵が届いたら、組み立て直すだけで使われる
+ */
+function islandArt(): Plugin {
+  const id = 'virtual:island-art';
+  return {
+    name: 'mcs-island-art',
+    resolveId: (x) => (x === id ? `\0${id}` : null),
+    load(x) {
+      if (x !== `\0${id}`) return null;
+      const root = 'public/island';
+      const list: string[] = [];
+      try {
+        for (const f of readdirSync(join(root, 'props'))) if (f.endsWith('.png')) list.push(`props/${f}`);
+        for (const d of readdirSync(join(root, 'b'))) for (const f of readdirSync(join(root, 'b', d))) if (f.endsWith('.png')) list.push(`b/${d}/${f}`);
+      } catch {
+        /* 絵のフォルダが無い（テストの一部）ときは空 */
+      }
+      return `export default new Set(${JSON.stringify(list.sort())});`;
     },
   };
 }
@@ -84,7 +111,10 @@ function startPreload(): Plugin {
           const c = chunks.find((x) => x.facadeModuleId?.split(sep).join('/').endsWith(id));
           if (c) add(c.fileName);
         }
+        // 束 Q・W2G（R6-20）：最初の画面（題字の下のひと言・版・上の帯の数字）の書体のうち、どの画面でも使う英数字の 2 つを先に取りにいく（字の入れ替わりを減らす）
+        const fonts = Object.keys(bundle).filter((f) => /^assets\/(jersey-10|dotgothic16)-latin-400-normal-[^/]+\.woff2$/.test(f));
         return [
+          ...fonts.map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: true, href: `./${f}` }, injectTo: 'head' as const })),
           ...css.map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'style', crossorigin: true, href: `./${f}` }, injectTo: 'head' as const })),
           ...js.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `./${f}` }, injectTo: 'head' as const })),
         ];
@@ -108,13 +138,24 @@ function siteUrl(): Plugin {
   };
 }
 
+/**
+ * 束 Q・W2G：最初の絵（index.html の #isl-splash）の題字を、HTML の中に直接書く（data: の URL。1.8KB）。
+ * 開いた最初のコマから題字が出る（絵の通信を待たない）。絵は public/island/story/logo@2x.png（題の画面も同じ物を使う）
+ */
+function splashLogo(): Plugin {
+  return {
+    name: 'mcs-splash-logo',
+    transformIndexHtml: (html) => html.replace('__LOGO__', `data:image/png;base64,${readFileSync('public/island/story/logo@2x.png').toString('base64')}`),
+  };
+}
+
 export default defineConfig({
   // Relative base so the build works from any sub-path (static hosting).
   base: './',
   build: {
     assetsInlineLimit: 0,
   },
-  plugins: [uxFonts(), pwa(), siteUrl(), startPreload()],
+  plugins: [uxFonts(), pwa(), siteUrl(), splashLogo(), islandArt(), startPreload()],
   test: {
     // CI の機械は手元より遅く、町を何年ぶんも回すテストが既定の 5 秒を超えることがある
     // CI は 2 CPU で並列に回すので、性質のテスト（何か月も回す）が 60 秒を超えることがある

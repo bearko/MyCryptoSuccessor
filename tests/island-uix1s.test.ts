@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { ALL_SFX, MAX_VOICES, SAME_GAP_MS, SfxBank, UX_SFX, isSfxName } from '../src/island/uix/audio/bank';
-import { UxSound, boxSound, type UxEnv, type UxScene } from '../src/island/uix/audio/core';
+import { BOX_QUIET_MS, UxSound, boxSound, type UxEnv, type UxScene } from '../src/island/uix/audio/core';
 import { Engine, type NoiseOpt, type ToneOpt } from '../src/island/uix/audio/engine';
 import { LEGACY_SFX, legacyToUx } from '../src/island/uix/audio/legacy';
 import { BASE_LEVEL, PACE_FROM_DAY, growing, mapLevel, momentumParts, type Momentum } from '../src/island/uix/audio/level';
@@ -217,6 +217,47 @@ describe('段 UIX1s：切り替え（新しい音は <html class="is-uxc"> か ?
     expect(boxSound([el('isl-toast')], [el('isl-spend')])).toBeNull();
     expect(boxSound([el('ux-sheet')], [])).toBe('open');
   });
+
+  it('束 Q・W1E（R5-11）：同じ出来事に音は 1 回。呼ぶ側が open／close を鳴らしたら、見張りは 800ms 同じ音を重ねない。自分で鳴らすキーの click の tap も重ねない', () => {
+    const f = fakeEnv({ cls: true });
+    let kids: ((a: Element[], r: Element[]) => void) | null = null;
+    f.env.observeKids = (_e, fn) => void (kids = fn);
+    const u = new UxSound(f.env);
+    u.init({ root: {} as Element });
+    f.fire('pointerup', { target: null });
+    const sheet = { classList: { contains: (c: string) => c === 'isl-sheet' } } as unknown as Element;
+    const ctx = f.ctxs[0];
+    const played = () => ({ ...u.bank!.played });
+    // ✕ を押した瞬間に close → 幕が閉じきって札が消える（240ms 後）：見張りは鳴らさない
+    ctx.currentTime = 1;
+    u.sfx('close');
+    f.st.now += 240;
+    ctx.currentTime = 1.24;
+    kids!([], [sheet]);
+    expect(played().close).toBe(1);
+    // 呼ぶ側が鳴らしていない出入り（別の名前・800ms より後）は、見張りが鳴らす
+    f.st.now += 100;
+    ctx.currentTime = 2;
+    kids!([sheet], []);
+    expect(played().open).toBe(1);
+    expect(BOX_QUIET_MS).toBe(800);
+    f.st.now += 900;
+    ctx.currentTime = 3;
+    kids!([], [sheet]);
+    expect(played().close).toBe(2);
+    // 自分で押した音を鳴らすキー（data-ux-key・data-ux-quiet）：click の tap（→ press）を重ねない
+    const key = { closest: (s: string) => (s === 'button' ? { disabled: false } : s === '[data-ux-quiet]' || s === '[data-ux-key]' ? { disabled: false } : null) };
+    const before = played().press ?? 0;
+    ctx.currentTime = 4;
+    f.st.now += 2000;
+    f.fire('pointerdown', { target: key });
+    f.st.now += 80;
+    f.fire('pointerup', { target: key });
+    // 混んだ端末：click が 200ms 遅れて届いても重ねない
+    f.st.now += 200;
+    expect(u.legacy('tap')).toBe(true);
+    expect(played().press ?? 0).toBe(before);
+  });
 });
 
 // ---------------------------------------------------------------- 音の口
@@ -231,6 +272,20 @@ describe('段 UIX1s：音の口（uxSfx）と重なりの上限', () => {
     b.sfx.rnd = () => 0.5;
     return { ctx, e, m, b };
   };
+
+  it('束 Q・W1E（R5-05）：掘る 1 打は、続けて打つほど上る（0.6 秒あくと戻る・7 で頭打ち）', () => {
+    const { ctx, b } = rig();
+    const ns: number[] = [];
+    for (let k = 0; k < 10; k++) {
+      ctx.currentTime = 1 + k * 0.2;
+      b.play('dig');
+      ns.push(b.sfx.digN);
+    }
+    expect(ns).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 7, 7]);
+    ctx.currentTime += 0.7;
+    b.play('dig');
+    expect(b.sfx.digN).toBe(0);
+  });
 
   it('名前は約束の 22 種（見た目の担当と合わせる）。どの名前も、音源を 1 つ以上作る', () => {
     expect([...UX_SFX]).toEqual(['press', 'release', 'open', 'close', 'page', 'tab', 'lever', 'clunk', 'lamp', 'coin', 'cash', 'deny', 'confirm', 'rankup', 'conquest', 'build', 'done', 'tick', 'blip', 'toggle', 'slide', 'error']);
@@ -716,7 +771,19 @@ describe('段 UIX1s：見本（public/uixlab/c/js）と同じ音を出す', () =
       s2.rnd = lcg();
       run(s2 as never);
       expect(want.length, name).toBeGreaterThan(0);
-      expect(got, name).toEqual(want);
+      // 束 Q・W1E：見本から直した音。deny は大きさだけ（R5-13）。print・coin・sale・roll・tick は曲に埋もれないよう大きさと帯（R5-12）。
+      // approve（clunk）・dock は、小さなスピーカーでも聞こえる 0.8〜2kHz の短い音を足した（R5-15）。見本の音の並び（種類と高さ）は残す
+      const TUNED = ['deny', 'print', 'coin', 'sale', 'roll', 'tick', 'approve', 'dock'];
+      if (TUNED.includes(name)) {
+        const shape = (x: Call) => `${x.kind}:${x.m ?? x.f ?? x.type ?? ''}:${x.wave ?? ''}`;
+        const g = got.map(shape);
+        let i = 0;
+        for (const w of want.map(shape)) {
+          while (i < g.length && g[i] !== w) i++;
+          expect(i < g.length, `${name}: ${w}`).toBe(true);
+          i++;
+        }
+      } else expect(got, name).toEqual(want);
     }
   });
 

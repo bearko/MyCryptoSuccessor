@@ -123,7 +123,9 @@ describe('1. Rare の町を開く', () => {
     expect(letterProgress(s, 'R')).toEqual([0, 2]);
     expect(letterToGet(s)).toBeNull();
     expect(lettersLeft(s)).toBe(1);
-    expect(presentPages(s)[2].text).toContain('[[Rare の調査依頼状]]');
+    // 束 Q（W4S）：残りの数の案内は、町の長ではなく発表のあとのマインちゃんの一言（presentAfter）
+    expect(presentPages(s)).toHaveLength(2);
+    expect(presentAfter(null, lettersLeft(s), false, 'U')).toContain('[[調査依頼状]]');
     expect(present(s)).toMatchObject({ rp: RP_GAIN.U.present, letter: null });
     expect(s.letters).toEqual(['U']);
     expect(letterProgress(s, 'R')).toEqual([1, 2]);
@@ -212,7 +214,8 @@ describe('3. Rare の発掘', () => {
     expect(presentLock(s)).toBe('research');
     s.dig!.dug[DIG_SITES.r1.finds[1]] = 12;
     expect(presentLock(s)).toBeNull();
-    expect(presentPages(s)[1].text).toContain('栄えすぎた');
+    // 束 Q（W4S）：町の長はその人の声で、その町の昔（Rare：栄えすぎて裂けた）を語る
+    expect(presentPages(s)[1].text).toContain('[[揺れた日]]');
     expect(present(s)).toMatchObject({ rp: 375, letter: null });
     const t2 = townAt('r2', 'R', ['r1']);
     expect(presentPages(t2)[2].text).toContain('[[Epic の調査依頼状]]');

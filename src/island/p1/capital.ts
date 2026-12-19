@@ -103,6 +103,8 @@ export interface CapitalState {
   cleared?: number;
   /** 都の制覇のお祝いを出した（main.ts の onCapitalClear を 1 回だけ） */
   cheered?: boolean;
+  /** 制覇した道：present＝発表の札（制覇のカットインつき）・month＝月の締め */
+  via?: 'present' | 'month';
   /** 着いたときの揺れの演出を見た */
   quake?: boolean;
 }
@@ -386,9 +388,10 @@ export const capitalWon = (s: Pick<P1State, 'capital'>) => !!s.capital?.won;
 /** 都を制覇した（終章の束が見る 1 か所） */
 export const capitalCleared = (s: Pick<P1State, 'capital' | 'flags'>) => !!s.flags.landLegend || s.capital?.act === 4;
 /** 都の制覇の瞬間（model.ts の endMonth・present から 1 回）：印を立てる */
-export function capitalConquer(s: P1State) {
+export function capitalConquer(s: P1State, via: 'present' | 'month' = 'month') {
   const c = s.capital ?? (s.capital = newCapital(s.day));
   c.act = 4;
+  c.via ??= via;
   c.cleared ??= s.day;
   s.flags.landLegend = true;
 }

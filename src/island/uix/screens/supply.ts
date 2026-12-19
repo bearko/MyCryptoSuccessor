@@ -112,31 +112,45 @@ function build(ctx: Ctx) {
   const board = el('div.uxb-flow', el('div.uxb-flow-head', uxTape([bInk('bars'), el('b', t('流れ', 'Flow'))], 'amber'), el('span.uxb-dim', t('数字＝ひと月に流せる数（個）', 'Numbers = units per month'))), colRow, belt);
 
   // ---- 詰まりの札・数字の札・次に詰まる段
+  // 束 Q（W1A）：詰まりの札は、打ち手の層（p1/planmoves.ts）の決め方で。「いまの詰まり」は、能力のいちばん細い段ではなく、
+  // いま止めている段（1 位を 2 か月守って発表がまだなら、制覇の 2 つ目の条件）。いちばんの案と、ほかの手（2 つまで）を並べる
+  const planNow = (st: P1State) => B.planMoves(st).filter((m) => m.id !== 'dig' || m.src === 'goal');
+  /** 流れの計器盤で「詰まり」の札を付ける段（発表への道のあいだは、いちばん細い段のまま） */
+  const jamStage = (st: P1State): Stage => {
+    const p = B.planStage(st);
+    return p === 'goal' ? B.scmJam(st) : p;
+  };
   const jamBox = block(
     'div.uxb-jam',
     () => {
       const st = s();
       const caps = B.stageCaps(st);
-      const bn = B.scmJam(st);
+      const bn = jamStage(st);
       const is = B.scmIssues(ctx, st, caps);
-      return sigOf(bn, caps, is[bn].lamp, is[bn].lines[0], st.money, st.rp, bestUp(st, bn)?.label, bestUp(st, bn)?.sub);
+      const ms = planNow(st);
+      return sigOf(bn, B.planStage(st), caps, is[bn].lamp, is[bn].lines[0], st.money, st.rp, ms.map((m) => `${m.id}:${m.title}:${B.moveSub(st, m)}`).join('/'));
     },
     (host) => {
       const st = s();
       const caps = B.stageCaps(st);
-      const bn = B.scmJam(st);
+      const bn = jamStage(st);
+      const goal = B.planStage(st) === 'goal';
       const is = B.scmIssues(ctx, st, caps);
       const g = jamGap(caps, bn);
       const gain = B.jamGain(st, caps, bn);
       const stg = B.STAGE[bn];
-      host.className = `uxb-jam is-${is[bn].lamp}`;
-      const up = bestUp(st, bn);
+      const ms = planNow(st);
+      const head = ms[0];
+      host.className = `uxb-jam is-${goal ? 'ok' : is[bn].lamp}${goal ? ' is-goal' : ''}`;
+      host.dataset.stage = goal ? 'goal' : bn;
       put(
         host,
-        el('div.uxb-jam-head', el('span.uxb-jam-k', t('いまの詰まり（ボトルネック）', 'Current jam (bottleneck)')), el('b.uxb-jam-name', bIcon(STAGE_ICO[bn], { color: '#ffb81f', hi: '#ffe394', lo: '#b8650d', scale: 2 }), `${stg.n} ${stg.name}`)),
-        el('p.uxb-jam-say', is[bn].lines[0] ?? t('いちばん細いところです。ここを太くすると、サイクル全体の売上が伸びます。', 'This is the narrowest stage. Widen it and the whole cycle sells more.')),
+        el('div.uxb-jam-head', el('span.uxb-jam-k', goal ? t('制覇まで、あと 1 つ', 'One step from conquest') : t('いまの詰まり（ボトルネック）', 'Current jam (bottleneck)')), el('b.uxb-jam-name', bIcon(goal ? 'flag' : STAGE_ICO[bn], { color: '#ffb81f', hi: '#ffe394', lo: '#b8650d', scale: 2 }), goal ? t('研究成果の発表', 'Present your findings') : `${stg.n} ${stg.name}`)),
+        el('p.uxb-jam-say', head?.why ?? is[bn].lines[0] ?? t('いちばん細いところです。ここを太くすると、サイクル全体の売上が伸びます。', 'This is the narrowest stage. Widen it and the whole cycle sells more.')),
       );
-      if (g) {
+      // 能力の差の行（「あと N 個／月で並びます」）は、いちばん細い段を指しているときだけ。止まっている段を指しているときは出さない
+      // （止まりの理由は能力の差ではないので、「ほかの段と並んでいます」と並ぶと食い違う）
+      if (g && !goal && bn === B.scmJam(st)) {
         const m = uxMeter(g.target > 0 ? g.cur / g.target : 0);
         const nx = B.STAGE[g.next];
         put(
@@ -150,9 +164,27 @@ function build(ctx: Ctx) {
           ),
         );
       }
-      if (up) {
-        const k = uxKey(el('span.uxb-jam-go', el('span.uxb-jam-go-k', t('いちばんの改善案', 'Best fix')), el('b', up.label)), () => runUp(up, host), { kind: 'main', big: true, cls: 'uxb-jam-key', strong: true });
+      if (head) {
+        const up = B.planUp(ctx, st, head);
+        const k = uxKey(el('span.uxb-jam-go', el('span.uxb-jam-go-k', t('いちばんの案', 'Best plan')), el('b', up.label)), () => runUp(up, host), { kind: 'main', big: true, cls: 'uxb-jam-key', strong: true, attrs: { 'data-move': head.id } });
         put(host, k, subLine('uxb-jam-sub', up));
+        // ほかの手（見くらべて、自分で決める）
+        const rest = ms.slice(1, 3);
+        if (rest.length)
+          put(
+            host,
+            el('span.uxb-jam-more-k', t('ほかの手', 'Other moves')),
+            el(
+              'div.uxb-jam-more',
+              rest.map((m) => {
+                const u = B.planUp(ctx, st, m);
+                return uxKey(el('span.uxb-jam-alt', el('b', u.label), el(`span.uxb-jam-alt-sub${m.block ? '.is-short' : ''}`, u.sub)), () => runUp(u, host), { cls: 'uxb-jam-altkey', attrs: { 'data-move': m.id } });
+              }),
+            ),
+          );
+      } else {
+        const up = bestUp(st, bn);
+        if (up) put(host, uxKey(el('span.uxb-jam-go', el('span.uxb-jam-go-k', t('いちばんの改善案', 'Best fix')), el('b', up.label)), () => runUp(up, host), { kind: 'main', big: true, cls: 'uxb-jam-key', strong: true }), subLine('uxb-jam-sub', up));
       }
     },
   );
@@ -161,7 +193,7 @@ function build(ctx: Ctx) {
     () => {
       const st = s();
       const last = st.reports[st.reports.length - 1];
-      return sigOf(Math.round(B.monthRevenue(st)), last?.rank, st.cleared, B.clearGoal(st));
+      return sigOf(Math.round(B.monthRevenue(st)), last?.rank, st.cleared, B.clearGoal(st), st.cleared ? '' : (B.goalMoves(st, true)[0]?.id ?? ''), st.money, st.rp);
     },
     (host) => {
       const st = s();
@@ -171,16 +203,28 @@ function build(ctx: Ctx) {
       host.append(el('div.uxp-stat.uxb-scm-rank', el('span.uxp-stat-k', bInk('crown'), t('エリア順位', 'Area rank')), el('span.uxp-stat-v', last ? [num(last.rank, 'uxb-scm-rank-n'), el('span.uxp-stat-u', t('位', ''))] : el('span.uxb-dim', t('締めのあと', 'after close')))));
       // 制覇の条件（2 か月続けて 1 位 ＋ 研究成果の発表）。まだ制覇していないセクタで、お題があるとき
       const g = B.clearGoal(st);
-      if (!st.cleared && g.all > 0 && last) host.append(el(`div.uxb-scm-cond${g.top && !g.present ? '.is-wait' : ''}`, bDim('flag'), el('span', B.clearCondText(g.streak, g)[0])));
+      if (!st.cleared && g.all > 0 && last) {
+        // 束 Q（W1A）：条件の行は、発表への次の一歩（発表する・掘る・発掘許可・深い層の許可）があれば押せる
+        const gm = g.present ? undefined : B.goalMoves(st, true)[0];
+        const line = [bDim('flag'), el('span', B.clearCondText(g.streak, g)[0])];
+        if (gm) {
+          const u = B.planUp(ctx, st, gm);
+          host.append(uxKey(el('span.uxb-scm-cond-in', line, el('b.uxb-scm-cond-go', bIcon('next', { scale: 1 }), u.label)), () => runUp(u, host), { cls: `uxb-scm-cond is-key${g.top ? ' is-wait' : ''}`, attrs: { 'data-move': gm.id } }));
+        } else host.append(el(`div.uxb-scm-cond${g.top && !g.present ? '.is-wait' : ''}`, line));
+      }
     },
   );
   const nextLine = block(
     'div.uxb-next',
-    () => sigOf(B.nextJam(s()), B.scmJam(s())),
+    () => sigOf(B.nextJam(s()), B.scmJam(s()), B.planStage(s())),
     (host) => {
       const st = s();
       const caps = B.stageCaps(st);
       const bn = B.scmJam(st);
+      // 束 Q（W1A）：案内が指す段が、能力のいちばん細い段と違うあいだ（止まり・作りすぎ・発表への道）は出さない
+      // （「④ 販売は 30% 太くしてもまだ詰まり」と、止まりの理由を並べて言わない）
+      host.hidden = B.planStage(st) !== bn;
+      if (host.hidden) return;
       const nx = B.nextJam(st, caps);
       const a = `${B.STAGE[bn].n} ${B.STAGE[bn].name}`;
       const b = `${B.STAGE[nx.next].n} ${B.STAGE[nx.next].name}`;
@@ -282,7 +326,7 @@ function build(ctx: Ctx) {
     const st = s();
     const caps = B.stageCaps(st);
     const is = B.scmIssues(ctx, st, caps)[k];
-    const bn = B.scmJam(st);
+    const bn = jamStage(st);
     const look = lampLook(is.lamp);
     const stg = B.STAGE[k];
     host.dataset.stage = k;
@@ -515,7 +559,7 @@ function build(ctx: Ctx) {
 
   const tabs = uxpTabs<Stage>(
     STAGES.map((k) => ({ key: k, label: B.STAGE[k].name, pane: panes[k].el, onShow: () => panes[k].sync() })),
-    { flow: true, cls: 'uxb-stage-tabs', initial: B.scmJam(s()), onChange: (k) => markCols(k) },
+    { flow: true, cls: 'uxb-stage-tabs', initial: jamStage(s()), onChange: (k) => markCols(k) },
   );
   const markCols = (now: Stage) => {
     for (const k of STAGES) cols[k].key.setAttribute('aria-pressed', String(k === now));
@@ -537,7 +581,8 @@ function build(ctx: Ctx) {
     'div.uxb-list.uxb-hist',
     () => sigOf(B.flowHist(s().reports), histAt),
     (host) => {
-      const fh = B.flowHist(s().reports);
+      // 束 Q（W1A）：調達は、買った素材の数ではなく「その素材で作れる商品の数」（4 本とも商品の数でくらべる）
+      const fh = B.flowHist(s().reports).map((x) => ({ ...x, bought: B.boughtAsGoods(s(), x.bought) }));
       if (fh.length < 2) return;
       if (histAt < 0 || histAt >= fh.length) histAt = fh.length - 1;
       const cur = fh[histAt];
@@ -549,7 +594,7 @@ function build(ctx: Ctx) {
         uxKey(el('span.ux-vh', d < 0 ? t('前の月', 'Earlier month') : t('次の月', 'Later month')), () => ((histAt = Math.max(0, Math.min(fh.length - 1, histAt + d))), uxSfx('page', { step: 3 }), hist.sync()), { ico: d < 0 ? 'next' : 'next', cls: `uxb-hist-key${d < 0 ? ' is-prev' : ''}`, disabled: d < 0 ? histAt <= 0 : histAt >= fh.length - 1, attrs: { 'aria-label': d < 0 ? t('前の月', 'Earlier month') : t('次の月', 'Later month'), 'data-ux-quiet': '' } });
       put(
         host,
-        bHead(t('月ごとの流れ（実績の数）', 'Monthly flow (actual units)'), { ico: 'bars' }),
+        bHead(t('月ごとの流れ（実績・商品の数）', 'Monthly flow (actual, in products)'), { ico: 'bars' }),
         el('div.uxb-hist-nav', move(-1), el('b.uxb-hist-month', B.monLab(cur.month)), move(1)),
         uxpBars(keys.map((k) => ({ label: nm[k], value: cur[k], kind: k === low ? 'bad' : k === 'sold' ? 'main' : '', text: B.fmt(cur[k]) })), { max, height: 148 }).el,
         dim(t(`この月いちばん少なかったのは${nm[low]}（${cur[low]} 個）`, `Lowest this month: ${nm[low]} (${cur[low]})`)),
@@ -567,7 +612,7 @@ function build(ctx: Ctx) {
     B.mineTip(ctx, 'scm', tipBox);
     const caps = B.stageCaps(st);
     const is = B.scmIssues(ctx, st, caps);
-    const bn = B.scmJam(st);
+    const bn = jamStage(st);
     const max = Math.max(1, ...STAGES.map((k) => caps[k].perMonth));
     const dots = beltDots(caps);
     for (const k of STAGES) {

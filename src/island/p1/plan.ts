@@ -384,7 +384,8 @@ export function planCost(s: P1State, p: Plan): PlanCost {
 /** 払えないもの（承認を押せない理由。赤で）。無ければ空 */
 export function planBlock(s: P1State, p: Plan, c = planCost(s, p)): string[] {
   const out: string[] = [];
-  if (c.money > s.money) out.push(t(`資金不足（あと ${g(c.money - s.money)}）`, `${g(c.money - s.money)} short`));
+  // 束 Q（W1A）：費用の無い手は、資金がマイナスでも「資金不足」にしない（人を置く・棚の品を替える・研究ポイントのパネル）
+  if (c.money > 0 && c.money > s.money) out.push(t(`資金不足（あと ${g(c.money - s.money)}）`, `${g(c.money - s.money)} short`));
   if (c.rp > (s.rp ?? 0)) out.push(t(`研究ポイント不足（あと ${c.rp - (s.rp ?? 0)} RP）`, `${c.rp - (s.rp ?? 0)} RP short`));
   for (const st of p.steps) {
     if (st.k === 'order' && st.lots * LOT > Math.min(procLeft(s), poolFree(s) + 0)) {
@@ -407,7 +408,7 @@ export interface PlanRes {
 /** 1 つずつ実行する（払えないものがあれば、何もせず money／rp を返す）。素材の注文が置き場所・上限で入らなかったときは飛ばす */
 export function applyPlan(s: P1State, p: Plan): PlanRes {
   const c = planCost(s, p);
-  if (c.money > s.money) return { ok: false, err: 'money', did: [] };
+  if (c.money > 0 && c.money > s.money) return { ok: false, err: 'money', did: [] };
   if (c.rp > (s.rp ?? 0)) return { ok: false, err: 'rp', did: [] };
   const did: string[] = [];
   let core = 0;

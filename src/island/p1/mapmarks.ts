@@ -21,7 +21,8 @@ export type MarkKind = 'sell' | 'mats' | 'make' | 'people' | 'tired' | 'full' | 
 /** 押したときの行き先：建物の吹き出しの指示（orders.ts の OrderKind）・画面・建物の吹き出し */
 export type MarkGo =
   | { k: 'order'; uid: number; order: OrderKind }
-  | { k: 'screen'; id: 'buy' | 'staff' | 'store' | 'shop' | 'cs'; uid?: number }
+  // supply：サプライチェーンの画面（止まりの理由と「いちばんの改善案」。束 Q・W1A：倉庫がいっぱい・作りすぎの印は、直し方のある画面へ）
+  | { k: 'screen'; id: 'buy' | 'staff' | 'store' | 'shop' | 'cs' | 'supply'; uid?: number }
   | { k: 'pop'; uid: number };
 export interface MapMark {
   /** 印を出す建物 */
@@ -53,8 +54,11 @@ export const MARK_KIND: Record<MarkKind, { icon: string; color: string; name: ()
 export const MARK_LEGEND: MarkKind[] = ['sell', 'mats', 'people', 'tired', 'full', 'cs'];
 
 const inTut = (s: Pick<P1State, 'tut'>) => typeof s.tut === 'number' && s.tut < 99;
-/** 印を出す段か：Rare より前（提案が届く前）・チュートリアルのあと 2 か月目から */
-export const marksDue = (s: P1State) => !propsOpen(s) && !inTut(s) && s.reports.length >= 1;
+/**
+ * 印を出す段か：Rare より前（提案が届く前）・チュートリアルのあと。
+ * 束 Q（W1A）：2 つ目からの町は、着いた日から出す（月次報告 1 件を待たない。着いた月に手空きの人を置けるように）
+ */
+export const marksDue = (s: P1State) => !propsOpen(s) && !inTut(s) && (s.reports.length >= 1 || (s.sector ?? 'c1') !== 'c1');
 /** 地図に出すか（marksDue ＋ 地図のトグル。既定オン） */
 export const marksOn = (s: P1State) => marksDue(s) && s.flags.issueMarks !== false;
 
@@ -69,14 +73,16 @@ function fromStall(st: Stall, ws: PBuilding, wh: PBuilding | null, out: Raw[]) {
   if (st.stage === 'buy') {
     if (st.why === 'none') at(buyAt, 'people', 82, wh ? { k: 'order', uid: wh.uid, order: 'buyer' } : { k: 'screen', id: 'staff' }, 'hire');
     else if (st.why === 'rest') at(buyAt, 'tired', 72, { k: 'screen', id: 'staff' }, 'relief');
-    else if (st.why === 'full' || st.why === 'backlog') at(ws, 'full', 70, { k: 'screen', id: 'store' }, 'inventory');
+    else if (st.why === 'full' || st.why === 'backlog') at(ws, 'full', 70, { k: 'screen', id: 'supply' }, 'inventory');
     else at(buyAt, 'mats', 76, wh ? { k: 'order', uid: wh.uid, order: st.why === 'route' || st.why === 'cap' ? 'buyopen' : 'order' } : { k: 'screen', id: 'buy' }, 'auto_proc');
   } else if (st.stage === 'craft') {
     if (st.why === 'noworker') at(ws, 'people', 84, { k: 'order', uid: ws.uid, order: 'crafter' }, 'hire');
     else at(ws, 'make', 78, { k: 'order', uid: ws.uid, order: 'make' }, 'auto_lineup');
   } else if (st.stage === 'haul') {
     if (st.why === 'rest') at(ws, 'tired', 72, { k: 'screen', id: 'staff' }, 'shift');
-    else at(ws, 'people', 80, { k: 'screen', id: 'staff' }, st.why === 'backlog' ? 'timetable' : 'hire');
+    // 束 Q（W1A）：できた品がたまっている（作りすぎ）は「人」ではなく「置き場所」の印。運搬係を足す先へ送らない（たまる数が増えるだけ）
+    else if (st.why === 'backlog') at(ws, 'full', 80, { k: 'screen', id: 'supply' }, 'timetable');
+    else at(ws, 'people', 80, { k: 'screen', id: 'staff' }, 'hire');
   }
   // 売り場（sell）は、お店ごとに下で見る
 }
@@ -102,11 +108,13 @@ export function marksOf(s: P1State): MapMark[] {
     }
     const stocked = sh.shelves.some((x) => x);
     const goods = Object.values(sh.shelf).reduce<number>((a, n) => a + (n ?? 0), 0) + Object.values(sh.storage).reduce<number>((a, n) => a + (n ?? 0), 0);
-    if (!stocked || goods <= 0) raw.push({ uid: b.uid, kind: 'sell', pri: 90, go: { k: 'screen', id: 'shop', uid: b.uid }, fix: 'display' });
+    // 束 Q（W1A）：並べる品が決まっているのに品が無いお店は、お店の画面では直せない（品が届いていない・作れていない）。
+    // 行き先はサプライチェーンの画面（「いまの詰まり」と「いちばんの案」）。並べる品が決まっていないお店は、今までどおりお店の画面（棚の「選ぶ」）
+    if (!stocked || goods <= 0) raw.push({ uid: b.uid, kind: 'sell', pri: 90, go: stocked ? { k: 'screen', id: 'supply' } : { k: 'screen', id: 'shop', uid: b.uid }, fix: 'display' });
     if (sh.staff != null && (sh.offLast ?? 0) >= 2 && sh.part < SELF_RUN.min) raw.push({ uid: b.uid, kind: 'people', pri: 60, go: { k: 'order', uid: b.uid, order: 'staff' }, fix: null });
   }
   // 倉庫がいっぱい（倉庫の提案の元）
-  if (storeFull(s) && !raw.some((x) => x.kind === 'full')) raw.push({ uid: ws.uid, kind: 'full', pri: 62, go: { k: 'screen', id: 'store' }, fix: 'inventory' });
+  if (storeFull(s) && !raw.some((x) => x.kind === 'full')) raw.push({ uid: ws.uid, kind: 'full', pri: 62, go: { k: 'screen', id: 'supply' }, fix: 'inventory' });
   // 疲れ（持ち場の人のスタミナが L0.marks.tired を切った・まだ休んでいない）：その人の建物
   for (const x of s.staff) {
     if (!x.task || !ON_JOB.has(x.task) || x.resting || x.stamina > x.stats.hp * L0.marks.tired) continue;

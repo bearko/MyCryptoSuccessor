@@ -128,7 +128,8 @@ let enabled = true;
 /** 計測（撮影スクリプト用）：描いたコマ数・合計と最大の時間（ms）・同時の最大数 */
 const stats = { frames: 0, total: 0, max: 0, peak: 0, played: 0 };
 
-const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 動きを減らすか：新しい画面（is-uxc）では設定の is-calm（自動＝端末の設定・入・切）1 つに従う。今の画面では端末の設定（所見 R5-17）
+const reduced = () => typeof document !== 'undefined' && document.documentElement.classList.contains('is-calm');
 
 /** 演出の強さ（段 FX2）：ふつう（full）・控えめ（calm：花火・紙吹雪を出さず、光だけ小さく）・なし（off） */
 export type FxLevel = 'full' | 'calm' | 'off';

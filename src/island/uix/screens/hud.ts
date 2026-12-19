@@ -288,8 +288,8 @@ export function buildHud(host: UxmHost) {
       if (!c) return [];
       tJam.box.classList.toggle('is-build', c.k !== 'jam');
       const name = statJam.querySelector('b')?.textContent?.replace(/^\S+\s/, '') ?? '';
-      const ico = c.k === 'jam' ? STAGE_ICO[c.stage] : c.k === 'ws' ? 'hammer' : 'shop';
-      return [uxLamp(c.k === 'jam' ? 'bad' : '', true, true), el('small.uxm-w', c.k === 'jam' ? t('課題', 'Issue') : t('次の一手', 'Next')), mIcon(ico, { color: '#1a1c2e', hi: '#f4ecd4', lo: '#1a1c2e', scale: 1 }), el('b', name)];
+      const ico = c.k === 'jam' ? STAGE_ICO[c.stage] : c.k === 'ws' ? 'hammer' : c.k === 'goal' ? 'pin' : 'shop';
+      return [uxLamp(c.k === 'jam' ? 'bad' : '', true, true), el('small.uxm-w', c.k === 'jam' ? t('課題', 'Issue') : c.k === 'goal' ? t('制覇まで', 'Goal') : t('次の一手', 'Next')), mIcon(ico, { color: '#1a1c2e', hi: '#f4ecd4', lo: '#1a1c2e', scale: 1 }), el('b', name)];
     });
     const fxs = statEv.hidden ? [] : api.activeFx(s);
     paintTag(tEv, fxs.length ? `${fxs.length}|${Math.max(...fxs.map((f) => f.until - s.day))}|${statEv.classList.contains('is-bad')}|${isEn}` : '', () => {

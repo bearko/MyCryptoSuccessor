@@ -27,6 +27,10 @@ export interface UxhScreens {
   lessons?: (ctx: Ctx) => void;
   /** 教えを受け継いだときのお知らせ（トーストの列に入れる要素） */
   lessonPop?: (hero: number, onOpen?: () => void) => HTMLElement;
+  /** 束 Q（W4T）：受け取る場面の、図鑑の頁がめくれる絵（会話の上の絵）。n：頁の番号 */
+  lessonPage?: (hero: number, n: number) => HTMLElement;
+  /** 束 Q（W4T）：社長の判断が当たった月の一言（トーストの列に入れる要素） */
+  callPop?: (hero: number, win: string | null, call: string, onOpen?: () => void) => HTMLElement;
   /** トロフィーの一覧（記章の棚） */
   trophies?: (ctx: Ctx) => void;
   /** トロフィーを取ったときの帯（トーストの列に入れる要素） */
