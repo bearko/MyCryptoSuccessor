@@ -443,7 +443,7 @@ export class Sfx {
   anvil(i: number): void {
     const t = this.e.now;
     this.nz({ t, type: 'metal', rate: 2 + i * 0.2, dur: 0.08, vol: 0.14, hp: 2600, seed: 0.3 });
-    this.tn({ t, f: 140, to: 70, toT: 0.05, dur: 0.05, vol: 0.12, wave: 'sin', a: 0.002, r: 0.04 });
+    this.tn({ t, f: 140, to: 70, toT: 0.05, dur: 0.05, vol: 0.04, wave: 'sin', a: 0.002, r: 0.04 });
     this.tn({ t, m: this.sc(i * 2, 6), dur: 0.05, vol: 0.06, wave: 'tri', d: 0.1, s: 0.3, r: 0.25, echo: 0.3 });
   }
   /** つるはしが石に当たる「カツン」：金物のノイズと、高い三角波の響き */
