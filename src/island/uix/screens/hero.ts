@@ -324,7 +324,7 @@ function lessonPanel(ctx: Ctx, s: P1State): HTMLElement {
   const d = H.lessonDex(s);
   return el(
     'section.uxh-sec.uxh-lsp',
-    sect(t(`受け継いだ教え（${d.got.length} / ${d.total}）`, `Lessons inherited (${d.got.length} / ${d.total})`), 'book'),
+    sect(t(`受け継いだ教え（偉人 ${d.got.length}・町 ${H.townLessons(s).length}）`, `Lessons inherited (greats ${d.got.length} · towns ${H.townLessons(s).length})`), 'book'),
     el('p.uxh-note', t('偉人たちと仕事を重ねると、その人の仕事の流儀が「教え」として社長に残ります。型ごとに、社長の判断が少し強くなります。', 'Work alongside the greats and their way of working stays with you as a lesson. Each type makes your calls a little stronger.')),
     lessonBars(s, 96).el,
     el('div.uxh-keys', uxKey(keyLabel('book', t('教えの図鑑を開く', 'Open lessons')), () => openLessonsUx(ctx), { ico: null, cls: 'uxh-ls-open isl-ls-open' })),
@@ -355,27 +355,21 @@ export function openLessonsUx(ctx: Ctx) {
   ctx.root.append(m);
   ctx.sfx?.('page');
   uxSfx('open');
+  // 束 Q（W4T）：決まりの説明でなく人の言葉で。受け継いだ教え（だれから・いつ・どの町で）→ 町の教え（石板）→ まだの人（あと何回で聞けるか）→ 型ごとの数と効き目（いちばん下）
+  const town = H.townLessons(s);
+  const townAll = H.townIds().length;
   const counts = H.lessonCounts(s);
   const most = H.LESSON_TYPES.map((k) => [k, counts[k]] as const).sort((a, b) => b[1] - a[1])[0];
-  const bars = lessonBars(s);
+  const sep = t('・', ' · ');
+  const when = (g: { day: number; sec?: string; late?: boolean }) =>
+    g.late ? t('前の記録から', 'from your earlier records') : [H.secName(g.sec) ? t(`${H.secName(g.sec)}で`, `in ${H.secName(g.sec)}`) : '', t(`${Math.floor(g.day / 30) + 1} か月目`, `month ${Math.floor(g.day / 30) + 1}`)].filter(Boolean).join(sep);
+  const why = (g: { via: string; ms?: string }) => (g.via === 'ms' ? H.msName(g.ms ?? '') : g.via === 'prop' ? t('承認した提案が当たった月に', 'the month your approval paid off') : t('いっしょに仕事を重ねて', 'after working side by side'));
   body.append(
     el(
       'section.uxh-sec',
-      sect(t(`受け継いだ教え ${d.got.length} / ${d.total}`, `Lessons inherited ${d.got.length} / ${d.total}`), 'book'),
-      el(
-        'p.uxh-note',
-        t(
-          `ヒーローの提案を承認して、翌月の締めで見込みどおりに数字が動いたとき、またはそのヒーローと ${H.LESSON.need} 回仕事でかかわったとき（カード・部長との会話・組み合わせ・経営会議）、月の締めで 1 人から 1 つ残ります（2 か月目から・1 回の締めで ${H.LESSON.perMonth} つまで）。`,
-          `When a hero’s approved proposal moves the numbers as expected at next month’s close, or after working with them ${H.LESSON.need} times (cards, talks with heads, pairings, board meetings), one lesson per hero stays at the monthly close (from month 2; ${H.LESSON.perMonth} per close).`,
-        ),
-      ),
-    ),
-    el(
-      'section.uxh-sec',
-      sect(d.got.length ? t(`いちばん多いのは${H.lessonTypeName(most[0])}の教え（${most[1]} つ）`, `Most common: ${H.lessonTypeName(most[0])} (${most[1]})`) : t('型ごとの数（まだ 0）', 'By type (none yet)'), 'bars', { kind: 'dark' }),
-      bars.el,
-      el('div.uxh-ltypes', H.LESSON_TYPES.map((k) => el('span.uxh-ltrow', typeChip(k, counts[k]), el(`span${counts[k] ? '.is-good' : '.uxh-dim'}`, counts[k] ? H.fxLine(k, H.lessonLive(s, k)) : t('まだ', 'none yet'))))),
-      el('p.uxh-note', t(`琥珀の棒＝効き目の上限に届いた型（1 つの型で ${H.LESSON.cap} つまで）`, `Amber bar = effect cap reached (${H.LESSON.cap} per type)`)),
+      sect(t(`受け継いだ教え ${d.got.length + town.length}`, `Lessons inherited: ${d.got.length + town.length}`), 'book'),
+      el('p.uxh-note', t(`偉人の教え ${d.got.length} / ${d.total}${sep}町の教え ${town.length} / ${townAll}`, `From the greats ${d.got.length} / ${d.total}${sep}from the towns ${town.length} / ${townAll}`)),
+      el('p.uxh-note', t('偉人たちと仕事を重ねると、その人の仕事の流儀が社長に残ります。町の教えは、石板に刻まれた昔の Lime の知恵です。', 'Work alongside the greats and their way of working stays with you. Town lessons are old Lime’s wisdom, carved on the tablets.')),
     ),
   );
   const got = el('div.uxh-ls-got');
@@ -385,35 +379,51 @@ export function openLessonsUx(ctx: Ctx) {
     got.append(
       uxpPaper(
         { plain: true, cls: 'uxh-ls-row' },
-        el('div.uxh-ls-row-h', face(r.hero, 40), typeChip(r.type), el('span', H.heroName(r.hero))),
+        el('div.uxh-ls-row-h', face(r.hero, 40), el('b', t(`${H.heroName(r.hero)}から`, `From ${H.heroName(r.hero)}`)), typeChip(r.type)),
         el('b.uxh-ls-name', x?.name ?? ''),
         x?.body ? el('p', t(`「${x.body}」`, `“${x.body}”`)) : null,
+        el('p.uxh-ls-root', `${why(g).charAt(0).toUpperCase()}${why(g).slice(1)}${sep}${when(g)}`),
         x?.root ? el('p.uxh-ls-root', t(`もと：${x.root}`, `From: ${x.root}`)) : null,
-        el('p.uxh-ls-root', g.via === 'prop' ? t(`承認した提案が効いて受け継いだ（${Math.floor(g.day / 30) + 1} か月目）`, `Inherited when an approved proposal worked (month ${Math.floor(g.day / 30) + 1})`) : t(`仕事を重ねて受け継いだ（${Math.floor(g.day / 30) + 1} か月目）`, `Inherited by working together (month ${Math.floor(g.day / 30) + 1})`)),
       ),
     );
   }
-  body.append(el('section.uxh-sec', sect(t('受け継いだ教え', 'Inherited'), 'check', { kind: 'dark' }), d.got.length ? got : hEmpty(t('まだありません。ヒーローの提案を承認して、手が効くのを待とう。', 'None yet. Approve a hero’s proposal and wait for it to pay off.'), { ico: 'book' })));
-  const near = el('div.uxh-ls-near');
-  for (const r of d.near)
-    near.append(
-      el(
-        'div.uxh-ls-sil',
-        { title: t(`型：${H.lessonTypeName(r.type)}・かかわった回数 ${r.met} / ${H.LESSON.need}（提案を承認して効けば、すぐ受け継ぐ）`, `Type: ${H.lessonTypeName(r.type)} · worked together ${r.met} / ${H.LESSON.need} (or inherit right away when an approved proposal works)`) },
-        face(r.hero, 40, { off: true }),
-        el('span', H.heroName(r.hero)),
-        el('span.uxh-ls-met', hIcon(LESSON_ICO[r.type], dimIco), el('span.ux-num', `${Math.min(r.met, H.LESSON.need)} / ${H.LESSON.need}`)),
+  body.append(el('section.uxh-sec', sect(t('偉人の教え', 'From the greats'), 'check', { kind: 'dark' }), d.got.length ? got : hEmpty(t('まだありません。はじめて町を制覇した日に、最初に雇った偉人が教えてくれます。', 'None yet. The first great you hired will share one the day you conquer your first town.'), { ico: 'book' })));
+  const tw = el('div.uxh-ls-got');
+  for (const x of town)
+    tw.append(
+      uxpPaper(
+        { plain: true, cls: 'uxh-ls-row' },
+        el('div.uxh-ls-row-h', x.chief != null ? face(x.chief, 40) : null, el('b', t(`${H.secName(x.sector)}の石板`, `Tablet of ${H.secName(x.sector)}`))),
+        el('b.uxh-ls-name', x.title),
+        el('p', x.body),
       ),
     );
+  body.append(el('section.uxh-sec', sect(t('町の教え', 'From the towns'), 'book', { kind: 'dark' }), town.length ? tw : hEmpty(t('まだありません。発掘で石板を見つけて読むと、ここに残ります。', 'None yet. Find and read tablets while digging to collect them here.'), { ico: 'book' })));
+  const near = el('div.uxh-ls-near');
+  for (const r of d.near) {
+    const left = Math.max(0, H.LESSON.need - r.met);
+    const say = left > 0 ? t(`あと ${left} 回、いっしょに仕事をすると聞ける`, `${left} more jobs together`) : t('次の月の締めで聞けそう', 'Likely at the next month-end');
+    near.append(el('div.uxh-ls-sil', { title: t(`${say}（提案を承認して当たれば、すぐ）`, `${say} (or right away when an approved proposal pays off)`) }, face(r.hero, 40, { off: true }), el('span', H.heroName(r.hero)), el('span.uxh-ls-met', hIcon(LESSON_ICO[r.type], dimIco), el('span', say))));
+  }
   body.append(
     el(
       'section.uxh-sec',
-      sect(t(`まだの教え（いま会社にいる ${d.near.length} 人）`, `Not yet (${d.near.length} in your company)`), 'people', { kind: 'dark' }),
+      sect(t(`まだの教え（会社にいる ${d.near.length} 人）`, `Not yet (${d.near.length} in your company)`), 'people', { kind: 'dark' }),
       d.near.length ? near : null,
-      el('p.uxh-note', t(`ほかに ${d.rest} 人の偉人の教えがあります（雇うと、ここに並びます）。`, `${d.rest} more greats have lessons to share (hire them to see them here).`)),
+      el('p.uxh-note', t(`ほかに ${d.rest} 人の偉人が教えを持っています（雇うと、ここに並びます）。`, `${d.rest} more greats have lessons to share (hire them to see them here).`)),
     ),
   );
-  if (!isCalm()) enter([...got.children, ...near.children] as HTMLElement[]);
+  const bars = lessonBars(s);
+  body.append(
+    el(
+      'section.uxh-sec',
+      sect(d.got.length ? t(`社長の流儀は${H.lessonTypeName(most[0])}（${most[1]} つ）`, `Your style: ${H.lessonTypeName(most[0])} (${most[1]})`) : t('型ごとの数（まだ 0）', 'By type (none yet)'), 'bars', { kind: 'dark' }),
+      bars.el,
+      el('div.uxh-ltypes', H.LESSON_TYPES.map((k) => el('span.uxh-ltrow', typeChip(k, counts[k]), el(`span${counts[k] ? '.is-good' : '.uxh-dim'}`, counts[k] ? H.fxLine(k, H.lessonLive(s, k)) : t('まだ', 'none yet'))))),
+      el('p.uxh-note', t(`偉人の教えは、型ごとに社長の判断を少し強くします（1 つの型で ${H.LESSON.cap} つまで。琥珀の棒は上限に届いた型）。`, `Lessons from the greats make your calls a little stronger by type (up to ${H.LESSON.cap} per type; amber = cap reached).`)),
+    ),
+  );
+  if (!isCalm()) enter([...got.children, ...tw.children, ...near.children] as HTMLElement[]);
 }
 
 /** 受け継いだときのお知らせ（トーストの列に入れる。押すと図鑑）。今の目印 .isl-toast.isl-ls-pop。帯の着せ替え（c-dress）が組み直さないよう、ランプを先頭に置く */

@@ -4450,13 +4450,14 @@ const lessonQ: LessonItem[] = [];
 let lessonWait = 0;
 let lessonMsDay = -1;
 let lessonTextTried = false;
+let lessonLateShown = false;
 /** 束 Q（W4T。R8-14）：月の締めを見分ける鍵（町と報告の数。開いた直後は知らせない） */
 let lessonCallKey = '';
 function lessonCheck() {
   // 束 Q（W4T）：節目の教え（ふだんは model.ts の step が毎日渡す。古いセーブを開いたときは、ここで、もう過ぎた節目のぶんを渡す）
   if (lessonMsDay !== s.day) {
+    lessonMilestones(s, lessonMsDay === -1);
     lessonMsDay = s.day;
-    lessonMilestones(s);
   }
   const fresh = s.lessons?.fresh.length ? takeFresh(s) : [];
   lessonQ.push(...fresh.map((hero) => ({ k: 'lesson' as const, hero })));
@@ -4498,7 +4499,10 @@ function lessonFlush() {
   }
   const it = lessonQ.shift()!;
   const hero = it.hero;
-  if (it.k === 'lesson' && lessonBig(s) && hasLessonPage()) {
+  // 古いセーブを開いて前の節目のぶんをまとめて受け取ったときは、大きく見せるのは 1 つだけ（続けて時間を止めない）
+  const late = it.k === 'lesson' && !!Object.values(s.lessons?.got ?? {}).find((g) => g.hero === hero)?.late;
+  if (it.k === 'lesson' && lessonBig(s) && hasLessonPage() && !(late && lessonLateShown)) {
+    if (late) lessonLateShown = true;
     // 受け取る場面：声と教えの文を読んでから会話の器へ（会話が閉じるまで、次のお知らせは待つ）
     s.lessons!.big = (s.lessons!.big ?? 0) + 1;
     save();

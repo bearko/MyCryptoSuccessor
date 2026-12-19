@@ -109,10 +109,11 @@ function msCands(s: P1State, k: MsKey): number[] {
 }
 
 /** 渡す：記録して、知らせる列に入れる（節目の名前を残す） */
-function give(s: P1State, k: MsKey, hero: number) {
+function give(s: P1State, k: MsKey, hero: number, late = false) {
   const S = L(s);
   const b = String(baseId(hero));
-  const g: LessonGot = { hero, day: s.day, month: s.reports[s.reports.length - 1]?.month ?? 0, via: 'ms', ms: k, ...(s.sector ? { sec: s.sector } : {}) };
+  // late：古いセーブを開いて、前に過ぎていた節目のぶんを渡した（いつ・どの町かは分からないので残さない）
+  const g: LessonGot = { hero, day: s.day, month: s.reports[s.reports.length - 1]?.month ?? 0, via: 'ms', ms: k, ...(late ? { late: true } : s.sector ? { sec: s.sector } : {}) };
   S.got[b] = g;
   delete S.met[b];
   delete S.last[b];
@@ -125,21 +126,24 @@ function give(s: P1State, k: MsKey, hero: number) {
  * 節目の教えを 1 つ渡す（その節目でまだなら）。prefer：渡したい人（都の長など。会社にいなくてもよい）→ 節目の候補 → いっしょに長く働いた順。
  * 渡せる人がいなければ何もしない（あとで、渡せる人が来たら渡す）。返り値は渡したヒーロー
  */
-export function lessonGrant(s: P1State, k: MsKey, prefer?: number | null): number | null {
+export function lessonGrant(s: P1State, k: MsKey, prefer?: number | null, late = false): number | null {
   if (LESSON_OFF.on || L(s).ms?.[k] != null) return null;
   const pick = [prefer, ...msCands(s, k), ...togetherOrder(s)].find((h) => canTeach(s, h));
   if (pick == null) return null;
-  give(s, k, pick);
+  give(s, k, pick, late);
   return pick;
 }
 
-/** 毎日（model.ts の step の終わり）と、セーブを開いたとき：過ぎた節目で、まだ渡していない物を渡す。返り値は渡したヒーロー */
-export function lessonMilestones(s: P1State): number[] {
+/**
+ * 毎日（model.ts の step の終わり）と、セーブを開いたとき：過ぎた節目で、まだ渡していない物を渡す。返り値は渡したヒーロー。
+ * late：セーブを開いたとき（前に過ぎていた節目。いつ・どの町かを残さない・受け取る場面は 1 つだけ大きく）
+ */
+export function lessonMilestones(s: P1State, late = false): number[] {
   if (LESSON_OFF.on) return [];
   const out: number[] = [];
   for (const k of MS_AUTO) {
     if (s.lessons?.ms?.[k] != null || !msPassed(s, k)) continue;
-    const h = lessonGrant(s, k);
+    const h = lessonGrant(s, k, null, late);
     if (h != null) out.push(h);
   }
   return out;

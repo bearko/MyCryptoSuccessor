@@ -101,6 +101,8 @@ export interface LessonGot {
   /** 束 Q（W4T）：どの節目か（via 'ms'）・受け継いだ町（セクタの id）。古いセーブには無い */
   ms?: string;
   sec?: string;
+  /** 束 Q（W4T）：古いセーブを開いたときに、前に過ぎていた節目のぶんとして受け取った */
+  late?: boolean;
 }
 /**
  * 段 S1（s.lessons。無くてよい項目なのでセーブの版は上げない。古いセーブは教えなしから）：受け継いだ教え（調査の id → 記録）・
