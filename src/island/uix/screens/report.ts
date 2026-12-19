@@ -499,11 +499,14 @@ export function openMonthReportUx(ctx: Ctx, r: Report, hooks: ReportHooks, then:
   const prev = idx > 0 ? s.reports[idx - 1] : idx < 0 && s.reports.length ? s.reports[s.reports.length - 1] : null;
   const upto = idx >= 0 ? s.reports.slice(0, idx + 1) : [...s.reports, r];
   const d = D.ymOfMonth(r.month);
-  const bn = D.reportJam(s, r);
+  // 束 Q（W1A）：いちばん新しい報告の「課題あり」の段は、案内の層（p1/planmoves.ts の planStage）にそろえる
+  // （上の帯の札・サプライチェーンの画面・地図の印と同じ所を指す。発表への道のあいだは、流れの段はいままでどおり）
+  const ps = r === s.reports[s.reports.length - 1] && !D.propsOpen(s) && !(typeof s.tut === 'number' && s.tut < 99) ? D.planStage(s) : 'goal';
+  const bn = ps === 'goal' ? D.reportJam(s, r) : ps;
   const dept = deptLines(s, r, hooks);
   const kinds = reportPages(dept.length > 0);
   const build: Record<RpPage, (api: PageApi) => Page> = {
-    sales: (api) => pageSales(api, s, r, prev, hooks, bn),
+    sales: (api) => pageSales(api, ctx, s, r, prev, hooks, bn),
     rank: (api) => pageRank(api, r, prev, hooks),
     trend: (api) => pageTrend(api, s, r, upto, idx),
     scm: (api) => pageScm(api, ctx, s, r, hooks, bn),
@@ -523,7 +526,7 @@ export function openMonthReportUx(ctx: Ctx, r: Report, hooks: ReportHooks, then:
 const title = (name: string, tag: string, extra?: Kid) => line(el('span.ux-rl-k', name), extra, el('span.uxs-rp-tag', tag));
 
 // ---- ① 売上（KPI ①）
-function pageSales(api: PageApi, s: P1State, r: Report, prev: Report | null, hooks: ReportHooks, bn: Stage): Page {
+function pageSales(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | null, hooks: ReportHooks, bn: Stage): Page {
   const d = D.ymOfMonth(r.month);
   const digits = Math.max(7, String(Math.round(Math.max(0, r.revenue))).length);
   const odo = new Odo({ digits, size: digits > 7 ? 'l' : 'xl', value: api.instant() ? r.revenue : 0, cls: 'ux-odo--paper' });
@@ -543,12 +546,20 @@ function pageSales(api: PageApi, s: P1State, r: Report, prev: Report | null, hoo
     const dm = r.money.end - r.money.start;
     rows.push(line(rcp(t('資金の変化', 'Cash'), D.signed(dm, D.money), tone(dm)), el('span.uxs-rp-sub', num(`${D.fmt(r.money.start)} G`), inkIcon('next', 1), num(`${D.fmt(r.money.end)} G`))));
   } else rows.push(line(rcp(t('資金の変化', 'Cash'), '—')));
+  // 束 Q（W1A）：下がった月の理由と、先月の一手（打ち手の層 p1/planmoves.ts の monthNote）
+  const note = D.monthNote(s, r);
   // 先月とくらべた一言と、小さな縦の棒（先月・今月）
   if (prev) {
     const diff = r.revenue - prev.revenue;
     const pct = prev.revenue > 0 ? Math.round((Math.abs(diff) / prev.revenue) * 100) : null;
     const say = Math.round(diff) === 0 ? t('先月と同じ売上でした。', 'Same sales as last month.') : diff > 0 ? (pct != null ? t(`先月より ${pct}% 増えました。`, `Up ${pct}% from last month.`) : t('先月より増えました。', 'Up from last month.')) : pct != null ? t(`先月より ${pct}% 減りました。`, `Down ${pct}% from last month.`) : t('先月より減りました。', 'Down from last month.');
     rows.push(line(el(`span.uxs-rp-diff.${tone(diff)}`, el('b', say))));
+    // 束 Q（W1A）：下がった月の理由 1 行と、そこへ行くキー（スマホでも送らずに見えるように、棒の上に置く）
+    if (note.why) {
+      const why = note.why;
+      rows.push(line(el('span.uxs-rp-why', { 'data-note': 'why' }, inkIcon('warn', 1), el('b', why.text))));
+      rows.push(line(pkey(t('理由の所を見る', 'See where it stopped'), () => (D.closeSheet(), D.moveGo(ctx, why.go)), { ico: 'next', cls: 'uxs-rp-go uxs-rp-whygo' })));
+    }
     const top = Math.max(1, r.revenue, prev.revenue);
     const bars = [
       { label: t('先月', 'Last'), v: prev.revenue, main: false },
@@ -560,6 +571,8 @@ function pageSales(api: PageApi, s: P1State, r: Report, prev: Report | null, hoo
     });
     rows.push(el('div.ux-rl.uxs-mini', { role: 'img', 'aria-label': t(`先月 ${D.money(prev.revenue)}・今月 ${D.money(r.revenue)}`, `Last ${D.money(prev.revenue)}, now ${D.money(r.revenue)}`) }, bars));
   } else rows.push(line(el('span.uxs-rp-diff.is-even', el('b', t('はじめての月次報告です。', 'Your first monthly report.')))));
+  // 束 Q（W1A）：先月の一手 → 結果
+  if (note.last) rows.push(line(el(`span.uxs-rp-last.is-${note.last.tone}`, { 'data-note': 'last' }, el('span.uxs-chip-k', t('先月の一手', 'Last move')), el('span', note.last.text.replace(/^先月の一手|^Last month’s move /, '')))));
   // ブランド力の増減
   if (r.brand) rows.push(line(rcp([inkIcon('star', 1), t('ブランド力', 'Brand')], D.signed(r.brand), tone(r.brand))));
   // 売上のうち復刻品のぶん
@@ -1103,7 +1116,8 @@ function candleChart(cs: { o: number; c: number; l: number; h: number }[], cols:
 const STAGE_ICO: Record<Stage, string> = { buy: 'brick', craft: 'hammer', haul: 'cart', sell: 'shop' };
 function pageScm(api: PageApi, ctx: Ctx, s: P1State, r: Report, hooks: ReportHooks, bn: Stage): Page {
   const f = r.flow ?? { bought: 0, made: 0, hauled: 0, sold: 0 };
-  const vals: Record<Stage, number> = { buy: f.bought, craft: f.made, haul: f.hauled, sell: f.sold };
+  // 束 Q（W1A）：調達の棒は、買った素材の数ではなく「その素材で作れる商品の数」（4 本とも商品の数でくらべる）
+  const vals: Record<Stage, number> = { buy: D.boughtAsGoods(s, f.bought), craft: f.made, haul: f.hauled, sell: f.sold };
   const max = Math.max(1, ...Object.values(vals));
   const flow = el('div.uxs-flow', { role: 'img', 'aria-label': (['buy', 'craft', 'haul', 'sell'] as Stage[]).map((k) => `${noEmoji(D.STAGE_NAME[k])} ${vals[k]}`).join(t('、', ', ')) });
   (['buy', 'craft', 'haul', 'sell'] as Stage[]).forEach((k, i) => {
@@ -1116,7 +1130,14 @@ function pageScm(api: PageApi, ctx: Ctx, s: P1State, r: Report, hooks: ReportHoo
   const hint = el('p.uxs-rp-hint');
   let best: { label: string; fn: () => void; short?: boolean } | null = null;
   const prop = hooks.openProposal ? D.reportProposal(s, r) : null;
-  if (r.stall) {
+  // 束 Q（W1A）：Rare より前・いちばん新しい報告は、案内の層の「いちばんの案」（サプライチェーンの画面・上の帯の札と同じ手）。
+  // 止まりのときも、理由の文だけで終わらせず、直す手のキーを出す。押すと確かめの 1 枚（費用のかからない手は 1 押し）
+  const mv = !prop && !D.propsOpen(s) && r === s.reports[s.reports.length - 1] ? D.planMoves(s).find((m) => m.id !== 'dig' || m.src === 'goal') : undefined;
+  if (mv) {
+    const head = mv.stage === 'goal' ? t('制覇まで、あと 1 つ', 'One step from conquest') : t(`[[${D.STAGE_NAME[bn]}]]が課題あり`, `[[${D.STAGE_NAME[bn]}]] needs attention`);
+    hint.append(rich(t(`${head}。${mv.why}。いちばんの案は[[${mv.title}]]（${D.moveSub(s, mv)}）。`, `${head}. ${mv.why}. Best plan: [[${mv.title}]] (${D.moveSub(s, mv)}).`)));
+    best = { label: t('自分で改善する', 'Fix it yourself'), fn: () => (D.closeSheet(), D.openMove(ctx, mv)) };
+  } else if (r.stall) {
     const why = D.stallSay(r.stall.stage, r.stall.why);
     hint.append(rich(t(`[[${D.STAGE_NAME[bn]}]]が課題あり。${why.replace(/^\[\[[^\]]*\]\]が止まっている。/, '')}。`, `[[${D.STAGE_NAME[bn]}]] needs attention. ${why}.`)));
   } else {

@@ -4,13 +4,16 @@
  * - 見習い明けから、毎月「いちばんの案」だけを実行して 8 か月：工房がまる 1 か月止まった月 0・売上が前の月の 85% を下回る月 0（シード 3 つ）
  * - 所見 R3-03 の再現（tests/fixtures/save-r3-month1-end.json）：ただ 1 台の作業台を黙って替える予約が入らない
  * - 止まり → 手空きの人を置く／雇える人が尽きたら「雇う」を出さない／作りすぎの印は「人」ではない／1 位を 2 か月守ったら発表への手が先頭 ほか
+ * - 所見 R2-03 の行き止まり（tests/fixtures/save-r2-nostore-m12.json）：置き場所が素材でいっぱい・資金がマイナスでも、費用なしで流れを戻す手が出る
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sku } from '../src/island/p1/data';
-import { assign, clearWaiting, deserializeP1, grantFirst, myShops, myWorkshop, newP1, serializeP1, stallOf, step, type P1State, type Report } from '../src/island/p1/model';
+import { assign, clearWaiting, deserializeP1, grantFirst, myShops, myWorkshop, newP1, poolUsed, procMats, procQty, serializeP1, stallOf, step, type P1State, type Report } from '../src/island/p1/model';
+import { newDeleg } from '../src/island/p1/deleg';
+import { planOf } from '../src/island/p1/plan';
 import { marksDue, marksOf } from '../src/island/p1/mapmarks';
-import { benchSku, costText, lastMoveResult, logMove, makerFor, moveChanges, noteStops, planAll, planMoves, planReset, planStage, runMove, staleMoves, stopText, topStop, type Move } from '../src/island/p1/planmoves';
+import { benchSku, boughtAsGoods, canPay, cashLow, costText, lastMoveResult, logMove, makerFor, monthNote, moveChanges, moveOfPlan, noteStops, planAll, planMoves, planReset, planStage, runMove, runnable, shelfComing, staleMoves, stallNow, stopText, topStop, type Move } from '../src/island/p1/planmoves';
 import { fixOf, playTutorial } from '../scripts/island/weak';
 
 /** 見習い明け（チュートリアルを案内のとおりに終えた 2 か月目の頭） */
@@ -176,9 +179,19 @@ describe('打ち手の層：止まっている所を指す', () => {
     const mk = marksOf(s).find((x) => x.uid === myWorkshop(s)!.uid)!;
     expect(mk.kind).toBe('full');
     expect(mk.go).toEqual({ k: 'screen', id: 'supply' });
+    // 月の途中の一瞬の止まりでは、札と案内を替えない（上の帯の札がちらつかない）。まる 3 日続いたら、止まりとして案内する
+    expect(stallNow(s)).toBeNull();
+    for (let k = 0; k < 3; k++) noteStops(s);
+    planReset();
+    expect(stallNow(s)?.why).toBe(st?.why);
     // いちばんの案は、運ぶ人を足す手ではない
     expect(planAll(s).some((m) => m.id === 'hire:transport' || m.id === 'assign:transport')).toBe(false);
     expect(head(s)?.src).toBe('stall');
+    // 計画中（月末ポーズ）は、いまの止まりをそのまま案内する
+    delete s.flags.stops;
+    s.monthPause = true;
+    planReset();
+    expect(stallNow(s)?.why).toBe(st?.why);
   });
   it('棚が空のお店があるあいだは「お店を建てる」を出さない', () => {
     const s = fresh();
@@ -293,5 +306,190 @@ describe('打ち手の層：先月の一手と結果・効かなかった手を�
     const back = deserializeP1(serializeP1(s))!;
     expect(back.flags.planLog?.[0].id).toBe(s.flags.planLog?.[0].id);
     expect(planMoves(back).map((m) => m.id)).toEqual(planMoves(s).map((m) => m.id));
+  });
+});
+
+describe('打ち手の層：置き場所が素材でいっぱい・資金がマイナス（所見 R2-03 の行き止まり）', () => {
+  /** R2 の保存の写し：倉庫を建てない人の 12 か月目。置き場所 171 / 120（素材だけ）・作業台 3 台とも止まり・先月の売上 0・資金 −53,259 G */
+  const deadlock = (): P1State => {
+    const s = deserializeP1(readFileSync(new URL('./fixtures/save-r2-nostore-m12.json', import.meta.url), 'utf8'))!;
+    expect(s).toBeTruthy();
+    planReset();
+    return s;
+  };
+  it('札は ① 調達（止まっている段）。いちばんの案は、費用なしの「いまある素材を使い切る」', () => {
+    const s = deadlock();
+    expect(s.money).toBeLessThan(0);
+    expect(s.reports[s.reports.length - 1].revenue).toBe(0);
+    expect(stallOf(s)).toEqual({ stage: 'buy', why: 'full' });
+    // 止まりの記録が無い前の版のセーブでも、先月まる 1 か月作れていなければ「続く止まり」
+    expect(s.flags.stops).toBeUndefined();
+    expect(stallNow(s)).toEqual({ stage: 'buy', why: 'full' });
+    expect(planStage(s)).toBe('buy');
+    const m = head(s)!;
+    expect(m.id).toMatch(/^useup:/);
+    expect(m.src).toBe('stall');
+    expect(m.why).toMatch(/置き場所がいっぱい/);
+    expect(m.cost).toEqual({ money: 0, rp: 0, monthly: 0 });
+    expect(m.block).toBeUndefined();
+    expect(runnable(m)).toBe(true);
+    expect(costText(m)).toBe('費用なし');
+    // 黙っては替えない（1 押しではなく、確かめの 1 枚を通る）。そのあいだ作らない商品を赤で出す
+    expect(m.free).toBeFalsy();
+    const ch = moveChanges(s, m);
+    expect(ch[0].text).toMatch(/作業台 \d で「.+」を \d+ 個作る/);
+    expect(ch.some((c) => c.warn && /作りません（作り終えたら戻ります）/.test(c.text))).toBe(true);
+    // 倉庫（払えない）は、うしろに理由つきで残る
+    const wh = planAll(s).find((x) => x.id === 'build:warehouse')!;
+    expect(wh.block).toMatch(/資金があと [\d,]+ G 足りません/);
+    expect(planAll(s).indexOf(wh)).toBeGreaterThan(0);
+    // 費用の無い手（研究ポイントのパネル・棚の品を替える）は、資金がマイナスでも「資金が足りません」と言わない
+    const free = planAll(s).filter((x) => x.cost.money <= 0);
+    expect(free.length).toBeGreaterThan(1);
+    for (const x of free) expect(x.block ?? '').not.toMatch(/資金/);
+    expect(canPay(s, { cost: { money: 0, rp: 0, monthly: 0 } })).toBe(true);
+    expect(canPay(s, { cost: { money: 1, rp: 0, monthly: 0 } })).toBe(false);
+  });
+  it('実行すると流れが戻る：次の締めまでに、作った数・売上が 0 から戻り、置き場所が空く', () => {
+    const s = deadlock();
+    const used0 = poolUsed(s);
+    const m = head(s)!;
+    const bench = (m.plan!.steps[0] as { slot: number }).slot;
+    const cur = s.slots[bench].sku;
+    const r = runMove(s, m);
+    expect(r.ok).toBe(true);
+    expect(r.did.join('')).toMatch(/素材を使い切り/);
+    // 作り終えたら、いまの商品に戻る（黙って作る物を替えたままにしない）
+    expect(s.slots[bench].back).toBe(cur);
+    let rep: Report | undefined;
+    for (let d = 0; d < 31 && !rep; d++) rep = step(s).report ?? undefined;
+    expect(rep).toBeTruthy();
+    expect(rep!.flow!.made).toBeGreaterThan(0);
+    expect(rep!.revenue).toBeGreaterThan(0);
+    expect(poolUsed(s)).toBeLessThan(used0);
+    expect(s.slots[bench].sku).toBe(cur);
+  });
+  it('お金が足りなくて流れが止まっているあいだは、人事（バイト）への案内を出し続ける', () => {
+    const s = fresh();
+    s.money = -100;
+    for (const k of Object.keys(s.mats)) s.mats[k as keyof typeof s.mats] = 0;
+    s.stock = {};
+    s.buyTrip = null;
+    for (const sl of s.slots) sl.running = false;
+    for (let k = 0; k < 3; k++) noteStops(s);
+    planReset();
+    expect(stallNow(s)).toEqual({ stage: 'buy', why: 'money' });
+    let m = head(s)!;
+    expect(m.id).toBe('cash');
+    expect(m.go).toEqual({ k: 'screen', id: 'staff' });
+    expect(m.title).toMatch(/だれかに他店でバイト/);
+    // もう 1 人バイトに出ていても、止まっているあいだは案内を続ける
+    s.staff.find((x) => x.task === 'transport')!.task = 'side';
+    planReset();
+    expect(stallNow(s)).toEqual({ stage: 'buy', why: 'money' });
+    m = head(s)!;
+    expect(m.id).toBe('cash');
+    expect(m.title).toMatch(/もう 1 人/);
+  });
+  it('資金が少ない：手空きの人がいれば、他店でバイトをしてもらう（費用なし・1 押し。実行すると持ち場が変わる）', () => {
+    const s = fresh();
+    const buyer = s.staff.find((x) => x.task === 'buy')!;
+    assign(s, buyer.hero, null);
+    s.money = 100;
+    planReset();
+    expect(cashLow(s)).toBe(true);
+    const m = planAll(s).find((x) => x.id === 'cash')!;
+    expect(m).toBeTruthy();
+    expect(m.free).toBe(true);
+    expect(m.cost).toEqual({ money: 0, rp: 0, monthly: 0 });
+    expect(planAll(s).filter((x) => !x.block)[0].id === 'cash' || planAll(s)[0].id === 'cash').toBe(true);
+    const r = runMove(s, m);
+    expect(r.ok).toBe(true);
+    expect(s.staff.find((x) => x.hero === buyer.hero)!.task).toBe('side');
+    expect(r.did.length).toBeGreaterThan(0);
+  });
+});
+
+describe('打ち手の層：月次報告の一言・棒の単位・棚の知らせ・調達の量', () => {
+  it('買った素材の数を「その素材で作れる商品の数」に直す（調達の棒だけ単位が違わない）', () => {
+    const s = fresh();
+    // センス：木材 6 個で 80 個（1 ロット）
+    expect(s.slots[0].sku).toBe('Sensu:C');
+    expect(boughtAsGoods(s, 60)).toBe(800);
+    s.slots[0].sku = null;
+    expect(boughtAsGoods(s, 60)).toBe(60);
+  });
+  it('空いた棚に、これから並ぶ商品（作業台の予約は「次のロットから」）', () => {
+    const s = fresh();
+    const shop = myShops(s)[0];
+    expect(shelfComing(s, shop.uid)).toEqual([]);
+    s.shops[shop.uid].shelves = ['Sensu:C', null];
+    (s.deleg ??= newDeleg()).pend[0] = 'Scissors:C';
+    expect(shelfComing(s, shop.uid)).toEqual([{ x: 'Scissors:C', bench: 0, later: true }]);
+    // 予約ではなく、もう作っている商品は later でない
+    delete s.deleg.pend[0];
+    s.slots[0].sku = 'Scissors:C';
+    expect(shelfComing(s, shop.uid)).toEqual([{ x: 'Scissors:C', bench: 0, later: false }]);
+  });
+  it('下がった月に理由の 1 行（止まっていた日数）と、そこへ行く先。先月の一手 → 結果', () => {
+    const s = fresh();
+    const r0 = s.reports[0];
+    expect(monthNote(s, r0)).toEqual({});
+    // 2 か月目：売上が落ち、センスの台が 12 日止まっていた（素材が足りない）
+    const r1: Report = { ...r0, month: (r0.month ?? 1) + 1, revenue: Math.round(r0.revenue * 0.6), flow: { ...r0.flow!, sold: Math.round(r0.flow!.sold * 0.6) } };
+    s.reports.push(r1);
+    for (const k of Object.keys(s.mats)) s.mats[k as keyof typeof s.mats] = 0;
+    s.stock = {};
+    s.buyTrip = null;
+    for (const sl of s.slots) sl.running = false;
+    delete s.flags.stops;
+    s.reports.pop();
+    for (let k = 0; k < 12; k++) noteStops(s);
+    s.reports.push(r1);
+    noteStops(s);
+    const note = monthNote(s, r1);
+    expect(note.why?.text).toMatch(/センスの台が 12 日止まった/);
+    expect(note.why?.go).toEqual({ k: 'screen', id: 'buy' });
+    // いちばん新しい報告でなければ出さない
+    expect(monthNote(s, r0)).toEqual({});
+    // 先月の一手
+    s.flags.planLog = [{ id: 'skill:host', title: 'パネル「接客の研修」を開放する', at: s.sector ?? 'c1', units: 50, rep: 1, sold: r0.flow!.sold }];
+    const last = monthNote(s, r1).last!;
+    expect(last.text).toMatch(/先月の一手「パネル「接客の研修」を開放する」→ 売れた数 −\d+ 個（見込み \+50・効きませんでした）/);
+    expect(last.tone).toBe('bad');
+  });
+  it('提案書の Plan からの手（建物の吹き出し・地図の印の指示）：費用が入り、止まる商品は赤で出る', () => {
+    const s = fresh();
+    const plan = planOf(s, [{ k: 'skill', id: 'host' }]);
+    const m = moveOfPlan(s, plan, { id: 'x:host', title: 'パネルを開放する', why: 'ためし' });
+    expect(m.cost.money).toBeGreaterThan(0);
+    expect(costText(m)).toMatch(/G$/);
+    expect(runnable(m)).toBe(s.money >= m.cost.money);
+    // ただ 1 台の作業台を替える Plan：止まる商品（drop）を「作らなくなります」と書く
+    const swap = moveOfPlan(s, { ...plan, steps: [{ k: 'make', slot: 0, x: 'Scissors:C' }], acts: [], drop: 'Sensu:C' }, { id: 'x:swap', title: '替える', why: 'ためし' });
+    expect(swap.stops).toBe('Sensu:C');
+    expect(swap.trade.join('')).toMatch(/「センス」は作らなくなります/);
+    expect(moveChanges(s, swap).filter((c) => c.warn).length).toBeGreaterThan(0);
+  });
+  it('作りすぎ：調達の月の量を、売れる数に合わせる（費用なし。実行すると量が変わり、知らせは起きたことの文）', () => {
+    const s = fresh();
+    s.stock['Sensu:C'] = 2000;
+    for (const k of Object.keys(s.mats)) s.mats[k as keyof typeof s.mats] = 0;
+    s.buyTrip = null;
+    for (const sl of s.slots) sl.running = false;
+    for (let k = 0; k < 3; k++) noteStops(s);
+    planReset();
+    const m = planAll(s).find((x) => x.id === 'proc:match');
+    expect(m).toBeTruthy();
+    expect(m!.cost).toEqual({ money: 0, rp: 0, monthly: 0 });
+    expect(runnable(m!)).toBe(true);
+    const mat = procMats(s)[0].m;
+    const q0 = procQty(s, mat);
+    expect(m!.proc![mat]).toBeLessThan(q0);
+    expect(moveChanges(s, m!)[0].text).toMatch(/の月の量：\d+ 個 → \d+ 個/);
+    const r = runMove(s, m!);
+    expect(r.ok).toBe(true);
+    expect(r.did[0]).toMatch(/調達の月の量を、売れる数に合わせました/);
+    expect(procQty(s, mat)).toBe(m!.proc![mat]);
   });
 });

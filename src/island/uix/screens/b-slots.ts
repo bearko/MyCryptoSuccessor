@@ -8,6 +8,7 @@ import type { Ctx } from '../../p1/screens';
 import type { TradeCmp } from '../../p1/tariffui';
 import type { Sku } from '../../p1/data';
 import type { Plan } from '../../p1/plan';
+import type { Move } from '../../p1/planmoves';
 import type { OneShelf, ShelfPick } from '../../p1/stock';
 
 export interface UxbScreens {
@@ -40,6 +41,11 @@ export interface UxbScreens {
   shelfChoice?: (ctx: Ctx, plan: Plan, gate: OneShelf[], go: (p: Plan | null, pick: ShelfPick) => void) => void;
   /** 商品のランクアップ（Common → Uncommon） */
   rankUp?: (ctx: Ctx, x: Sku, worker: number | null, onMake: (u: Sku) => void, closeParent?: () => void) => void;
+  /**
+   * 束 Q（W1A）：実行の前の確かめ 1 枚（uix/screens/moveconfirm.ts）。moves：見くらべる手（先頭が選んである手。別の道・ほかの手を並べる）。
+   * run：「この案を実行」を押した・go：その手の画面へ行く（実行できない手）
+   */
+  moveConfirm?: (ctx: Ctx, moves: Move[], hooks: { run: (m: Move) => void; go: (m: Move) => void }) => void;
 }
 // 入れ物は uix/hooks.ts に置く（理由はそこに）。ここは型と、同じ物の名前だけ
 export { uxbSlots as uxb } from '../hooks';

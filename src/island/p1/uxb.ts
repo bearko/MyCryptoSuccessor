@@ -57,7 +57,8 @@ import { clearCondText } from './digmeet';
 import { TASK_NAME } from './heroui';
 import { MAX_HAULERS, clearGoal, craftDays, learn, matDays, monthRevenue, nextJam, sellInfo, shopArea, speed, stageCaps, whatIf } from './model';
 import { bestSell, shopMonthly } from './moves';
-import { GOODS_WHY, LAMP_NAME, STAGE, WHY_NAME, gainText, goodsReason, jamGain, moveUp, nextSkills, scmIssues, scmJam, sellBigUp, shopLabel, upsOf, whatIfUp, whyLine } from './scm';
+import { GOODS_WHY, LAMP_NAME, STAGE, WHY_NAME, gainText, goodsReason, jamGain, moveSub, moveUp, nextSkills, openMove, planUp, scmIssues, scmJam, sellBigUp, shopLabel, upsOf, whatIfUp, whyLine } from './scm';
+import { boughtAsGoods, costText, goalMoves, moveChanges, planAll, planMoves, planStage, runnable, shelfComing, sizeWord } from './planmoves';
 import { openAds, openBuy, openData, openHire, openShop, openStaff, openWorkshop } from './screens';
 import { openSkills } from './tree';
 import { sectorProfile } from './company';
@@ -197,6 +198,19 @@ export const uxbDeps = {
   goodsReason,
   jamGain,
   moveUp,
+  moveSub,
+  openMove,
+  planUp,
+  planAll,
+  planMoves,
+  planStage,
+  goalMoves,
+  moveChanges,
+  costText,
+  sizeWord,
+  runnable,
+  boughtAsGoods,
+  shelfComing,
   nextSkills,
   scmIssues,
   scmJam,

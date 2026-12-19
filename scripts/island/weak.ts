@@ -328,7 +328,9 @@ const skillGuide = (s: P1State, src: Guide['src'], id: string): Guide => {
 export function fromPlan(s: P1State, m: Move): Guide {
   const name = `${m.src}:${m.id}`;
   if (m.block && s.money >= m.cost.money && (s.rp ?? 0) >= m.cost.rp) return g('fix', `${name}（${m.block}）`, 0, 0, null);
-  if (m.plan) return g('fix', name, m.cost.money, m.cost.rp, () => { const r = runMove(s, m); return r.ok ? null : (r.err ?? 'gone'); });
+  // 確かめの 1 枚に「払うと、手元がひと月の給料と維持費の半分を切ります」と出る手：立ち上げ・止まりの手でなければ、貯まるまで待つ
+  if (m.thin && m.src !== 'setup' && m.src !== 'stall') return g('fix', `${name}（払うと手元が薄い）`, m.cost.money + s.money, 0, () => 'thin');
+  if (m.plan || m.proc) return g('fix', name, m.cost.money, m.cost.rp, () => { const r = runMove(s, m); return r.ok ? null : (r.err ?? 'gone'); });
   const go = m.go;
   if (go?.k === 'build') {
     const dir = go.at ? (allowedDirs(s, go.id, go.at[0], go.at[1])[0] as Dir | undefined) : undefined;
@@ -343,7 +345,9 @@ export function fromPlan(s: P1State, m: Move): Guide {
  * 「掘る」は発掘の手順（月 1 回）が受け持つので、ここでは次の手を見る
  */
 export function fixOf(s: P1State): Guide | null {
-  const m = planAll(s).find((x) => x.id !== 'dig');
+  const all = planAll(s).filter((x) => x.id !== 'dig');
+  // 先頭が「払うと手元が薄い」「いまは打てない」手なら、その下に並ぶ打てる手（画面の「ほかの手」）を見る
+  const m = all.find((x) => !x.block && !(x.thin && x.src !== 'setup' && x.src !== 'stall')) ?? all[0];
   return m ? fromPlan(s, m) : null;
 }
 

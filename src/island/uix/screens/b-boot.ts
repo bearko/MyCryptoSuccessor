@@ -11,6 +11,7 @@ import { togetherUx } from './together';
 import { openClearUx, openRankUpUx, openShelfChoiceUx } from './stock';
 import { openForecastUx, openInboxUx, openPrUx, openSatUx } from './cs';
 import { openShopUx } from './shop';
+import { openMoveConfirmUx } from './moveconfirm';
 import { openSupplyUx } from './supply';
 import { tradeCmpUx } from './tariff';
 import { openTradeUx } from './trade';
@@ -35,4 +36,5 @@ export function installB(d: UxbDeps) {
   uxb.clear = openClearUx;
   uxb.shelfChoice = openShelfChoiceUx;
   uxb.rankUp = openRankUpUx;
+  uxb.moveConfirm = openMoveConfirmUx;
 }

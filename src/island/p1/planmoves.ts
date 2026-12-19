@@ -20,7 +20,7 @@
  */
 import { t } from '../../i18n';
 import { DEF } from '../defs';
-import { DELEG, INVEST, MATS, P1B, SHOP, SKILL, aptitude, isResearch, rpCost, sku, skuParts, unitsX, type Mat, type Sku, type Task } from './data';
+import { DELEG, INVEST, MATS, P1B, SHOP, SIDE, SKILL, aptitude, isResearch, rpCost, sku, skuParts, unitsX, type Mat, type Sku, type Task } from './data';
 import {
   DAYS,
   LOT,
@@ -40,6 +40,7 @@ import {
   heroStats,
   investCost,
   jamOf,
+  lotsHave,
   lvOf,
   myShops,
   myWorkshop,
@@ -47,8 +48,12 @@ import {
   poolCap,
   poolFree,
   presentLock,
+  procMats,
+  procQty,
   recipeOf,
   sellInfo,
+  sellNow,
+  setProcQty,
   signFee,
   siteDiggable,
   siteTopic,
@@ -63,6 +68,7 @@ import {
   wasteName,
   whatIf,
   type P1State,
+  type Report,
   type Stage,
   type StageIf,
   type Stall,
@@ -70,13 +76,13 @@ import {
 import { applyPlan, planCost, planOf, shopNm, type Plan, type PlanRes, type Step } from './plan';
 import { goodsName, sellMoves, type SellAct, type SellMove } from './moves';
 import { autoDuty, findLot, heroNm, reserveOf, runnerOf, type PropAct } from './deleg';
-import { storeFix } from './stock';
+import { fromStock, storeFix } from './stock';
 
 // ---------------------------------------------------------------- 型
 
 /** 実行できない・自分で選ぶ手の行き先（画面は scm.ts の moveGo が開く） */
 export type MoveGo =
-  | { k: 'screen'; id: 'buy' | 'workshop' | 'staff' | 'hire' | 'store' | 'data' | 'ads' }
+  | { k: 'screen'; id: 'buy' | 'workshop' | 'staff' | 'hire' | 'store' | 'data' | 'ads' | 'supply' }
   | { k: 'shop'; uid: number }
   | { k: 'skill'; id: string }
   /** 荒れ地の吹き出し（掘る・許可を申請する） */
@@ -107,6 +113,8 @@ export interface Move {
   trade: string[];
   /** その場で実行できる手（plan.ts の applyPlan） */
   plan?: Plan;
+  /** 調達の月の量を替える手（素材 → 月の量。runMove が model.ts の setProcQty で入れる。調達の画面で「自動」に戻せる） */
+  proc?: Partial<Record<Mat, number>>;
   /** 画面・置くモード・地図へ（plan が無い手・実行できない手の行き先） */
   go?: MoveGo;
   /** 実行できない理由（足りない・人がいない）。あれば実行のキーは出さず、行き先を出す */
@@ -130,8 +138,16 @@ const nameOfB = (id: string) => DEF[id]?.name ?? id;
 const lastReport = (s: P1State) => s.reports[s.reports.length - 1];
 const here = (s: P1State) => s.sector ?? 'c1';
 const inTut = (s: Pick<P1State, 'tut'>) => typeof s.tut === 'number' && s.tut < 99;
-/** 持ち場の無い人（休んでいる人も：置いておけば、休みが明けたら働く。起きている人を先に） */
-const idle = (s: P1State) => s.staff.filter((x) => x.task == null).sort((a, b) => Number(!!a.resting) - Number(!!b.resting));
+/** 資金が少ない（手元がひと月の固定費の半分を切っている・マイナス） */
+export const cashLow = (s: P1State) => s.money < reserveOf(s) * 0.5;
+/**
+ * 持ち場の無い人（休んでいる人も：置いておけば、休みが明けたら働く。起きている人を先に）。
+ * 資金に余裕が戻ったら（ひと月の固定費の 2 倍より多い）、他店でバイトをしている人も「置ける人」に数える
+ */
+const idle = (s: P1State) => {
+  const back = s.money > reserveOf(s) * 2;
+  return s.staff.filter((x) => x.task == null || (back && x.task === 'side')).sort((a, b) => Number(a.task === 'side') - Number(b.task === 'side') || Number(!!a.resting) - Number(!!b.resting));
+};
 const canTake = (s: P1State, id: string) => {
   const k = SKILL[id];
   if (!k || has(s, id)) return false;
@@ -146,8 +162,8 @@ export function sizeOf(s: P1State, units: number): MoveSize | null {
   return r >= 0.2 ? 'L' : r >= 0.08 ? 'M' : 'S';
 }
 export const sizeWord = (z: MoveSize | null) => (z === 'L' ? t('大', 'Big') : z === 'M' ? t('中', 'Medium') : z === 'S' ? t('小', 'Small') : t('—', '—'));
-/** 払えるか（いまのお金・研究ポイントで） */
-export const canPay = (s: P1State, m: Pick<Move, 'cost'>) => s.money >= m.cost.money && (s.rp ?? 0) >= m.cost.rp;
+/** 払えるか（いまのお金・研究ポイントで）。費用の無い手は、資金がマイナスでも打てる */
+export const canPay = (s: P1State, m: Pick<Move, 'cost'>) => (m.cost.money <= 0 || s.money >= m.cost.money) && (s.rp ?? 0) >= m.cost.rp;
 
 // ---------------------------------------------------------------- 商品ごとの「作れる数」と「売れる見込み」
 
@@ -184,6 +200,22 @@ export function goodsBalance(s: P1State): GoodsBal[] {
   if (myShops(s).length) for (const gd of sellInfo(s).goods) if (out.has(gd.x)) out.get(gd.x)!.sell = gd.units;
   return [...out.values()];
 }
+/**
+ * お店 uid の空いた棚に、これから並ぶ商品（作業台で作っている・替わる予定なのに、まだこのお店の棚に無い商品。作業台の順）。
+ * later：いまのロットが終わってから替わる（予約）。棚の札に「〇〇：作業台 1 で次のロットから」と出す
+ */
+export function shelfComing(s: P1State, uid: number): { x: Sku; bench: number; later: boolean }[] {
+  const sh = s.shops[uid];
+  if (!sh) return [];
+  const on = new Set(sh.shelves.filter((y): y is Sku => !!y));
+  const out: { x: Sku; bench: number; later: boolean }[] = [];
+  s.slots.forEach((sl, k) => {
+    const x = benchSku(s, k);
+    if (!x || sl.worker == null || on.has(x) || out.some((o) => o.x === x)) return;
+    out.push({ x, bench: k, later: !!s.deleg?.pend?.[k] && sl.sku !== x });
+  });
+  return out;
+}
 /** 工房で出荷を待つ商品がたまって、調達係が買い付けを控えている（model.ts の step と同じ見方） */
 export function backlogOf(s: P1State): { on: boolean; waiting: number; limit: number } {
   const onShelf = new Set(myShops(s).flatMap((b) => s.shops[b.uid]?.shelves ?? []));
@@ -191,6 +223,33 @@ export function backlogOf(s: P1State): { on: boolean; waiting: number; limit: nu
   const haulers = s.staff.filter((x) => x.task === 'transport').length;
   const limit = Math.max(unitsX(20), 2 * cartCap(s) * cartsOf(s) * Math.max(1, haulers));
   return { on: waiting >= limit, waiting, limit };
+}
+
+/** 置き場所の半分より多くを、できた商品が占めている（置き場所がいっぱいの理由が、素材ではなく作りすぎ） */
+export const fullOfGoods = (s: P1State) => goodsRoom(Object.values(s.stock).reduce<number>((a, n) => a + (n ?? 0), 0)) > poolCap(s) * 0.5;
+/**
+ * 止まり st から、案内が指す段：作りすぎ（backlog）と、商品でいっぱいの置き場所は「売る力が細い」ので、実際に細い段（realJam）。
+ * 素材でいっぱいの置き場所は ① 調達（止まっている段そのまま）
+ */
+const stageOfStall = (s: P1State, st: Stall | null): Stage => (st && st.why !== 'backlog' && !(st.why === 'full' && fullOfGoods(s)) ? st.stage : realJam(s));
+
+/**
+ * いま止めている理由（落ち着いた見方）。model.ts の stallOf は「いまこの瞬間」なので、月の途中の一瞬の素材待ちでも返る
+ * （上の帯の札がちらつく）。続く止まりだけを数える：
+ * - 人がいない・作る物が無い・売り場に人がいない・棚が空 → いつも
+ * - 素材待ち・置き場所・作りすぎ・休み → 計画中（月末ポーズ）か、工房がまる 3 日以上止まっている（今月。月のはじめは先月）
+ */
+export function stallNow(s: P1State): Stall | null {
+  const st = stallOf(s);
+  if (!st) return null;
+  if (s.monthPause || st.why === 'none' || st.why === 'noworker' || st.why === 'nomake' || st.why === 'noclerk' || st.why === 'empty') return st;
+  const L = s.flags.stops;
+  // 止まりの記録がまだ無い（前の版のセーブ）：先月まる 1 か月なにも作れていなければ、続く止まり
+  if (!L) return (lastReport(s)?.flow?.made ?? 1) <= 0 ? st : null;
+  if (L.at !== here(s)) return null;
+  const cur = L.rep === s.reports.length ? L : null;
+  const last = L.rep === s.reports.length - 1 ? L : cur?.last;
+  return (cur?.all ?? 0) >= 3 || ((cur?.days ?? 0) < 3 && (last?.all ?? 0) >= 3) ? st : null;
 }
 
 /**
@@ -334,6 +393,48 @@ export function staleMoves(s: P1State): Set<string> {
   return out;
 }
 
+/** 止まっていた理由 → 直す画面（月次報告の「下がった理由」のキー） */
+const stopGo = (why: StopWhy): MoveGo => (why === 'mats' || why === 'nobuyer' ? { k: 'screen', id: 'buy' } : why === 'noworker' || why === 'rest' || why === 'money' ? { k: 'screen', id: 'staff' } : why === 'nomake' ? { k: 'screen', id: 'workshop' } : { k: 'screen', id: 'supply' });
+/**
+ * 月次報告の 1 枚目に出す行（束 Q・W1A の 5）。いちばん新しい締めの報告のときだけ。
+ * - why：売上が先月より落ちた月の理由 1 行（「糸切り鋏の台が 12 日止まった：鉄が足りない」）と、そこへ行く先。
+ *   止まっていた日数（作業台 1 台が 5 日以上）→ 他社の反撃・巻き返し → 売れた数の減り
+ * - last：先月の一手 → 結果（「先月の一手「〇〇」→ 売れた数 +132 個（見込み +120・見込みどおり）」）
+ */
+export function monthNote(s: P1State, r: Report): { why?: { text: string; go: MoveGo }; last?: { text: string; tone: 'good' | 'bad' | 'even' } } {
+  const out: ReturnType<typeof monthNote> = {};
+  if (inTut(s) || r !== lastReport(s)) return out;
+  const prev = s.reports[s.reports.length - 2];
+  if (prev && r.revenue < prev.revenue * 0.97) {
+    const p = topStop(s);
+    if (p && p.days >= 5) out.why = { text: stopText(p), go: stopGo(p.why) };
+    else if (r.rally || r.comeback) out.why = { text: t(`他社（${(r.rally ?? r.comeback)!.by}）が反撃を始めました`, `A rival (${(r.rally ?? r.comeback)!.by}) struck back`), go: { k: 'screen', id: 'supply' } };
+    else if (r.flow && prev.flow && r.flow.sold < prev.flow.sold) out.why = { text: t(`売れた数が ${prev.flow.sold} → ${r.flow.sold} 個に減りました`, `Units sold fell from ${prev.flow.sold} to ${r.flow.sold}`), go: { k: 'screen', id: 'supply' } };
+  }
+  const lm = lastMoveResult(s);
+  if (lm) {
+    const d = `${lm.d >= 0 ? '+' : '−'}${Math.abs(Math.round(lm.d))}`;
+    const est = lm.units > 0 ? t(`見込み +${lm.units}・`, `est. +${lm.units}, `) : '';
+    const verdict = lm.hit ? t('見込みどおり', 'as expected') : lm.miss ? t('効きませんでした', 'no effect') : t('見込みより小さめ', 'below the estimate');
+    out.last = { text: t(`先月の一手「${lm.title}」→ 売れた数 ${d} 個（${est}${verdict}）`, `Last month’s move “${lm.title}” → units sold ${d} (${est}${verdict})`), tone: lm.hit ? 'good' : lm.miss ? 'bad' : 'even' };
+  }
+  return out;
+}
+/**
+ * 買った素材の数を「その素材で作れる商品の数」に直す（月次報告・SCM の流れの棒。調達だけ単位が違って、いつも最小に見えたのを直す）。
+ * いまの作業台の体制の平均（1 ロットの商品の数 ÷ 1 ロットの素材の数）。作る物が無ければ、そのまま
+ */
+export function boughtAsGoods(s: P1State, bought: number): number {
+  let units = 0;
+  let mats = 0;
+  for (const sl of s.slots) {
+    if (!sl.sku) continue;
+    units += batchOf(sl.sku, s);
+    mats += Object.values(recipeOf(sl.sku)).reduce<number>((a, q) => a + (q ?? 0), 0);
+  }
+  return mats > 0 ? Math.round((bought * units) / mats) : bought;
+}
+
 // ---------------------------------------------------------------- 手を作る
 
 const mk = (m: Partial<Move> & Pick<Move, 'id' | 'src' | 'stage' | 'title' | 'why'>): Move => ({ cost: { money: 0, rp: 0, monthly: 0 }, units: 0, size: null, trade: [], ...m });
@@ -466,7 +567,8 @@ function stockPlanOf(s: P1State, a: Extract<SellAct, { k: 'stock' }>, steps: Ste
 /** 販売の手（moves.ts の SellMove）→ 手。棚に並べる手は、作り手を makerFor で決め直す */
 function fromSell(s: P1State, m: SellMove, src: Move['src'], why: string): Move | null {
   const shop = m.uid != null ? shopNm(s, m.uid) : '';
-  const nm = m.key ? goodsName(m.key) : '';
+  // 品の名前は、棚・作業台の画面と同じ名前（Sku で呼ぶ：「糸切り鋏」。案と商品で名前がずれないように）
+  const nm = m.key ? goodsName(sku(m.key, s.dev.includes(m.key) && (s.tier ?? 'C') !== 'C' ? 'U' : 'C')) : '';
   const base = { src, stage: 'sell' as const, why, units: m.units, size: sizeOf(s, m.units) };
   const a = m.act;
   switch (m.kind) {
@@ -491,6 +593,9 @@ function fromSell(s: P1State, m: SellMove, src: Move['src'], why: string): Move 
         return withPlan(s, mk({ ...base, id, title, stops: plan.drop ?? null, trade: plan.drop ? [t(`「${goodsName(plan.drop)}」は作らなくなります`, `${goodsName(plan.drop)} will no longer be made`)] : [] }), plan);
       }
       const mkr = makerFor(s, x);
+      // もう作っている（か在庫がある）商品を、空いた棚に並べるだけ：棚は製造に合わせて自動で並ぶので、打つ手は無い
+      // （押しても何も起きない手を「いちばんの案」にしない。前は、棚を足した次の月も同じ案が出た）
+      if (mkr.k === 'ok' && !add) return null;
       const swapMove = mkr.swap
         ? withPlan(
             s,
@@ -530,6 +635,26 @@ function fromSell(s: P1State, m: SellMove, src: Move['src'], why: string): Move 
       return skillMove(s, a.id, src, 'sell', why, m.units);
     }
   }
+}
+/**
+ * 販売に効くパネル（いま取れるもののうち、取ると売れる数が増えるもの。効き目の大きい順に 3 枚まで）。
+ * moves.ts の sellMoves は接客の研修・VMD・ゴールデンゾーン・名物店主だけを見るので、ほかのパネルをここで見る
+ * （勝ち筋はパネルなのに、案内が「お店」と「アルバイト」に偏らないように。所見 R2-06）
+ */
+function sellPanels(s: P1State, skip: Set<string>, why: string): Move[] {
+  if (!myShops(s).some((b) => s.shops[b.uid]?.shelves.some((x) => x))) return [];
+  const base = sellNow(s).units;
+  const out: { id: string; units: number }[] = [];
+  for (const k of Object.values(SKILL)) {
+    if (k.big || k.train || skip.has(k.id) || !canTake(s, k.id)) continue;
+    const u = sellNow({ ...s, skills: [...s.skills, k.id] }).units - base;
+    if (u > unitsX(0.5)) out.push({ id: k.id, units: u });
+  }
+  return out
+    .sort((a, b) => b.units - a.units)
+    .slice(0, 3)
+    .map((x) => skillMove(s, x.id, 'jam', 'sell', why, x.units))
+    .filter((m): m is Move => !!m);
 }
 /** パネルを取る手 */
 function skillMove(s: P1State, id: string, src: Move['src'], stage: Move['stage'], why: string, units: number): Move | null {
@@ -658,6 +783,47 @@ export function stallWhy(st: Stall): string {
   }
 }
 /** 置き場所を広げる手（stock.ts の storeFix：倉庫の強化・倉庫を建てる） */
+/**
+ * 置き場所が素材でいっぱいの手：止まっている作業台で、いまある素材を商品にして使い切る（費用なし。作り終えたら、いまの商品に戻る）。
+ * 置き場所がいっぱいのあいだ、ふだんの製造は始められないが、使い切りの製造は始められる（model.ts の craftCheck の useUp）。
+ * 資金が足りなくて倉庫を建てられないときも、これで流れが戻る。作る商品は、工房の「いまの素材で作れる」のおすすめと同じ決め方（stock.ts の fromStock）。
+ * 作業台は、売れる見込みのいちばん小さい商品の台（主力の台を先に使わない）。棚に並べられない商品は選ばない
+ */
+function useUpMove(s: P1State, why: string, bal: GoodsBal[]): Move | null {
+  const sellOf = (x: Sku | null) => (x ? (bal.find((r) => r.x === x)?.sell ?? 0) : 0);
+  const benches = s.slots
+    .map((sl, k) => ({ sl, k }))
+    .filter(({ sl, k }) => sl.worker != null && !sl.running && sl.back === undefined && !s.deleg?.pend?.[k])
+    .sort((a, b) => Number(!!staffOf(s, a.sl.worker!)?.resting) - Number(!!staffOf(s, b.sl.worker!)?.resting) || sellOf(a.sl.sku) - sellOf(b.sl.sku) || b.k - a.k);
+  const shops = myShops(s).filter((b) => s.shops[b.uid] && (s.shops[b.uid].staff != null || s.shops[b.uid].part > 0));
+  const room = shops.some((b) => s.shops[b.uid].shelves.some((y) => !y));
+  const onShelf = (x: Sku) => shops.some((b) => s.shops[b.uid].shelves.includes(x));
+  for (const { sl, k } of benches) {
+    const pick = fromStock(s, sl.worker).find((q) => !q.no && q.lots > 0 && q.x !== sl.sku && (room || onShelf(q.x)) && craftCheck(s, q.x, sl.worker, true) == null);
+    if (!pick) continue;
+    const st = staffOf(s, sl.worker!);
+    const v = st ? Math.max(1e-6, speed(st, 'craft', s) * uptime(s, st)) : 1;
+    const days = Math.max(1, Math.round((pick.lots * craftDays(s, pick.x)) / v));
+    const mats = Object.values(recipeOf(pick.x)).reduce<number>((a, q) => a + (q ?? 0), 0) * pick.lots;
+    const units = Math.min(pick.units, pick.sell);
+    const back = sl.sku ? t(`作り終えたら「${goodsName(sl.sku)}」に戻ります`, `Then the bench returns to ${goodsName(sl.sku)}`) : '';
+    return withPlan(
+      s,
+      mk({
+        id: `useup:${skuParts(pick.x)[0]}`,
+        src: 'stall',
+        stage: 'buy',
+        why,
+        units,
+        size: sizeOf(s, units),
+        title: t(`作業台 ${k + 1} で、いまある素材を「${goodsName(pick.x)}」にして使い切る`, `Bench ${k + 1}: turn stored materials into ${goodsName(pick.x)}`),
+        trade: [t(`素材 ${mats} 個で ${pick.units} 個作ります（およそ ${days} 日）。置き場所が空いて、買い付けが戻ります`, `${mats} materials become ${pick.units} units (about ${days} days). Storage frees up and buying resumes`), back].filter(Boolean),
+      }),
+      manual([{ k: 'useup', slot: k, x: pick.x }]),
+    );
+  }
+  return null;
+}
 function storeMove(s: P1State, src: Move['src'], why: string): Move | null {
   const fx = storeFix(s);
   if (!fx) return null;
@@ -737,6 +903,57 @@ function starveMove(s: P1State, bal: GoodsBal[]): Move | null {
   return withPlan(s, mk({ id: `order:${skuParts(low.x)[0]}`, src: 'stall', stage: 'buy', why, units: Math.min(low.sell, low.make), size: sizeOf(s, Math.min(low.sell, low.make)), title: t(`「${nm}」の素材を問屋に注文する`, `Order materials for ${nm} from the wholesaler`), trade: [t('問屋への注文は、買い付けが止まっているあいだも届きます', 'Wholesale orders arrive even while buying is paused')] }), manual(steps));
 }
 
+/** 売れる数に合わせた、素材ごとの月の量（作っている商品の売れる見込み × 1.2 ぶん。商品ごとに最低 1 ロットぶん） */
+export function procNeed(s: P1State, bal: GoodsBal[]): Partial<Record<Mat, number>> {
+  const out: Partial<Record<Mat, number>> = {};
+  for (const r of bal) {
+    if (!r.benches.length) continue;
+    const lots = Math.max(1, (r.sell * 1.2) / Math.max(1, batchOf(r.x, s)));
+    for (const [m, q] of Object.entries(recipeOf(r.x)) as [Mat, number][]) out[m] = (out[m] ?? 0) + lots * (q ?? 0);
+  }
+  for (const m of Object.keys(out) as Mat[]) out[m] = Math.ceil(out[m] ?? 0);
+  return out;
+}
+/**
+ * 作りすぎの手：調達の月の量を、売れる数に合わせる（費用なし。調達の画面でいつでも「自動」に戻せる）。
+ * 自動の量は「作業台が休まず動いたとき」の量なので、売れる数の何倍も買い、できた品が工房にたまって買い付けが長く止まる。
+ * 量を売れる数に合わせると、1 回に買う量が減り、止まる日数が短くなる（素材代も減る）。いまの量が要る量の 1.5 倍をこえる素材があるときだけ
+ */
+function matchMove(s: P1State, why: string, bal: GoodsBal[]): Move | null {
+  if (!buyersOf(s).length) return null;
+  const need = procNeed(s, bal);
+  const mats = procMats(s).map((o) => o.m).filter((m) => need[m] != null);
+  if (!mats.length || !mats.some((m) => procQty(s, m) > (need[m] ?? 0) * 1.5)) return null;
+  const proc: Partial<Record<Mat, number>> = {};
+  for (const m of mats) proc[m] = need[m];
+  return mk({ id: 'proc:match', src: 'stall', stage: 'buy', why, title: t('調達の月の量を、売れる数に合わせる', 'Match monthly buying to what sells'), proc, trade: [t('買う量が減るので、できた品が工房にたまりにくくなります。調達の画面で、いつでも「自動」に戻せます', 'Buying less keeps goods from piling up. Switch back to Auto anytime on the Buying screen')] });
+}
+
+/**
+ * 資金が少ないときの手：持ち場の無い人に、他店でバイトをしてもらう（費用なし・人事でいつでも戻せる。1 人 1 日 SIDE.pay G）。
+ * 持ち場の無い人がいなければ、人事の画面へ（だれをバイトに出すかは自分で決める）
+ */
+function cashMove(s: P1State, why: string, stopped = false): Move | null {
+  const rival = s.rivals[0]?.id;
+  const free = s.staff.filter((x) => x.task == null);
+  if (!rival) return null;
+  if (!free.length) {
+    // もうバイトに出ている人がいれば、くり返しては出さない。ただし、お金が足りなくて流れが止まっているあいだ（stopped）は出し続ける
+    const side = s.staff.some((x) => x.task === 'side');
+    if (side && !stopped) return null;
+    return mk({ id: 'cash', src: 'stall', stage: 'buy', why, title: side ? t('人事で、もう 1 人に他店でバイトをしてもらう', 'In HR, send one more hero to a side job') : t('人事で、だれかに他店でバイトをしてもらう', 'In HR, send someone to work a side job'), trade: [t(`1 人につき、ひと月でおよそ +${g(SIDE.pay * DAYS)}。資金が戻ったら、人事で持ち場に戻せます`, `About +${g(SIDE.pay * DAYS)} a month each. Call them back in HR once funds recover`)], go: { k: 'screen', id: 'staff' } });
+  }
+  const pay = free.length * SIDE.pay * DAYS;
+  return {
+    ...withPlan(
+      s,
+      mk({ id: 'cash', src: 'stall', stage: 'buy', why, title: t(`手空きの ${free.length} 人に、他店でバイトをしてもらう`, `Send ${free.length} idle hero${free.length > 1 ? 'es' : ''} to work side jobs`), trade: [t(`ひと月でおよそ +${g(pay)}（適性で前後します）。人事でいつでも戻せます`, `About +${g(pay)} a month (varies by aptitude). Call them back anytime in HR`)] }),
+      manual(free.map((x) => ({ k: 'act', a: { k: 'assign', hero: x.hero, task: 'side', target: rival } }) as Step)),
+    ),
+    free: true,
+  };
+}
+
 /** いま実際に止めている理由からの手（無ければ空）。stage：止まっている段 */
 function stallMoves(s: P1State, st: Stall | null, bal: () => GoodsBal[], sells: () => Move[]): Move[] {
   const out: Move[] = [];
@@ -758,23 +975,29 @@ function stallMoves(s: P1State, st: Stall | null, bal: () => GoodsBal[], sells: 
     } else if (st.why === 'backlog') {
       // 作りすぎ：品切れ間近の商品の素材を注文 → 台を分ける → 売る手（販売の手のうち、いま打てるもの）。
       // 運ぶ人を足す手は出さない（たまる数が増えるだけ）
+      add(matchMove(s, why, bal()));
       add(starveMove(s, bal()));
       add(spreadMove(s, 'stall', why, bal()));
       for (const m of sells().slice(0, 2)) add({ ...m, src: 'stall', why });
     } else if (st.why === 'full') {
       // 置き場所がいっぱい：買うことも作ることもできないので、まず置き場所を広げる。商品でいっぱいなら、作りすぎの手（台を回す・売る手）も
       add(storeMove(s, 'stall', why));
-      const goods = goodsRoom(Object.values(s.stock).reduce<number>((a, n) => a + (n ?? 0), 0));
-      if (goods > poolCap(s) * 0.5) {
+      if (fullOfGoods(s)) {
+        add(matchMove(s, why, bal()));
         add(spreadMove(s, 'stall', why, bal()));
         for (const m of sells().slice(0, 1)) add({ ...m, src: 'stall', why });
-      }
-    } else if (st.why === 'money') add(mk({ id: 'cash', src: 'stall', stage: 'buy', why, title: t('手空きの人に、他店でバイトをしてもらう', 'Send an idle hero to work a side job'), block: t('素材を買うお金がありません', 'No money for materials'), go: { k: 'screen', id: 'staff' } }));
+      } else add(useUpMove(s, why, bal()));
+    } else if (st.why === 'money') add(cashMove(s, why, true));
     else if (st.why === 'rest') {
       if (st.stage === 'buy' && canTake(s, 'relief')) add(skillMove(s, 'relief', 'stall', 'buy', why, 0));
       else if (st.stage === 'haul' && idle(s).length) add(personMove(s, 'haul', 'stall', why, 0));
     } else if (st.why === 'route' || st.why === 'cap') add(mk({ id: `buy:${st.why}`, src: 'stall', stage: 'buy', why, title: t('調達を見直す', 'Review buying'), go: { k: 'screen', id: 'buy' } }));
     else if (st.why === 'empty') for (const m of sells().filter((x) => x.id.startsWith('stock:')).slice(0, 1)) add({ ...m, src: 'stall', why });
+  }
+  // 資金が少ない（手元がひと月の固定費の半分を切った）：先に、持ち場の無い人にバイトをしてもらう
+  if (cashLow(s) && !out.some((m) => m.id === 'cash') && lastReport(s)) {
+    const m = cashMove(s, t(`資金が少なくなっています（手元 ${g(s.money)}・ひと月の給料と維持費 ${g(reserveOf(s) - 3000)}）`, `Funds are low (${g(s.money)} on hand; wages and upkeep ${g(reserveOf(s) - 3000)}/mo)`));
+    if (m) out.unshift(m);
   }
   // 流れは止まっていないが、売れている商品だけが品切れ間近（ほかの商品の作りすぎで買い付けが止まっている）
   if (!out.length && starving(bal()).length) {
@@ -838,6 +1061,13 @@ export function goalMoves(s: P1State, first: boolean): Move[] {
     ? withPlan(s, mk({ id: 'permit', src: 'goal', stage: 'goal', why, title: t(`${wasteName(d.sector, pick.i)}の発掘許可を申請する`, `Apply for a dig permit at the ${wasteName(d.sector, pick.i)}`), cost: { money: fee, rp: 0, monthly: 0 }, go: { k: 'site', site: pick.i } }), manual([{ k: 'act', a: { k: 'permit', site: pick.i } }]))
     : null;
   if (permitMove) permitMove.cost.money = fee;
+  // なぜその手か（お題のありか）を 1 行添える
+  if (deepMove) {
+    const left = ['dig_ext', 'dig_lamp', 'dig_deep'].filter((id) => lvOf(s, id) === 0 && SKILL[id]);
+    const rp = left.reduce((a, id) => a + rpCost(SKILL[id]), 0);
+    deepMove.trade = [t(`許可のある荒れ地は、深い層の手前で止まっています。「${SKILL.dig_deep?.name ?? '深い層の許可'}」まで、パネルあと ${left.length} 枚（合計 ${rp} RP）`, `Your permitted sites stop before the deep layers. ${left.length} panel${left.length > 1 ? 's' : ''} to ${SKILL.dig_deep?.name ?? 'the deep-layer permit'} (${rp} RP in all)`)];
+  }
+  if (permitMove && pick) permitMove.trade = [siteTopic(s, pick.i) === 'hidden' ? t('この荒れ地に、まだ見つけていないお題が眠っています', 'An undiscovered target lies at this site') : t('新しい荒れ地の浅い層を掘れます（研究ポイントが貯まります）', 'A new site’s shallow layers open up (earning research points)')];
   if (permitMove && s.money < fee) permitMove.block = t(`資金があと ${g(fee - s.money)} 足りません`, `${g(fee - s.money)} short`);
   // 深い層のパネルを払えるならそちら（いまの荒れ地の続きが掘れる）。払えなければ次の荒れ地（浅い層で研究ポイントが貯まる）
   const xs = [deepMove && !deepMove.block ? deepMove : null, permitMove && !permitMove.block ? permitMove : null, deepMove, permitMove].filter((x): x is Move => !!x);
@@ -887,6 +1117,9 @@ function keyOf(s: P1State): string {
     s.flags.digMeet ?? '',
     (s.flags.planLog ?? []).map((x) => `${x.id}@${x.rep}`).join(','),
     s.digRun ? 'run' : '',
+    s.monthPause ? 'plan' : '',
+    Math.min(3, s.flags.stops?.all ?? 0),
+    Object.values(s.proc.qty).filter((q) => q && !q.auto).length,
   ].join('|');
 }
 
@@ -927,14 +1160,17 @@ function decide(s: P1State): Move[] {
     const ok = (m: SellMove) => m.net > 0 && m.units > unitsX(0.5);
     const list = sellMoves(s);
     const xs = [...list.filter((m) => m.fix && ok(m)), ...list.filter((m) => !m.fix && ok(m))];
-    return (sellMemo = xs.map((m) => fromSell(s, m, 'jam', why)).filter((m): m is Move => !!m));
+    const out = xs.map((m) => fromSell(s, m, 'jam', why)).filter((m): m is Move => !!m);
+    // 販売に効くほかのパネル（効き目の順に、いまある手のあいだへ）
+    const more = sellPanels(s, new Set(out.filter((m) => m.id.startsWith('skill:')).map((m) => m.id.slice(6))), why);
+    return (sellMemo = [...out, ...more].map((m, k) => ({ m, k })).sort((a, b) => b.m.units - a.m.units || a.k - b.k).map((x) => x.m));
   };
-  const st = stallOf(s);
+  const st = stallNow(s);
   const stalls = stallMoves(s, st, bal, sells);
   const first = clearWaiting(s);
   const goals = goalMoves(s, first);
   // 4. いちばん細い段の手（作りすぎ・品でいっぱいの止まりは、売る力が細い）
-  const bn: Stage = st && st.why !== 'backlog' && st.why !== 'full' ? st.stage : realJam(s);
+  const bn: Stage = stageOfStall(s, st);
   const jams: Move[] = [];
   const jamWhy = t(`${STAGE_NM(bn)}がいちばん細いところです`, `${STAGE_NM(bn)} is the narrowest stage`);
   if (bn === 'sell') jams.push(...sells());
@@ -959,11 +1195,25 @@ function decide(s: P1State): Move[] {
   // 並べる：発表への手（1 位を 2 か月）→ 止まり → 細い段（研究ポイントの余りは 2 番目）→ 発表への手
   const pool = [...(first ? goals : []), ...stalls, ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)];
   const out: Move[] = [];
+  const held: Move[] = [];
   for (const m of pool) {
-    if (out.some((y) => y.id === m.id)) continue;
-    if (stale.has(m.id)) continue;
-    if (noShop && m.id === 'build:general_store') continue;
+    if (out.some((y) => y.id === m.id) || held.some((y) => y.id === m.id)) continue;
+    if (stale.has(m.id) || (noShop && m.id === 'build:general_store')) {
+      held.push(m);
+      continue;
+    }
     out.push(m);
+  }
+  // いま打てる手が 1 つも無いとき：案内を空にしない。ほかの段の手 → 外した手（棚が空でもお店・先月まで効かなかった手）→ 掘って研究ポイントを貯める
+  if (!out.some((m) => !m.block)) {
+    for (const k of (['craft', 'haul', 'buy'] as Stage[]).filter((x) => x !== bn)) {
+      const w = whatIf(s, k).find((x) => x.ok && (x.move.kind !== 'person' || x.move.replace == null));
+      const m = w ? fromIf(s, w, 'jam', t(`${STAGE_NM(k)}を太くします`, `Widen ${STAGE_NM(k)}`), bal) : null;
+      if (m && !out.some((y) => y.id === m.id) && !stale.has(m.id)) out.push(m);
+    }
+    for (const m of held) if (!out.some((y) => y.id === m.id)) out.push(m);
+    const k = s.flags.digMeet && s.flags.digMeet !== 'tap' && !s.digRun ? digSite(s) : null;
+    if (k != null && s.dig && !out.some((y) => y.id === 'dig')) out.push(mk({ id: 'dig', src: 'rp', stage: 'goal', why: t('いま打てる手は、研究ポイントかお金が貯まると増えます', 'More moves open up as research points and funds grow'), title: t(`${wasteName(s.dig.sector, k)}を掘って、研究ポイントを貯める`, `Dig at the ${wasteName(s.dig.sector, k)} for research points`), go: { k: 'site', site: k }, free: true }));
   }
   // いま打てる手を先に（払えない手・人がいない手はうしろ。払うと手元が月の固定費の半分を切る手は、その手前）
   const keep = reserveOf(s) * 0.5;
@@ -978,8 +1228,7 @@ function decide(s: P1State): Move[] {
  */
 export function planStage(s: P1State): Stage | 'goal' {
   if (clearWaiting(s) && s.flags.digMeet && s.flags.digMeet !== 'tap') return 'goal';
-  const st = stallOf(s);
-  return st && st.why !== 'backlog' && st.why !== 'full' ? st.stage : realJam(s);
+  return stageOfStall(s, stallNow(s));
 }
 
 // ---------------------------------------------------------------- 実行すると変わること・実行
@@ -994,6 +1243,10 @@ export interface MoveChange {
 /** 実行すると変わること（全部）。棚・作業台の切り替え・人の持ち場・素材の注文・毎月の費用 */
 export function moveChanges(s: P1State, m: Move): MoveChange[] {
   const out: MoveChange[] = [];
+  if (m.proc) {
+    for (const [mat, n] of Object.entries(m.proc) as [Mat, number][]) out.push({ text: t(`素材「${MATS[mat]?.name ?? mat}」の月の量：${Math.round(procQty(s, mat))} 個 → ${n} 個`, `${MATS[mat]?.name ?? mat} per month: ${Math.round(procQty(s, mat))} → ${n}`) });
+    return out;
+  }
   const p = m.plan;
   if (!p) {
     if (m.go?.k === 'build') out.push({ text: t(`${nameOfB(m.go.id)}を建てる場所を、地図で自分で決めます`, `You pick where the ${nameOfB(m.go.id)} goes on the map`), cost: g(m.cost.money) });
@@ -1033,6 +1286,16 @@ export function moveChanges(s: P1State, m: Move): MoveChange[] {
         } else if (!cur) out.push({ text: t(`作業台 ${st.slot + 1} で「${goodsName(st.x)}」を作る`, `Bench ${st.slot + 1} makes ${goodsName(st.x)}`) });
         break;
       }
+      case 'useup': {
+        const cur = benchSku(s, st.slot);
+        const n = lotsHave(s, st.x) * batchOf(st.x, s);
+        out.push({ text: t(`作業台 ${st.slot + 1} で「${goodsName(st.x)}」を ${n} 個作る（いまある素材を使い切るまで）`, `Bench ${st.slot + 1} makes ${n} ${goodsName(st.x)} (until the stored materials run out)`) });
+        if (cur && cur !== st.x) {
+          const sole = s.slots.filter((_, j) => benchSku(s, j) === cur).length === 1;
+          out.push({ text: t(`そのあいだ、作業台 ${st.slot + 1} は「${goodsName(cur)}」を作りません（作り終えたら戻ります）`, `Meanwhile bench ${st.slot + 1} pauses ${goodsName(cur)} (it returns afterwards)`), warn: sole });
+        }
+        break;
+      }
       case 'order':
         out.push({ text: t(`素材「${MATS[st.m]?.name ?? st.m}」を注文する（調達の品目にも入ります）`, `Order ${MATS[st.m]?.name ?? st.m} (also added to regular buying)`), cost: costAt(i) });
         break;
@@ -1050,6 +1313,7 @@ export function moveChanges(s: P1State, m: Move): MoveChange[] {
           out.push({ text: t(`${heroNm(a.hero)}を雇う${role}`, `Hire ${heroNm(a.hero)}${role}`), cost });
         }
         else if (a.k === 'assign' && a.task === 'craft' && typeof a.target === 'number') out.push({ text: t(`${heroNm(a.hero)}を作業台 ${a.target + 1} の職人に置く`, `${heroNm(a.hero)} becomes the crafter at bench ${a.target + 1}`) });
+        else if (a.k === 'assign' && a.task === 'side') out.push({ text: t(`${heroNm(a.hero)}が他店でバイトをする`, `${heroNm(a.hero)} works a side job`) });
         else if (a.k === 'assign') {
           const post = a.task === 'buy' ? t('調達係', 'the buyer') : a.task === 'transport' ? t('運搬係', 'a hauler') : a.task === 'shop' ? t('店員', 'the clerk') : t('持ち場', 'a post');
           out.push({ text: t(`${heroNm(a.hero)}を${post}に置く`, `${heroNm(a.hero)} becomes ${post}`) });
@@ -1069,6 +1333,18 @@ export function moveChanges(s: P1State, m: Move): MoveChange[] {
   });
   return out;
 }
+/**
+ * 提案書の Plan（plan.ts。建物の吹き出しの指示・地図の印の指示）を、確かめの 1 枚に出せる手にする。
+ * 止まる商品（plan.drop）は赤で出る。効き目・費用は Plan のまま
+ */
+export function moveOfPlan(s: P1State, plan: Plan, o: { id: string; title: string; why: string; stage?: Stage; units?: number }): Move {
+  const drop = plan.drop ?? null;
+  return withPlan(
+    s,
+    mk({ id: o.id, src: 'jam', stage: o.stage ?? 'sell', title: o.title, why: o.why, units: o.units ?? 0, size: sizeOf(s, o.units ?? 0), ...(drop ? { stops: drop, trade: [t(`「${goodsName(drop)}」は作らなくなります（在庫を売り切ったら棚から消えます）`, `${goodsName(drop)} will no longer be made (it leaves the shelf once sold out)`)] } : {}) }),
+    plan,
+  );
+}
 /** 実行のキーの字に入れる費用（「3,000 G」「40 RP」「費用なし」）。毎月の費用は別に添える */
 export function costText(m: Pick<Move, 'cost'>): string {
   const xs = [m.cost.money > 0 ? g(m.cost.money) : '', m.cost.rp > 0 ? `${m.cost.rp} RP` : ''].filter(Boolean);
@@ -1077,9 +1353,34 @@ export function costText(m: Pick<Move, 'cost'>): string {
 
 /** 実行する（その場で打てる手だけ。plan.ts の applyPlan）。did：実際に起きたことの文。打てたら記録する */
 export function runMove(s: P1State, m: Move): PlanRes {
+  if (m.proc) {
+    const did: string[] = [];
+    for (const [mat, n] of Object.entries(m.proc) as [Mat, number][]) {
+      did.push(t(`${MATS[mat]?.name ?? mat} 月 ${Math.round(procQty(s, mat))} → ${n} 個`, `${MATS[mat]?.name ?? mat} ${Math.round(procQty(s, mat))} → ${n}/mo`));
+      setProcQty(s, mat, n);
+    }
+    logMove(s, m);
+    planReset();
+    return { ok: true, did: [t(`調達の月の量を、売れる数に合わせました（${did.join('・')}）`, `Monthly buying now matches sales (${did.join(', ')})`)] };
+  }
   if (!m.plan) return { ok: false, err: 'gone', did: [] };
   const r = applyPlan(s, m.plan);
-  if (r.ok) logMove(s, m);
+  if (r.ok) {
+    logMove(s, m);
+    rematch(s);
+  }
   planReset();
   return r;
+}
+/** その手を、その場で実行できるか（plan か、調達の量を替える手） */
+export const runnable = (m: Move) => (!!m.plan || !!m.proc) && !m.block;
+/**
+ * 作る物を替えたあと：調達の月の量を手で決めている（「売れる数に合わせる」を使っている）なら、新しい品ぞろえで決め直す
+ * （素材が「先月と同じ」のまま 1 か月遅れないように。自動のままなら何もしない：自動は作業台に合わせて量が替わる）
+ */
+function rematch(s: P1State) {
+  const manualOn = Object.values(s.proc.qty).some((q) => q && !q.auto);
+  if (!manualOn || !buyersOf(s).length) return;
+  const need = procNeed(s, goodsBalance(s));
+  for (const o of procMats(s)) if (need[o.m] != null) setProcQty(s, o.m, need[o.m]!);
 }
