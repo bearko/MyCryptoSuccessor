@@ -56,6 +56,8 @@ export interface FieldState {
   /** この月の効き目の見込みの合計（月の売上の割合。FIELD.cap まで） */
   used: number;
   mon: FieldMonth;
+  /** この月に出した種類（同じ種類ばかりにしない） */
+  kinds?: FieldKind[];
   /** 手引きの月の 1 個を出した */
   tut?: boolean;
   /** これまでの回数（記録） */
@@ -213,8 +215,8 @@ export interface FieldTick {
 /** 種類の選び方：この月にまだ出していない種類を先に（同じ種類ばかりにしない）。そのなかは種と日で */
 function pick(s: P1State, xs: { kind: FieldKind; uid: number }[], salt: number): { kind: FieldKind; uid: number } {
   const F = fieldOf(s);
-  const seen = F.mon.n;
-  const fresh = xs.filter((x) => !(seen[x.kind] ?? 0) && !F.spots.some((y) => y.kind === x.kind));
+  const seen = F.kinds ?? [];
+  const fresh = xs.filter((x) => !seen.includes(x.kind) && !F.spots.some((y) => y.kind === x.kind));
   const pool = fresh.length ? fresh : xs;
   return pool[Math.floor(hash01(s.seed, s.day, salt) * pool.length)] ?? pool[0];
 }
@@ -248,6 +250,7 @@ export function fieldTick(s: P1State, paused = false): FieldTick {
     F.out = 0;
     F.used = 0;
     F.mon = newMonth();
+    F.kinds = [];
     // 手引きの月の 1 個は、この月の 1 個に数える
     if (F.tut && inTut(s)) F.out = 1;
   }
@@ -272,6 +275,7 @@ export function fieldTick(s: P1State, paused = false): FieldTick {
   if (!xs.length) return res;
   const x = pick(s, xs, F.out);
   F.out++;
+  (F.kinds ??= []).push(x.kind);
   const sp: FieldSpot = { id: F.next++, kind: x.kind, uid: x.uid, day: s.day, until: s.day + FIELD.month.life };
   F.spots.push(sp);
   res.born.push(sp);
@@ -306,7 +310,7 @@ export function visitSay(s: P1State, kind: FieldKind): { hero: number; text: str
   if (!h) return null;
   const line: Record<FieldKind, () => string> = {
     stock: () => t('社長が棚をそろえると、お客さんの足が止まります。わたしも見習います。', 'When you fill the shelf yourself, customers stop to look. I will learn from that.'),
-    call: () => t('社長の声で、通りの空気が変わりましたね。さすがです。', 'Your voice changed the whole street. Impressive.'),
+    call: () => t('社長の声で、通りの空気が変わりました。さすがです。', 'Your voice changed the whole street. Impressive.'),
     load: () => t('社長が荷を積むと、皆の手が速くなります。助かりました。', 'When you load the cart, everyone moves faster. Thank you.'),
     hammer: () => t('社長の一打で、職人たちの拍がそろいました。', 'One strike from you, and the craftsmen found their rhythm.'),
   };

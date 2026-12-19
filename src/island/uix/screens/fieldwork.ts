@@ -122,6 +122,7 @@ export function openFieldUx(v: FieldView): { close: () => void; el: HTMLElement 
     uxSfx('stamp');
     vibrate(14);
     win.classList.add('is-done');
+    if (r.say) win.classList.add('has-say');
     const line = el('p.uxf-result', uxIcon('check', { color: '#36e08b', scale: 2 }), el('span', r.line));
     const kids: HTMLElement[] = [line];
     if (r.say) kids.push(el('div.uxf-say', r.say.face ? el('div.uxf-face', r.say.face) : null, el('div.uxf-say-b', uxTape(r.say.name, ''), el('p', r.say.text))));
