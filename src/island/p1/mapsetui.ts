@@ -14,12 +14,14 @@ import { h } from './ui';
 import './mapset.css';
 import { uxh } from '../uix/screens/h-slots';
 
-export type MapSetKey = 'flow' | 'marks' | 'area';
+export type MapSetKey = 'flow' | 'marks' | 'area' | 'field';
 
 /** いまオンか（設定の値。チュートリアルの流れの案内で流れを強制オンにするのは main.ts の flowOn） */
 export function mapSetOn(s: P1State, k: MapSetKey): boolean {
   if (k === 'flow') return s.flags.flowLines !== false;
   if (k === 'marks') return s.flags.issueMarks !== false;
+  // 束 Q（W3F）：現場の印（既定は出す）
+  if (k === 'field') return s.flags.fieldMarks !== false;
   return !!s.flags.areaShow;
 }
 /** 切り替える（既定の値は flags に無いときのまま：流れ＝オン・印＝オン・商圏＝オフ） */
@@ -27,6 +29,7 @@ export function toggleMapSet(s: P1State, k: MapSetKey): boolean {
   const v = !mapSetOn(s, k);
   if (k === 'flow') s.flags.flowLines = v;
   else if (k === 'marks') s.flags.issueMarks = v;
+  else if (k === 'field') s.flags.fieldMarks = v;
   else s.flags.areaShow = v;
   return v;
 }
@@ -81,6 +84,14 @@ export const MAPSET_ITEMS: Item[] = [
         return x;
       }),
     when: (s) => (propsOpen(s) ? t('Rare からは部長の提案に替わります', 'From Rare, department heads’ proposals take over') : t('Rare より前の町で出ます（チュートリアルのあと 2 か月目から）', 'Shown in towns before Rare (from the 2nd month after the tutorial)')),
+  },
+  {
+    // 束 Q（W3F）：現場の時間（p1/fieldwork.ts）
+    key: 'field',
+    name: () => t('現場の印', 'Site marks'),
+    note: () => t('月が進むあいだ、自社の建物の上に空色の印が出ます。押すと 2〜3 秒の手伝い（品出し・呼び込み・荷の積み込み・仕上げの槌）で、その建物が数日だけ少し良くなります。やらなくても損はしません。', 'While the month runs, sky-blue marks pop up over your buildings. Tap one for a 2–3 second hands-on task that gives that building a small boost for a few days. Skipping costs nothing.'),
+    keys: () => [],
+    when: () => t('ひと月に 2〜4 個（Rare からは「社長の現場視察」）', '2–4 a month (from Rare: “CEO site visit”)'),
   },
   {
     key: 'area',

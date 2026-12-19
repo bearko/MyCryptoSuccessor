@@ -6192,6 +6192,8 @@ void import('./scenes').then((m) => {
   storyLoaded(s, m.SCENES);
   renderAll();
 });
+// 束 Q（W3F）：現場の時間（地図の上の現場の印と、2〜3 秒の手伝い。p1/fieldworkui.ts）
+void import('./fieldworkui').then((m) => m.fieldInit({ root, s: () => s, save, at: toScreen, zoom: () => cam.zoom, focus: (i, j, sx, sy) => (tween = { x0: cam.x, y0: cam.y, x1: (i - j) * 100 - (sx - W / 2) / cam.zoom, y1: (i + j) * 55 - (sy - H / 2) / cam.zoom, t0: performance.now(), dur: 360 }), speed: (v?: number) => (v != null ? ((speed = v), renderHud(), v) : speed), busy: () => titleUp || !!placing || !!tour || overviewOn() || digOpen() || !!s.digRun || sheetOpen() || !!menu || !!pop || !!root.querySelector('.isl-modal, .isl-talk'), news: (x) => news(x), walkIn: (uid, n) => { const k0 = anim.walkers.length; spawnCustomers(Array.from({ length: n }, () => ({ uid, yen: 0 }))); for (const w of anim.walkers.slice(k0)) w.yen = undefined; }, coin: (uid, yen) => addCoin(uid, yen, anim.clock), plus: (uid, n) => anim.plus.push({ uid, n, t: anim.clock }), money: () => statMoney }));
 void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf: (st) => (hudChip && st === s ? hudChip.v : chipOf(st)), activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }))
   .then(() => homeCam())
   .catch(() => undefined)

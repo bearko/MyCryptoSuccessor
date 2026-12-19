@@ -12,7 +12,7 @@ import type { SongName } from './songs';
 export const UX_SFX = ['press', 'release', 'open', 'close', 'page', 'tab', 'lever', 'clunk', 'lamp', 'coin', 'cash', 'deny', 'confirm', 'rankup', 'conquest', 'build', 'done', 'tick', 'blip', 'toggle', 'slide', 'error'] as const;
 export type UxSfxName = (typeof UX_SFX)[number];
 /** 足した名前（見本にある細かい音と、今の音の付け替えに要る音）。uxSfx に同じように渡せる */
-export const UX_SFX_MORE = ['sale', 'deposit', 'stamp', 'bell', 'flap', 'print', 'zoom', 'roll', 'firework', 'boot', 'dock', 'streak', 'leverback', 'built', 'dig', 'clink'] as const;
+export const UX_SFX_MORE = ['sale', 'deposit', 'stamp', 'bell', 'flap', 'print', 'zoom', 'roll', 'firework', 'boot', 'dock', 'streak', 'leverback', 'built', 'dig', 'clink', 'naruko', 'anvil'] as const;
 export type UxSfxMore = (typeof UX_SFX_MORE)[number];
 export type SfxName = UxSfxName | UxSfxMore;
 export const ALL_SFX: readonly SfxName[] = [...UX_SFX, ...UX_SFX_MORE];
@@ -196,6 +196,11 @@ export class SfxBank {
         return s.dig(1, Math.max(0, step ?? 0));
       case 'clink':
         return s.clink(1);
+      // 束 Q（W3F）：現場の手伝い（step＝何手め。pitch でぴったり）
+      case 'naruko':
+        return s.naruko(Math.max(0, Math.min(7, Math.round(step ?? 0))), (o.pitch ?? 0) > 0);
+      case 'anvil':
+        return s.anvil(Math.max(0, Math.min(7, Math.round(step ?? 0))));
     }
   }
 }

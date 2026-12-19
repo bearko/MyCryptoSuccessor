@@ -130,12 +130,15 @@ describe('2. 「流れ」「印」「商圏」を設定の画面へ', () => {
     expect(set.parts).toEqual(['settings', 'mapset', 'pace', 'save', 'trophy']);
     expect(resolveSub('systems', 'mapset', ['systems'])).toEqual({ m: 'systems', key: 'settings', part: 'mapset' });
   });
-  it('3 項目（物の流れの線・困りごとの印・お店の商圏）。既定は 流れ＝オン・印＝オン・商圏＝オフ（古いセーブの値はそのまま）', async () => {
+  // 束 Q（W3F）：4 項目め「現場の印」（既定オン）を、困りごとの印と商圏のあいだに足した
+  it('4 項目（物の流れの線・困りごとの印・現場の印・お店の商圏）。既定は 流れ＝オン・印＝オン・現場＝オン・商圏＝オフ（古いセーブの値はそのまま）', async () => {
     const { MAPSET_ITEMS, mapSetOn, toggleMapSet } = await import('../src/island/p1/mapsetui');
     const { newP1, serializeP1, deserializeP1 } = await import('../src/island/p1/model');
-    expect(MAPSET_ITEMS.map((x) => x.key)).toEqual(['flow', 'marks', 'area']);
+    expect(MAPSET_ITEMS.map((x) => x.key)).toEqual(['flow', 'marks', 'field', 'area']);
     const s = newP1(1);
-    expect([mapSetOn(s, 'flow'), mapSetOn(s, 'marks'), mapSetOn(s, 'area')]).toEqual([true, true, false]);
+    expect([mapSetOn(s, 'flow'), mapSetOn(s, 'marks'), mapSetOn(s, 'field'), mapSetOn(s, 'area')]).toEqual([true, true, true, false]);
+    expect(toggleMapSet(s, 'field')).toBe(false);
+    expect(s.flags.fieldMarks).toBe(false);
     expect(toggleMapSet(s, 'flow')).toBe(false);
     expect(toggleMapSet(s, 'area')).toBe(true);
     expect(toggleMapSet(s, 'marks')).toBe(false);
