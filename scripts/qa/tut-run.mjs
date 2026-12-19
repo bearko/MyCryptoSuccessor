@@ -27,7 +27,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { openGame, parseArgs } from './lib.mjs';
 
-const a = parseArgs(process.argv.slice(2), ['verbose', 'help']);
+const a = parseArgs(process.argv.slice(2), ['verbose', 'help', 'measure', 'reduce']);
 if (a.help) {
   console.log('使い方は scripts/qa/tut-run.mjs の頭のコメント（docs/QA_KIT.md）');
   process.exit(0);
@@ -41,7 +41,7 @@ const shotsDir = a.shots ? resolve(String(a.shots)) : null;
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 
 // 初めて遊ぶ人と同じ道：題の画面の［はじめる］を押してから（束 Q・W2G）
-const g = await openGame({ url: a.url, w: W, h: H, dpr: Number(a.dpr) || 1, lang: a.lang, title: true });
+const g = await openGame({ url: a.url, w: W, h: H, dpr: Number(a.dpr) || 1, lang: a.lang, reduce: !!a.reduce, title: true });
 const { page, errors } = g;
 const log = (...xs) => a.verbose && console.log('  ·', ...xs);
 
@@ -83,12 +83,13 @@ const VIEW = () => {
     const go = one('.uxc-talk-go', talk);
     out.talk = { ...(go ? mid(go) : mid(talk)), kind: go?.dataset.talk ?? 'box', text: text(one('.isl-talk-text', talk)) };
   }
-  // 2. 流れの案内
+  // 2. 流れの案内（束 Q・W2A：字幕が自動で進む見学は、押さずに見る）
   const tour = one('.isl-tour');
   if (tour) {
     const tap = one('.isl-tour-tap', tour);
     const click = one('.isl-tour-box.is-click', tour);
-    out.tour = tap ? { ...mid(tap), kind: 'tap' } : click ? { ...mid(click), kind: 'click' } : { kind: 'watch' };
+    const auto = !!one('.isl-tour-box[data-auto]', tour);
+    out.tour = auto ? { kind: 'watch' } : tap ? { ...mid(tap), kind: 'tap' } : click ? { ...mid(click), kind: 'click' } : { kind: 'watch' };
     out.tour.text = text(one('.isl-talk-text', tour));
   }
   // 3. 月次報告（発表の演出・報告の画面）
@@ -131,8 +132,28 @@ const VIEW = () => {
     const btn = top?.closest('button, [role="button"]');
     out.ring = { ...p, what: text(btn ?? top) || (top?.className ?? ''), cls: String((btn ?? top)?.className ?? '').slice(0, 80), speed: !!speedBox, speedGuide: !!speedBox?.querySelector('.isl-btn.is-guide') };
     // ⏩ で待つ段：光っている ⏩（まだ押していない）があれば、その場所
+    // 束 Q（W2A）：案内の箱（下の一言・地図の吹き出し）が、光る枠を隠しているか
+    const rr = ring.getBoundingClientRect();
+    out.ring.covered = ['.isl-dock', '.isl-advisor'].some((sel) => {
+      const e = one(sel);
+      if (!e || (top && e.contains(top))) return false;
+      const b = e.getBoundingClientRect();
+      return b.left < rr.right && rr.left < b.right && b.top < rr.bottom && rr.top < b.bottom;
+    });
     const ff = speedBox?.querySelector('.isl-btn.is-guide');
     if (ff && vis(ff)) out.ring.ff = mid(ff);
+  }
+  // 6b. 光る空き地の「ここをタップ」（束 Q・W2A：押すとその場で建つ）
+  const spot = one('.isl-spot-tap');
+  if (spot) out.spot = mid(spot);
+  // 6c. 発掘（下見）：マインちゃんの一言の OK・壁（なぞる）・発掘終了の札
+  const digEl = one('.isl-dig');
+  if (digEl) {
+    const okb = one('.isl-dig-mine button', digEl);
+    const cellsV = [...digEl.querySelectorAll('.isl-dig-cell')].filter(vis).map(mid);
+    const endCard = one('.uxw-dg-endcard, .isl-dig-endcard', digEl);
+    const endKeys = endCard ? [...endCard.querySelectorAll('button')].filter(vis) : [];
+    out.dig = { run: !!s.digRun, ok: okb ? mid(okb) : null, cells: cellsV.slice(0, 40), end: endKeys.length ? { ...mid(endKeys[endKeys.length - 1]), text: text(endKeys[endKeys.length - 1]) } : null };
   }
   // 7. 指さし（建物の右横の 👈。main.ts の updatePoint：建物の位置 ＋（95, −70）× 拡大率）
   const point = one('.isl-point');
@@ -170,16 +191,32 @@ const VIEW = () => {
     out.modal = { text: text(modal), key: key ? { ...mid(key), text: text(key) } : null };
   }
   out.toast = text(one('.isl-toast'));
+  // 測る（--measure）：いま画面に出ている案内の文（全文）と、節目
+  const full = (e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  out.read = {
+    bubble: full(one('.isl-advisor .isl-bubble')),
+    dock: full(one('.isl-dock')),
+    praise: full(one('.isl-praise')),
+    tourText: full(one('.isl-tour .isl-talk-text')),
+    talkFull: full(one('.isl-talk .isl-talk-text')),
+  };
+  out.sale = !!s.flags.firstSale;
+  out.dug = !!(s.digRun?.got?.cells || (s.digRun && s.digRun.wait != null && s.digRun.wait < (s.flags.digTry === 'run' ? 3 : 1)) || s.flags.digTry === 'done' || s.flags.digMeet === 'skill' || s.flags.digMeet === 'done');
+  out.digging = !!s.digRun;
   out.mission = text(one('.isl-mis.is-tut .isl-mis-text'));
   return out;
 };
 
-const tap = async (p, why) => {
+const tap = async (p, why, send = false) => {
   log(`押す (${p.x}, ${p.y})：${why}`);
+  M.taps++;
+  if (send) M.sends++;
+  if (a.measure) M.log.push(`${M.taps}${send ? '（送り）' : ''}：${why}`);
   if (W < 600) await page.touchscreen.tap(p.x, p.y);
   else await page.mouse.click(p.x, p.y);
 };
-const TUT_ID = ['workshop', 'wsWait', 'craft', 'mats', 'shop', 'shopWait', 'sell', 'haul', 'firstSale', 'scm', 'recruit', 'hire', 'month', 'ranking'];
+// 束 Q（W2A）：新しい並び（scm・recruit・hire は 2 か月目の「買う人を雇おう」へ。digTry は発掘の下見）
+const TUT_ID = ['workshop', 'wsWait', 'craft', 'mats', 'shop', 'shopWait', 'sell', 'haul', 'firstSale', 'digTry', 'month', 'ranking'];
 /** 段の名前（14：全部の段を終えて、おしまいの会話を待っているところ） */
 const stepName = (k) => (k === 99 ? 'done' : k === TUT_ID.length ? 'endTalk' : (TUT_ID[k] ?? String(k)));
 
@@ -195,6 +232,33 @@ let shotN = 0;
 let fail = null;
 let v = null;
 const steps = [];
+/** 束 Q（W2A）：案内の箱が光る枠を隠した所（段｜枠の字。同じ所は 1 回） */
+const covers = new Set();
+/**
+ * 測る（--measure。findings/R3.md と同じ「人の速さをまねた時間」）：読む字数 × 120ms ＋ 押す 1 手ごとに TAP_MS ＋ 待ち（押す所が無い時間）。
+ * TAP_MS は R3 の手引きの区間（13 分半・94 手・3,716 字・待ち約 30 秒）から逆算した「探して押す」1 手の平均。
+ * 読む字数：会話・流れの案内・地図の吹き出し・画面の中の一言（下の箱）・ほめ言葉の、新しく出た文（空白と [[ ]] を除いた字数）
+ */
+const READ_MS = 120;
+const TAP_MS = Number(a.tapMs) || 3500;
+const M = { taps: 0, sends: 0, read: 0, waitMs: 0, seen: new Set(), at: {}, log: [] };
+const clen = (x) => [...String(x ?? '').replace(/\s|\[\[|\]\]/g, '')].length;
+const human = () => M.read * READ_MS + M.taps * TAP_MS + M.waitMs;
+const readNew = (v) => {
+  if (!a.measure || !v.read) return;
+  for (const [k, x] of Object.entries(v.read)) {
+    if (!x || k === 'talkFull') continue;
+    const key = `${k}|${x}`;
+    if (M.seen.has(key)) continue;
+    M.seen.add(key);
+    M.read += clen(x);
+  }
+};
+const mark = (name, v) => {
+  if (!a.measure || M.at[name]) return;
+  M.at[name] = { sec: Math.round(human() / 1000), taps: M.taps, sends: M.sends, read: M.read, day: v.day, money: v.money };
+  console.log(`MARK ${name} ${JSON.stringify(M.at[name])}`);
+};
 /** 押す所が画面の外にあって、スクロールして探した所（案内の点検の手がかり） */
 const scrolls = [];
 /** 案内どおりに押しても進まず、別の道で進めた所（直ると消える） */
@@ -216,7 +280,12 @@ try {
       await page.waitForTimeout(250);
       v = await page.evaluate(VIEW);
     }
+    readNew(v);
+    if (v.ring?.covered) covers.add(`${stepName(v.tut)}|${v.ring.what.slice(0, 18)}`);
+    if (v.sale) mark('firstSale', v);
+    if (v.dug) mark('firstDig', v);
     if (v.tut !== lastStep) {
+      if (a.measure) mark(`step:${stepName(v.tut)}`, v);
       lastStep = v.tut;
       acts = 0;
       steps.push({ step: stepName(v.tut), sec: Math.round((now - t0) / 1000), day: v.day });
@@ -250,7 +319,27 @@ try {
         if (!lastTalk || v.talk.kind) await snap(`talk-${stepName(v.tut)}`);
         lastTalk = v.talk.text;
       }
-      await tap(v.talk, `会話を送る「${v.talk.text.slice(0, 16)}…」`);
+      if (a.measure) {
+        // 字が出そろうまで待ってから数える（人は読み終えてから送る）
+        let prev = '';
+        let same = 0;
+        for (let k = 0; k < 40 && same < 3; k++) {
+          const cur = await page.evaluate(() => (document.querySelector('.isl-talk .isl-talk-text')?.textContent ?? '').replace(/\s+/g, ' ').trim());
+          same = cur === prev ? same + 1 : 0;
+          prev = cur;
+          await page.waitForTimeout(250);
+        }
+        // 1 字ずつ出る（1 秒に約 24 字）。出そろうまで待つ（人は読み終えてから送る）
+        if (!M.shown || M.shown.text !== prev) M.shown = { text: prev, at: Date.now() - 750 };
+        const left = M.shown.at + clen(prev) * 45 + 300 - Date.now();
+        if (left > 0) await page.waitForTimeout(left);
+        const key = `talk|${M.taps}|${prev}`;
+        if (!M.seen.has(key)) {
+          M.seen.add(key);
+          M.read += clen(prev);
+        }
+      }
+      await tap(v.talk, `会話を送る「${v.talk.text.slice(0, 16)}…」`, true);
       wait = 450;
     } else if (v.tour) {
       lastTalk = '';
@@ -258,9 +347,33 @@ try {
         log(`流れの案内：見守る「${v.tour.text.slice(0, 16)}…」`);
         wait = 500;
       } else {
-        await tap(v.tour, `流れの案内（${v.tour.kind}）「${v.tour.text.slice(0, 16)}…」`);
+        await tap(v.tour, `流れの案内（${v.tour.kind}）「${v.tour.text.slice(0, 16)}…」`, v.tour.kind === 'click');
         wait = 500;
       }
+    } else if (v.dig) {
+      lastTalk = '';
+      if (v.dig.ok) {
+        await tap(v.dig.ok, '発掘：マインちゃんの一言の OK');
+        wait = 400;
+      } else if (v.dig.run && v.dig.cells.length) {
+        // なぞる（押したまま 5 マス動かす。人が指でなぞるのと同じ 1 手）
+        const cs = v.dig.cells;
+        const row = cs.filter((c) => Math.abs(c.y - cs[Math.floor(cs.length / 2)].y) < 4);
+        const path = (row.length >= 3 ? row : cs).slice(0, 6);
+        M.taps++;
+        if (a.measure) M.log.push(`${M.taps}：発掘：なぞる（${path.length} マス）`);
+        await page.mouse.move(path[0].x, path[0].y);
+        await page.mouse.down();
+        for (const c of path) {
+          await page.mouse.move(c.x, c.y, { steps: 4 });
+          await page.waitForTimeout(260);
+        }
+        await page.mouse.up();
+        wait = 300;
+      } else if (v.dig.end) {
+        await tap(v.dig.end, `発掘終了の札：${v.dig.end.text}`);
+        wait = 700;
+      } else wait = 400;
     } else if (v.reveal) {
       await tap(v.reveal, '月次報告の発表を進める');
       wait = 500;
@@ -305,6 +418,9 @@ try {
         await tap(v.ring, `光る枠「${v.ring.what.slice(0, 18)}」`);
         wait = 550;
       }
+    } else if (v.spot && !v.sheet && !v.pop) {
+      await tap(v.spot, '光る空き地の「ここをタップ」');
+      wait = 700;
     } else if (v.point && !v.sheet && !v.pop) {
       await tap(v.point, '指さしている建物');
       wait = 600;
@@ -333,7 +449,12 @@ try {
       log(`待つ（${v.day} 日目・速さ ${v.speed}）`);
       wait = 500;
     }
+    const tapsBefore = M.lastTaps ?? 0;
+    const t1 = Date.now();
     await page.waitForTimeout(wait);
+    // 押していない回の時間は「待ち」（工事・見守り・月の締め）。押した回の待ちは TAP_MS に入っている
+    if (M.taps === tapsBefore) M.waitMs += Date.now() - t1 + 120;
+    M.lastTaps = M.taps;
   }
 } catch (e) {
   fail = `道具が止まった：${String(e?.message ?? e).split('\n')[0]}`;
@@ -354,6 +475,11 @@ const fin = await page.evaluate(() => {
 if (!fail) await snap('final');
 console.log('FINAL', JSON.stringify({ ...fin, w: W, h: H, sec, notes, steps }));
 if (scrolls.length) console.log('SCROLLED', JSON.stringify(scrolls));
+if (a.measure) {
+  console.log('MEASURE', JSON.stringify({ tapMs: TAP_MS, readMs: READ_MS, taps: M.taps, sends: M.sends, read: M.read, waitSec: Math.round(M.waitMs / 1000), humanSec: Math.round(human() / 1000), at: M.at, load: (await import('node:fs')).readFileSync('/proc/loadavg', 'utf8').trim() }));
+  if (a.measureLog) (await import('node:fs')).writeFileSync(resolve(String(a.measureLog)), M.log.join('\n') + '\n');
+}
+console.log('COVERED', covers.size, JSON.stringify([...covers]));
 console.log('ERRS', JSON.stringify(errors));
 await g.close();
 process.exit(!fail && fin.tut === 99 && !errors.length ? 0 : 1);

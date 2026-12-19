@@ -378,7 +378,7 @@ export function openSkillsUx(ctx: Ctx, o: { lift: boolean; focus?: string }) {
 function structKey(ctx: Ctx): string {
   const s = ctx.s();
   const sealed = !K.hqOpen(s);
-  return `${+sealed}|${ctx.step?.() === 'recruit' ? 'hire' : ''}|${+(!sealed && K.digBranchOpen(s))}|${burst}`;
+  return `${+sealed}|${(ctx.step?.() ?? ctx.learn?.()) === 'recruit' ? 'hire' : ''}|${+(!sealed && K.digBranchOpen(s))}|${burst}`;
 }
 
 function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arriveAt: DeptId | null = null) {
@@ -396,7 +396,7 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
   // 本社を開放するまでは、本社だけが見える
   const sealed = !K.hqOpen(s0);
   // チュートリアル（人材の募集を開放する段）：開放してよいのはこのパネルだけ。ほかは押せる（説明は見られる）が、開放はマインちゃんが止める
-  const only = ctx.step?.() === 'recruit' ? 'hire' : null;
+  const only = (ctx.step?.() ?? ctx.learn?.()) === 'recruit' ? 'hire' : null;
   if (!only) tutFocused = false;
   const bursting = !sealed && performance.now() - burst < T.BURST_MS;
   // 発掘の枝：出会いの前は雲の中。出会いのあと、はじめて開いたときに雲から出てくる

@@ -40,9 +40,10 @@ describe('A. 時間の止まり方', () => {
     expect(ux('phonebar.ts')).toContain('host.next?.()');
   });
   it('A-3：見習い期間の最後の会話は、懐中時計を金色の枠で囲む', () => {
-    expect(TUT_END).toHaveLength(3);
-    expect(TUT_END[2].focus).toBe('.isl-next-month');
-    expect(TUT_END[2].text).toContain('▶');
+    // 束 Q（W2A）：おしまいは 2 枚（1 枚目は次の一手の行、最後の枚が懐中時計）
+    expect(TUT_END).toHaveLength(2);
+    expect(TUT_END[1].focus).toBe('.isl-next-month');
+    expect(TUT_END[1].text).toContain('▶');
   });
   it('A-4：案内で止めているときの ▶⏩ は理由のトースト。「⏩ で待つ」段は速さの箱を光らせる。1 枚の会話は暗幕を薄く', () => {
     const m = src('main.ts');
@@ -288,13 +289,14 @@ describe('C. 数字の説明', () => {
     expect(r).toContain("both: pkey(t('売上と利益', 'Sales & profit')");
   });
   it('C-9：scm 段の intro は 1 枚。「SCM」は初出だけ併記。「研究ポイント（RP）」「G（この世界のお金）」', async () => {
-    const { TUT } = await import('../src/island/p1/tut');
+    // 束 Q（W2A）：サプライチェーンの段は 2 か月目の「買う人を雇おう」（LEARN_TALK）へ。素材は 1 か月目、手で注文しない
+    const { TUT, LEARN_TALK } = await import('../src/island/p1/tut');
     const { RP_LINE } = await import('../src/island/p1/mine');
-    const scm = TUT.find((x) => x.id === 'scm')!;
-    expect(scm.intro?.pages).toHaveLength(1);
-    expect(scm.intro?.pages[0].text).toContain('[[サプライチェーン]]（SCM）');
+    expect(TUT.find((x) => x.id === 'scm')).toBeUndefined();
+    expect(LEARN_TALK()).toHaveLength(2);
+    expect(LEARN_TALK()[0].show).toBe('cycle');
     expect(RP_LINE(30)).toContain('[[研究ポイント]]（RP）');
-    expect(TUT.find((x) => x.id === 'mats')?.tips?.buy?.(newState())).toContain('G（この世界のお金）');
+    expect(TUT.find((x) => x.id === 'mats')?.enter).toBeTruthy();
     // 画面の文から「SCM ダッシュボード」は消えた（残るのは「サプライチェーン（SCM）」の併記だけ）
     for (const f of ['tut.ts', 'scm.ts', 'report.ts', 'main.ts', 'cardui.ts', 'landui.ts', 'brief.ts']) expect(src(f).split('\n').filter((l) => l.includes("t('") || l.includes('t(`')).join('\n'), f).not.toContain('SCM ダッシュボード');
   });
@@ -347,7 +349,3 @@ describe('C. 数字の説明', () => {
     expect(tk).toContain('if (!tail || tail.x + tail.w + GAP <= tw) spawn();');
   });
 });
-
-function newState() {
-  return { proc: { bought: 0 } } as never;
-}

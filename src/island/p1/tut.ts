@@ -1,26 +1,29 @@
 /**
  * 最初の 1 か月のチュートリアル（見習い期間。マインちゃんの案内）。
  * 1 画面 1 メッセージ、1 段 1 要素。文は 2 文まで、最後は次にすること。固有名詞は [[ ]] で囲むと色がつく。
- * 新天地 → 工房（前の世界から持ってきた設備）→ ついてきた 3 人 → 作る → 素材 → お店 → 運ぶ → 初売上 →
- * SCM ダッシュボード → 締め → ランキング → スキルツリー（docs/ISLAND_PHASE1.md「チュートリアル」）。
- * 「サプライチェーン」「自動化」は先に言わない。つながりを体験したあと、ダッシュボードで詰まりが見えれば十分。
+ * 束 Q（W2A）：最初の 3 分で初売上・5 分で発掘。序章（物語の器の場面 p1・看板）→ 地図の空き地を押すと工房が建つ → 3 人に任せる
+ * （会話のキー 1 つずつ。選ぶ紙は出さない）→ 素材はマインちゃんが頼んでおく → お店（ここで ⏩）→ 運ぶ → 20 秒の見学で初売上 →
+ * 発掘の下見（新しい段 digTry）→ 締め → ランキング → おしまい（次の一手の行へ）。
+ * サプライチェーン・スキルツリー・人材登用（もとの段 scm・recruit・hire）は 2 か月目、素材が減ってきたら「買う人を雇おう」
+ * の流れ（LEARN。p1/nextstep.ts の learnDue）で教える。docs/ISLAND_PHASE1.md「チュートリアル」。
  *
  * 進み具合は P1State.tut（段の番号、TUT_DONE で終わり）。各段は done() が真になったら次へ進む。
  */
 import { t } from '../../i18n';
-import { SKILL, rpCost } from './data';
-import { DAYS, has, hqOpen, myShops, type P1State } from './model';
+import { sku, type Mat } from './data';
+import { DAYS, assign, myShops, order, recipeOf, setShelf, startCraft, type P1State } from './model';
+import { lowMat } from './orders';
 
 export const TUT_DONE = 99;
 
 /** 吹き出しのボタンで開く画面（main.ts が実際の関数に結びつける） */
-export type TutGo = 'build' | 'workshop' | 'shop' | 'staff' | 'hire' | 'buy' | 'scm' | 'ranking' | 'skills' | 'hr';
+export type TutGo = 'build' | 'workshop' | 'shop' | 'staff' | 'hire' | 'buy' | 'scm' | 'ranking' | 'skills' | 'hr' | 'spot' | 'dig';
 
 /** マインちゃんの会話の 1 枚。show：一緒に見せる絵 */
 
 export interface TutPage {
   text: string;
-  show?: 'crew' | 'cycle' | 'gift';
+  show?: 'crew' | 'cycle' | 'gift' | 'make';
   /** 一緒に枠で囲んで見せる画面の中の部分（CSS セレクタ） */
   focus?: string;
   /** show: 'gift' のときの中身（無ければ「人材の募集」） */
@@ -49,6 +52,15 @@ export interface TutPage {
 /** 束 Q（W2B）：マインちゃんの表情の名前（絵は uix/screens/talk.ts の MINE_FACE。素材は scripts/sync-assets.mjs で配る） */
 export type MineFace = 'talk' | 'smile' | 'cross' | 'up' | 'wave' | 'face' | 'wink' | 'joy' | 'sparkle' | 'cry' | 'teary' | 'greet';
 
+/** 束 Q（W2A）：段の中の、会話で決める 1 手 */
+export interface TutAct {
+  id: string;
+  when: (s: P1State) => boolean;
+  pages: TutPage[];
+  ok: string;
+  run: (s: P1State) => void;
+}
+
 export interface TutStep {
   id: string;
   /** 右上の「ミッション」に出す、いまやること（短く） */
@@ -71,8 +83,16 @@ export interface TutStep {
   card?: string;
   /** 画面を開いたときのマインちゃんの一言（画面の名前 → 文） */
   tips?: Partial<Record<string, (s: P1State) => string>>;
-  /** この段に入ったときの会話（1 枚ずつ。最後の枚のボタンが ok で、act の画面を開く） */
-  intro?: { pages: TutPage[]; ok: string };
+  /** この段に入ったときの会話（1 枚ずつ。最後の枚のボタンが ok で、run があればそれを・無ければ act の画面を開く） */
+  intro?: { pages: TutPage[]; ok: string; run?: (s: P1State) => void };
+  /** 束 Q（W2A）：会話のあとに続く 1 手（when が真になったら 1 回だけ出す会話。ok で run） */
+  acts?: TutAct[];
+  /** 束 Q（W2A）：段に入ったときに 1 回（何度呼ばれても同じになる手だけ。例：最初の素材の注文） */
+  enter?: (s: P1State) => void;
+  /** 束 Q（W2A）：地図の光る空き地を押すと建つ（建築の一覧を開かない）。tutSpot の場所 */
+  spot?: string;
+  /** 束 Q（W2A）：⏩ を押すまで時間を止めておく（⏩ をやって覚える） */
+  holdFF?: boolean;
   /** 段の条件を満たしたとき、画面を開いたまま出す会話（ok で画面を閉じる） */
   sheetTalk?: { pages: TutPage[]; ok: string };
   /** 会話のあと画面へ飛ばず、下の帯のタブ → サブタブを自分で押してもらう（hl のタブとサブタブを順に案内する） */
@@ -97,59 +117,99 @@ const monthLeft = (s: P1State) => (s.open == null ? DAYS : DAYS - ((s.day - s.op
 export const actOf = (st: TutStep, s: P1State) => (typeof st.act === 'function' ? st.act(s) : st.act);
 export const hlOf = (st: TutStep, s: P1State) => (typeof st.hl === 'function' ? st.hl(s) : st.hl) ?? '';
 
-/** 最初の 3 人のほかに、雇ったヒーローがいる */
-const hired = (s: P1State) => s.staff.some((x) => ![10001, 10002, 10003].includes(x.hero));
-
 const anyShop = (s: P1State) => s.buildings.some((b) => b.owner === 'me' && (b.id === 'general_store' || b.id === 'import' || b.id === 'boutique'));
+
+/** 見習い期間に作る物（持ってきた素材で作れる） */
+export const FIRST_SKU = sku('Sensu', 'C');
+/** 最初の素材の注文：作る物の素材を 1 ロット（いままで手で頼んでいたのと同じ量・同じ費用） */
+export function firstOrder(s: P1State): void {
+  // 月の締めで proc.bought は 0 に戻る：締めたあとのセーブでは頼まない
+  if (s.proc.bought > 0 || s.reports.length > 0) return;
+  const x = s.slots.find((sl) => sl.sku)?.sku ?? FIRST_SKU;
+  const m = (lowMat(s) ?? (Object.keys(recipeOf(x))[0] as Mat)) as Mat;
+  order(s, m, 1);
+}
+/**
+ * 束 Q（W2A）：見習い期間のあいだ、素材が減ってきたらマインちゃんが 1 ロットずつ頼み足す（調達係が 1 か月目にしていた分。
+ * 1 か月目の作る量と売上を変えない）。手引きを終えたら頼まない（2 か月目の「買う人を雇おう」へ）
+ */
+export function keepMats(s: P1State): boolean {
+  if (typeof s.tut !== 'number' || s.tut >= TUT_DONE || s.proc.bought <= 0) return false;
+  if (s.staff.some((x) => x.task === 'buy') || (s.orders ?? []).length) return false;
+  const xs = s.slots.filter((sl) => sl.sku).map((sl) => sl.sku!);
+  const low = xs.flatMap((x) => Object.entries(recipeOf(x)).filter(([m, q]) => (s.mats[m as Mat] ?? 0) < (q ?? 0) * 2).map(([m]) => m as Mat));
+  if (!low.length) return false;
+  return order(s, low[0], 1) === null;
+}
+/** お店を任せる：棚 1 にいま作っている物・店員に MCHタクティシャン（主力を選ぶ紙は出さない） */
+export function firstShop(s: P1State): void {
+  const b = myShops(s)[0];
+  if (!b) return;
+  const sh = s.shops[b.uid];
+  if (sh && !sh.shelves[0]) setShelf(s, b.uid, 0, s.slots.find((sl) => sl.sku)?.sku ?? FIRST_SKU);
+  if (sh && sh.staff == null && sh.part <= 0) assign(s, 10002, 'shop', b.uid);
+}
+/** 下見の発掘：はじめの研究パネル（発掘の追加申請 15 RP）が取れるだけの研究ポイントは必ず出す */
+export const TRY_RP = 15;
 
 export const TUT: TutStep[] = [
   {
     id: 'workshop',
     goal: (_s) => t('工房を建てる', 'Build the workshop'),
-    praise: t('いい場所！ 工事が始まったよ。', 'Nice spot! Construction has started.'),
+    praise: t('工房が建ったよ！', 'The workshop is up!'),
+    // 序章（物語の器の場面 p1・看板）のあと。P-3：2 枚
     intro: {
       pages: [
-        { text: t('ここが[[新天地]]のランド！ 今日から、私たちの新しい商売が始まるよ。', 'This is the [[new land]]! Our new business starts today.') },
-        { text: t('このランドに名前を轟かせる、[[一大ブランド]]を築こう！', 'Let’s build a [[great brand]] this whole land will know!') },
-        { text: t('引っ越しで多くは持ってこられなかったけど、[[工房]]の設備だけはなんとか運んできたよ。', 'We couldn’t bring much on the move, but we managed to carry the [[workshop]] tools.') },
-        { text: t('まずは、新天地に工房を建て直そう！', 'First, let’s rebuild the workshop here!') },
+        { text: t('発掘の許可はね、町を立て直す会社にしか出ないの。だから、まずは[[工房]]！', 'Dig permits only go to companies that rebuild towns. So first, the [[workshop]]!') },
+        { text: t('持ってこられたのは、工房の道具と私のノートだけ。光っている空き地に建て直そう。', 'All we brought were the workshop tools and my notebook. Let’s rebuild on the glowing lot.') },
       ],
-      ok: t('建てる場所を選ぶ', 'Choose a spot'),
+      ok: t('空き地を見る', 'Show the lot'),
     },
-    say: () => t('[[工房]]は、エクステを作る場所。光っている工房を選んで、地図の「ここに建ててみて！」の場所に建てよう！', 'The [[workshop]] is where Extensions are made. Pick the glowing one and build it on the “Build here!” spot!'),
-    act: [t('建築を開く', 'Open Build'), 'build'],
-    hl: 'strategy:build',
+    say: () => t('光っている空き地をタップすると、[[工房]]が建つよ！', 'Tap the glowing lot and the [[workshop]] goes up!'),
+    act: [t('空き地へ', 'To the lot'), 'spot'],
+    spot: 'workshop',
     card: 'workshop',
     done: (s) => s.buildings.some((b) => b.owner === 'me' && b.id === 'workshop'),
   },
   {
+    // 工房は待たずに建つ（地図で押したとき）。建築の一覧から建てたときだけ工事を待つ
     id: 'wsWait',
     focus: 'workshop',
-    goal: (_s) => t('工房の完成を待つ（⏩ で早送り）', 'Wait for the workshop (⏩ to speed up)'),
-    praise: t('工房が完成！', 'The workshop is ready!'),
-    say: () => t('工事中だよ。右上の [[⏩]] で、時間を早められるよ。', 'Under construction. [[⏩]] at the top speeds time up.'),
+    goal: (_s) => t('工房の完成を待つ', 'Wait for the workshop'),
+    say: () => t('工事中だよ。光っている [[⏩]] で、時間を早められるよ。', 'Under construction. The glowing [[⏩]] speeds time up.'),
     hl: 'speed',
     done: (s) => s.buildings.some((b) => b.owner === 'me' && b.id === 'workshop' && b.left <= 0),
   },
   {
     id: 'craft',
     focus: 'workshop',
-    goal: (_s) => t('工房で作るものを決める', 'Start crafting in the workshop'),
+    goal: (_s) => t('作業台を任せる', 'Staff the bench'),
     praise: t('センスを作り始めたよ！', 'Sensu crafting has started!'),
+    // P-4：3 人の札に一言ずつ（枚は増やさない）。任せる → 作る の 2 手（選ぶ紙は出さない）
     intro: {
       pages: [
-        { text: t('[[工房]]ができたね！ ここで、いろんなエクステを作っていくよ。', 'The [[workshop]] is ready! This is where we’ll make all kinds of Extensions.') },
-        { text: t('実はね、前の世界から [[3 人]]がついてきてくれたんだ。', 'Actually, [[three friends]] followed us from the old world.'), show: 'crew' },
-        { text: t('まだみんな[[見習い]]で、腕はこれから。でも、ついてきてくれた気持ちがうれしいよね。', 'They are all [[apprentices]], still learning. But I’m so glad they came along.'), show: 'crew' },
-        { text: t('まずは器用な[[MCHアーティスト]]に、工房の作業台を頼んでみよう！', 'First, let’s ask the handy [[MCH Artist]] to take the workshop bench!'), show: 'crew', hero: 10003 },
-        { text: t('建物の中は、地図の建物をタップすると開けるよ。指さしている[[工房]]をタップしてみよう！', 'You open a building by tapping it on the map. Tap the [[workshop]] I’m pointing at!') },
+        { text: t('[[工房]]ができたね！ 前の世界から、見習いの[[3 人]]もついてきてくれたよ。', 'The [[workshop]] is ready! And three [[apprentices]] followed us from the old world.'), show: 'crew' },
+        { text: t('まずは器用な[[MCHアーティスト]]に、作業台を任せよう！', 'First, let’s give the bench to the handy [[MCH Artist]]!'), show: 'crew', hero: 10003 },
       ],
-      ok: t('やってみる', 'Let’s try'),
+      ok: t('MCHアーティストに任せる', 'Give it to MCH Artist'),
+      run: (s) => void (s.slots[0] && s.slots[0].worker == null && assign(s, 10003, 'craft', 0)),
     },
+    acts: [
+      {
+        id: 'make',
+        when: (s) => s.slots.some((sl) => sl.worker != null) && !s.slots.some((sl) => !!sl.sku),
+        pages: [{ text: t('作るのは[[センス]]。[[エクステ]]（この国の道具や品）の 1 つで、持ってきた素材で作れるよ！', 'We’ll make [[Sensu]] — one of this land’s [[Extensions]] (tools and goods). Our materials are enough!'), show: 'make' }],
+        ok: t('センスを作る', 'Make Sensu'),
+        run: (s) => {
+          const k = s.slots.findIndex((sl) => sl.worker != null);
+          if (k >= 0) startCraft(s, k, FIRST_SKU);
+        },
+      },
+    ],
     say: (s) =>
       s.slots.some((sl) => sl.worker != null)
-        ? t('次は作るもの。地図の[[工房]]をタップして「工房を開く」から、作るエクステを選ぼう！', 'Next, what to make. Tap the [[workshop]] on the map, then Open workshop, and pick an Extension!')
-        : t('地図の[[工房]]をタップして、吹き出しの「工房を開く」を押そう。中で[[MCHアーティスト]]に作業台を頼むよ！', 'Tap the [[workshop]] on the map, then Open workshop. Inside, ask [[MCH Artist]] to take the bench!'),
+        ? t('地図の[[工房]]をタップして「工房を開く」から、作る物を選ぼう！', 'Tap the [[workshop]], then Open workshop, and pick what to make!')
+        : t('地図の[[工房]]をタップして「工房を開く」から、作業台に人を置こう！', 'Tap the [[workshop]], then Open workshop, and staff the bench!'),
     act: [t('工房の場所へ', 'Show the workshop'), 'workshop'],
     tips: {
       workshop: (s) =>
@@ -157,86 +217,53 @@ export const TUT: TutStep[] = [
           ? t('光っている「[[職人を置く]]」のキーを押して、[[MCHアーティスト]]に決めよう！', 'Press the glowing [[Assign crafter]] key and confirm [[MCH Artist]]!')
           : t('次は作るもの。光っている「[[作る物を選ぶ]]」を押そう。持ってきた素材で作れる[[センス]]がおすすめだよ！', 'Now what to make. Press the glowing [[Choose item]] key. [[Sensu]] works with the materials we brought!'),
     },
-    checks: [
-      [t('地図の工房をタップして開く', 'Tap the workshop and open it'), (_s, seen) => seen.has('workshop')],
-      [t('作業台に職人を置く', 'Put a crafter on the bench'), (s) => s.slots.some((sl) => sl.worker != null)],
-      [t('作るエクステを選ぶ', 'Choose what to make'), (s) => s.slots.some((sl) => !!sl.sku)],
-    ],
-    sheetTalk: {
-      pages: [
-        { text: t('これで[[工房]]の設定は完了！', 'The [[workshop]] is all set!') },
-        { text: t('[[自動製造]]のスイッチが「入」になっていると、素材があるかぎり、エクステを作り続けてくれるよ！', 'With the [[Auto]] switch on, it keeps making Extensions as long as there are materials!'), focus: '.isl-plan-auto' },
-        { text: t('でも、今ある[[素材]]がなくなると、製造が止まっちゃうんだ。', 'But when the [[materials]] run out, crafting stops.') },
-        { text: t('次は[[素材]]の調達。画面の下の「[[物流]]」タブから開こう！', 'Next, [[materials]]. Open them from the [[Logistics]] tab at the bottom!') },
-      ],
-      ok: t('わかった', 'Got it'),
-    },
     done: (s) => s.slots.some((sl) => sl.worker != null && !!sl.sku),
   },
   {
+    // 1 か月目は手で注文させない：いままでと同じ量・同じ費用の最初の注文を、マインちゃんが済ませる（素材の注文は 2 か月目、減ってきた日に）
     id: 'mats',
-    goal: (_s) => t('卸問屋に素材を注文する', 'Order materials from the wholesaler'),
-    praise: t('これで当分、作り続けられるね！', 'That keeps the bench busy for a while!'),
-    // 会話は前の段（工房の設定）の最後の枚。ここでは「物流」タブ → 「調達」サブタブを自分で押してもらう
-    lesson: true,
-    say: () => t('[[素材]]が切れると、工房は止まってしまう。「物流」→「調達」で注文しよう！', 'Without [[materials]], the workshop stops. Order under Logistics → Buy!'),
-    hl: 'logistics:buy',
-    tips: {
-      buy: (s) =>
-        s.proc.bought > 0
-          ? t('注文できた！ 納期になると、問屋の人が[[工房]]まで運んでくれるよ。画面を閉じよう。', 'Ordered! On the due day, the wholesaler’s staff carries it to the [[workshop]]. Close this screen.')
-          : t('光っているボタンで、作るのに使う[[素材]]を 1 ロット注文しよう！ 値段は G（この世界のお金）で払うよ。', 'Tap the glowing button to order 1 lot of the [[material]] you craft with! Prices are in G (this world’s money).'),
-    },
-    checks: [
-      [t('素材を 1 ロット注文する', 'Order 1 lot of materials'), (s) => s.proc.bought > 0],
-    ],
-    done: (s, seen) => s.proc.bought > 0 && seen.has('buy'),
+    goal: (_s) => t('素材を用意する', 'Get materials'),
+    praise: t('素材は、問屋さんに[[1 ロット]]頼んでおいたよ！', 'I ordered [[1 lot]] of materials from the wholesaler!'),
+    enter: firstOrder,
+    say: () => t('作るのに使う[[素材]]を、「物流」→「調達」で 1 ロット注文しよう！', 'Order 1 lot of [[materials]] under Logistics → Buy!'),
+    done: (s) => s.proc.bought > 0 || s.reports.length > 0,
   },
   {
     id: 'shop',
     goal: (_s) => t('お店を建てる', 'Build a shop'),
     praise: t('お店の工事が始まったよ！', 'Shop construction has started!'),
-    say: () => t('作ったエクステは、[[お店]]で売るよ。光っている「よろず屋」を、工房から少し離れた「ここに建ててみて！」の場所に建てよう！', 'Extensions are sold in a [[shop]]. Build the glowing General store on the “Build here!” spot, a little away from the workshop!'),
-    act: [t('建築を開く', 'Open Build'), 'build'],
-    hl: 'strategy:build',
+    say: () => t('作ったエクステは[[お店]]で売るよ。光っている空き地をタップして、よろず屋を建てよう！', 'Extensions sell in a [[shop]]. Tap the glowing lot to build a general store!'),
+    act: [t('空き地へ', 'To the lot'), 'spot'],
+    spot: 'general_store',
     card: 'general_store',
-    tips: {
-      place: () => t('お客さんは近いお店に来るよ。[[家の多い所]]で、工房から近い場所がおすすめ。置く前に出る「見込み」を見比べてね！', 'Customers go to nearby shops. A spot with [[many homes]], close to the workshop, is best. Compare the forecast before you build!'),
-    },
     done: anyShop,
   },
   {
     id: 'shopWait',
     focus: 'shop',
-    goal: (_s) => t('お店の完成を待つ（⏩ で早送り）', 'Wait for the shop (⏩ to speed up)'),
+    goal: (_s) => t('⏩ で工事を進める', 'Speed up with ⏩'),
     praise: t('お店が完成！', 'The shop is ready!'),
-    say: () => t('お店の工事中だよ。[[⏩]] で早めよう。', 'The shop is being built. Speed up with [[⏩]].'),
+    // ⏩ をやって覚える：押すまで時間は止まっている（R3-26）
+    say: () => t('工事には何日かかかるよ。光っている[[⏩]]を押すと、時間が早く進むよ！', 'Building takes a few days. Press the glowing [[⏩]] to speed time up!'),
     hl: 'speed',
+    holdFF: true,
     done: (s) => myShops(s).length > 0,
   },
   {
     id: 'sell',
     focus: 'shop',
-    goal: (_s) => t('お店の開店準備をする', 'Get the shop ready'),
+    goal: (_s) => t('店番を任せる', 'Staff the shop'),
     praise: t('開店準備ばっちり！', 'The shop is all set!'),
     intro: {
-      pages: [
-        { text: t('[[お店]]ができたね！ 工房で作ったエクステは、ここに並べて売るよ。', 'The [[shop]] is ready! Extensions from the workshop are sold here.') },
-        { text: t('話し上手の[[MCHタクティシャン]]に、店番を頼もう。', 'Let’s ask the smooth-talking [[MCH Tactician]] to mind it.'), show: 'crew', hero: 10002 },
-        { text: t('[[お店]]を地図でタップすると、店内の様子が見られるよ。', 'Tap the [[shop]] on the map to look inside.') },
-      ],
-      ok: t('やってみる', 'Let’s try'),
+      pages: [{ text: t('[[お店]]ができたね！ センスを並べて、話し上手の[[MCHタクティシャン]]に店番を頼もう。', 'The [[shop]] is ready! Let’s shelve the Sensu and ask the smooth-talking [[MCH Tactician]] to mind it.'), show: 'crew', hero: 10002 }],
+      ok: t('MCHタクティシャンに任せる', 'Give it to MCH Tactician'),
+      run: firstShop,
     },
-    say: () => t('店員がいないと、お店は開かないよ。地図の[[お店]]をタップして、店内の[[＋]]から並べるものと店員を決めよう！', 'No clerk, no business. Tap the [[shop]] on the map and use the [[+]] spots inside to choose what to sell and who sells it!'),
+    say: () => t('地図の[[お店]]をタップして、店内の[[＋]]から並べる物と店員を決めよう！', 'Tap the [[shop]] and use the [[+]] spots inside to set goods and a clerk!'),
     act: [t('お店の場所へ', 'Show the shop'), 'shop'],
     tips: {
-      shop: () => t('光っている四角をタップして、[[主力商品]]と[[店員]]を決めよう！', 'Tap the glowing squares to set the [[main product]] and the [[clerk]]!'),
+      shop: () => t('光っている四角をタップして、並べる物と[[店員]]を決めよう！', 'Tap the glowing squares to set goods and the [[clerk]]!'),
     },
-    checks: [
-      [t('地図のお店をタップする', 'Tap the shop on the map'), (_s, seen) => seen.has('shop') || seen.has('shopPop')],
-      [t('並べる主力商品を決める', 'Choose the main product'), (s) => myShops(s).some((b) => !!s.shops[b.uid].shelves[0])],
-      [t('店員を置く', 'Put a clerk in'), (s) => myShops(s).some((b) => s.shops[b.uid].staff != null || s.shops[b.uid].part > 0)],
-    ],
     done: (s) => myShops(s).some((b) => !!s.shops[b.uid].shelves[0] && (s.shops[b.uid].staff != null || s.shops[b.uid].part > 0)),
   },
   {
@@ -244,119 +271,46 @@ export const TUT: TutStep[] = [
     goal: (_s) => t('運ぶ人を決める', 'Choose who carries goods'),
     praise: t('荷車が走り出したよ！', 'The cart is on its way!'),
     intro: {
-      pages: [
-        { text: t('あれ、工房でできた品がお店に届かない……。運ぶ人がいないんだ！', 'Hm? The goods from the workshop never reach the shop… Nobody carries them!') },
-        { text: t('力持ちの[[MCHウォーリアー]]に、運ぶのを頼もう。', 'Let’s ask the strong [[MCH Warrior]] to carry them.'), show: 'crew', hero: 10001 },
-        { text: t('ヒーローの仕事は、画面の下の[[人事]]タブから決められるよ。押してみよう！', 'You set heroes’ jobs from the [[HR]] tab at the bottom. Tap it!') },
-      ],
-      ok: t('やってみる', 'Let’s try'),
+      pages: [{ text: t('工房の品を、お店まで運ぶ人も要るね。力持ちの[[MCHウォーリアー]]に頼もう！', 'Someone has to carry goods to the shop. Let’s ask the strong [[MCH Warrior]]!'), show: 'crew', hero: 10001 }],
+      ok: t('MCHウォーリアーに頼む', 'Ask MCH Warrior'),
+      run: (s) => void (s.staff.some((x) => x.task === 'transport') || assign(s, 10001, 'transport')),
     },
-    say: () => t('工房の品は、誰かが運ばないとお店に並ばないよ。「人事」→「ヒーローの配置」で[[MCHウォーリアー]]に頼もう！', 'Goods only reach the shop if someone carries them. Ask [[MCH Warrior]] under HR → Assign heroes!'),
-    lesson: true,
+    say: () => t('「人事」→「ヒーローの配置」で、[[③ 物流]]に[[MCHウォーリアー]]を置こう！', 'Put [[MCH Warrior]] on [[③ Haul]] under HR → Assign heroes!'),
     hl: 'hr:staff',
+    act: [t('配置を開く', 'Open Staff'), 'staff'],
     tips: {
       staff: () => t('③ 物流の光っている四角をタップして、[[MCHウォーリアー]]を選ぼう！', 'Tap the glowing square under ③ Haul and choose [[MCH Warrior]]!'),
     },
     done: (s) => s.staff.some((x) => x.task === 'transport'),
   },
   {
+    // 20 秒の見学（字幕が自動で進む・押すと早送り・「とばす」）。main.ts の startTour
     id: 'firstSale',
     focus: 'shop',
-    goal: () => t('売れるまでの流れを見る', 'Watch how a sale happens'),
-    say: () => t('エクステが売れるまでの流れを、一緒に見てみよう！', 'Let’s watch how an Extension gets sold!'),
-    // 運搬係を置いた直後：配置の画面の ✕ を光らせて、閉じたら流れの案内へ
-    closeOn: ['staff'],
-    tips: {
-      staff: () => t('運ぶ人が決まった！ [[✕]] で閉じると、売れるまでの流れを一緒に見るよ。', 'The hauler is set! Close with [[✕]] and we’ll watch how a sale happens.'),
-    },
+    goal: () => t('売れるまでを見る', 'Watch the first sale'),
+    say: () => t('エクステが売れるまでを、一緒に見てみよう！', 'Let’s watch an Extension get sold!'),
     done: (s) => !!s.flags.tour,
   },
   {
-    id: 'scm',
-    focus: 'shop',
-    goal: (_s) => t('サプライチェーンの画面を見る', 'Check the supply chain screen'),
-    praise: t('これで流れの見方はばっちり！', 'Now you know how to read the flow!'),
-    // 段 UX1（C-9）：「作って、運んで、売れた」は流れの案内で見たばかりなので 1 枚に。「SCM」は初出だけ併記
-    intro: {
-      pages: [{ text: t('[[初売上]]、おめでとう！ 流れ全体は[[サプライチェーン]]（SCM）の画面で見られるよ。', 'Your [[first sale]]! See the whole flow on the [[supply chain]] (SCM) screen.'), show: 'cycle' }],
-      ok: t('見てみる', 'Take a look'),
-    },
-    say: () => t('どこが詰まっているかは、ダッシュボードでひと目で分かるよ。「物流」→「サプライチェーン」を開こう！', 'The dashboard shows at a glance where things jam. Open Logistics → Supply chain!'),
-    act: [t('ダッシュボードを開く', 'Open the dashboard'), 'scm'],
-    hl: 'logistics:flow',
-    closeOn: ['scm'],
-    tips: {
-      scm: () => t('赤いところがいちばんの詰まり。見終わったら [[✕]] で閉じて次へ！', 'The red part is the biggest jam. When you’re done, close with [[✕]] to move on!'),
-    },
-    done: (_s, seen) => seen.has('scm'),
-  },
-  {
-    id: 'recruit',
-    goal: (_s) => t('スキルツリーで「人材の募集」を研究する（30 RP）', 'Research Recruiting in the skill tree (30 RP)'),
-    praise: t('人材の募集を研究できた！', 'Recruiting is researched!'),
+    // 束 Q（W2A）：発掘の下見（P-6 の気持ち）。時間を止めて 3 マスなぞる → 本番 15 秒（残りは最初の 1 打から減る）
+    id: 'digTry',
+    goal: () => t('荒れ地を掘ってみる', 'Try digging'),
+    praise: t('昔の品だ……！ ノートに書いとくね。', 'Old goods…! I’ll note it down.'),
     intro: {
       pages: [
-        { text: t('ダッシュボードの [[① 調達]]を見て。調達係がいないから、いまは素材を手で買うしかないんだ。', 'Look at [[① Buy]] on the dashboard. With no buyer, you can only buy materials by hand.') },
-        { text: t('素材を買い付けてくれるヒーローを雇いたいね。でも、ヒーローを雇うには[[人材の募集]]が要るんだ。', 'Let’s hire a hero to buy materials. But hiring needs [[Recruiting]] first.') },
-        { text: t('[[スキルツリー]]の[[四角いパネル]]が、研究ポイントで開く研究パネルだよ。[[人材の募集]]を研究しに行こう！', 'In the [[skill tree]], [[square]] panels are research panels you open with RP. Let’s go research [[Recruiting]]!') },
+        { text: t('売れるのを待つあいだに……ちょっと荒れ地をのぞかない？ 昔の品が眠ってるかも！', 'While we wait for sales… shall we peek at the wasteland? Old goods might be sleeping there!'), face: 'sparkle' },
       ],
-      ok: t('スキルツリーへ', 'To the skill tree'),
+      ok: t('掘ってみる', 'Let’s dig'),
     },
-    rpTalk: (s) => Math.max(0, rpCost(SKILL.hire) - (s.rp ?? 0)),
-    say: (s) =>
-      has(s, 'hire')
-        ? t('研究できた！ スキルツリーの ✕ で、元の画面に戻ろう。', 'Researched! Close the skill tree with ✕.')
-        : hqOpen(s)
-          ? t('光っている[[人材の募集]]を押して、「研究する 30 RP」で開こう！', 'Tap the glowing [[Recruiting]] panel and press Research 30 RP!')
-          : t('真ん中の「経営企画」から「スキルツリー」を開いて、まずは[[本社]]を開放しよう。', 'Open the Skill tree from Strategy in the middle and unlock [[HQ]] first.'),
-    act: [t('スキルツリーを開く', 'Open skills'), 'skills'],
-    hl: 'strategy',
-    checks: [
-      [t('スキルツリーを開く', 'Open the skill tree'), (s, seen) => seen.has('skills') || hqOpen(s)],
-      [t('真ん中の本社を開放する', 'Unlock HQ in the middle'), (s) => hqOpen(s)],
-      [t('人材の募集を研究する（30 RP）', 'Research Recruiting (30 RP)'), (s) => has(s, 'hire')],
-    ],
-    tips: {
-      skills: (s) =>
-        has(s, 'hire')
-          ? t('研究できた！ 右上の [[✕]] で、元の画面に戻ろう！', 'Researched! Use [[✕]] at the top right to go back!')
-          : hqOpen(s)
-            ? t('四角は[[研究ポイント]]、菱形は[[資金]]で開くパネルだよ。光っている[[人材の募集]]を押して、「研究する 30 RP」で開こう！', 'Squares open with [[RP]], diamonds with [[funds]]. Tap the glowing [[Recruiting]] panel and press Research 30 RP!')
-            : t('真ん中の[[本社]]をタップして、「本社を開放する」を押そう！', 'Tap [[HQ]] in the middle and press Unlock HQ!'),
-    },
-    done: (s, seen) => has(s, 'hire') && hqOpen(s) && seen.has('skills'),
-  },
-  {
-    id: 'hire',
-    goal: () => t('調達係を雇って置く', 'Hire and place a buyer'),
-    praise: t('これで素材は、毎日自動で届くよ！', 'Now materials arrive by themselves every day!'),
-    say: (s) =>
-      hired(s)
-        ? t('雇えた！ 「人事」→「ヒーローの配置」で、[[① 調達]]の四角に置こう。', 'Hired! Put them in the [[① Buy]] square under HR → Assign heroes.')
-        : s.flags.hireUnlocked
-          ? t('「人事」→「人材登用」で、[[調達]]が得意なヒーローを雇おう。', 'Hire a hero good at [[buying]] under HR → Recruiting.')
-          : t('人材の募集を研究したよ！ 光っている「[[人事]]」タブを開いてみよう。', 'Recruiting is researched! Open the glowing [[HR]] tab.'),
-    act: (s) => (hired(s) ? [t('配置を開く', 'Open Staff'), 'staff'] : s.flags.hireUnlocked ? [t('人材登用を開く', 'Open recruiting'), 'hire'] : [t('人事を開く', 'Open HR'), 'hr']),
-    hl: (s) => (hired(s) ? 'hr:staff' : s.flags.hireUnlocked ? 'hr:hire' : 'hr'),
-    checks: [
-      [t('人材登用で 1 人雇う', 'Hire one hero'), (s) => hired(s)],
-      [t('① 調達の四角に置く', 'Put them in ① Buy'), (s) => s.staff.some((x) => x.task === 'buy')],
-    ],
-    tips: {
-      hire: (s) =>
-        hired(s)
-          ? t('雇えた！ 上のボタンで「ヒーローの配置」へ行こう。', 'Hired! Use the button at the top to go to Assign heroes.')
-          : t('光っているのが、候補のなかで[[調達]]がいちばん得意なヒーロー。グラフの「調達」のランクを見てね。「雇う」を押そう！', 'The glowing card is the best [[buyer]] among the candidates — check the Buy rank on the chart. Tap Hire!'),
-      staff: () => t('① 調達の光っている四角をタップして、雇ったヒーローを選ぼう！', 'Tap the glowing square under ① Buy and choose your new hero!'),
-    },
-    done: (s) => s.staff.some((x) => x.task === 'buy'),
+    say: () => t('光っている[[荒れ地]]をのぞいて、指でなぞって掘ってみよう！', 'Peek at the glowing [[wasteland]] and trace to dig!'),
+    act: [t('荒れ地へ', 'To the wasteland'), 'dig'],
+    done: (s) => s.flags.digTry === 'done' || !s.dig,
   },
   {
     id: 'month',
     goal: (s) => t(`1 か月目を締める（あと ${monthLeft(s)} 日）`, `Close month one (${monthLeft(s)} days left)`),
     praise: t('1 か月、おつかれさま！', 'Month one, done!'),
-    say: () => t('あとは月末まで [[⏩]] で見守ろう。詰まったら、ダッシュボードで直してね。', 'Now watch with [[⏩]] until the month ends. If something jams, fix it on the dashboard.'),
-    act: [t('ダッシュボード', 'Dashboard'), 'scm'],
+    say: () => t('あとは月末まで見守ろう。光っている[[⏩]]で早送りできるよ。', 'Now watch until the month ends. The glowing [[⏩]] speeds things up.'),
     hl: 'speed',
     open: ['logistics', 'hr'],
     done: (s) => s.reports.length > 0,
@@ -366,10 +320,7 @@ export const TUT: TutStep[] = [
     goal: (_s) => t('企業ランキングを見る', 'Check the company ranking'),
     praise: t('ライバルが分かったね！', 'Now you know your rivals!'),
     intro: {
-      pages: [
-        { text: t('1 か月目、おつかれさま！ この売上を、まわりの会社と比べてみよう。', 'Month one, done! Let’s compare these sales with the other companies.') },
-        { text: t('目標は、[[エリア 1 位]]！', 'The goal: [[#1 in the area]]!') },
-      ],
+      pages: [{ text: t('1 か月目、おつかれさま！ 目標は、[[エリア 1 位]]を 2 か月続けて[[町を制覇]]すること。', 'Month one, done! The goal: hold [[#1 in the area]] for two months and [[conquer the town]].') }],
       ok: t('ランキングを見る', 'See the ranking'),
     },
     say: () => t('「マーケティング」→「企業ランキング」を見てみよう。', 'Check Marketing → Ranking.'),
@@ -382,19 +333,33 @@ export const TUT: TutStep[] = [
   },
 ];
 
-/** 最後の会話（見習い期間のおしまい） */
+/** 最後の会話（見習い期間のおしまい。P-6）。「あなたの思うままに」で手を離さない：次の一手の行を指して終わる */
 export const TUT_END: TutPage[] = [
-  { text: t('見習い期間はここまで！ ここからは、あなたの思うままに。', 'That’s the end of the apprentice month! From here, it’s all yours.') },
-  { text: t('このランドに、名前を轟かせよう！', 'Let’s make our name known across this land!') },
-  // 段 UX1（A-3）：懐中時計を金色の枠で囲む（▶⏩ でも進める）
-  { text: t('右下の[[懐中時計]]か、上の [[▶]] を押すと、次の月が始まるよ。', 'Press the [[pocket watch]] at the bottom right, or [[▶]] at the top, to start the next month.'), focus: '.isl-next-month' },
+  { text: t('見習い期間はここまで！ 迷ったら、右上の[[次の一手]]を押してね。', 'That’s the apprentice month! If you’re unsure, tap [[Next move]] at the top right.'), focus: '.isl-nextline' },
+  { text: t('[[看板]]の名前を、このランドに轟かせよう！ 光る[[懐中時計]]か [[▶]] で次の月へ。', 'Let’s make our [[sign]] known across this land! The glowing [[pocket watch]] or [[▶]] starts the next month.'), focus: '.isl-next-month' },
 ];
+
+/**
+ * 束 Q（W2A）：2 か月目の「買う人を雇おう」（もとの段 scm・recruit・hire）。素材が減ってきた日に 1 回（p1/nextstep.ts の learnDue）。
+ * 会話のあとは、次の一手の行が 研究 → 雇う → 置く を順に指す
+ */
+export const LEARN_TALK = (): TutPage[] => [
+  { text: t('[[素材]]が減ってきたよ。買う人がいないから、このままだと工房が止まっちゃう。', 'Our [[materials]] are running low. With no buyer, the workshop will stop.'), show: 'cycle' },
+  { text: t('[[買い付ける人]]を雇えば、素材は毎日届くよ。研究 → 雇う → 置く の順にやろう！', 'Hire a [[buyer]] and materials arrive every day. Research → hire → assign!') },
+];
+
+/** 束 Q（W2A）：「買う人を雇おう」の途中の、画面の中の一言（もとの段 recruit・hire の tips） */
+export const LEARN_TIPS: Partial<Record<string, (s: P1State) => string>> = {
+  skills: (s) => (s.skills.includes('hire') ? t('研究できた！ 右上の [[✕]] で戻ると、次は雇う人を選ぶよ。', 'Researched! Close with [[✕]] and pick someone to hire next.') : t('光っている[[人材の募集]]の「研究する 30 RP」を押そう！', 'Press Research 30 RP on the glowing [[Recruiting]] panel!')),
+  hire: () => t('光っているのが、候補のなかで[[調達]]がいちばん得意なヒーロー。「雇う」を押そう！', 'The glowing card is the best [[buyer]] among the candidates. Tap Hire!'),
+  staff: () => t('① 調達の光っている四角をタップして、雇ったヒーローを選ぼう！', 'Tap the glowing square under ① Buy and choose your new hero!'),
+};
 
 /**
  * 段の並びを変えたら上げる。セーブの段の番号が古い並びのものなら、条件を見て今いるべき段に置き直す
  * （古い番号のままだと、まだ工房で何も作っていないのに「素材」の段になる、などが起きる）。
  */
-export const TUT_VERSION = 4;
+export const TUT_VERSION = 5;
 
 /** いまの段で、地図で指さす建物（中を開いてほしいとき） */
 export const pointOf = (st: TutStep | undefined): 'workshop' | 'shop' | null => (st?.id === 'craft' ? 'workshop' : st?.id === 'sell' ? 'shop' : null);
@@ -404,6 +369,8 @@ export function tutFix(s: P1State) {
     s.tutV = TUT_VERSION;
     return;
   }
+  // 束 Q（W2A・版 5）：1 か月目を締めたあとの古いセーブは、発掘の下見を済んだことにする（2 か月目の役所の手紙で発掘に出会う）
+  if ((s.tutV ?? 0) < 5 && s.reports.length > 0) s.flags.digTry ??= 'done';
   let k = 0;
   while (k < TUT.length && TUT[k].done(s, new Set())) k++;
   s.tut = k;

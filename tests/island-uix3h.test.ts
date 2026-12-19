@@ -164,7 +164,7 @@ describe('共通の道具（ヒーローの札・段の札・ランクの札・�
 describe('ヒーローの配置', () => {
   it('今の目印：枠は .isl-slot（is-empty・is-hot）。チュートリアルの強調は今と同じ条件', () => {
     expect(ST).toContain("cls: `uxh-slot isl-slot${st ? '' : ' is-empty'}${o.hot ? ' is-hot' : ''}`");
-    expect(ST).toContain("hot: hot || (ctx.step?.() === 'hire' && !buyer),");
+    expect(ST).toContain("hot: hot || ((ctx.step?.() ?? ctx.learn?.()) === 'hire' && !buyer),");
     expect(ST).toContain("hot: hot || (ctx.step?.() === 'haul' && !haulers.length),");
     expect(ST).toContain("H.mineTip(ctx, 'staff', tipBox);");
     expect(ST).toContain("'div.uxh-lanes.isl-lanes'");
@@ -195,13 +195,13 @@ describe('人材登用', () => {
   it('今の目印：.isl-hero-card（is-rec）の中の .isl-btn.is-on で雇う・待機中の人の配置は .isl-btn.is-on（チュートリアルの段で is-guide）', () => {
     expect(ST).toContain("el(`div.uxh-cand.isl-hero-card${rec ? '.is-rec' : ''}");
     expect(ST).toContain("el<HTMLButtonElement>('button.isl-btn.is-on.ux-front.uxh-hire'");
-    expect(ST).toContain("el<HTMLButtonElement>(`button.isl-btn.is-on.uxh-go${ctx.step?.() === 'hire' ? '.is-guide' : ''}`");
+    expect(ST).toContain("el<HTMLButtonElement>(`button.isl-btn.is-on.uxh-go${(ctx.step?.() ?? ctx.learn?.()) === 'hire' ? '.is-guide' : ''}`");
     expect(ST).toContain("H.mineTip(ctx, 'hire', tipBox);");
   });
   it('はじめにめくっておく札は、チュートリアルなら調達にいちばん向いている人（押す回数は今と同じ）', () => {
     expect(APPRENTICES).toEqual([10001, 10002, 10003]);
     // 段 UIX5a：前の画面（同じ条件で並べ替えていた）は外したので、新しい画面の条件だけを見る
-    expect(ST).toContain("ctx.step?.() === 'hire' && !s.staff.some((x) => !APPRENTICES.includes(x.hero))");
+    expect(ST).toContain("(ctx.step?.() ?? ctx.learn?.()) === 'hire' && !s.staff.some((x) => !APPRENTICES.includes(x.hero))");
     expect(ST).toContain('flipped = recBuy ?? pool[0] ?? null;');
   });
   it('出す中身：契約金と月給・能力（6 つの仕事のランクと数）・候補が 0 人の理由・カリスマ度（1 か月目は出さない）・足りないときは「あと N G」', () => {

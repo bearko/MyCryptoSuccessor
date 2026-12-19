@@ -1068,6 +1068,9 @@ function stallMoves(s: P1State, st: Stall | null, bal: () => GoodsBal[], sells: 
       // 作りすぎ：品切れ間近の商品の素材を注文 → 台を分ける → 売る手（販売の手のうち、いま打てるもの）。
       // 運ぶ人を足す手は、お店に品が余っているあいだは出さない（たまる数が増えるだけ。所見 R2-14）。
       // 工房に品がたまっているのに棚がからのお店があるときだけ、運ぶ力の手を先に（品はあるのに届いていない）
+      // 束 Q：閉まっているお店（売り場に人がいない）があれば、まずそこを開ける。売る力を足すいちばん安い手で、次のお店や棚より先
+      // （作りすぎの月に「もう 1 軒建てる」が先頭に来て、閉まったお店が 2 軒になった）
+      add(clerkMove(s));
       haulFirst();
       add(matchMove(s, why, bal()));
       add(starveMove(s, bal()));
@@ -1077,6 +1080,7 @@ function stallMoves(s: P1State, st: Stall | null, bal: () => GoodsBal[], sells: 
       // 置き場所がいっぱい：買うことも作ることもできないので、まず置き場所を広げる。商品でいっぱいなら、作りすぎの手（台を回す・売る手）も
       add(storeMove(s, 'stall', why));
       if (fullOfGoods(s)) {
+        add(clerkMove(s));
         haulFirst();
         add(matchMove(s, why, bal()));
         add(spreadMove(s, 'stall', why, bal()));
@@ -1090,7 +1094,7 @@ function stallMoves(s: P1State, st: Stall | null, bal: () => GoodsBal[], sells: 
     else if (st.why === 'empty') for (const m of sells().filter((x) => x.id.startsWith('stock:')).slice(0, 1)) add({ ...m, src: 'stall', why });
   }
   // 開いているお店はあるが、閉まっているお店（売り場に人がいない）もある：人を置く
-  if (st?.why !== 'noclerk') add(clerkMove(s));
+  if (st?.why !== 'noclerk' && !out.some((m) => m.id === 'assign:shop' || m.id === 'hire:shop' || m.id.startsWith('part:'))) add(clerkMove(s));
   // 手で決めた調達の量が、いま要る量より少ない：合わせ直す
   if (!out.some((m) => m.id === 'proc:match')) add(underMove(s, bal()));
   // 資金が少ない（手元がひと月の固定費の半分を切った）：先に、持ち場の無い人にバイトをしてもらう

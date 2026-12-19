@@ -26,6 +26,7 @@ import { storeFix } from '../../src/island/p1/stock';
 import { bestReply, reply } from '../../src/island/p1/cs';
 import { MEET_IDLE_DAYS } from '../../src/island/p1/digmeet';
 import { closeShop, dumpPool, rescueDue, rescueOf, sideTarget } from '../../src/island/p1/rescue';
+import { keepMats, TRY_RP } from '../../src/island/p1/tut';
 import {
   accept,
   adCost,
@@ -262,7 +263,7 @@ function answerCards(s: P1State, mode: 'rec' | 'light', log?: (x: string) => voi
   }
 }
 
-// ---------------------------------------------------------------- チュートリアル（タオックスの 1 か月目。tut.ts の段のとおり）
+// ---------------------------------------------------------------- チュートリアル（タオックスの 1 か月目。tut.ts の段のとおり。束 Q・W2A の並び）
 
 /**
  * 案内のとおりに 1 か月目を進める：工房（案内の場所）→ MCHアーティストを作業台に・センス → 素材を 1 ロット → よろず屋（案内の場所）→
@@ -271,7 +272,14 @@ function answerCards(s: P1State, mode: 'rec' | 'light', log?: (x: string) => voi
  */
 export function playTutorial(s: P1State, onDay: (d: DayResult) => void): string | null {
   const wait = (ok: () => boolean, max: number) => {
-    for (let k = 0; k < max && !ok(); k++) onDay(step(s));
+    for (let k = 0; k < max && !ok(); k++) {
+      // 束 Q（W2A）：見習い期間の素材は、マインちゃんが頼み足す（tut.ts の keepMats）
+      if (typeof s.tut !== 'number' || s.tut < 99) {
+        s.tut = s.tut ?? 0;
+        keepMats(s);
+      }
+      onDay(step(s));
+    }
     return ok();
   };
   const w = tutSpot(s, 'workshop');
@@ -292,14 +300,22 @@ export function playTutorial(s: P1State, onDay: (d: DayResult) => void): string 
   // 流れの案内：初売上まで見守る
   wait(() => !!s.flags.firstSale, 25);
   s.flags.tour = true;
+  // 束 Q（W2A）：発掘の下見（研究ポイントは 15 を必ず。掘る手は自動プレイでは数えない）・締め・ランキング
+  s.flags.digTry = 'done';
+  s.rp = (s.rp ?? 0) + TRY_RP;
+  if (!wait(() => s.reports.length > 0, 40)) return '1 か月目が締まらない';
+  s.flags.ranking = true;
+  s.tut = 99;
+  s.monthPause = false;
+  // 2 か月目のはじめ：「買う人を雇おう」（研究 → 雇う → 置く）。実際は素材が減ってきた日（learnDue）だが、
+  // 案内に従う人はすぐ済ませるとみなす（見習い明けの状態を前の並びとそろえ、打ち手の層の計測を比べられるように）
+  s.flags.learn = 'go';
   openHQ(s);
   if (learn(s, 'hire')) return '人材の募集を研究できない';
   s.flags.hireUnlocked = true;
   const pick = [...s.hirePool].sort((a, b) => aptitude(heroStats(b), 'buy') - aptitude(heroStats(a), 'buy'))[0];
   if (pick == null || hire(s, pick) || assign(s, pick, 'buy')) return '調達係を雇えない';
-  if (!wait(() => s.reports.length > 0, 40)) return '1 か月目が締まらない';
-  s.flags.ranking = true;
-  s.tut = 99;
+  s.flags.learn = 'done';
   return null;
 }
 
@@ -692,7 +708,7 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
     out.ms = performance.now() - t0;
     return out;
   }
-  moves.push('tut:チュートリアル（工房・センス・素材 1 ロット・よろず屋・店員・運搬係・人材の募集・調達係）');
+  moves.push('tut:チュートリアル（工房・センス・素材 1 ロット・よろず屋・店員・運搬係・発掘の下見 → 2 か月目に人材の募集・調達係）');
 
   let brain: 'idle' | 'guided' = kind;
   const setupTown = () => !s.reports.length;

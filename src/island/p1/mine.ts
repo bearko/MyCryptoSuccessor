@@ -35,7 +35,7 @@ const nameOf = (id: number) => {
 
 // ---------------------------------------------------------------- 初売上までの流れの案内（チュートリアル。main.ts の tour*。文はそのまま）
 
-export type TourKey = 'intro' | 'buy' | 'craft' | 'haul' | 'look' | 'inside' | 'end';
+export type TourKey = 'buy' | 'craft' | 'haul' | 'look' | 'inside' | 'end';
 export type TourEv = 'made' | 'dropped' | 'sold';
 export interface TourStage {
   key: TourKey;
@@ -49,14 +49,16 @@ export interface TourStage {
   speed: number;
 }
 export const TOUR: TourStage[] = [
-  { key: 'intro', label: '', say: t('準備ばっちり！ ここから、エクステが売れるまでの流れを一緒に見てみよう。', 'All set! Let’s watch how an Extension gets from start to sale.'), speed: 0 },
-  { key: 'buy', label: t('① 調達', '① Buy'), say: t('まずは[[① 調達]]。卸問屋から、工房へ素材が届くよ。', 'First, [[① Buy]]: materials travel from the wholesaler to the workshop.'), then: t('素材がないと、工房は何も作れないんだ。', 'Without materials, the workshop can’t make anything.'), speed: 0.3 },
-  { key: 'craft', label: t('② 製造', '② Craft'), say: t('[[② 製造]]。職人が作業台でセンスを作っているよ。建物のまわりの輪が一周したら、できあがり！', '[[② Craft]]: the crafter is making Sensu. When the ring around the building completes, a batch is done!'), then: t('できた！ 作るには、何日か時間がかかるんだね。', 'Done! Crafting takes a few days.'), wait: 'made', speed: 1 },
-  { key: 'haul', label: t('③ 物流', '③ Haul'), say: t('[[③ 物流]]。運搬係が工房を出て、道路を通ってお店まで荷車を押していくよ。', '[[③ Haul]]: the hauler leaves the workshop and pushes the cart along the road to the shop.'), then: t('お店に着いた！ 遠いお店ほど、運ぶのに日数がかかるよ。', 'Delivered! The farther the shop, the longer it takes.'), wait: 'dropped', speed: 0.5 },
-  { key: 'look', label: t('④ 販売', '④ Sell'), say: t('[[④ 販売]]。お店に注目！ 届いた商品を目当てに、お客さんが入っていくよ。', '[[④ Sell]]: watch the shop! Customers are heading in.'), then: t('[[お店]]をタップして、中をのぞいてみよう！', 'Tap the [[shop]] to look inside!'), speed: 0 },
-  { key: 'inside', label: t('④ 販売', '④ Sell'), say: t('店員が商品を棚に並べて、お客さんを待っているよ。お客さんが手に取って、レジに来るかな？', 'The clerk shelves the goods and waits. Will a customer pick one up and pay?'), then: t('売れた！ お客さんがレジでお金を払ってくれて、はじめて売上になるんだ。', 'Sold! Sales only happen when a customer pays at the register.'), wait: 'sold', speed: 2 },
-  { key: 'end', label: '', say: t('① 調達 → ② 製造 → ③ 物流 → ④ 販売。どれか 1 つでも止まると、売上も止まるよ。', '① Buy → ② Craft → ③ Haul → ④ Sell. If any one stops, sales stop too.'), speed: 0 },
+  // 束 Q（W2A・R3-09）：20 秒の自動の見学。字幕は短く、自動で進む（押すと早送り・「とばす」）
+  { key: 'buy', label: t('① 調達', '① Buy'), say: t('[[① 調達]]：問屋から工房へ、素材が届くよ。', '[[① Buy]]: materials arrive at the workshop.'), then: t('素材がないと、何も作れないんだ。', 'No materials, nothing to make.'), speed: 0.6 },
+  { key: 'craft', label: t('② 製造', '② Craft'), say: t('[[② 製造]]：職人がセンスを作るよ。', '[[② Craft]]: the crafter makes Sensu.'), then: t('できた！', 'Done!'), wait: 'made', speed: 6 },
+  { key: 'haul', label: t('③ 物流', '③ Haul'), say: t('[[③ 物流]]：荷車でお店へ運ぶよ。', '[[③ Haul]]: the cart heads to the shop.'), then: t('お店に着いた！', 'Delivered!'), wait: 'dropped', speed: 5 },
+  { key: 'look', label: t('④ 販売', '④ Sell'), say: t('[[④ 販売]]：お客さんが入っていくよ。', '[[④ Sell]]: customers head in.'), then: t('お店の中をのぞいてみよう。', 'Let’s look inside.'), speed: 0 },
+  { key: 'inside', label: t('④ 販売', '④ Sell'), say: t('店員が棚に並べて、お客さんを待つよ。', 'The clerk shelves goods and waits.'), then: t('売れた！ レジで払ってもらって、はじめて売上だよ。', 'Sold! It counts once they pay at the register.'), wait: 'sold', speed: 6 },
+  { key: 'end', label: '', say: t('① → ② → ③ → ④。1 つでも止まると、売上も止まるよ。', '① → ② → ③ → ④. If one stops, sales stop.'), speed: 0 },
 ];
+/** 束 Q（W2A）：字幕を出しておく長さ（ミリ秒。字数で。押すと早送り） */
+export const tourCapMs = (text: string) => Math.max(1000, Math.min(2200, talkLen(text) * 65));
 /**
  * 流れの案内の段の進み：say（はじめの一言。時間は止まる）→ watch（できごとを待つ）→ then（できごとのあとの一言）
  */

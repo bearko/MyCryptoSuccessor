@@ -316,8 +316,8 @@ describe('選ぶ引き出し', () => {
     expect(tut).not.toContain("t('光っている四角をタップして、[[MCHアーティスト]]を選ぼう！'");
     expect(tut).toContain('光っている「[[職人を置く]]」のキーを押して');
     expect(tut).toContain('光っている「[[作る物を選ぶ]]」を押そう');
-    expect(tut).toContain('[[自動製造]]のスイッチが「入」になっていると');
-    expect(tut).toContain("focus: '.isl-plan-auto'");
+    // 束 Q（W2A）：工房の設定のあとの 4 枚（自動製造のスイッチの説明）は、読む量を減らすためにやめた（作る物は会話のキーで決める）
+    expect(tut).not.toContain('sheetTalk: {');
     // 新しい工房の札にも、会話が囲む所の目印がある
     expect(src('uix/screens/workshop.ts')).toContain('div.uxs-ctl-row.isl-plan-auto');
   });

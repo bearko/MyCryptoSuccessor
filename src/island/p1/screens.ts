@@ -73,6 +73,8 @@ export interface Ctx {
   build?: (id: string, at?: [number, number]) => void;
   /** チュートリアルのいまの段（tut.ts の id。終わっていれば null） */
   step?: () => string | null;
+  /** 束 Q（W2A）：2 か月目の「買う人を雇おう」の途中（研究＝'recruit'・雇う／置く＝'hire'。手引きの段と同じ光らせ方） */
+  learn?: () => 'recruit' | 'hire' | null;
   /** 効果音 */
   sfx?: (k: Sfx, gain?: number, rate?: number) => void;
   /** スキルツリーを開く（focus：枝の key かスキルの id。そのパネルを真ん中に） */
@@ -179,6 +181,45 @@ export function mineTip(ctx: Ctx, screen: string, body: HTMLElement) {
   dockShown = text;
   d.el.hidden = false;
   requestAnimationFrame(dockPad);
+  dockWatch();
+}
+
+/**
+ * 束 Q（W2A・R3-04・K-2）：下の一言の札は、光る枠（いま押す所）と重ならない側に出す。下で重なれば上へ、上でも重なれば 1 行にたたむ。
+ * 札が出ているあいだだけ、コマごとに見る（光る枠は画面をスクロールすると動く）
+ */
+export function dockSide(dockR: { top: number; bottom: number }, ringR: { top: number; bottom: number } | null, topR: { top: number; bottom: number }): 'bottom' | 'top' | 'mini' {
+  if (!ringR) return 'bottom';
+  const hit = (a: { top: number; bottom: number }) => a.top < ringR.bottom && ringR.top < a.bottom;
+  if (!hit(dockR)) return 'bottom';
+  if (!hit(topR)) return 'top';
+  return 'mini';
+}
+let dockRaf = 0;
+function dockWatch() {
+  if (dockRaf) return;
+  const tick = () => {
+    dockRaf = 0;
+    const d = dock;
+    if (!d || d.el.hidden || !d.el.isConnected) return;
+    const ring = document.querySelector<HTMLElement>('.uxc-guide:not([hidden])');
+    const rr = ring ? ring.getBoundingClientRect() : null;
+    const was = d.el.classList.contains('is-top') ? 'top' : d.el.classList.contains('is-mini') ? 'mini' : 'bottom';
+    // 下にあるときの場所で比べる（上に動かしたあと、また下へ戻せるか）
+    const hgt = d.el.getBoundingClientRect().height;
+    const foot = parseFloat(getComputedStyle(d.root).getPropertyValue('--foot-h')) || 0;
+    const bottomR = { top: innerHeight - foot - 10 - hgt, bottom: innerHeight - foot - 10 };
+    const hud = parseFloat(getComputedStyle(d.root).getPropertyValue('--hud-h')) || 56;
+    const topR = { top: hud + 8, bottom: hud + 8 + hgt };
+    const side = dockSide(bottomR, rr && rr.width > 0 ? { top: rr.top, bottom: rr.bottom } : null, topR);
+    if (side !== was) {
+      d.el.classList.toggle('is-top', side === 'top');
+      d.el.classList.toggle('is-mini', side === 'mini');
+      dockPad();
+    }
+    dockRaf = requestAnimationFrame(tick);
+  };
+  dockRaf = requestAnimationFrame(tick);
 }
 
 /** 開いている札（1 日ごとに描き直す） */

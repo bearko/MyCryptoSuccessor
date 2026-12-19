@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sku } from '../src/island/p1/data';
-import { assign, clearWaiting, deserializeP1, grantFirst, myShops, myWorkshop, newP1, poolUsed, procMats, procQty, serializeP1, setProcQty, stallOf, step, type P1State, type Report } from '../src/island/p1/model';
+import { assign, clearWaiting, deserializeP1, fullUse, grantFirst, liveSkus, myShops, myWorkshop, newP1, poolUsed, procMats, procQty, serializeP1, setProcQty, stallOf, step, type P1State, type Report } from '../src/island/p1/model';
 import { coreOfCard, newCards, type Card } from '../src/island/p1/card';
 import { newDeleg } from '../src/island/p1/deleg';
 import { planOf } from '../src/island/p1/plan';
@@ -60,6 +60,45 @@ describe('打ち手の層：いちばんの案だけで 8 か月', () => {
     expect(months.filter((m) => m.ratio < 0.85).map((m) => Math.round(m.ratio * 100))).toEqual([]);
     // 8 か月で売上は伸びている
     expect(months[7].rev).toBeGreaterThan(months[0].rev);
+  });
+});
+
+describe('買い付けの弁：たまっているのが一部の商品だけなら、ほかの商品の素材は買う（束 Q）', () => {
+  /** 作業台 2 つで、棚に並べている 2 つの商品を作っている会社 */
+  function two(): { s: P1State; a: ReturnType<typeof sku>; b: ReturnType<typeof sku> } {
+    const s = fresh(1);
+    const a = sku('Sensu', 'C');
+    const b = sku('Scissors', 'C');
+    const w = s.slots[0].worker ?? s.staff[0].hero;
+    s.slots = [{ ...s.slots[0], sku: a, worker: w }, { ...s.slots[0], sku: b, worker: w }];
+    s.shops[myShops(s)[0].uid].shelves = [a, b];
+    return { s, a, b };
+  }
+  it('liveSkus：たまっていない商品だけを返す。全部たまっている・どれもたまっていない・作っている商品が 1 つ のときは null（今までどおり）', () => {
+    const { s, a, b } = two();
+    const shelf = new Set([a, b]);
+    s.stock = { [a]: 30, [b]: 480 };
+    expect([...liveSkus(s, shelf, 400)!]).toEqual([a]);
+    s.stock = { [a]: 300, [b]: 480 };
+    expect(liveSkus(s, shelf, 400)).toBeNull();
+    s.stock = { [a]: 30, [b]: 40 };
+    expect(liveSkus(s, shelf, 400)).toBeNull();
+    // 棚に並べていない商品は数えない（作っている商品が 1 つの扱い）
+    s.stock = { [a]: 30, [b]: 480 };
+    expect(liveSkus(s, new Set([b]), 400)).toBeNull();
+    // 人のいない作業台の商品も数えない
+    s.slots[0].worker = null;
+    expect(liveSkus(s, shelf, 400)).toBeNull();
+  });
+  it('fullUse の only：その商品の作業台が使う素材だけ（たまっている商品のぶんは入らない）', () => {
+    const { s, a, b } = two();
+    const all = fullUse(s);
+    const onlyA = fullUse(s, false, new Set([a]));
+    const onlyB = fullUse(s, false, new Set([b]));
+    const mats = new Set([...Object.keys(onlyA), ...Object.keys(onlyB)]);
+    expect(mats.size).toBeGreaterThan(0);
+    for (const m of mats) expect((onlyA as Record<string, number>)[m] ?? 0).toBeLessThanOrEqual((all as Record<string, number>)[m] ?? 0);
+    expect(Object.keys(onlyA).sort()).not.toEqual(Object.keys(onlyB).sort());
   });
 });
 

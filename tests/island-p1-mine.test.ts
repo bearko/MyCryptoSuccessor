@@ -103,12 +103,14 @@ describe('1 枚 60 字まで', () => {
   it('画面の中に残したマインちゃんの一言は 1 行・30 字まで', () => {
     for (const x of [ZERO_LINE(), DONATE_LINE(), MEET_WALL(), PEEK_TIP(), AGAIN_TIP(), DEEP_TIP()]) expect(talkLen(x), x).toBeLessThanOrEqual(LINE_MAX);
   });
-  it('チュートリアルの会話の流れ（枚数）は変えていない', () => {
-    // 段 UX1（C-9）：scm 段の intro は 2 枚 → 1 枚（「作って、運んで、売れた」は流れの案内で見たばかり）
-    expect(TUT.map((st) => st.intro?.pages.length ?? 0)).toEqual([4, 0, 5, 0, 0, 0, 3, 3, 0, 1, 3, 0, 0, 2]);
-    expect(TUT.find((x) => x.id === 'craft')?.sheetTalk?.pages).toHaveLength(4);
-    expect(TUT_END).toHaveLength(3);
-    expect(TOUR).toHaveLength(7);
+  it('チュートリアルの会話の流れ（枚数）：束 Q・W2A の並びで決めた枚数（増やすときはこのテストと記録を直す）', () => {
+    // 段 UX1（C-9）：scm 段の intro は 2 枚 → 1 枚。束 Q・W2A：工房 2・作業台 2（＋作る 1）・店番 1・運ぶ 1・下見 1・ランキング 1。
+    // 工房の設定のあとの 4 枚（sheetTalk）はやめた。scm・recruit・hire は 2 か月目の LEARN_TALK（2 枚）
+    expect(TUT.map((st) => st.intro?.pages.length ?? 0)).toEqual([2, 0, 2, 0, 0, 0, 1, 1, 0, 1, 0, 1]);
+    expect(TUT.find((x) => x.id === 'craft')?.acts?.[0].pages).toHaveLength(1);
+    expect(TUT.find((x) => x.id === 'craft')?.sheetTalk).toBeUndefined();
+    expect(TUT_END).toHaveLength(2);
+    expect(TOUR).toHaveLength(6);
   });
 });
 

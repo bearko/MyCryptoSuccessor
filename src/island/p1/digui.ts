@@ -17,7 +17,7 @@ import { assetUrl } from '../../render/images';
 import { icon } from '../../ui/dom';
 import { PRODUCT, TABLET, crewPaceText, type Mat, type Tier } from './data';
 import { RARITY_JA } from '../../game/catalog';
-import { blastSize, bombPower, bombsLeft, dig, digRepeatMs, digSite, drill, drillLen, DRILL_FUEL, extName, extRank, extRarity, hasDrill, layersOf, epicRelicsOpen, rareRelicsOpen, reachCells, sessionSec, type DigErr, type DigFound, type DigHit, type DigItem, type DigLayout, type RunEnd } from './model';
+import { blastSize, bombPower, bombsLeft, dig, digRepeatMs, digSite, drill, drillLen, DRILL_FUEL, extName, extRank, extRarity, hasDrill, layersOf, epicRelicsOpen, rareRelicsOpen, reachCells, runStruck, runWaiting, sessionSec, type DigErr, type DigFound, type DigHit, type DigItem, type DigLayout, type RunEnd } from './model';
 import { bulletEl } from './chartkit';
 import { rpStackEl, studyEl } from './r2ui';
 import { DEEP_LOCK, DUNGEON_TAB, EPIC_VALUE_TEXT, RARE_RELIC_NOTE, seriesTag, aimStep, anyPeek, biggestFx, cellOf, cellView, crewInfo, digBlock, digErrText, digRec, digSpec, digSpecText, digStatus, dungeonNotes, findLabel, fxOf, gotLines, lockedLayer, nextLvText, noteEntries, noteTablets, noteTabs, noteTotals, relicLine, runBar, stars, type Aim, type CellView } from './digview';
@@ -50,6 +50,8 @@ export interface DigHooks {
   peekTip?: () => boolean;
   /** 発掘との出会いの最初の作業（壁の掘り方の一言を出す） */
   meetFirst?: () => boolean;
+  /** 束 Q（W2A）：発掘の下見（手引きの段 digTry）。時計を止めて 3 打の練習 → 本番 */
+  tryRun?: () => boolean;
   /** 再発掘（ランクアップの災害のあと）で初めて RP が入った（マインちゃんの一言を出したら true。main.ts が flags に記録） */
   againTip?: () => boolean;
 }
@@ -281,8 +283,14 @@ export function openDig(ctx: Ctx, hooks: DigHooks, note?: string) {
   // 上の帯・吹き出し・「次の月へ」の位置を合わせる
   ctx.refresh();
   // 発掘との出会いの最初の作業：壁の掘り方（作業を止めない小さな吹き出し）
-  if (hooks.meetFirst?.()) mineSay(MEET_WALL(), 9000);
+  if (hooks.tryRun?.()) mineSay(TRY_WALL(), 30000);
+  else if (hooks.meetFirst?.()) mineSay(MEET_WALL(), 9000);
 }
+
+/** 束 Q（W2A）：下見の練習の一言（時計は止まっている） */
+const TRY_WALL = () => t('時計は止まっているよ。光る壁を指でなぞって、まず 3 回掘ってみよう！', 'The clock is stopped. Trace the wall with your finger and dig 3 times first!');
+/** 指で触る画面（スマホ）。「カーソル」と言わない（R3-17） */
+const touchUi = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 /** 発掘画面の外枠（main.ts が「次の月へ」の位置に使う） */
 export const digRect = () => P?.el.getBoundingClientRect() ?? null;
@@ -540,7 +548,13 @@ export function refreshDig() {
       ? digErrText(block)
       : p.drillArm
         ? t(`ドリル：マスを押すと、そのマスが奥へ ${drillLen(s)} 層はがれる`, `Drill: tap a cell to peel ${drillLen(s)} layers off it`)
-        : t('マスにカーソルを当てる・指でなぞると掘れる（手前の層から 1 枚ずつ）', 'Hover a cell or drag your finger to dig (one layer at a time)');
+        : runWaiting(s)
+          ? p.hooks.tryRun?.()
+            ? t('いまは時計が止まっているよ。まず 3 回、なぞって掘ってみよう', 'The clock is stopped. Trace to dig 3 times first')
+            : t('なぞって掘りはじめると、時計が動きだすよ', 'The clock starts when you begin digging')
+          : touchUi()
+            ? t('指でなぞると掘れる（手前の層から 1 枚ずつ）', 'Drag your finger to dig (one layer at a time)')
+            : t('マスにカーソルを当てる・クリックで掘れる（手前の層から 1 枚ずつ）', 'Hover or click a cell to dig (one layer at a time)');
   p.why.textContent = msg;
   p.why.className = `isl-dig-why ${live && p.err!.good ? 'is-warn' : live || block ? 'is-bad' : ''}`;
   p.el.classList.toggle('is-drill', p.drillArm);
@@ -552,7 +566,7 @@ export function refreshDig() {
 }
 
 /** 発掘画面の中のマインちゃんの小さな吹き出し（作業を止めない。OK か時間で消える） */
-function mineSay(text: string, ms: number) {
+function mineSay(text: string, ms: number, ok = true) {
   const p = P;
   if (!p) return;
   p.el.querySelector('.isl-dig-mine')?.remove();
@@ -562,7 +576,8 @@ function mineSay(text: string, ms: number) {
   mi.alt = '';
   const txt = h('p');
   txt.append(rich(text));
-  w.append(mi, txt, btn('OK', () => w.remove(), 'is-on'));
+  w.append(mi, txt);
+  if (ok) w.append(btn('OK', () => w.remove(), 'is-on'));
   p.el.append(w);
   window.setTimeout(() => w.isConnected && w.remove(), ms);
 }
@@ -831,6 +846,11 @@ function strike(x: number, y: number, quiet = false): 'more' | 'broke' | 'err' {
   showHits(hits, boom.length > 0, useDrill);
   for (const b of boom) bombFx(b);
   p.hooks.hit?.(hits);
+  // 束 Q（W2A・R3-17）：最初の 1 打（下見は 3 打の練習のあと）で時計が動きだす
+  if (runStruck(s)) {
+    p.ctx.sfx?.('tap');
+    if (p.hooks.tryRun?.()) mineSay(t('よーい、どん！ 時計が動きだしたよ。掘れるだけ掘ろう！', 'Ready, go! The clock is running. Dig all you can!'), 2600, false);
+  }
   // 再発掘で初めて RP が入った（この周回で初めて掘り出した出土品・石板）：1 回だけ
   if (hits.some((x) => x.again && x.rp > 0) && p.hooks.againTip?.()) mineSay(AGAIN_TIP(), 6000);
   // 資金・RP の帯と吹き出しを描き直す

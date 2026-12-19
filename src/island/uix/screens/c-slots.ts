@@ -6,6 +6,8 @@
  */
 import type { drawer, pickExt, pickHero } from '../../p1/heroui';
 import type { TutPage } from '../../p1/tut';
+import type { NextLineView } from './nextline';
+import type { SignView } from './prologue';
 import type { FinCall } from './finale';
 
 /** マインちゃんの会話（p1/main.ts の showTalk と同じ中身。本体の中だけにある道具は、ここで渡す） */
@@ -56,6 +58,9 @@ export interface AyumiCall {
 }
 
 export interface UxcScreens {
+  /** 束 Q（W2A）：次の一手の 1 行（ミッションの札の先頭。nextline.ts）・序章の看板（店の名前。prologue.ts） */
+  nextLine?: (v: NextLineView) => HTMLElement;
+  sign?: (v: SignView) => HTMLElement;
   /** 束 Q（W2B）：題のカード・石板を読む・あゆみ（中身は story.ts。はじめて開くときに読む） */
   title?: (o: TitleCall) => void;
   tablet?: (o: TabletCall) => void;

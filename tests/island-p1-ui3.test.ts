@@ -110,7 +110,13 @@ describe('まとめた画面の飛び先', () => {
         expect(x!.parts[0]).toBe(first[hl]);
       }
     }
-    expect(seen.size).toBeGreaterThanOrEqual(5);
+    // 束 Q（W2A）：建築・調達・サプライチェーンの段は地図とマインちゃんへ。人材登用・配置は 2 か月目の「買う人を雇おう」（main.ts の goLearn）が開く
+    for (const hl of ['hr:hire', 'hr:staff']) seen.add(hl);
+    for (const hl of seen) {
+      const [m, k] = hl.split(':');
+      expect(subDefs(m as DeptId, COMMON).find((y) => y.key === k)?.name, hl).toBe(names[hl]);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(3);
   });
 });
 

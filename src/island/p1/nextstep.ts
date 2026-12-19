@@ -1,0 +1,135 @@
+/**
+ * 束 Q（W2A）：「次の一手」（手引きのあとも、いつも地図に 1 行）と、2 か月目の「買う人を雇おう」・「おかえり」の決まり。DOM なし・テストつき。
+ * 中身は案内の束（W1A）の打ち手の層 planmoves.ts をそのまま使う（同じ決まりを 2 つ作らない）：
+ *   1. 手引きのあいだ → 出さない（手引きのミッション）
+ *   2. 買う人を雇おう（素材が減ってきた日から。研究 → 雇う → 置く）
+ *   3. 資金がマイナス → 立て直す札（rescueui.ts）
+ *   4. 打ち手の層のいちばん効く手（planMoves。押すと確かめの 1 枚：scm.ts の openMove）
+ *   5. 効く手が無い（順調）→ 町の制覇までの残り（1 位 N / 2 か月・発表の準備 N / M）。月末ポーズなら「次の月へ」
+ * 画面は uix/screens/nextline.ts（本体 main.ts は差し込むだけ）。
+ */
+import { t } from '../../i18n';
+import { TOP_STREAK, type Mat } from './data';
+import { clearGoal, has, myShops, recipeOf, type P1State } from './model';
+import { planMoves, type Move } from './planmoves';
+import { capitalLine } from './capital';
+
+export type NextState = 'done' | 'booked' | 'todo';
+export interface NextItem {
+  label: string;
+  st: NextState;
+}
+/** 押した先 */
+export type NextGo =
+  | { k: 'move'; move: Move }
+  | { k: 'learn'; part: LearnPart }
+  | { k: 'rescue' }
+  | { k: 'month' }
+  | { k: 'ranking' }
+  | { k: 'chief' }
+  /** 束 Q（W4C・W4D）：都の総力戦の札を開く／物語を読み返す（あゆみ） */
+  | { k: 'capital' }
+  | { k: 'ayumi' };
+export interface NextStep {
+  kind: 'learn' | 'rescue' | 'move' | 'goal';
+  title: string;
+  items: NextItem[];
+  go: NextGo | null;
+  /** 「次の一手：」を付けずに題だけ出す（物語を終えたあとの「Lime 復興 完了」。手ではなく、いまの状態の 1 行） */
+  plain?: boolean;
+}
+
+const inTut = (s: Pick<P1State, 'tut'>) => typeof s.tut === 'number' && s.tut < 99;
+/** 最初の 3 人のほかに雇った人がいる */
+export const hiredSomeone = (s: Pick<P1State, 'staff'>) => s.staff.some((x) => ![10001, 10002, 10003].includes(x.hero));
+export const hasBuyer = (s: Pick<P1State, 'staff'>) => s.staff.some((x) => x.task === 'buy');
+
+// ---------------------------------------------------------------- 2 か月目：買う人を雇おう（もとの手引きの段 scm・recruit・hire）
+
+export type LearnPart = 'skill' | 'hire' | 'staff';
+/** 作っている物の素材が、2 ロットぶんを切った（工房が止まりそう） */
+export function matsLow(s: P1State): boolean {
+  const xs = s.slots.filter((sl) => sl.sku && sl.worker != null).map((sl) => sl.sku!);
+  if (!xs.length) return false;
+  return xs.some((x) => Object.entries(recipeOf(x)).some(([m, q]) => (s.mats[m as Mat] ?? 0) < (q ?? 0) * 2));
+}
+/**
+ * 「買う人を雇おう」の会話を出す日：手引きを終え、お店があり、調達係がいない、まだ出していない。
+ * きっかけは素材が減ってきた日（2 か月目の締めを過ぎても減らなければ、そこで）
+ */
+export function learnDue(s: P1State): boolean {
+  // 月末ポーズ（1 か月目の締めのすぐあと）では出さない：次の月が動きだしてから
+  if (inTut(s) || s.flags.learn || hasBuyer(s) || !myShops(s).length || s.monthPause) return false;
+  return matsLow(s) || s.reports.length >= 2;
+}
+/** 流れの途中（会話を見たが、まだ調達係がいない） */
+export const learnOn = (s: P1State) => s.flags.learn === 'go' && !hasBuyer(s);
+/** いまの一歩：研究（人材の募集）→ 雇う → ① 調達に置く */
+export const learnPart = (s: P1State): LearnPart => (!has(s, 'hire') ? 'skill' : !hiredSomeone(s) ? 'hire' : 'staff');
+export function learnItems(s: P1State): NextItem[] {
+  const p = learnPart(s);
+  const st = (k: LearnPart): NextState => (k === p ? 'todo' : (['skill', 'hire', 'staff'] as LearnPart[]).indexOf(k) < (['skill', 'hire', 'staff'] as LearnPart[]).indexOf(p) ? 'done' : 'todo');
+  return [
+    { label: t('人材の募集を研究する（30 RP）', 'Research Recruiting (30 RP)'), st: st('skill') },
+    { label: t('調達が得意な人を雇う', 'Hire someone good at buying'), st: st('hire') },
+    { label: t('① 調達に置く', 'Assign to ① Buy'), st: st('staff') },
+  ];
+}
+
+// ---------------------------------------------------------------- 次の一手
+
+/** 町の制覇までの残り（R1-08）：1 位 N / 2 か月・発表の準備（お題）N / M */
+export function goalItems(s: P1State): NextItem[] {
+  const g = clearGoal(s);
+  const out: NextItem[] = [{ label: t(`エリア 1 位を ${TOP_STREAK} か月（いま ${Math.min(g.streak, TOP_STREAK)} / ${TOP_STREAK}）`, `#1 for ${TOP_STREAK} months (${Math.min(g.streak, TOP_STREAK)} / ${TOP_STREAK})`), st: g.top ? 'done' : 'todo' }];
+  if (g.all > 0) out.push({ label: g.present ? t('研究成果を発表した', 'Findings presented') : t(`発表の準備：お題 ${g.got} / ${g.all}`, `Findings: targets ${g.got} / ${g.all}`), st: g.present ? 'done' : g.got >= g.all ? 'booked' : 'todo' });
+  return out;
+}
+
+/** いまの「次の一手」（手引きのあいだは null） */
+export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => planMoves(x, 3)): NextStep | null {
+  if (inTut(s)) return null;
+  if (learnOn(s)) {
+    const part = learnPart(s);
+    return { kind: 'learn', title: t('買う人を雇う', 'Hire a buyer'), items: learnItems(s), go: { k: 'learn', part } };
+  }
+  if (s.money < 0) return { kind: 'rescue', title: t('資金を立て直す', 'Get funds back on track'), items: [{ label: t('資金がマイナスです', 'Funds are below zero'), st: 'todo' }], go: { k: 'rescue' } };
+  // 束 Q（W4D）：物語を終えたあとは、読み返す口（会社はそのまま続けられる）
+  if (s.finale?.done) return { kind: 'goal', title: t('Lime 復興 完了', 'Lime restored'), items: [{ label: t('物語を「あゆみ」で読み返す', 'Read the story again'), st: 'done' }], go: { k: 'ayumi' }, plain: true };
+  const ms = moves(s).filter((m) => m.id !== 'dig' || !s.digRun);
+  // 束 Q（W4C）：都では、いまの幕が次の一手（1 幕 旗を立てる → 2 幕 11 部門 → 3 幕 王者との 3 か月）。その下に、いま効く手を 2 つまで
+  const cap = capitalLine(s);
+  if (cap) {
+    const items: NextItem[] = [{ label: cap.text, st: cap.act >= 4 ? ('done' as NextState) : ('todo' as NextState) }, ...ms.slice(0, 2).map((m) => ({ label: m.title, st: 'todo' as NextState }))];
+    return { kind: 'goal', title: t(`都の総力戦：${cap.title}`, `Capital showdown: ${cap.title}`), items, go: { k: 'capital' } };
+  }
+  if (ms.length) {
+    const top = ms[0];
+    const items: NextItem[] = ms.slice(1, 3).map((m) => ({ label: m.title, st: 'todo' as NextState }));
+    return { kind: 'move', title: top.title, items: [...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : []), ...items].slice(0, 3), go: { k: 'move', move: top } };
+  }
+  const g = clearGoal(s);
+  const items = goalItems(s);
+  if (s.monthPause) return { kind: 'goal', title: t('次の月へ進む', 'Start the next month'), items, go: { k: 'month' } };
+  if (g.top && !g.present && g.got >= g.all && g.all > 0) return { kind: 'goal', title: t('町の長に研究成果を発表する', 'Present findings to the town head'), items, go: { k: 'chief' } };
+  return { kind: 'goal', title: t('町の制覇まで', 'Toward conquering the town'), items, go: { k: 'ranking' } };
+}
+
+// ---------------------------------------------------------------- おかえり（R3-19・R1-18）
+
+/** 前に閉じてから、この長さ（ミリ秒）たって開いたら「おかえり」 */
+export const AWAY_MS = 30 * 60 * 1000;
+/** 前回の記録（セーブの外。localStorage に 1 行）：閉じた時刻・月・順位 */
+export interface AwayMark {
+  at: number;
+  rep: number;
+  rank: number | null;
+}
+export const awayMark = (s: P1State, now: number): AwayMark => ({ at: now, rep: s.reports.length, rank: s.reports[s.reports.length - 1]?.rank ?? null });
+/** おかえりの 1 行（前回からの変化。無ければ null）。next：次の一手の題 */
+export function welcomeText(s: P1State, prev: AwayMark | null, now: number, next: string | null): string | null {
+  if (!prev || now - prev.at < AWAY_MS || inTut(s)) return null;
+  const rank = s.reports[s.reports.length - 1]?.rank ?? null;
+  const ch = rank != null && prev.rank != null && rank !== prev.rank ? t(`（${prev.rank} 位 → ${rank} 位）`, ` (#${prev.rank} → #${rank})`) : rank != null ? t(`（いま ${rank} 位）`, ` (now #${rank})`) : '';
+  return next ? t(`おかえりなさい${ch}。次の一手：${next}`, `Welcome back${ch}. Next move: ${next}`) : t(`おかえりなさい${ch}。`, `Welcome back${ch}.`);
+}

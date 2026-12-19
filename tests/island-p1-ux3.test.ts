@@ -123,18 +123,17 @@ describe('ヒーロー選びの見分け', () => {
 });
 
 describe('チュートリアル：調達の段は自分でタブを押す', () => {
-  it('素材の段は lesson（物流 → 調達。段 B で SCM のメニューは物流の部門に）で、画面へ直接は飛ばさない', () => {
+  it('素材の段（束 Q・W2A）：1 か月目は手で注文させない。マインちゃんが同じ 1 ロットを頼む（画面へは飛ばさない）', () => {
     const mats = TUT.find((x) => x.id === 'mats')!;
-    expect(mats.lesson).toBe(true);
+    expect(mats.enter).toBeTruthy();
     expect(mats.autoGo).toBeFalsy();
-    expect(mats.hl).toBe('logistics:buy');
-    // 前の段（工房の設定）の会話の最後の枚が、物流タブへの案内
-    const craft = TUT.find((x) => x.id === 'craft')!;
-    expect(craft.sheetTalk?.pages.at(-1)?.text).toContain('物流');
+    expect(mats.hl).toBeUndefined();
+    // 調達の画面の文（別の道）は物流 → 調達のまま
+    expect(mats.say(newP1(1))).toContain('物流');
   });
-  it('運ぶ段のあと・ダッシュボードの段は、画面の ✕ を光らせる', () => {
-    expect(TUT.find((x) => x.id === 'firstSale')?.closeOn).toContain('staff');
-    expect(TUT.find((x) => x.id === 'scm')?.closeOn).toContain('scm');
+  it('運ぶ段・見学の段は、画面を開かない（会話のキーで頼む・見学は自動。閉じる ✕ を光らせる段は無い）', () => {
+    expect(TUT.find((x) => x.id === 'haul')?.intro?.run).toBeTruthy();
+    expect(TUT.find((x) => x.id === 'firstSale')?.closeOn).toBeUndefined();
   });
 });
 
