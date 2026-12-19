@@ -4967,8 +4967,10 @@ export function endMonth(s: P1State): Report {
   report.streak = s.topStreak;
   s.rally = Math.max(0, (s.rally ?? 0) - 1);
   if (top && !wasTop) {
-    s.rally = MARKET.rallyMonths;
-    report.rally = { by: area.find((x) => !x.me)?.name ?? '', months: MARKET.rallyMonths };
+    // 最初の町（noSaturation）は反撃 1 か月（R2-11 の試し）
+    const rm = noSat ? 1 : MARKET.rallyMonths;
+    s.rally = rm;
+    report.rally = { by: area.find((x) => !x.me)?.name ?? '', months: rm };
   }
   // 他社の巻き返し（Uncommon）：1 位の月の締めで、2 位の会社が翌月からセール（セール中・休みのあいだは始めない）
   // 制覇の 2 つ目の条件：そのセクタの研究成果の発表（発掘 v2 の 5 段目。お題のあるセクタだけ）
