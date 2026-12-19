@@ -13,7 +13,8 @@ import { introFirstStep, P1B, TABLET_KNOW, type Tier } from './data';
 import { slotPending } from './policy';
 import { sectorDef, tierLabel } from './company';
 import { digMet, meetTip, topicsPage } from './digmeet';
-import { has, jamOf, stallOf, myShops, myWorkshop, rivalMonthGuess, type P1State, type Stage } from './model';
+import { has, myShops, myWorkshop, rivalMonthGuess, type P1State, type Stage } from './model';
+import { planStage } from './planmoves';
 import { ruinsOf } from './reset';
 import { menuDepts } from './dept';
 import { budgetOpen } from './budget';
@@ -85,8 +86,8 @@ export const SIDE_LINES = () => [
 ];
 /** 関所を開けた（ボタン「ランドマップへ」） */
 export const GATE_LINES = (toll: number) => [
-  t(`通行料 ${money(toll)} を納めて、[[関所]]が開いたよ！ この先には新しい[[ランドセクタ]]が広がっているよ。`, `You paid the ${money(toll)} toll and the [[gate]] is open! New [[land sectors]] lie beyond.`),
-  t('ほかのセクタに出店すると、ここは[[セクター長]]に任せるよ。まずは[[ランドマップ]]を見よう！', 'Open in another sector and a [[sector head]] runs this one. First, look at the [[land map]]!'),
+  // 束 Q（W4S）：2 枚 → 1 枚（任せる人の話は、移るときの選ぶ窓が言う）
+  t(`通行料 ${money(toll)} で[[関所]]が開いたよ！ 次の町は[[ランドマップ]]から選ぼう。`, `The ${money(toll)} toll opened the [[gate]]! Pick the next town on the [[land map]].`),
 ];
 /** 荒れ地が初めて復興した */
 export const REVIVE_LINE = () => t('荒れ地が[[復興]]したよ！ 建物を建てられるし、住む人も増えるよ。', 'The wasteland is [[revived]]! You can build here, and more people will live here.');
@@ -117,7 +118,7 @@ export const LAND_CLEAR_LINE = (tier: Tier, n: number) =>
 
 /** ランクアップの災害のあとの 1 枚（Rare・Epic は町の違いの 1 枚とまとめる） */
 export const RESET_LINE = () => t('ここからまた一から！ でも[[研究ポイント]]とヒーローはそのまま。前の町の[[復興]]は任せられるよ。', 'Starting over! Your [[research points]] and heroes stay. You can leave the old towns’ [[recovery]] to a hero.');
-export const RESET_RARE = () => t('また一から！ この町は他社の店がひしめいている。お客さんは[[近くの店]]へ行くから、[[商圏]]を取り合おう！', 'Starting over! Rival stores crowd this town. Customers go to [[nearby stores]], so fight over [[trade areas]]!');
+export const RESET_RARE = () => t('また一から！ この町は店がひしめいてる。お客さんは[[近くの店]]へ行くから、[[商圏]]の地図で場所を選ぼう。', 'Starting over! Shops crowd this town. Customers go to [[nearby stores]], so pick your spot on the [[trade area]] map.');
 export const RESET_EPIC = () => t('また一から！ この町では[[復刻品]]が[[骨董]]として高く売れるよ。他社の店は[[買収]]もできるの。', 'Starting over! Here [[revivals]] sell high as [[antiques]], and rival stores can be [[acquired]].');
 /** 被災した町に初めて戻ったとき（1 回だけ） */
 export const RUIN_LINE = () => t('[[廃墟]]をタップすると修繕できるよ。手で直すほうが安上がり！', 'Tap a [[ruin]] to repair it. Fixing it by hand is cheaper!');
@@ -136,18 +137,20 @@ export const needsIntro = (s: Pick<P1State, 'sector' | 'flags'>) => {
   return id !== 'c1' && sectorDef(id).profile.intro.length > 0 && !(s.flags.sectorIntro ?? []).includes(id);
 };
 
-/** 到着の案内（目標 → 違い → お題 → 最初の一手）。目標の枚には 1 位の他社の月の売上の見込み */
+/**
+ * 到着の案内（3 枚：目標 → 違い（市場データ）→ この町の個性＝お題 か、最初の一手）。目標の枚には 1 位の他社の月の売上の見込み。
+ * 束 Q（W4S）：6 枚 → 3 枚。お題の枚があるときは「最初の一手」を言わない（最後のキー「建築を開く」がそれを言う）
+ */
 export function introPages(s: P1State): ArrivePage[] {
   const d = sectorDef(s.sector ?? 'c1');
   const top = Math.max(0, ...Object.values(rivalMonthGuess(s)));
   const intro = d.profile.intro;
-  // お題の 1 枚（発掘と出会ったあと。最初の一手の前）
+  // お題の 1 枚（発掘と出会ったあと）：その町の荒れ地に眠るもの＝町の個性のひと言
   const topic = digMet(s) ? topicsPage(d.id) : null;
   return [
     { text: intro[0].split('{top}').join(money(Math.round(top / 100) * 100)) },
     ...intro.slice(1, -1).map((text): ArrivePage => ({ text, kind: 'research' })),
-    ...(topic ? [{ text: topic, kind: 'topic' as const }] : []),
-    { text: introFirstStep(d.tier as Tier, has(s, 'pot')) },
+    topic ? { text: topic, kind: 'topic' as const } : { text: introFirstStep(d.tier as Tier, has(s, 'pot')) },
   ];
 }
 
@@ -162,11 +165,9 @@ export function arrivalPages(s: P1State, o: { target: string; fresh: boolean; ma
   if (o.reset) head.push({ text: o.fresh && d.tier === 'R' ? RESET_RARE() : o.fresh && d.tier === 'E' ? RESET_EPIC() : RESET_LINE() });
   const ruin = !o.fresh && ruinsOf(s).length > 0 && !s.flags.ruinTalk;
   const mgr: ArrivePage[] = o.manager != null ? [{ text: MANAGER_LINE(nameOf(o.manager)) }] : [];
-  if (needsIntro(s)) {
-    const pages = [...head, ...introPages(s)];
-    pages.splice(pages.length - 1, 0, ...mgr);
-    return { pages, intro: true, ruin: false };
-  }
+  // 束 Q（W4S）：到着の案内は 3 枚だけ。災害のあとの気持ちと町の違い（商圏・骨董）は、物語の場面（章の頭：scenes/ch2〜ch4.ts）が
+  // 案内の前に言う。前の町を任せた人は、ランドマップの町の札と決算書に出る
+  if (needsIntro(s)) return { pages: introPages(s), intro: true, ruin: false };
   const pages: ArrivePage[] = [...head];
   if (o.fresh) {
     pages.push({ text: t(`[[${d.name}]]の出店許可がおりたよ！ ここは${tierLabel(d.tier)}。`, `We got the permit for [[${d.name}]]! It is a ${tierLabel(d.tier)}.`) });
@@ -262,17 +263,17 @@ export function bubbleKind(s: P1State): 'tut' | 'meet' | null {
   return null;
 }
 
-/** 上の帯の札：課題ありの段（SCM の詰まりと同じ jamOf。流れが止まっていれば stallOf）か、まだ無い建物（工房・お店）。段 UI5a で「詰まり」→「課題あり」 */
-export type Chip = { k: 'jam'; stage: Stage } | { k: 'ws' } | { k: 'shop' };
+/** 上の帯の札：課題ありの段（案内の層 planStage）か、制覇まで（goal）か、まだ無い建物（工房・お店）。段 UI5a で「詰まり」→「課題あり」 */
+export type Chip = { k: 'jam'; stage: Stage } | { k: 'ws' } | { k: 'shop' } | { k: 'goal' };
 export function chipOf(s: P1State): Chip | null {
   if (typeof s.tut === 'number' && s.tut < 99) return null;
   const mine = s.buildings.filter((b) => b.owner === 'me');
   if (!myWorkshop(s)) return mine.some((b) => b.id === 'workshop') ? null : { k: 'ws' };
   if (!myShops(s).length) return mine.some((b) => P1B[b.id]?.kind === 'shop' && b.left > 0) ? null : { k: 'shop' };
-  // 段 UI5a：流れが止まっていれば、いちばん上流の止まっている段（宣伝を勧めないように。月次報告の「課題あり」と同じ）
-  // （締めの報告で止まっていて、いまも止まっているときだけ。月の途中の一瞬の止まりでは替えない）
-  const st = s.reports[s.reports.length - 1]?.stall ? stallOf(s) : null;
-  return { k: 'jam', stage: st?.stage ?? jamOf(s) };
+  // 束 Q（W1A）：案内の層（planmoves.ts の planStage）と同じ所を指す（サプライチェーンの画面・月次報告・地図の印と同じ）。
+  // 続く止まりがあればその段（月の途中の一瞬の止まりでは替えない）、1 位を 2 か月守って発表がまだなら「制覇まで」（goal）
+  const ps = planStage(s);
+  return ps === 'goal' ? { k: 'goal' } : { k: 'jam', stage: ps };
 }
 /** 詰まりの段から、その段の提案のカードを出すヒーロー（段 UI1 の出どころ） */
 export const CHIP_SRC: Record<Stage, 'buyer' | 'crafter' | 'clerk' | null> = { buy: 'buyer', craft: 'crafter', haul: null, sell: 'clerk' };

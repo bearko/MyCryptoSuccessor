@@ -346,7 +346,7 @@ export const TUT: TutStep[] = [
       hire: (s) =>
         hired(s)
           ? t('雇えた！ 上のボタンで「ヒーローの配置」へ行こう。', 'Hired! Use the button at the top to go to Assign heroes.')
-          : t('光っているのが、[[調達]]にいちばん向いているヒーロー。グラフの「調達」のランクを見てね。「雇う」を押そう！', 'The glowing card is the best [[buyer]] — check the Buy rank on the chart. Tap Hire!'),
+          : t('光っているのが、候補のなかで[[調達]]がいちばん得意なヒーロー。グラフの「調達」のランクを見てね。「雇う」を押そう！', 'The glowing card is the best [[buyer]] among the candidates — check the Buy rank on the chart. Tap Hire!'),
       staff: () => t('① 調達の光っている四角をタップして、雇ったヒーローを選ぼう！', 'Tap the glowing square under ① Buy and choose your new hero!'),
     },
     done: (s) => s.staff.some((x) => x.task === 'buy'),

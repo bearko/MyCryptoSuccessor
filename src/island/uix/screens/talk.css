@@ -18,6 +18,12 @@ html.is-uxc #isl-ui .isl-modal.uxc-talk.is-light {
 html.is-uxc #isl-ui .isl-modal.uxc-talk.has-focus {
   background: none;
 }
+/* 束 Q（W4S）：進出の「前」の場面は、災害の暗幕と同じ暗さの上で話す。
+   仕切り直しはもう済んでいるので、うしろの上の帯（支度金の額・行き先の町）と地図を、災害の演出より先に見せない */
+html.is-uxc #isl-ui.is-prequake .isl-modal.uxc-talk,
+html.is-uxc #isl-ui.is-prequake .isl-modal.uxc-talk.is-light {
+  background: #05070f;
+}
 /* 入る動きは、吹き出しとキーだけ（囲む枠・上の絵は別の動き） */
 html.is-uxc #isl-ui .isl-modal.uxc-talk > * {
   animation: none;

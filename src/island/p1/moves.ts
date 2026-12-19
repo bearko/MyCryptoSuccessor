@@ -7,7 +7,7 @@
 import { t } from '../../i18n';
 import { DEF } from '../defs';
 import { ADS, INVEST, P1B, PRODUCT, SHOP, SKILL, isResearch, rpCost, sku, skuParts, type Rar, type Sku, unitsX } from './data';
-import { DAYS, adBoostAt, adCost, adPick, adWide, allowedDirs, batchOf, canBuild, craftCheck, has, hasRoute, investCost, myShops, recipeOf, sellNow, sellWhatIf, skillLock, type P1State, type WhatIf, type WhatIfKind } from './model';
+import { DAYS, adBoostAt, adCost, adPick, adWide, allowedDirs, batchOf, canBuild, craftCheck, extName, has, hasRoute, investCost, myShops, recipeOf, sellNow, sellWhatIf, skillLock, type P1State, type WhatIf, type WhatIfKind } from './model';
 import type { Mat } from './data';
 
 /** 販売の手で打つもの（deleg.ts の PropAct の一部と同じ形。execute がそのまま打つ） */
@@ -237,8 +237,16 @@ export function bestSell(s: P1State, list = sellMoves(s)): SellMove | null {
   const ok = (m: SellMove) => m.net > 0 && m.units > unitsX(0.5);
   return list.find((m) => m.fix && ok(m)) ?? list.find(ok) ?? null;
 }
-/** 品の名前（商品の key か Sku） */
-export const goodsName = (key: string) => PRODUCT[skuParts(key as Sku)[0]]?.name ?? PRODUCT[key]?.name ?? key;
+/**
+ * 品の名前（商品の key か Sku）。束 Q（W1A）：Sku（「Scissors:C」）なら、棚・作業台の画面と同じ品の名前（「糸切り鋏」。ui.ts の skuName と同じ）。
+ * key だけ（「Scissors」）なら商品の名前（「鋏」）。案・知らせ・画面で名前がずれないように、手を打つ所は Sku で呼ぶ
+ */
+export const goodsName = (key: string) => {
+  const [k, r] = skuParts(key as Sku);
+  const p = PRODUCT[k] ?? PRODUCT[key];
+  if (!p) return key;
+  return key.includes(':') && r && !p.relic && p.ext?.[r] != null ? extName(p.ext[r]) : p.name;
+};
 /** 並べる品（key と rar から Sku） */
 export const skuOfAct = (a: { key: string; rar: Rar }) => sku(a.key, a.rar);
 /** 棚の設備投資の名前 */

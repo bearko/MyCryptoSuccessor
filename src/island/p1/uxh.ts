@@ -33,6 +33,7 @@ import { releaseHero } from './heroui';
 import { FIT_KEYS, GRADE_COLOR, bestFits, fitLine, fitName, gradeOf, lineOf, whyOf } from './voice';
 import { DUOS, condName, duoDex, duoFoundN, duosOfHero, fxText, kindName } from './duo';
 import { LESSON_COLOR, LESSON_TYPES, fxLine, lessonCounts, lessonDex, lessonLive, lessonText, lessonTypeName } from './lesson';
+import { msName, secName, townIds, townLessons } from './lessonms';
 import { CHARISMA, HERO_RARITY, HIRE_RARITIES, MORALE, PAY, SALARY, TASKS, aptitude } from './data';
 import { capAt, charismaLine, charismaOf, charismaParts, cutPay, hireCap, hireEmptyLines, marketPay, marketStep, moraleAvg, moraleBand, moraleMul, moraleOf, payOf, payStep, payroll, quitLeft, stepWage, talk, wantsToQuit } from './hr';
 import { RANKS, RANK_AT, TASK_NAME, aptShow, jobLabel, rankOf } from './heroui';
@@ -152,6 +153,11 @@ export const uxhDeps = {
   lessonLive,
   lessonText,
   lessonTypeName,
+  // ---- 束 Q（W4T）：町の教え・節目の言葉
+  townLessons,
+  townIds,
+  secName,
+  msName,
   // ---- トロフィー・展示館（今の p1/trophyui.ts・museumui.ts と同じ関数）
   TROPHIES,
   globalId,

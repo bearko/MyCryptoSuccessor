@@ -28,7 +28,7 @@ import { open, refreshSheet, sheetOpen, type Ctx } from './screens';
 import { btn, extImage, h, heroIcon, matIcon, money, rich } from './ui';
 import { uxw, type UxwAct } from '../uix/screens/w-slots';
 import { uxc } from '../uix/screens/c-slots';
-import { storyEmit, storyHooks } from './story';
+import { storyEmit, storyHooks, storySeen } from './story';
 
 /** 発掘画面からほかの画面へ（main.ts が渡す） */
 export interface DigHooks {
@@ -1159,6 +1159,11 @@ export function openNotes(ctx: Ctx, o: { fromDig?: DigHooks; sector?: string } =
         bulletEl({ label: t('見つけた出土品', 'Finds'), v: tot.found, target: tot.all, tName: '', fmt: (x) => t(`${x} 種`, `${x}`), over: 'progress' }),
         bulletEl({ label: t('石板', 'Tablets'), v: tot.tablets, target: tot.allTablets, tName: '', fmt: (x) => t(`${x} 枚`, `${x}`), over: 'progress' }),
       );
+      // 束 Q（W4S）：表紙の 2 つの問い（第 2 章の場面 c2-3 から。答えが分かったら ✔：問い 1＝c3-4・問い 2＝c4-5）
+      if (storySeen(s, 'c2-3')) {
+        const q = (n: number, text: string, done: boolean) => h('p', 'isl-note-q', t(`${done ? '✔' : '？'} 問い ${n}：${text}`, `${done ? '✔' : '?'} Question ${n}: ${text}`));
+        body.append(q(1, t('世界は、なぜ 9 つに分かれたのか', 'Why did the world split in nine?'), storySeen(s, 'c3-4')), q(2, t('なぜ、4 つしか見えないのか', 'Why can we see only four?'), storySeen(s, 'c4-5')));
+      }
       body.append(sum);
       // 束 Q（W2B）：あゆみ（見た物語の場面を読み返す）
       if (storyHooks.ayumi && s.story?.seen.length) body.append(btn(t('📜 あゆみ（物語を読み返す）', '📜 Our story (read again)'), () => storyHooks.ayumi?.(), 'isl-note-ayumi'));

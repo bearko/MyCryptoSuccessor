@@ -275,6 +275,15 @@ export const pickHeroUx: (...a: Parameters<typeof pickHero>) => void = (root, s,
   stagger([...cards.values()]);
   if (!list.length) d.body.append(uxpEmpty(t('まだ、選べるヒーローがいません', 'No heroes to pick yet'), { ico: 'people', sub: t('人事の「採用」で雇えます。', 'Hire them under HR → Hiring.') }));
   else d.body.append(listEl);
+  // 束 Q（W1A）：手の空いた人がいない（全員ほかの担当か休憩中）：行き止まりにしない。人材登用へのキーを、いちばん上に
+  // （チュートリアルのあと。ほかの担当の人を付け替えることもできるので、一覧はそのまま）
+  if (!tut && !promo && list.length && !list.some((x) => C.pickKind(x, o.current) === 'free') && C.pickHooks.hire) {
+    const go = uxKey(t('人材登用へ', 'To Recruiting'), () => {
+      d.drop();
+      C.pickHooks.hire?.();
+    }, { ico: 'people', cls: 'uxc-pick-hire', attrs: { 'data-go': 'hire' } });
+    d.body.prepend(el('div.uxc-pick-nofree', { role: 'status' }, el('span', t('手の空いている人がいません。新しく雇うか、下のほかの担当の人を付け替えます。', 'Nobody is free. Hire someone new, or move a busy hero below.')), go));
+  }
   // はじめに選んでおく：空いている枠は、いちばん向いている待機中の人（そのまま下のキーで決められる）
   const pre = preselect(list.map((st) => ({ hero: st.hero, kind: C.pickKind(st, o.current), apt: aptOf(st) })), o.current);
   const preSt = pre != null ? list.find((x) => x.hero === pre) : null;

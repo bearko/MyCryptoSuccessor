@@ -30,8 +30,11 @@ import { headHooks, openDeleg, openProps } from './delegui';
 import { openHeadTalk } from './headtalkui';
 import { HEAD_OPEN_TALK, HEAD_PICK_TALK, headTalkDue, talkMode } from './headtalk';
 import { openTrophies, resetTrophyBook, syncTrophies, trophyEl, trophyTick } from './trophyui';
-import { lessonPopEl, openLessons } from './lessonui';
-import { takeFresh } from './lesson';
+import { callPopEl, hasLessonPage, lessonPageEl, lessonPopEl, openLessons } from './lessonui';
+import { loadLessons, lessonsLoaded, takeFresh } from './lesson';
+import { loadVoice, voiceReady } from './voice';
+import { judgeHit, lessonBig, lessonOk, lessonPageNo, lessonScene } from './lessonsay';
+import { lessonMilestones } from './lessonms';
 import { craftedText, makeTicker, type NewsOpt } from './ticker';
 import { openBudget } from './budgetui';
 import { budgetOpen } from './budget';
@@ -43,7 +46,7 @@ import { openDiplo } from './diploui';
 import { openProposal } from './proposalui';
 import { reportProposal, type Speech } from './card';
 import type { Plan } from './plan';
-import { diploOf, hostCost, landDef, meetPages, relOf, reqTerms, tradeTerms, type LandId } from './diplo';
+import { ENVOY, diploOf, hostCost, landDef, meetPages, relOf, reqTerms, tradeTerms, type LandId } from './diplo';
 import { activeFx, evIcon, fxText, isGood, makeEvent, type EvKind } from './events';
 import {
   allowedDirs,
@@ -162,7 +165,7 @@ import {
   sheetHooks,
   setOpenGuard,
 } from './screens';
-import { openSupply } from './scm';
+import { markMove, openMove, openSupply } from './scm';
 import { openSales } from './sales';
 import { pickHooks } from './heroui';
 import { openDigSummary, openMonthReport } from './report';
@@ -491,6 +494,23 @@ const ctx: Ctx = {
     openPop(b.i, b.j);
     renderAll();
   },
+  // 束 Q（W1A）：発表への手の行き先（荒れ地の吹き出し・町の長への発表）
+  showSite: (k) => {
+    const sp = wasteSpots(s.sector ?? 'c1')[k];
+    if (!sp) return;
+    closeSheet();
+    menu = null;
+    sub = null;
+    focusWaste(k);
+    openPop(sp[0], sp[1]);
+    renderAll();
+  },
+  present: () => {
+    closeSheet();
+    menu = null;
+    sub = null;
+    startPresent();
+  },
   step: () => (tutOf(s) < TUT_DONE ? (TUT[tutOf(s)]?.id ?? null) : null),
   dismissed: () => {
     menu = null;
@@ -509,6 +529,8 @@ pickHooks.changed = () => {
 };
 // 付け替え（ほかの担当の人を押して、ここに付ける）はチュートリアルが終わってから
 pickHooks.tutorial = () => tutOf(s) < TUT_DONE;
+// 束 Q（W1A）：手の空いた人がいないときの道しるべ（選ぶ引き出しの「人材登用へ」）
+pickHooks.hire = () => openHire(ctx);
 
 // ---------------------------------------------------------------- 上の帯
 
@@ -589,6 +611,8 @@ const JAM_NAME = (k: Stage) => ({ buy: t('① 調達', '① Buy'), craft: t('②
 statJam.addEventListener('click', () => {
   const c = chipOf(s);
   if (!c) return;
+  // 束 Q（W1A）：制覇まで（1 位を 2 か月守って発表がまだ）：サプライチェーンの画面の「制覇まで、あと 1 つ」へ
+  if (c.k === 'goal') return openSupply(ctx);
   if (c.k !== 'jam') {
     openBuildTab();
     return;
@@ -667,7 +691,10 @@ function renderJam() {
   if (key === jamKey) return;
   jamKey = key;
   statJam.classList.toggle('is-build', c.k !== 'jam');
-  if (c.k === 'jam') {
+  if (c.k === 'goal') {
+    statJam.replaceChildren(h('small', '', t('制覇まで', 'To conquer')), h('b', '', t('📜 発表', '📜 Present')));
+    statJam.title = t('1 位を 2 か月守りました。あとは研究成果の発表。押すと、次の一歩', '#1 for two months. Present your findings next. Tap for the next step');
+  } else if (c.k === 'jam') {
     // 段 UI5a：「詰まり」→「課題あり」（月次報告の KPI ③ とそろえる）
     statJam.replaceChildren(h('small', '', t('課題あり', 'Issue')), h('b', '', `${JAM_ICON[c.stage]} ${JAM_NAME(c.stage)}`));
     statJam.title = t('いちばんの課題。押すと、担当の提案かサプライチェーンの画面', 'The biggest issue. Tap for the proposal or the supply chain screen');
@@ -2281,16 +2308,16 @@ function checkMeet() {
   renderAll();
   // 手紙を見てもらってから、会話（会話のあいだは時間が止まる）
   setTimeout(() => {
-    talk(
-      MEET_LINES().map((text) => ({ text })),
-      t('わかった', 'Got it'),
-      () => {
-        meetPing = false;
-        s.flags.digMeet = 'tap';
-        save();
-        renderAll();
-      },
-    );
+    const done = () => {
+      meetPing = false;
+      s.flags.digMeet = 'tap';
+      save();
+      renderAll();
+    };
+    // 束 Q（W4S）：物語の第 1 章の頭（場面 c1-1：題のカード → 手紙 → マインちゃん）。中身がまだ読めていなければ、今までの会話
+    const sc = sceneOf('c1-1');
+    if (sc && !storySeen(s, sc.id)) playScene(sc, { then: done });
+    else talk(MEET_LINES().map((text) => ({ text })), t('わかった', 'Got it'), done);
   }, 1600);
 }
 
@@ -2334,7 +2361,7 @@ const meetEl = h('button', 'isl-meet');
 meetEl.type = 'button';
 meetEl.hidden = true;
 const meetIcon = h('span', 'isl-meet-pick', '📜');
-const meetSay = h('b', 'isl-meet-say', t('国の役所から手紙！', 'A letter from the office!'));
+const meetSay = h('b', 'isl-meet-say', t('復興局から手紙！', 'A letter from the Recovery Office!'));
 meetEl.append(meetIcon, meetSay);
 meetEl.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -2355,7 +2382,7 @@ function updateMarks() {
     meetEl.classList.toggle('is-tap', !ping);
     const ic = ping ? '📜' : '👆';
     if (meetIcon.textContent !== ic) meetIcon.textContent = ic;
-    const say = ping ? t('国の役所から手紙！', 'A letter from the office!') : t('タップ！', 'Tap!');
+    const say = ping ? t('復興局から手紙！', 'A letter from the Recovery Office!') : t('タップ！', 'Tap!');
     if (meetSay.textContent !== say) meetSay.textContent = say;
     const p = toScreen(m[0], m[1]);
     meetEl.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y - 60 * cam.zoom)}px) translate(-50%, -100%)`;
@@ -2403,6 +2430,9 @@ function goMark(m: MapMark) {
   const g = m.go;
   if (g.k === 'order') {
     const at = s.buildings.find((x) => x.uid === g.uid);
+    // 束 Q（W1A）：お金を使う指示（従業員を増やす・素材を注文する）は、確かめの 1 枚を通す（黙ってお金を使わない）
+    const mv = at ? markMove(s, at.uid, g.order) : null;
+    if (mv) return openMove(ctx, mv, () => renderAll());
     if (at && runOrderOf(ctx, at, g.order, { close: () => closePop(), redraw: () => renderAll() })) return;
     if (at) openPop(at.i, at.j);
     return;
@@ -2415,6 +2445,7 @@ function goMark(m: MapMark) {
   if (g.id === 'buy') openBuy(ctx);
   else if (g.id === 'staff') openStaff(ctx);
   else if (g.id === 'store') openWorkshop(ctx, { invest: true });
+  else if (g.id === 'supply') openSupply(ctx);
   else if (g.id === 'shop' && g.uid != null) openShop(ctx, g.uid);
   else if (g.id === 'cs') openInboxScreen();
 }
@@ -2615,13 +2646,20 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
   if (rs) {
     // 演出のあいだは moving のまま（到着の案内を先に出さない）
     renderAll();
-    // 束 Q（W2B）：ランクアップの「前」の場面があれば、先に出す
-    storyThen({ k: 'rankup', tier: sectorDef(target).tier, at: 'before' }, () =>
+    // 束 Q（W2B）：ランクアップの「前」の場面があれば、先に出す。
+    // 束 Q（W4S）：場面の会話は「移動中」だと待たされて出ない（会話の器の決まり）ので、場面のあいだだけ移動中を外し、演出の前に戻す
+    moving = false;
+    // 仕切り直しは済んでいるので、「前」の場面のあいだは、うしろの上の帯と地図を暗幕で隠す（talk.css の is-prequake）
+    root.classList.add('is-prequake');
+    storyThen({ k: 'rankup', tier: sectorDef(target).tier, at: 'before' }, () => {
+      root.classList.remove('is-prequake');
+      moving = true;
       playDisaster(root, s, rs, { sfx: (k, g, r) => sfx.play(k, g, r), toast: (x) => toast(x), save }, () => {
         moving = false;
-        arrive(target, fresh, manager, true);
-      }),
-    );
+        // 束 Q（W4S）：ランクアップの「あと」の場面（章の終わり → 次の章の題のカード）を、到着の案内の前に出す
+        storyThen({ k: 'rankup', tier: sectorDef(target).tier, at: 'after' }, () => arrive(target, fresh, manager, true));
+      });
+    });
     return;
   }
   sfx.play('win');
@@ -2635,7 +2673,6 @@ function arrive(target: string, fresh: boolean, manager: number | null, reset: b
   if (a.ruin) s.flags.ruinTalk = true;
   // 束 Q（W2B）：物語のきっかけ（到着の案内のあとに出る：会話の列の後ろ）
   if (fresh) storyEmit(s, { k: 'arrive', sector: target, tier: sectorDef(target).tier });
-  if (reset) storyEmit(s, { k: 'rankup', tier: sectorDef(target).tier, at: 'after' });
   moving = false;
   // 部門の紹介は、到着の案内の日には出さない（1 日に 1 つずつ。mine.ts の deptTalkNext）
   s.flags.talkDay = s.day;
@@ -2682,6 +2719,8 @@ function showIntro(pages: ArrivePage[]) {
 
 /** 会話も画面も開いていないとき：到着の案内（古いセーブ・途中で閉じたとき）と、ランド制覇のお祝い */
 function sectorChecks() {
+  // 束 Q（W4S）：物語の場面のあいだ（災害の前後の場面も）は、到着の案内を出さない（場面のあとに arrive が出す）
+  if (storyPlaying || storyCard) return;
   if (moving || placing || pop || tour || sheetOpen() || root.querySelector('.isl-modal, .isl-rp-reveal, .isl-picker')) return;
   if (needsIntro(s)) {
     showIntro(introPages(s));
@@ -3705,7 +3744,17 @@ function meetTalk(c: NonNullable<ReturnType<typeof nextPop>>): boolean {
   L.told = true;
   markSeen(s, c.id);
   const def = landDef(c.dip.land);
-  const pages = meetPages(c.dip.land).map((pg) => (pg.who === 'envoy' ? { text: pg.text, crest: c.dip!.land, role: t(`${def.name}の使者`, `Envoy of ${def.name}`) } : { text: pg.text }));
+  // 束 Q（W4S）：使者は名前と顔（絵が無いランドは紋）・役人（石田三成の影）は顔つき
+  const ev = ENVOY[c.dip.land];
+  const pages: TutPage[] = meetPages(c.dip.land).map((pg) =>
+    pg.who === 'envoy'
+      ? ev
+        ? { text: pg.text, npc: { name: ev.name(), img: ev.img } }
+        : { text: pg.text, crest: c.dip!.land, role: t(`${def.name}の使者`, `Envoy of ${def.name}`) }
+      : pg.who === 'officer'
+        ? { text: pg.text, npc: { name: t('復興局 石田三成', 'Officer Ishida'), img: 12012 } }
+        : { text: pg.text },
+  );
   storyEmit(s, { k: 'envoy', land: c.dip.land });
   talk(pages, t('話を聞く', 'Hear them out'), () => showCard(ctx, c, { done: cardDone, open: cardOpen }));
   return true;
@@ -4495,14 +4544,37 @@ function trophyFlush() {
  * 段 S1：受け継いだ教えのお知らせ（画面の中の大事な知らせ。1 つの教えで 1 回）。月の締めで s.lessons.fresh に入ったものを取り出し、
  * トロフィーと同じく、そのときのトースト・カード・会話・発掘画面が消えてから 1 つずつ（押すと教えの図鑑）
  */
-const lessonQ: number[] = [];
+type LessonItem = { k: 'lesson'; hero: number } | { k: 'call'; hero: number; win: string | null; call: string };
+const lessonQ: LessonItem[] = [];
 let lessonWait = 0;
+let lessonMsDay = -1;
+let lessonTextTried = false;
+let lessonLateShown = false;
+/** 束 Q（W4T。R8-14）：月の締めを見分ける鍵（町と報告の数。開いた直後は知らせない） */
+let lessonCallKey = '';
 function lessonCheck() {
-  if (!s.lessons?.fresh.length) return;
-  lessonQ.push(...takeFresh(s));
-  save();
+  // 束 Q（W4T）：節目の教え（ふだんは model.ts の step が毎日渡す。古いセーブを開いたときは、ここで、もう過ぎた節目のぶんを渡す）
+  if (lessonMsDay !== s.day) {
+    lessonMilestones(s, lessonMsDay === -1);
+    lessonMsDay = s.day;
+  }
+  const fresh = s.lessons?.fresh.length ? takeFresh(s) : [];
+  lessonQ.push(...fresh.map((hero) => ({ k: 'lesson' as const, hero })));
+  // 束 Q（W4T。R8-14）：承認した提案が当たった月は、いちばん当たった 1 人が社長の判断にふれて 1 行（その月に教えを受け取った人は場面で言うので外す）
+  const ck = `${s.sector ?? ''}|${s.reports.length}`;
+  if (ck !== lessonCallKey) {
+    const hit = lessonCallKey ? judgeHit(s, s.reports[s.reports.length - 1], fresh) : null;
+    lessonCallKey = ck;
+    if (hit) lessonQ.push({ k: 'call', ...hit });
+  }
+  if (!fresh.length && !lessonQ.length) return;
+  if (fresh.length) save();
   lessonFlush();
 }
+/**
+ * 教えのお知らせを 1 つずつ。はじめの 3 つ（lessonsay.ts の BIG_N）は、時間を止めて受け取る場面（偉人の一言 → その人の言葉 → マインちゃんが書き写し、図鑑の頁がめくれる）。
+ * 4 つ目からは今までどおりの軽いお知らせ（押すと図鑑）
+ */
 function lessonFlush() {
   if (!lessonQ.length || lessonWait) return;
   if (toasts.querySelector('.isl-toast') || holdToasts() || digOpen() || root.querySelector('.isl-modal, .isl-rp-reveal')) {
@@ -4512,15 +4584,51 @@ function lessonFlush() {
     }, 400);
     return;
   }
-  const hero = lessonQ.shift()!;
-  const e = lessonPopEl(hero, () => {
-    e.remove();
-    openLessons(ctx);
-  });
-  e.dataset.text = `lesson:${hero}`;
+  // 人ごとの文と声を読み込んでから出す（読み込む前は型の文になってしまう。読めなかったら、型の文のまま出す）
+  if (!lessonTextTried && (!lessonsLoaded() || (!isEn && !voiceReady()))) {
+    lessonWait = -1;
+    void Promise.all([loadLessons(), loadVoice()])
+      .catch(() => undefined)
+      .then(() => {
+        lessonTextTried = true;
+        lessonWait = 0;
+        lessonFlush();
+      });
+    return;
+  }
+  const it = lessonQ.shift()!;
+  const hero = it.hero;
+  // 古いセーブを開いて前の節目のぶんをまとめて受け取ったときは、大きく見せるのは 1 つだけ（続けて時間を止めない）
+  const late = it.k === 'lesson' && !!Object.values(s.lessons?.got ?? {}).find((g) => g.hero === hero)?.late;
+  if (it.k === 'lesson' && lessonBig(s) && hasLessonPage() && !(late && lessonLateShown)) {
+    if (late) lessonLateShown = true;
+    // 受け取る場面：声と教えの文を読んでから会話の器へ（会話が閉じるまで、次のお知らせは待つ）
+    s.lessons!.big = (s.lessons!.big ?? 0) + 1;
+    save();
+    lessonWait = -1;
+    void Promise.resolve().then(() => {
+        const pg = lessonScene(s, hero);
+        const n = lessonPageNo(s, hero);
+        if (pg[2]) pg[2] = { ...pg[2], el: () => lessonPageEl(hero, n) ?? h('div') };
+        sfx.play('levelup');
+        talk(pg, lessonOk(), () => {
+          lessonWait = 0;
+          lessonFlush();
+        });
+      });
+    return;
+  }
+  const e =
+    it.k === 'call'
+      ? callPopEl(hero, it.win, it.call)
+      : lessonPopEl(hero, () => {
+          e.remove();
+          openLessons(ctx);
+        });
+  e.dataset.text = `${it.k}:${hero}`;
   toasts.append(e);
   placeToasts();
-  sfx.play('levelup');
+  sfx.play(it.k === 'call' ? 'check' : 'levelup');
   lessonWait = window.setTimeout(() => {
     e.remove();
     lessonWait = 0;
@@ -4625,7 +4733,8 @@ function playScene(sc: StoryScene, o: { replay?: boolean; then?: () => void } = 
 function storyThen(ev: StoryEvent, next: () => void) {
   const sc = storyBefore(s, ev);
   if (!sc) return next();
-  playScene(sc, { then: next });
+  // 束 Q（W4S）：同じきっかけの場面が続くときは、並べた順に続けて出す（章の終わり → 次の章の題のカード）
+  playScene(sc, { then: () => storyThen(ev, next) });
 }
 /** あゆみ：見た場面の一覧（研究ノートから）。押すと読み返す */
 function openAyumi() {
@@ -5915,6 +6024,10 @@ function qaCalm() {
   talkQ.length = 0;
   trophyQ.length = 0;
   lessonQ.length = 0;
+  lessonMsDay = -1;
+  lessonCallKey = '';
+  if (lessonWait > 0) clearTimeout(lessonWait);
+  lessonWait = 0;
   cardToasts.length = 0;
   heldToasts = [];
   heldNews = [];

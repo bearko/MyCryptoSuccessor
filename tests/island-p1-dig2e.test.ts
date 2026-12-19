@@ -130,7 +130,9 @@ describe('調査依頼状は Common の 2 つの町で', () => {
     expect(letterLock(s)).toBe('🔒 調査依頼状が要る（Common の 2 つの町で研究を発表しよう。いま 0 / 2）');
     topics(s);
     expect(lettersLeft(s)).toBe(1);
-    expect(presentPages(s)[2].text).toBe('あと 1 つ、別の町でも研究を発表してくれ。そうしたら[[Uncommon の調査依頼状]]を書こう。');
+    // 束 Q（W4S）：残りの数の案内は町の長ではなく、発表のあとのマインちゃんの一言（presentAfter）
+    expect(presentPages(s)).toHaveLength(2);
+    expect(presentAfter(null, lettersLeft(s), false, 'C')).toContain('あと 1 つ');
     const r = present(s);
     expect(typeof r !== 'string' && r.letter).toBeNull();
     expect(letterProgress(s, 'U')).toEqual([1, LETTER_NEED]);

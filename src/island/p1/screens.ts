@@ -89,6 +89,10 @@ export interface Ctx {
   showShop?: (uid: number) => void;
   /** 段 FACTORY1a：札を閉じて、工房の建て替えの置き方を選ぶモードへ（町工場・大工場） */
   rebuild?: () => void;
+  /** 束 Q（W1A）：札を閉じて、荒れ地 k へ寄って吹き出しを開く（発表への手：掘る・発掘許可） */
+  showSite?: (k: number) => void;
+  /** 束 Q（W1A）：札を閉じて、町の長に研究成果を発表する（発表できるときだけ） */
+  present?: () => void;
 }
 
 /**

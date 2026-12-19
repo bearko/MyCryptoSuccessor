@@ -30,11 +30,14 @@ export function meetReady(s: P1State, idleDays: number): boolean {
   return idleDays >= MEET_IDLE_DAYS;
 }
 
-/** 出会いの会話（国の役所からの手紙。セリフ 1〜3。1 枚 2 文・最後は次にすること） */
+/**
+ * 出会いの会話（ランド復興局からの手紙。1 枚目は手紙の文＝役人の声・2〜3 枚目はマインちゃん。1 枚 2 文・最後は次にすること）。
+ * 束 Q（W4S）：物語の第 1 章の頭（場面 c1-1。scenes/ch1.ts が同じ文に題のカードと話す人を付けて出す）
+ */
 export const MEET_LINES = (): string[] => [
-  t('[[国の役所]]から手紙が届いたよ！ Lime はいま[[復興]]の真っ最中なんだって。', 'A letter from the [[national office]]! Lime is in the middle of a [[revival]].'),
-  t('[[荒れ地]]を掘って整地すれば、建物を建てられる。昔の[[遺物]]も眠っているかも！', 'Dig and level the [[wastelands]] and you can build there. Old [[relics]] may lie beneath!'),
-  t('1 か所目の[[発掘許可]]をもらったよ。光っている荒れ地をタップして、掘ってみよう！', 'We got our first [[dig permit]]. Tap the glowing wasteland and start digging!'),
+  t('ランド復興局より。貴店を、荒れ地の[[発掘]]と[[復興]]の担い手に任ずる。', 'From the Land Recovery Office: your store is hereby charged with [[digging]] and [[reviving]] the wastelands.'),
+  t('[[発掘許可]]だ！ 荒れ地の下の昔の Lime を掘れば、[[遺物]]も出るし町も立て直せるよ。', 'Our [[dig permit]]! Dig up old Lime under the wasteland — find [[relics]] and rebuild the town.'),
+  t('光ってる[[荒れ地]]をタップして、掘ってみよう！ ……ノート、ノートっと。', 'Tap the glowing [[wasteland]] and dig! …Notebook, notebook.'),
 ];
 /** 最初の発掘作業が終わったあと（セリフ 4） */
 export const MEET_FOUND = (): string => t('遺物を見つけると[[研究ポイント]]が貯まるよ。スキルツリーの研究パネルを開こう！', 'Relics earn [[research points]]. Open a research panel in the skill tree!');
@@ -117,42 +120,75 @@ export function lettersLeft(s: P1State): number {
 /** 依頼状の名前（「Uncommon の調査依頼状」） */
 const letterName = (x: Tier) => t(`${TIER_NAME[x]} の調査依頼状`, `${TIER_NAME[x]} survey request`);
 
-/** 発表の会話（3 枚：マインちゃん → 町の長 → 町の長）。who が null の枚はマインちゃん */
+/**
+ * 束 Q（W4S）：町の長（昔この町を治めた偉人の影）が、発表を聞いて語る 1 枚。その人の一人称と語尾で、その町の昔のことだけ
+ * （石板とお題のテーマから。ランクの大すじ：職人の町 → 交易 → 栄えすぎ → 分け合い は、強調の語で残す）
+ */
+export const CHIEF_PRESENT: Record<string, () => string> = {
+  c1: () => t('石の下に、もう[[職人の町]]の形はあった。掘り出したのは、あんたらだ。', 'The [[crafters’ town]] was already there in the stone. You are the ones who freed it.'),
+  c2: () => t('ヘウレーカ！ 湖の砂が[[ガラス]]になり、舟で向こう岸へ渡っていたのだ。', 'Eureka! The lake’s sand became [[glass]], and boats carried it across the water.'),
+  c3: () => t('この丘では、一日じゅう鉄を打つ音がした。[[鍛冶場]]が町を支えておったのだ。', 'On this hill, iron rang all day long. The [[smithies]] held the town up.'),
+  c4: () => t('昔はよう、ここに大勢が暮らしとった。隣どうしで作って[[分け合う]]町だったがや。', 'Lots of folk lived here once. Neighbors made things and [[shared]] them.'),
+  c5: () => t('年に一度、職人はんが品を見せ合う[[お祭り]]がありましたんえ。にぎやかどしたなあ。', 'Once a year the crafters showed off their wares at a [[festival]]. Such a lively time.'),
+  c6: () => t('この村が、木と畑で町を支えてたんだ！ 1 本切ったら 2 本[[植える]]決まりだったぞ。', 'This village fed the town with wood and fields! Cut one tree, [[plant]] two — that was the rule.'),
+  c7: () => t('職人は技を紙に[[書き残して]]おりました。「はじまりの国」の名は、そこからでございます。', 'The crafters [[wrote down]] their skills. That is where “the first land” got its name.'),
+  c8: () => t('町が大きくなり、店どうしの[[競い合い]]が始まりました。人形は町の外へも売られたのです。', 'As the town grew, shops began to [[compete]]. Its dolls sold far beyond the walls.'),
+  u1: () => t('この港から、船はどこへでも行けました。古い海図では、[[9 つの土地]]が 1 本の航路です。', 'From this port, ships could go anywhere. On the old chart, [[nine lands]] share one route.'),
+  u2: () => t('鉄は遠い山の国から、この道で届いておった。道がどこで[[切れた]]のか、拙僧も知らぬ。', 'Iron came down this road from the far mountain land. Where it [[broke]], even I cannot say.'),
+  u3: () => t('坂の上にゃ、9 つの土地の品が並んでたのさ。帳簿は[[ひとつの通貨]]、こいつは面白い。', 'Up the hill, goods from nine lands sat side by side — all in [[one currency]]. Now that’s fun.'),
+  u4: () => t('9 つの色を、1 枚に織った布でございます。どの色も、[[となりの色]]とつながっておりました。', 'Nine colors woven into one cloth. Each was joined to the [[color beside it]].'),
+  u5: () => t('広場の石の地図には、[[ひとつの大地]]が描いてある。ある日 9 つに分かれた、と聞くのう。', 'The stone map in the square shows [[one land]]. One day it split in nine, they say.'),
+  r1: () => t('この門をくぐれば、どのランドへも一日でした。大時計は、[[揺れた日]]の時刻のままですよ。', 'Through this gate, any land was a day away. The great clock still shows [[the hour it shook]].'),
+  r2: () => t('品が足りなくなると、店どうしが[[奪い合った]]。値下げは止まらず、職人は休めなかった。', 'When goods ran short, shops [[fought over]] them. Prices fell and fell; crafters never rested.'),
+  r3: () => t('もっと、もっと、と掘った。[[裂け目]]は、この坑道から始まったのだ。', 'More, more — they kept digging. The [[rift]] began in this very mine.'),
+  r4: () => t('最後の船が出たとき、向こうの灯はもう霧の中だった。Lime は[[独り]]になったのさ。', 'When the last ship sailed, the far lights were already in the mist. Lime was [[alone]].'),
+  e1: () => t('裂けた夜が明けて、皆この丘に集まったがよ。一冊の帳面で、足りん者に[[分けた]]がじゃ。', 'After the night of the rift, all gathered on this hill. With one ledger, we [[shared]] with those in need.'),
+  e2: () => t('ひと袋だけ残った種を、9 つに分けた。[[土は借りもの]]、掘ったら埋め戻す約束じゃ。', 'We split the last sack of seed nine ways. [[The soil is borrowed]]; what you dig, you refill.'),
+  e3: () => t('人々は塔の灯を、霧の向こうへ送りつづけました。ある晩、[[返事の光]]が見えたのです。', 'People kept sending the tower’s light into the mist. One night, [[an answering light]] appeared.'),
+};
+
+/**
+ * 発表の会話（マインちゃん → 町の長 → 依頼状を渡すときだけ町の長がもう 1 枚）。who が null の枚はマインちゃん。
+ * 束 Q（W4S）：はじめての発表の 1 枚目で、町の長＝偉人の影であることを 1 回だけ言う。依頼状まで残りがあるときの案内は、
+ * 発表のあとのマインちゃんの一言（presentAfter）が言うので、町の長は言わない（同じ説明を 2 回読ませない）
+ */
 export function presentPages(s: P1State): { text: string; who: number | null }[] {
   const L = s.dig ? digLayout(s.dig.sector, 0, s.dig.round ?? 0) : null;
-  const chief = chiefOf(s.dig?.sector ?? '');
-  const n = topicsOf(s.dig?.sector ?? '').length;
+  const sector = s.dig?.sector ?? '';
+  const chief = chiefOf(sector);
+  const n = topicsOf(sector).length;
   const tier = L?.tier ?? 'C';
   const next = letterToGet(s);
-  const left = lettersLeft(s);
-  const after = L ? NEXT[L.tier] : undefined;
-  return [
-    { who: null, text: t(`[[町の長]]、荒れ地からお題が ${n} つそろいました！ 研究の成果を聞いてください。`, `[[Town head]], we found all ${n} targets! Please hear our findings.`) },
+  const first = !s.presented.length;
+  const pages: { text: string; who: number | null }[] = [
+    {
+      who: null,
+      text: first
+        ? t(`[[町の長]]は、昔この町を治めた偉人の[[影]]なんだって。お題 ${n} つ、聞いてもらおう。`, `The [[town head]] is the [[shadow]] of a great figure who once led this town. Let’s present our ${n} finds.`)
+        : t(`[[町の長]]、荒れ地からお題が ${n} つそろいました！ 研究の成果を聞いてください。`, `[[Town head]], we found all ${n} targets! Please hear our findings.`),
+    },
     {
       who: chief,
       text:
-        tier === 'C'
+        CHIEF_PRESENT[sector]?.() ??
+        (tier === 'C'
           ? t('見事だ…。荒れ地の下には、栄えていた頃の Lime の[[職人の町]]が眠っていたのだな。', 'Remarkable… Beneath the wasteland lies the [[crafters’ town]] of Lime’s golden age.')
           : tier === 'U'
             ? t('9 つのランドの品が、ひとつの地層から…。Lime は昔、ほかの国と[[交易]]でつながっていたのだな。', 'Goods of nine lands in one stratum… Long ago, Lime was linked to other lands by [[trade]].')
             : tier === 'R'
-              ? // Rare の町 ①：Lime がなぜ荒れたのか（奪い合い・掘りすぎた大地・9 つに裂けた大地）
-                t('奪い合い、掘りすぎて、大地は 9 つに裂けた…。Lime が荒れたのは[[栄えすぎた]]からか。', 'Fighting, digging too deep, until the earth split in nine… Lime fell because it [[thrived too much]].')
-              : // Epic の町 ①（段 H1）：裂けたあと、Lime の人々が何を残し、どう立て直そうとしたか
-                t('分け合い、種を守り、霧の向こうへ灯を送った…。Lime を立て直したのは[[分け合う心]]か。', 'They shared, saved the seeds and sent light beyond the mist… What rebuilt Lime was the [[will to share]].'),
-    },
-    {
-      who: chief,
-      text:
-        left > 0 && after
-          ? t(`あと ${left} つ、別の町でも研究を発表してくれ。そうしたら[[${letterName(after)}]]を書こう。`, `Present in ${left} more town${left > 1 ? 's' : ''}. Then I’ll write you a [[${letterName(after)}]].`)
-          : next
-            ? next === 'L'
-              ? t(`都でも研究を続けてくれ。[[${letterName(next)}]]を書こう。Legendary の都はまだ雲の向こうだがな。`, `Carry this research to the capital. Here is a [[${letterName(next)}]] — though the Legendary capital is still beyond the clouds.`)
-              : t(`その研究、もっと大きな町でも続けてくれ。[[${letterName(next)}]]を書いておこう。`, `Carry this research to bigger towns. Here is a [[${letterName(next)}]].`)
-            : t('礼に、町の古い記録を見せよう。Lime の復興の足しにしてくれ。', 'As thanks, here are the town’s old records. Use them for Lime’s revival.'),
+              ? t('奪い合い、掘りすぎて、大地は 9 つに裂けた…。Lime が荒れたのは[[栄えすぎた]]からか。', 'Fighting, digging too deep, until the earth split in nine… Lime fell because it [[thrived too much]].')
+              : t('分け合い、種を守り、霧の向こうへ灯を送った…。Lime を立て直したのは[[分け合う心]]か。', 'They shared, saved the seeds and sent light beyond the mist… What rebuilt Lime was the [[will to share]].')),
     },
   ];
+  if (next)
+    pages.push({
+      who: chief,
+      text:
+        next === 'L'
+          ? t(`都でも研究を続けてくれ。[[${letterName(next)}]]を書こう。Legendary の都はまだ雲の向こうだがな。`, `Carry this research to the capital. Here is a [[${letterName(next)}]] — though the Legendary capital is still beyond the clouds.`)
+          : t(`その研究、もっと大きな町でも続けてくれ。[[${letterName(next)}]]を書いておこう。`, `Carry this research to bigger towns. Here is a [[${letterName(next)}]].`),
+    });
+  return pages;
 }
 
 /**

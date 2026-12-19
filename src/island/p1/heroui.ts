@@ -164,7 +164,8 @@ export function drawer(root: HTMLElement, title: string, note: string, fill: (bo
 }
 
 /** 引き出しの外（main.ts）につなぐもの：トースト・効果音・担当を外したあとの描き直し・チュートリアル中か（付け替えはチュートリアルのあと） */
-export const pickHooks: { toast?: (text: string) => void; sfx?: (k: 'tap' | 'error') => void; changed?: () => void; tutorial?: () => boolean } = {};
+/** hire：人材登用の画面を開く（束 Q・W1A：手の空いた人がいないときの道しるべ「人材登用へ」） */
+export const pickHooks: { toast?: (text: string) => void; sfx?: (k: 'tap' | 'error') => void; changed?: () => void; tutorial?: () => boolean; hire?: () => void } = {};
 
 /** ほかの担当についている人を押して付け替えられるか（チュートリアルが終わってから。修行中・マネージャー・休憩中は付け替えない） */
 export const swapOn = (st: Staff) => !pickHooks.tutorial?.() && canSwap(st);

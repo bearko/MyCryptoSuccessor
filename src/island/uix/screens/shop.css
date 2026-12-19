@@ -285,3 +285,16 @@ html.is-uxc .uxb-buykey > .ux-cap {
 html.is-uxc .uxb-buykey b {
   white-space: nowrap;
 }
+
+/* ---------- 束 Q（W1A）：空いた棚に、これから並ぶ商品（「〇〇：作業台 1 で次のロットから」）・行き止まりの道しるべ（工房へ） */
+html.is-uxc .uxb-shelf-coming {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  line-height: 1.5;
+}
+html.is-uxc .uxb-shelf-go {
+  min-height: 44px;
+}
