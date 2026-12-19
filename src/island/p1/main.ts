@@ -2981,6 +2981,9 @@ function capitalCheck() {
     save();
     return onCapitalClear();
   }
+  // 月次報告がこれから開く（締めの次のコマ）・発掘のあいだ持ち越している・流れの案内のあとに出す、のあいだは待つ：報告 → 題のカード・札の順
+  //（所見 W5Q1-07 の 14：3 幕に入る月の締めで、都の札が月次報告の上に重なって開いた）
+  if (reportSoon || tourReport || heldNews.length || s.digRun) return;
   // 出す場面（町の長との出会い ほか）が待っているあいだは、幕の題のカードを先に出さない（場面のあとで出す）
   if (storyWaiting()) return;
   // 都の長の教えを受け取る場面（着いたときの 1 つ）も、幕の題のカードより先に
@@ -2988,8 +2991,7 @@ function capitalCheck() {
   if ((c.shown ?? 0) < c.act && c.act <= 3 && uxc.title) return capitalTitle(() => openCapital(ctx, money, ctx.showShop!));
   if (unseenReports(c).length) return openCapital(ctx, money, ctx.showShop!, 'report');
   // 束 Q（所見 W5Q1-09）：3 幕の月の結果が出たら、札を 1 回だけ自分で開く（先月の勝ち負けと数え方 → 今月の王者の手 → カードを出す）
-  // （月次報告がこれから開く・発掘のあいだ持ち越している・流れの案内のあとに出す、のあいだは待つ：報告 → 札の順）
-  if (c.act === 3 && c.duel && c.duel.log.length > (c.logSeen ?? 0) && !reportSoon && !tourReport && !heldNews.length && !s.digRun) return openCapital(ctx, money, ctx.showShop!);
+  if (c.act === 3 && c.duel && c.duel.log.length > (c.logSeen ?? 0)) return openCapital(ctx, money, ctx.showShop!);
 }
 /** 束 Q・W4C：いまの幕の題のカード（幕が変わったとき 1 回）→ then */
 function capitalTitle(then: () => void) {
