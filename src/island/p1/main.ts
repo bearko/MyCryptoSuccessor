@@ -2579,14 +2579,17 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
   if (rs) {
     // 演出のあいだは moving のまま（到着の案内を先に出さない）
     renderAll();
-    // 束 Q（W2B）：ランクアップの「前」の場面があれば、先に出す
-    storyThen({ k: 'rankup', tier: sectorDef(target).tier, at: 'before' }, () =>
+    // 束 Q（W2B）：ランクアップの「前」の場面があれば、先に出す。
+    // 束 Q（W4S）：場面の会話は「移動中」だと待たされて出ない（会話の器の決まり）ので、場面のあいだだけ移動中を外し、演出の前に戻す
+    moving = false;
+    storyThen({ k: 'rankup', tier: sectorDef(target).tier, at: 'before' }, () => {
+      moving = true;
       playDisaster(root, s, rs, { sfx: (k, g, r) => sfx.play(k, g, r), toast: (x) => toast(x), save }, () => {
         moving = false;
         // 束 Q（W4S）：ランクアップの「あと」の場面（章の終わり → 次の章の題のカード）を、到着の案内の前に出す
         storyThen({ k: 'rankup', tier: sectorDef(target).tier, at: 'after' }, () => arrive(target, fresh, manager, true));
-      }),
-    );
+      });
+    });
     return;
   }
   sfx.play('win');
@@ -2645,6 +2648,8 @@ function showIntro(pages: ArrivePage[]) {
 
 /** 会話も画面も開いていないとき：到着の案内（古いセーブ・途中で閉じたとき）と、ランド制覇のお祝い */
 function sectorChecks() {
+  // 束 Q（W4S）：物語の場面のあいだ（災害の前後の場面も）は、到着の案内を出さない（場面のあとに arrive が出す）
+  if (storyPlaying || storyCard) return;
   if (moving || placing || pop || tour || sheetOpen() || root.querySelector('.isl-modal, .isl-rp-reveal, .isl-picker')) return;
   if (needsIntro(s)) {
     showIntro(introPages(s));
