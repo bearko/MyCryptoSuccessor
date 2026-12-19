@@ -79,8 +79,8 @@ function cart(ctx: CanvasRenderingContext2D, x: number, y: number) {
 }
 
 /** reduced-motion（脈打つ演出を止める。テストでは matchMedia が無い） */
-// 動きを減らすか：新しい画面（is-uxc）では設定の is-calm（自動＝端末の設定・入・切）1 つに従う。今の画面では端末の設定（所見 R5-17）
-const reducedMotion = () => typeof document !== 'undefined' && document.documentElement.classList.contains('is-uxc') ? document.documentElement.classList.contains('is-calm') : typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 動きを減らすか：設定の「動きを減らす」（自動＝端末の設定・入・切）は html の is-calm の 1 つにまとめてある（uix/prefs.ts。所見 R5-17）
+const reducedMotion = () => typeof document !== 'undefined' && document.documentElement.classList.contains('is-calm');
 
 /**
  * 段 UX1（B-2）：チュートリアルの「ここに建ててみて！」のマス。縁は画面で 3px の金色、まわりに金色の輪が 1.2 秒ごとに外へ広がる。

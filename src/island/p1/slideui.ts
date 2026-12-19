@@ -80,7 +80,7 @@ export function deck(slides: { id: string; name: string; el: HTMLElement }[], on
   el.append(track);
   let cur = 0;
   // 動きを減らすか：新しい画面（is-uxc）では設定の is-calm（自動＝端末の設定・入・切）1 つに従う。今の画面では端末の設定（所見 R5-17）
-  const reduce = document.documentElement.classList.contains('is-uxc') ? document.documentElement.classList.contains('is-calm') : typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = document.documentElement.classList.contains('is-calm');
   const nav = h('div', 'isl-sl-nav');
   const prev = h('button', 'isl-sl-arrow is-prev', '‹');
   const next = h('button', 'isl-sl-arrow is-next', '›');

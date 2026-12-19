@@ -191,8 +191,8 @@ export function makeTicker(root: HTMLElement, hooks: TickerHooks): Ticker {
   let raf = 0;
   let last = 0;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  /** 動きを減らすか：新しい画面（is-uxc）では設定の is-calm（自動＝端末の設定・入・切）1 つに従う。今の画面では端末の設定（所見 R5-17） */
-  const calm = () => (document.documentElement.classList.contains('is-uxc') ? document.documentElement.classList.contains('is-calm') : reduce.matches);
+  /** 動きを減らすか：設定の「動きを減らす」（自動＝端末の設定・入・切）は html の is-calm の 1 つにまとめてある（uix/prefs.ts。所見 R5-17） */
+  const calm = () => document.documentElement.classList.contains('is-calm');
   /** 1 件ずつ切り替える（動きを減らす設定）：いま出している知らせと、次へ切り替える時刻 */
   let still: { text: string; until: number } | null = null;
   let stillTimer = 0;

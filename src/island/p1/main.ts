@@ -5231,8 +5231,8 @@ function tradeAnim(walk = true) {
   anim.gates = gates;
   if (anim.tolls) anim.tolls = anim.tolls.filter((x) => anim.clock - x.t < 1600);
 }
-// 動きを減らすか：新しい画面（is-uxc）では設定の is-calm（自動＝端末の設定・入・切）1 つに従う。今の画面では端末の設定（所見 R5-17）
-const reduceMotion = () => document.documentElement.classList.contains('is-uxc') ? document.documentElement.classList.contains('is-calm') : typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 動きを減らすか：設定の「動きを減らす」（自動＝端末の設定・入・切）は html の is-calm の 1 つにまとめてある（uix/prefs.ts。所見 R5-17）
+const reduceMotion = () => document.documentElement.classList.contains('is-calm');
 const animating = () => !!anim.mark || !!anim.tolls?.length || !!anim.trucks?.length || anim.crowd.length > 0 || anim.walkers.length > 0 || !!anim.buyer || s.trips.length > 0 || !!s.orders?.length || anim.plus.length > 0 || s.slots.some((sl) => sl.running) || [...anim.coins.values()].some((l) => l.some((c) => anim.clock - c.t < 2600));
 let lastDraw = 0;
 let last = performance.now();

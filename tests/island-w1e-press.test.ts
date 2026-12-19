@@ -61,16 +61,20 @@ describe('束 Q・W1E（R5-16）：振動の入り切りと、振動を足した
   });
 });
 
-describe('束 Q・W1E（R5-17）：動きを減らすは 1 つ（新しい画面では is-calm）', () => {
-  it('本体の 5 か所は、is-uxc のときは is-calm を見て、端末の設定を直接見ない', () => {
+describe('束 Q・W1E（R5-17）：動きを減らすは 1 つ（html の is-calm）', () => {
+  it('本体の 5 か所は、is-calm を見て、端末の設定を直接見ない', () => {
+    // 設定の「動きを減らす」（自動＝端末の設定・入・切）は、uix/prefs.ts が html の is-calm の 1 つにまとめる。
+    // 本体は is-calm だけを読む（見た目の入り切り is-uxc では分けない：tests/island-uix5a.test.ts）
     for (const f of ['p1/ticker.ts', 'p1/render.ts', 'p1/slideui.ts', 'p1/main.ts', 'fx/layer.ts']) {
       const src = readFileSync(new URL(`../src/island/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-      for (const line of src.split('\n').filter((l) => l.includes("prefers-reduced-motion"))) {
-        if (f === 'p1/ticker.ts' && /const reduce = matchMedia/.test(line)) continue;
-        expect(line, f).toMatch(/is-uxc'\) \? document\.documentElement\.classList\.contains\('is-calm'\)/);
+      for (const line of src.split('\n').filter((l) => l.includes('prefers-reduced-motion'))) {
+        // テロップは、端末の設定が変わったときに組み直すためだけに matchMedia を持つ（読むのは is-calm）
+        expect(f === 'p1/ticker.ts' && /const reduce = matchMedia/.test(line), `${f}: ${line.trim()}`).toBe(true);
       }
+      expect(src, f).toContain("classList.contains('is-calm')");
+      expect(src, f).not.toContain("classList.contains('is-uxc')");
     }
-    expect(readFileSync(new URL('../src/island/p1/ticker.ts', import.meta.url), 'utf8')).toMatch(/const calm = \(\) => \(document\.documentElement\.classList\.contains\('is-uxc'\) \? document\.documentElement\.classList\.contains\('is-calm'\) : reduce\.matches\)/);
+    expect(readFileSync(new URL('../src/island/p1/ticker.ts', import.meta.url), 'utf8')).toMatch(/const calm = \(\) => document\.documentElement\.classList\.contains\('is-calm'\);/);
   });
 });
 
