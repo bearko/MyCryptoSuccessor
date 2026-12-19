@@ -144,7 +144,9 @@ function mileOf(s: P1State, streak: number, done: boolean, present: boolean): Mo
 
 /** 月次報告の 1 枚の中身。jam：課題の段（案内の層と同じ。呼ぶ側が決める） */
 export function monthSum(s: P1State, r: Report, prev: Report | null, jam: Stage): MonthSum {
-  const latest = r === s.reports[s.reports.length - 1];
+  // 写し（他社の名前を今の言葉に直した物）でも、同じ月なら いちばん新しい報告（所見 W5Q1-02）
+  const last = s.reports[s.reports.length - 1];
+  const latest = !!last && (r === last || r.month === last.month);
   const pre = Math.round(r.cash?.preopen ?? 0);
   const streak = r.streak ?? (r.rank === 1 ? 1 : 0);
   const gl = r.goal;

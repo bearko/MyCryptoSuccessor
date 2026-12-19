@@ -5,6 +5,7 @@ import { deserializeP1, type P1State, type Report } from '../src/island/p1/model
 import { flowSum, monthSum, rankSum, whyLine } from '../src/island/p1/monthsum';
 import { boughtAsGoods } from '../src/island/p1/planmoves';
 import { REPORT_KEEP, slimReports } from '../src/island/p1/reportslim';
+import { isLatest, reportIndex } from '../src/island/uix/screens/report';
 
 const load = (): P1State => {
   const raw = JSON.parse(readFileSync(new URL('./fixtures/save-w2c-r1mid.json', import.meta.url), 'utf8')) as Record<string, string>;
@@ -74,6 +75,35 @@ describe('流れの 4 段', () => {
     const m = monthSum(s, r, s.reports[s.reports.length - 2] ?? null, 'craft');
     expect(m.jam).toBe('craft');
     expect(m.goal.need).toBe(2);
+  });
+});
+
+describe('渡された報告が写しでも、同じ月の報告として扱う（所見 W5Q1-02）', () => {
+  it('はじめての月次報告に「先月」は無い。2 か月目からは 1 つ前が先月。いちばん新しい報告かは月で見る', () => {
+    const a = { month: 1, revenue: 7920, rank: 5 } as Report;
+    const b = { month: 2, revenue: 9000, rank: 4 } as Report;
+    // p1/report.ts は、他社の名前を今の言葉に直した写しを渡す（同じ物ではない）
+    expect(readFileSync(new URL('../src/island/p1/report.ts', import.meta.url), 'utf8')).toContain('uxs.report!(ctx, { ...r, area:');
+    expect(reportIndex([a], { ...a })).toBe(0);
+    expect(reportIndex([a, b], { ...b })).toBe(1);
+    expect(reportIndex([a, b], { ...a })).toBe(0);
+    // まだ一覧に入っていない新しい月
+    expect(reportIndex([a], { ...b })).toBe(-1);
+    expect(isLatest({ reports: [a, b] }, { ...b })).toBe(true);
+    expect(isLatest({ reports: [a, b] }, { ...a })).toBe(false);
+    expect(isLatest({ reports: [] }, a)).toBe(false);
+    // 画面は、この 2 つで「先月」と「いちばん新しい報告か」を決める（同じ物かで比べない）
+    const ui = readFileSync(new URL('../src/island/uix/screens/report.ts', import.meta.url), 'utf8');
+    expect(ui).toContain('const idx = reportIndex(s.reports, r);');
+    expect(ui).not.toContain('r === s.reports[s.reports.length - 1]');
+    // 1 枚の中身：写しを渡しても「いちばん新しい報告」として、流れの能力が出る
+    const s = load();
+    const last = s.reports[s.reports.length - 1];
+    const m1 = monthSum(s, last, s.reports[s.reports.length - 2] ?? null, 'sell');
+    const m2 = monthSum(s, { ...last }, s.reports[s.reports.length - 2] ?? null, 'sell');
+    expect(m2.flow).toEqual(m1.flow);
+    expect(m2.first).toBe(false);
+    expect(rankSum({ ...a, area: area(7920, [25031, 30000, 40000, 50000]) } as Report, null).head).toContain('はじめての順位');
   });
 });
 

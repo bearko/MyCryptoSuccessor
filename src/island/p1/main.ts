@@ -926,7 +926,7 @@ function renderHud() {
   const planOn = !!s.monthPause && !s.digRun;
   datePlan.hidden = !planOn;
   if (planOn) {
-    const txt = d ? t(`計画中 — ▶ で ${d.month} 月へ`, `Planning — ▶ starts M${d.month}`) : t('計画中 — ▶ で次の月へ', 'Planning — ▶ starts next month');
+    const txt = midMonth(d) ? t('計画中 — ▶ でつづける', 'Planning — ▶ resumes') : d ? t(`計画中 — ▶ で ${d.month} 月へ`, `Planning — ▶ starts M${d.month}`) : t('計画中 — ▶ で次の月へ', 'Planning — ▶ starts next month');
     if (datePlan.textContent !== txt) datePlan.textContent = txt;
   }
   // 月の進み：開店後は締めまでの日数、開店前は（最初の締めまでが決まっていないので）空
@@ -3118,18 +3118,25 @@ const nextMini = btn(
   'isl-next-mini',
 );
 nextMini.title = t('次の月へ（計画中。▶⏩ でも進む）', 'Next month (planning; ▶⏩ also starts it)');
+/**
+ * 月の途中で計画中になった（発掘のあいだに月が替わり、戻ってきたら 3 月 12 日、のようなとき）。
+ * キーは「N 月に進む」ではなく「つづける」（もう N 月は始まっている。所見 W5Q1-03）
+ */
+function midMonth(d: ReturnType<typeof date>): boolean {
+  return !!d && d.day > 1;
+}
 function renderNext() {
   if (nextLeaving) return;
   const d = date(s);
   const head = s.monthPause && !s.digRun && !placing && !tour && !nextOverSheet() ? root.querySelector('.isl-sheet .isl-sheet-head') : null;
   if (head) {
-    const mini = d ? t(`▶ ${d.month} 月へ`, `▶ M${d.month}`) : t('▶ 次の月へ', '▶ Next month');
+    const mini = midMonth(d) ? t('▶ つづける', '▶ Resume') : d ? t(`▶ ${d.month} 月へ`, `▶ M${d.month}`) : t('▶ 次の月へ', '▶ Next month');
     if (nextMini.textContent !== mini) nextMini.textContent = mini;
     if (nextMini.parentElement !== head) head.insertBefore(nextMini, head.lastElementChild);
   } else if (nextMini.parentElement) nextMini.remove();
   const show = nextShown();
   if (show) {
-    const label = d ? t(`${d.month} 月に進む ▶`, `Go to M${d.month} ▶`) : t('次の月に進む ▶', 'Next month ▶');
+    const label = midMonth(d) ? t('つづける ▶', 'Resume ▶') : d ? t(`${d.month} 月に進む ▶`, `Go to M${d.month} ▶`) : t('次の月に進む ▶', 'Next month ▶');
     if (nextBig.textContent !== label) nextBig.textContent = label;
   }
   if (nextBtn.hidden === show) {

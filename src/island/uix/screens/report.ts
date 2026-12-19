@@ -517,21 +517,34 @@ function openPaper(ctx: Ctx, o: PaperOpts): void {
 
 // ---------------------------------------------------------------- 月次報告
 
+/** いちばん新しい報告か（p1/report.ts は、他社の名前を今の言葉に直した写しを渡す。写しでも、同じ月なら同じ報告） */
+export const isLatest = (s: Pick<P1State, 'reports'>, r: Report) => {
+  const l = s.reports[s.reports.length - 1];
+  return !!l && (l === r || l.month === r.month);
+};
+/** 一覧の中の、その報告の番号（同じ物 → 無ければ同じ月の報告。無ければ -1＝まだ一覧に入っていない新しい報告） */
+export const reportIndex = (list: readonly Report[], r: Report) => {
+  const k = list.indexOf(r);
+  return k >= 0 ? k : list.findIndex((x) => x.month === r.month);
+};
+
 /** 月次報告を開く（p1/report.ts の openMonthReport から。入のときだけ） */
 export function openMonthReportUx(ctx: Ctx, r: Report, hooks: ReportHooks, then: (() => void) | undefined, again: boolean) {
   const s = ctx.s();
-  const idx = s.reports.indexOf(r);
+  // 束 Q（所見 W5Q1-02）：渡された報告が一覧の物の写しでも（月の締めのあとで軽くした・読み直した）、同じ月の報告として見つける。
+  // 見つからずに「いちばん新しい報告」を先月にすると、はじめての月次報告が「先月 = 今月」「N 位をキープ」になった
+  const idx = reportIndex(s.reports, r);
   const prev = idx > 0 ? s.reports[idx - 1] : idx < 0 && s.reports.length ? s.reports[s.reports.length - 1] : null;
   const upto = idx >= 0 ? s.reports.slice(0, idx + 1) : [...s.reports, r];
   const d = D.ymOfMonth(r.month);
   // 束 Q（W1A）：いちばん新しい報告の「課題あり」の段は、案内の層（p1/planmoves.ts の planStage）にそろえる
   // （上の帯の札・サプライチェーンの画面・地図の印と同じ所を指す。発表への道のあいだは、流れの段はいままでどおり）
-  const ps = r === s.reports[s.reports.length - 1] && !D.propsOpen(s) && !(typeof s.tut === 'number' && s.tut < 99) ? D.planStage(s) : 'goal';
+  const ps = isLatest(s, r) && !D.propsOpen(s) && !(typeof s.tut === 'number' && s.tut < 99) ? D.planStage(s) : 'goal';
   const bn = ps === 'goal' ? D.reportJam(s, r) : ps;
   const dept = deptLines(s, r, hooks);
   const kinds = reportPages(dept.length > 0);
   // 束 Q（W2C）：開いた 1 枚で全部（pageOne）。いまの 4〜5 枚は「くわしく」の奥に、そのまま
-  const latest = r === s.reports[s.reports.length - 1];
+  const latest = isLatest(s, r);
   const nm = D.ymOfMonth(r.month + 1).m;
   const build: Record<RpPage | 'one', (api: PageApi) => Page> = {
     one: (api) => pageOne(api, ctx, s, r, prev, bn, latest),
@@ -1290,7 +1303,7 @@ function pageScm(api: PageApi, ctx: Ctx, s: P1State, r: Report, hooks: ReportHoo
   const prop = hooks.openProposal ? D.reportProposal(s, r) : null;
   // 束 Q（W1A）：Rare より前・いちばん新しい報告は、案内の層の「いちばんの案」（サプライチェーンの画面・上の帯の札と同じ手）。
   // 止まりのときも、理由の文だけで終わらせず、直す手のキーを出す。押すと確かめの 1 枚（費用のかからない手は 1 押し）
-  const mv = !prop && !D.propsOpen(s) && r === s.reports[s.reports.length - 1] ? D.planMoves(s).find((m) => m.id !== 'dig' || m.src === 'goal') : undefined;
+  const mv = !prop && !D.propsOpen(s) && isLatest(s, r) ? D.planMoves(s).find((m) => m.id !== 'dig' || m.src === 'goal') : undefined;
   if (mv) {
     const head = mv.stage === 'goal' ? t('制覇まで、あと 1 つ', 'One step from conquest') : t(`[[${D.STAGE_NAME[bn]}]]が課題あり`, `[[${D.STAGE_NAME[bn]}]] needs attention`);
     hint.append(rich(t(`${head}。${mv.why}。いちばんの案は[[${mv.title}]]（${D.moveSub(s, mv)}）。`, `${head}. ${mv.why}. Best plan: [[${mv.title}]] (${D.moveSub(s, mv)}).`)));
