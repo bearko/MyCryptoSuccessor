@@ -1,7 +1,7 @@
 /**
  * 設備投資（建物ごと＝セクタごと）・制覇（2 か月続けて 1 位）・他社の反撃（docs/ISLAND_PHASE1.md「設備投資」「制覇」「他社の反撃」）。
  */
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { INVEST, MARKET, SKILL, SKILLS, SKILL_TO_INVEST, STORE, TRANSPORT, TOP_STREAK, unitsX } from '../src/island/p1/data';
 import { crowned, moveTo, recOf } from '../src/island/p1/land';
 import {
@@ -255,6 +255,16 @@ describe('古いセーブ：設備のスキル → 設備投資', () => {
 });
 
 describe('制覇（2 か月続けて 1 位）と他社の反撃', () => {
+  // 束 Q（W3A）：圧勝（1 位で、売上が 2 位の MARKET.landslide 倍以上なら、その月で「1 位を守る」を満たす）は、ここでは止める。
+  // この組は「2 か月続けて 1 位」の決まりを、他社をとても弱くして確かめる（圧勝の決まりは tests/island-w3a-goal.test.ts）
+  const M = MARKET as { landslide: number };
+  const keepLandslide = M.landslide;
+  beforeAll(() => {
+    M.landslide = Infinity;
+  });
+  afterAll(() => {
+    M.landslide = keepLandslide;
+  });
   it('1 位 1 回目：topStreak 1・まだ制覇でない・反撃 2 か月。2 か月目で制覇（研究成果は発表済み）', () => {
     const s = newP1(28);
     setup(s);
