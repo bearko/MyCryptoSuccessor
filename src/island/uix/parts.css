@@ -258,6 +258,8 @@ html.is-uxc .ux-odo-d {
   color: var(--ux-paper);
 }
 html.is-uxc .ux-odo-d.is-lead { color: #3d4468; }
+/* 束 Q（R4-08）：頭の 0 は出さない（窓の暗い面だけ残す）。「024,891」「0,000,000」「04 人」と読めていた */
+html.is-uxc .ux-odo-d.is-lead > span { visibility: hidden; }
 html.is-uxc .ux-odo-d > span {
   position: absolute;
   left: 0;
@@ -281,10 +283,12 @@ html.is-uxc .ux-odo-d::after {
 }
 html.is-uxc .ux-odo-sep {
   width: 0.1607em;
-  color: var(--ux-k5);
+  /* 束 Q（R4-08）：区切りは数字と同じ明るさ（うすい色では細い「,」が 2:1 ほどで、桁が読めなかった） */
+  color: var(--ux-paper);
   text-align: center;
 }
-html.is-uxc .ux-odo-sep.is-lead { color: #3d4468; }
+html.is-uxc .ux-odo-sep.is-lead { visibility: hidden; }
+html.is-uxc .ux-odo--amber .ux-odo-sep { color: var(--ux-amber); }
 html.is-uxc .ux-odo--amber .ux-odo-d { color: var(--ux-amber); }
 html.is-uxc .ux-odo--paper { background: var(--ux-ink); }
 html.is-uxc .ux-odo--paper .ux-odo-d { background: #26293f; }

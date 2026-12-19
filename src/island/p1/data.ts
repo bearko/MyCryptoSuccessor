@@ -2588,7 +2588,7 @@ export const DEPTS: DeptDef[] = [
 export const DEPT: Record<DeptId, DeptDef> = Object.fromEntries(DEPTS.map((d) => [d.id, d])) as Record<DeptId, DeptDef>;
 export const DEPT_GROUPS: { id: DeptGroup; name: string; icon: string }[] = [
   { id: 'biz', name: t('事業', 'Business'), icon: '🏪' },
-  { id: 'strat', name: t('戦略', 'Strategy'), icon: '🧭' },
+  { id: 'strat', name: t('戦略', 'Growth'), icon: '🧭' },
   { id: 'admin', name: t('管理', 'Admin'), icon: '🗂' },
   { id: 'base', name: t('基盤', 'Base'), icon: '🧱' },
 ];
