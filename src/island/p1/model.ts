@@ -474,6 +474,8 @@ export interface Flags {
   data: boolean;
   /** 束 Q（W2C）：設定「小さな提案も自分で決める」（入なら、部長は小さな提案を実行せずにカードで上げる。headrun.ts。無くてよい項目・既定は切） */
   selfDecide?: boolean;
+  /** 束 Q（W3C）：はじめて Rare の町に出店した日と、知らせた段（unlock.ts。無くてよい項目：無いセーブで Rare 以上にいれば全部開いた状態） */
+  rare?: import('./unlock').RareRec;
   /** 最初の月の報告のあとのランキングの紹介を見た */
   ranking: boolean;
   /** クリアのお祝いを見た */

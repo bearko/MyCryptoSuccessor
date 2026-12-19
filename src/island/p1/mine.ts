@@ -18,6 +18,7 @@ import { planStage } from './planmoves';
 import { ruinsOf } from './reset';
 import { menuDepts } from './dept';
 import { budgetOpen } from './budget';
+import { rareSoon } from './unlock';
 
 /** 会話の 1 枚の字数の上限（空白と [[ ]] を除く） */
 export const TALK_MAX = 60;
@@ -236,9 +237,10 @@ export function deptTalkNext(s: P1State, ui: TalkUi, o: { intro: boolean; reset:
   // 段 UI5b：下の帯がグループ（事業・戦略・管理・基盤）になった（部門が 7 つ以上。Uncommon に着いたとき）：いちばん先に、帯の変わり方の説明
   if (!s.flags.footTalk && menuDepts(s).length > 6) return 'foot';
   if (!s.flags.legalTalk && depts.includes('legal') && tier === 'E') return 'legal';
-  if (!s.flags.salesTalk && !!s.area && depts.includes('sales')) return 'sales';
+  // 束 Q（W3C）：Rare に着いた月は部長の席だけ（営業の紹介は着いて 1 か月から。unlock.ts）
+  if (!s.flags.salesTalk && !!s.area && depts.includes('sales') && !rareSoon(s)) return 'sales';
   // 段 I1：Rare に届いたら「予算で任せる」の紹介（営業の紹介のあと）
-  if (!s.flags.budgetTalk && s.flags.salesTalk && budgetOpen(s)) return 'budget';
+  if (!s.flags.budgetTalk && s.flags.salesTalk && budgetOpen(s) && !s.flags.rare) return 'budget'; // 束 Q（W3C）：Rare を 3 回で開く会社は、解放の札が 1 枚で言う
   if (!s.flags.acctTalk && depts.includes('accounting') && tier !== 'C') return 'acct';
   if (!s.flags.csTalk && s.flags.acctTalk && depts.includes('support') && tier !== 'C') return 'cs';
   // 段 K：初めて石板のノウハウを読んだ（経営方針が増える）。段 K2：初めて「全社方針の枠 +1」（ランクアップの特別なパネル）が受け取れるようになった

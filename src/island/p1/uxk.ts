@@ -3,6 +3,7 @@
  * p1/uxs.ts と同じ決まり：新しい画面の束は本体のモジュールを自分では読まない（読むと、起動で読むファイルと CSS の当たる順が変わる）。
  * 本体の側（このファイル。p1/main.ts と同じ束）から、使う関数だけを渡す。
  */
+import { budgetWaitText } from './unlock';
 import { getExtension } from '../../game/catalog';
 import { assetUrl } from '../../render/images';
 import { FX_PAL, fxAtEl } from '../fx/layer';
@@ -386,6 +387,7 @@ export const uxkDeps = {
   askText,
   budgetDepts,
   budgetOpen,
+  budgetWaitText,
   budgetRetry,
   costNeed,
   crewWageMonth,

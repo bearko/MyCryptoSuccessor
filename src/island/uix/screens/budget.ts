@@ -98,7 +98,7 @@ function screen(ctx: Ctx, body: HTMLElement) {
     };
 
     if (!K.budgetOpen(s)) {
-      page.replaceChildren(uxpEmpty(t('Rare の町に出店すると開きます', 'Opens once you open in a Rare town'), { ico: 'lock', sub: t('全部門に部長を置き、月の予算を渡して任せられるようになります。', 'Appoint heads in every department and hand them a monthly budget.') }));
+      page.replaceChildren(uxpEmpty(K.budgetWaitText?.(s) ?? t('Rare の町に出店すると開きます', 'Opens once you open in a Rare town'), { ico: 'lock', sub: t('全部門に部長を置き、月の予算を渡して任せられるようになります。', 'Appoint heads in every department and hand them a monthly budget.') }));
       return;
     }
     const ds: DeptId[] = K.budgetDepts(s);

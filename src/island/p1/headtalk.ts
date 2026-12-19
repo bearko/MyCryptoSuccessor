@@ -200,7 +200,7 @@ export function hireCard(s: P1State): Card | null {
  */
 export function headTalkDue(s: P1State): DeptId | null {
   // 段 L0：部長を置けるのは Rare の町から（それまでは出さない）
-  if (inTutorial(s) || s.flags.headTalk || headDepts(s).length || !headsOpen(s)) return null;
+  if (inTutorial(s) || s.flags.headTalk || s.flags.rare || headDepts(s).length || !headsOpen(s)) return null; // 束 Q（W3C）：Rare を 3 回で開く会社は、解放の札（unlockui.ts）
   const open = menuDepts(s);
   return DEPTS.find((d) => d.id !== 'strategy' && open.includes(d.id) && deptLevel(s, d.id) >= DELEG.headAt)?.id ?? null;
 }
@@ -210,10 +210,9 @@ export const HEAD_OPEN_TALK = (d: DeptId) => [
   t('部長が部門の細かい業務を回して、あなたには[[確認したいことだけ]]を聞いてくるよ。社長らしく任せる形だね。', 'The head runs the small tasks and only asks you about [[what needs your OK]]. You lead like a president.'),
   t('置かずに全部自分で決めることもできるけど、大変だよ。[[組織図]]で、向いているヒーローを選んでみて！', 'You can still decide everything yourself, but it’s a lot. Pick a well-suited hero on the [[org chart]]!'),
 ];
-/** 初めて部長を任命するとき（候補を選ぶ前。2 枚） */
+/** 初めて部長を任命するとき（候補を選ぶ前。束 Q（W3C）：2 枚 → 1 枚。細かい画面の話は人事の画面の「詳しい画面を開く」が言う） */
 export const HEAD_PICK_TALK = () => [
-  t('部長を選ぶと操作の仕方が大きく変わるよ。部長が業務を回して、あなたは[[確認したいことだけ]]決めるの。', 'A head changes how you play: they run the work, and you only decide [[what they ask you]].'),
-  t('人事なら、画面は[[部長との会話]]になるよ。細かい画面も[[詳しい画面を開く]]から、いつでも使えるからね。', 'HR becomes a [[talk with your head]]. The detailed screens stay under [[Open details]].'),
+  t('部長が業務を回して、あなたは[[確認したいことだけ]]決めるの。細かい画面も、いつでも開けるからね。', 'The head runs the work; you only decide [[what they ask]]. The detailed screens are always there.'),
 ];
 
 // ---------------------------------------------------------------- トロフィー（マイクロマネジメント）のための記録

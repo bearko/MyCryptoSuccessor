@@ -153,7 +153,7 @@ export function policyViewBody(ctx: Ctx, body: HTMLElement) {
     body.append(uxpCard({ pic: el('span.uxd-pol-pic', kIcon('gift', { ...LITE, color: '#ffb81f', scale: 2 })), name: t('全社方針の枠 +1', 'Company policy slot +1'), desc: t(`${TIER_EN[tier]} の町に進出した特典。無償（お金・RP 0）で、全社方針が ${n} → ${n + 1} 枠に`, `Reward for reaching a ${TIER_EN[tier]} town. Free (no money or RP): ${n} → ${n + 1} slots`), right: claim, cls: 'uxd-pv-gift' }));
   }
   const locked = P.slotLocked(s).filter((x) => x.n > n + P.slotPending(s));
-  for (const x of locked) body.append(el('p.uxd-pv-lock', kIcon('lock', LITE), t(`${x.n} 枠目：${TIER_EN[x.tier]} の町に進出すると取れる`, `Slot ${x.n}: expand to a ${TIER_EN[x.tier]} town`)));
+  for (const x of locked) body.append(el('p.uxd-pv-lock', kIcon('lock', LITE), x.why ? t(`${x.n} 枠目：${x.why}`, `Slot ${x.n}: ${x.why}`) : t(`${x.n} 枠目：${TIER_EN[x.tier]} の町に進出すると取れる`, `Slot ${x.n}: expand to a ${TIER_EN[x.tier]} town`)));
   if (n < 5 && !tier) body.append(el('p.uxd-pv-dim', t('枠は、上のランクの町に初めて進出するたびに 1 つ増えます（無償の特別なパネル。Legendary の進出で 5 つ）。', 'You gain a slot each time you first expand to a higher-rank town (a free special panel; 5 at Legendary).')));
   // 事業別の方針
   body.append(uxpHead(t('事業別の方針', 'Division policies'), { kind: 'amber', ico: 'list' }));
