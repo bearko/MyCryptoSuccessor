@@ -3709,8 +3709,8 @@ export function tables(rep: Report2): string {
       `3 シードの平均（最小〜最大）。「v24」は段 UI1 の前の main の同じ 3 シード（\`V24_TIER\`）。C・U・R・E は ±5% が目安。カードの数はランクごとの月の締め 1 回あたり（出た・時間を止めて出した・上限で受け箱に回った）。上限は C ${CARD.cap.C}・U ${CARD.cap.U}・R 以上 ${CARD.cap.R} 枚／月・同じヒーロー月 1・同じ種類は ${CARD.kindGap} か月あける。方針：通常だけ、ヒーローの提案（店員・職人・調達係・手の空いた人）のおすすめを部長の提案と同じ条件で受ける（受ける手：${[...SIM_CARD_TAKE].map((k) => TAKE_NAME[k] ?? k).join('・')}。出店・品ぞろえの入れ替え・パネルの順・人の配置・宣伝は方針のまま）。最短・100% はカードを使わない（カードは作られるが選ばない）。「受けた」は、カードの手か、部長の提案を承認した数。`,
     );
     out.push('');
-    out.push('| 方針 | 合計（v24） | うち C（v24） | うち U（v24） | うち R（v24） | うち E（v24） | カード／月 C（出す・受け箱） | U | R | E | 任せて実行 | 詰まって止まるシード |');
-    out.push('|---|---|---|---|---|---|---|---|---|---|---|---|');
+    out.push('| 方針 | 合計（v24） | うち C（v24） | うち U（v24） | うち R（v24） | うち E（v24） | カード／月 C（出す・受け箱） | U | R | E | 任せて実行 | 部長が実行／社長に上がった（R・E の月あたり） | 詰まって止まるシード |');
+    out.push('|---|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const p of pols) {
       const runs = rep.runs.filter((r) => r.policy === p);
       if (!runs.length) continue;
@@ -3725,7 +3725,14 @@ export function tables(rep: Report2): string {
       };
       const tot = mean(runs.map(totalSec));
       const auto = mean(runs.map((r) => Object.values(r.v25.auto).reduce((a, n) => a + (n ?? 0), 0)));
-      out.push(`| ${POLICY_NAME[p]} | ${pc(tot, B.total)} | ${pc(byTier('C'), B.C)} | ${pc(byTier('U'), B.U)} | ${pc(byTier('R'), B.R)} | ${pc(byTier('E'), B.E)} | ${per('C')} | ${per('U')} | ${per('R')} | ${per('E')} | ${auto.toFixed(1)} | ${runs.filter((r) => !r.done).length} |`);
+      // 束 Q（W2C）：部長が実行した小さな提案・社長に上がった提案（月あたり）
+      const headUp = (tier: Tier) => {
+        const m = runs.reduce((a, r) => a + (r.v25.months[tier] ?? 0), 0);
+        if (!m) return '—';
+        const f = (k: 'head' | 'up') => (runs.reduce((a, r) => a + ((r.v25 as { head?: Record<string, number>; up?: Record<string, number> })[k]?.[tier] ?? 0), 0) / m).toFixed(2);
+        return `${f('head')}／${f('up')}`;
+      };
+      out.push(`| ${POLICY_NAME[p]} | ${pc(tot, B.total)} | ${pc(byTier('C'), B.C)} | ${pc(byTier('U'), B.U)} | ${pc(byTier('R'), B.R)} | ${pc(byTier('E'), B.E)} | ${per('C')} | ${per('U')} | ${per('R')} | ${per('E')} | ${auto.toFixed(1)} | ${headUp('R')}・${headUp('E')} | ${runs.filter((r) => !r.done).length} |`);
     }
     out.push('');
     out.push('出どころごと（1 回の通しあたりの平均：出た数・受けた数と割合）');

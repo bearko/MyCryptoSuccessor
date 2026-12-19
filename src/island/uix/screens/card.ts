@@ -56,7 +56,8 @@ function chIco(ch: CardChoiceView | null, trust: boolean): string {
 function decideLabel(ch: CardChoiceView | null, trust: boolean): string {
   if (trust) return t('任せる', 'Trust them');
   if (!ch) return t('決める', 'Decide');
-  if (ch.goProp) return t('提案書を見る', 'See the proposal');
+  // 束 Q（W2C）：提案はカードの上で決裁する（提案書は「くわしく」）
+  if (ch.goProp) return t('承認する', 'Approve');
   if (ch.act === 'skip') return t('見送る', 'Pass');
   if (ch.act === 'hold') return t('あとで決める', 'Decide later');
   if (ch.act === 'reject') return t('却下する', 'Reject');
@@ -143,6 +144,17 @@ export function cardPanelUx(ctx: Ctx, c: Card, o: { close: (res: ChooseRes | nul
       )
     : null;
   const gs = gauges(v);
+  // 束 Q（W2C）：引き換え（いま払う・毎月・失う物）と、実行すると変わること。選んだ手で替わる
+  const lever = el('div.uxd-lever', { 'data-lever': '' });
+  const paintLever = (ch: CardChoiceView | null) => {
+    const L = ch?.lever ?? null;
+    lever.hidden = !L;
+    if (!L) return lever.replaceChildren();
+    const rowsL = [el('p.uxd-lever-row', uxTape(el('b', t('引き換え', 'Trade-off')), 'dark'), el('span', el('b', L.cost)), ...L.lose.map((x) => el('span.uxd-lever-lose', dText(x))))];
+    if (L.gets.length) rowsL.push(el('p.uxd-lever-row', uxTape(el('b', t('変わること', 'Changes')), ''), ...L.gets.map((x) => el('span', dText(x)))));
+    lever.replaceChildren(...rowsL);
+  };
+  const upLine = v.up ? el('p.uxd-up', uxLamp('', true), el('span', dText(v.up))) : null;
   // 選択肢
   const list = el('div.uxp-list.uxd-chs', { role: 'listbox', 'aria-label': t('選択肢', 'Choices') });
   const cards: HTMLElement[] = [];
@@ -174,13 +186,21 @@ export function cardPanelUx(ctx: Ctx, c: Card, o: { close: (res: ChooseRes | nul
   // 決めるキー（主のキー・前の層）
   const decLab = el('b', decideLabel(rows[0]?.ch ?? null, !!rows[0]?.trust));
   const decide = uxKey(decLab, () => go(), { kind: 'main', big: true, ico: 'check', cls: 'uxd-decide', strong: true, attrs: { 'data-ux-quiet': '' } });
-  const foot = uxpFoot(el('span.uxd-foot-note', v.footNote && !v.star ? el('span', dText(v.footNote)) : null), el('span.uxp-foot-main', decide));
+  // 束 Q（W2C）：くわしく（提案書を開く。承認・見送りは提案書でも決められる）
+  const moreKey = uxKey(t('くわしく', 'Details'), () => {
+    if (busy) return;
+    const r = rows[sel];
+    if (!r?.ch?.goProp) return;
+    uxSfx('page');
+    Q.cardChoose(ctx, s, c, r.ch.k, r.ch.rec, r.ch.label, o.close, o.quiet, () => delegOn);
+  }, { kind: 'weak', ico: 'list', cls: 'uxd-detail', attrs: { 'data-detail': '' } });
+  const foot = uxpFoot(el('span.uxd-foot-note', v.footNote && !v.star ? el('span', dText(v.footNote)) : null), el('span.uxp-foot-main.uxd-foot-keys', moreKey, decide));
   // 計器は、どれかの手に値があるときだけ（知らせ・相談のカードは出さない）。送っても下に貼りつく
   const anyGauge = v.star > 0 || v.iss?.days != null || v.choices.some((ch) => ch.gain || ch.cost || ch.rp || ch.monthly);
   // 下に貼りつく帯：計器と、続きがあるときの「▼ 続き」（送り切ると消える）
   const more = dMore();
   const tail = el('div.uxd-tail', more, anyGauge ? gs.el : null);
-  const body = el('div.uxd-card-body', who, v.quip ? el('p.uxd-quip', `— ${dText(v.quip)}`) : null, paper, iss, v.store ? el('div.uxd-store', v.store) : null, v.duoNote ? el('p.uxd-duo', dText(v.duoNote)) : null, uxpHead(t('どうする？', 'What now?'), { kind: 'dark' }), list, deleg, tail);
+  const body = el('div.uxd-card-body', upLine, who, v.quip ? el('p.uxd-quip', `— ${dText(v.quip)}`) : null, paper, iss, v.store ? el('div.uxd-store', v.store) : null, v.duoNote ? el('p.uxd-duo', dText(v.duoNote)) : null, uxpHead(t('どうする？', 'What now?'), { kind: 'dark' }), list, lever, deleg, tail);
   const scroll = el('div.uxd-card-scroll', body);
   more.watch(scroll);
   const plate = el('div.uxd-card.ux-plate.ux-root', { 'data-card': String(v.id), role: 'dialog', 'aria-label': `${kd.text} ${dText(v.name)}` }, el('div.ux-screws'), top, scroll, foot);
@@ -192,17 +212,13 @@ export function cardPanelUx(ctx: Ctx, c: Card, o: { close: (res: ChooseRes | nul
     const r = rows[i];
     decLab.textContent = decideLabel(r.ch, r.trust);
     gs.set(r.ch);
+    moreKey.hidden = !r.ch?.goProp;
+    paintLever(r.ch);
   }
   function go() {
     if (busy) return;
     const r = rows[sel];
     if (!r) return;
-    // 提案書へ進む手：判は打たず、すぐ提案書へ（承認・見送りは提案書で）
-    if (r.ch?.goProp) {
-      uxSfx('page');
-      Q.cardChoose(ctx, s, c, r.ch.k, r.ch.rec, r.ch.label, o.close, o.quiet, () => delegOn);
-      return;
-    }
     busy = true;
     const g = gaps[sel];
     if (g?.short) g.nudge();
@@ -218,7 +234,16 @@ export function cardPanelUx(ctx: Ctx, c: Card, o: { close: (res: ChooseRes | nul
     decide.disabled = true;
     later(isCalm() ? 0 : 420, () => {
       if (r.trust) Q.cardTrustPick(s, c, o.close);
-      else Q.cardChoose(ctx, s, c, r.ch!.k, r.ch!.rec, r.ch!.label, o.close, o.quiet, () => delegOn);
+      // 束 Q（W2C）：提案はカードの上で承認（提案書と同じ手を打つ）。打てなかったときは判を戻して、もう一度押せるように
+      else if (r.ch!.goProp) {
+        Q.cardApprove(ctx, s, c, r.ch!.k, r.ch!.rec, r.ch!.label, o.close, o.quiet, () => delegOn);
+        if (plate.isConnected) {
+          busy = false;
+          decide.disabled = false;
+          cards[sel]?.classList.remove('is-stamped');
+          cards[sel]?.querySelector('.uxd-stampat')?.remove();
+        }
+      } else Q.cardChoose(ctx, s, c, r.ch!.k, r.ch!.rec, r.ch!.label, o.close, o.quiet, () => delegOn);
     });
   }
   // はじめは推奨（並びの先頭）を選んでおく：開いてすぐ、主のキーで決められる（押す回数は今と同じ）

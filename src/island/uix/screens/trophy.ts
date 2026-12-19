@@ -21,7 +21,7 @@ import type { TrophyDef } from '../../p1/trophy';
 
 // ---------------------------------------------------------------- DOM なしの芯（テストから読む）
 /** トロフィーの絵（今の絵文字の代わり。表に無いものは記章） */
-export const TROPHY_ICO: Record<string, string> = { micromanage: 'search', first_head: 'share', first_duo: 'pair', first_clear: 'flag', epic_clear: 'crown', ch1_levy: 'note', ch3_origin: 'slab', ch4_envoy: 'compass' };
+export const TROPHY_ICO: Record<string, string> = { micromanage: 'search', first_head: 'share', first_duo: 'pair', first_clear: 'flag', epic_clear: 'crown', ch1_levy: 'note', ch3_origin: 'slab', ch4_envoy: 'compass', capital_clear: 'pillar', heir: 'seal' };
 export const trophyIco = (id: string) => TROPHY_ICO[id] ?? 'medal';
 /** 取った日（今の dateText と同じ） */
 export function dateText(iso: string): string {

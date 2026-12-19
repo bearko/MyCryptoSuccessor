@@ -16,6 +16,8 @@ import {
   bestCard,
   capitalCleared,
   capitalDay,
+  capitalHeadMet,
+  capitalMet,
   capitalMonth,
   capitalPull,
   fitOf,
@@ -184,6 +186,29 @@ describe('3. 2 幕：都の課題', () => {
     while (s.day < c.tasks.logistics!.due! + 1) step(s);
     expect(c.tasks.logistics?.by).toBe('head');
     expect(c.tasks.logistics!.done! - day0).toBeLessThanOrEqual(CAPITAL.headDays[1] + 2);
+  });
+  it('束 Q（W2C）：部長が自分で実行した手で条件を満たした課題は、部長が解いたことになる。社長が自分で満たせば社長の手', () => {
+    const run = (byHead: boolean) => {
+      const s = inCap();
+      act1(s);
+      const c = s.capital!;
+      expect(setHead(s, 'logistics', spare(s))).toBeNull();
+      capitalDay(s);
+      const before = capitalMet(s);
+      expect(before).not.toContain('logistics');
+      const b = build(s, 'warehouse', ...lot(s, 'warehouse', 12));
+      if (typeof b === 'string') throw new Error(b);
+      if (byHead) capitalHeadMet(s, before);
+      expect(!!c.tasks.logistics?.headMet).toBe(byHead);
+      const out = capitalDay(s);
+      expect(c.tasks.logistics?.done).toBe(s.day);
+      expect(c.tasks.logistics?.headMet).toBeUndefined();
+      return { by: c.tasks.logistics?.by, heads: out?.heads ?? [], self: out?.self ?? [] };
+    };
+    expect(run(true)).toEqual({ by: 'head', heads: ['logistics'], self: [] });
+    expect(run(false)).toEqual({ by: 'self', heads: [], self: ['logistics'] });
+    // 都の 2 幕でなければ、何も数えない
+    expect(capitalMet(inCap())).toEqual([]);
   });
   it('任せた人は速い：7 部門に部長を置くと、社長が何もしなくても 2 幕が headDays の上限までに済む。置かないと済まない', () => {
     const run = (heads: boolean) => {

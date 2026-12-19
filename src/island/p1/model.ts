@@ -2,6 +2,7 @@
  * フェーズ 1 の中身（画面に依存しない。tests/island-p1.test.ts）。
  * 1 日ごとに：工事 → 従業員（休む・働く）→ クラフト → 運搬 → 陳列と販売。月末に報告とランキング。
  */
+import { slimReports } from './reportslim';
 import { t } from '../../i18n';
 import { allSeries, heroById } from '../../game/catalog';
 import { DEF, type Def } from '../defs';
@@ -163,6 +164,7 @@ import { lessonFx, lessonMonth, type LessonState } from './lesson';
 import { lessonMilestones } from './lessonms';
 import type { StoryState } from './story';
 import { capitalConquer, capitalDay, capitalMonth, capitalMoveMul, capitalPull, capitalWon, inCapital, type CapDay, type CapitalState, type DuelLog } from './capital';
+import type { FinaleState } from './finale';
 import { deptLevel } from './dept';
 import { repairTop, saveBroken } from './savefix';
 
@@ -469,6 +471,8 @@ export interface Report {
 export interface Flags {
   /** 市場データを開いた */
   data: boolean;
+  /** 束 Q（W2C）：設定「小さな提案も自分で決める」（入なら、部長は小さな提案を実行せずにカードで上げる。headrun.ts。無くてよい項目・既定は切） */
+  selfDecide?: boolean;
   /** 最初の月の報告のあとのランキングの紹介を見た */
   ranking: boolean;
   /** クリアのお祝いを見た */
@@ -852,6 +856,11 @@ export interface P1State {
    * 会社のもの（SECTOR_KEYS に入れない）。無くてよい項目なのでセーブの版は上げない（古いセーブは何も見ていない）
    */
   seenCheer?: Record<string, number>;
+  /**
+   * 束 Q（W4D・finale.ts）：終章「Successor」とエンディングの進み（次に出す場面・机に置いた教え・クリアしたか）。会社のもの。
+   * 無くてよい項目なのでセーブの版は上げない（古いセーブは終章の前から）
+   */
+  finale?: FinaleState;
 }
 
 /** ランクアップの災害 1 回の記録（演出・自動プレイの計測） */
@@ -5167,6 +5176,7 @@ export function endMonth(s: P1State): Report {
     s.dig.month = { found: 0, lv: 0, rp: 0 };
   }
   s.reports.push(report);
+  slimReports(s);
   s.monthSales = {};
   s.monthUnits = {};
   s.matUsedLast = { ...s.matUsed };
@@ -5795,6 +5805,8 @@ export function deserializeP1(json: string, fix = true): P1State | null {
       // お店の札・作業台を補ったときは、建っている建物にそろえる
       if (lost.includes('shops') || lost.includes('slots')) syncFacilities(s);
     }
+    // 束 Q（W2C・R6-17）：古い月次報告は見出しの数字だけに（直近 12 か月は全部）
+    slimReports(s);
     return s;
   } catch {
     return null;

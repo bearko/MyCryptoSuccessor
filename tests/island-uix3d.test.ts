@@ -98,12 +98,14 @@ describe('提案のカード：出す中身は今のカードと同じ', () => {
     expect(x.shortG).toBe(4000);
     expect(x.why).toContain('4,000');
   });
-  it('決めるキーは主のキー（前の層）・判は採用／見送り／保留／却下で色と言葉が替わる・提案書へ進む手は判を打たない', () => {
+  it('決めるキーは主のキー（前の層）・判は採用／見送り／保留／却下で色と言葉が替わる・提案はカードの上で承認し、提案書は「くわしく」から', () => {
     const code = src('uix/screens/card.ts');
     expect(code).toMatch(/uxKey\(decLab, \(\) => go\(\), \{ kind: 'main'/);
     expect(code).toContain("if (ch.act === 'skip') return { text: t('見送り', 'Passed'), kind: 'dark' };");
     expect(code).toContain("return { text: t('採用', 'Adopted'), kind: 'good' };");
-    expect(code).toMatch(/if \(r\.ch\?\.goProp\) \{[^}]*Q\.cardChoose/);
+    // 束 Q（W2C）：提案はカードの上で決裁（判を打ってから cardApprove）。提案書は「くわしく」のキー（cardChoose）
+    expect(code).toMatch(/else if \(r\.ch!\.goProp\) \{\s*Q\.cardApprove/);
+    expect(code).toMatch(/if \(!r\?\.ch\?\.goProp\) return;\s*uxSfx\('page'\);\s*Q\.cardChoose/);
   });
   it('動きを減らすと、判を待たずにすぐ決まる・印字はすぐ全部出る（土台の uxpPrint）', () => {
     const code = src('uix/screens/card.ts');
