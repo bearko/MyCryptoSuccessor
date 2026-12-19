@@ -613,9 +613,11 @@ export function showEndCard(end: RunEnd, o: { then?: () => void; again?: () => v
         const prod = PRODUCT[key];
         if (!prod?.relic) return [];
         const sg = seriesTag(prod.relic.ext, p.ctx.s().tier);
-        return [{ icon: extIcon(prod.relic.ext, 64), name: prod.name, note: t(`「${prod.name}」を工房で作れるようになった`, `You can now make ${prod.name} in the workshop`), series: sg ? { text: sg[0], good: !!sg[1] } : null, make: () => p.hooks.make?.(key) }];
+        // 月をまたいだ作業：先にその月の報告へ（工房で作るのは、報告のあとのマインちゃんの一言から。束 Q：R7-01）
+        return [{ icon: extIcon(prod.relic.ext, 64), name: prod.name, note: t(`「${prod.name}」を工房で作れるようになった`, `You can now make ${prod.name} in the workshop`), series: sg ? { text: sg[0], good: !!sg[1] } : null, make: cross ? () => (closeDig(), cross()) : () => p.hooks.make?.(key) }];
       }),
-      rec: rec ? { text: rec.text, go: () => (closeDig(), p.hooks.skill?.(rec.id)) } : null,
+      // 月をまたいだ作業の札には、おすすめのキーを出さない（押すと、その月の月次報告を見ないまま翌月の計画になる。束 Q：R7-01）
+      rec: rec && !cross ? { text: rec.text, go: () => (closeDig(), p.hooks.skill?.(rec.id)) } : null,
       acts,
       shown: () => o.after?.(),
       // 何も出なかった作業の札は、6 秒たったら町に戻る（今と同じ）

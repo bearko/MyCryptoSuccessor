@@ -176,7 +176,7 @@ function render(ctx: Ctx, body: HTMLElement) {
         build: (pane) => {
           const r = rows(v.area, { goal: true });
           allBars.set('area', r.bars);
-          pane.append(sect(t('エリアの月の売上', 'Area monthly sales'), 'crown', { note: rankNow != null ? t(`自社は ${rankNow} 位`, `You are #${rankNow}`) : '' }), alerts.childElementCount ? alerts : null!, r.el);
+          pane.append(sect(t('エリアの月の売上', 'Area monthly sales'), 'crown', { note: rankNow != null ? t(`自社は ${rankNow} 位`, `You are #${rankNow}`) : '' }), ...(alerts.childElementCount ? [alerts] : []), r.el);
           if (v.hist.length >= 2) {
             const of = Math.max(...v.hist.map((x) => x.of));
             const bars = uxpBars(

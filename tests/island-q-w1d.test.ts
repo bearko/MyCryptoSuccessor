@@ -55,3 +55,27 @@ describe('R1-05：下の帯の「経営企画」で、サブタブの行が見�
     expect(M).toContain("else if (go === 'skills') goSub('strategy', 'tree');");
   });
 });
+
+describe('R7-02：DOM の append に null を渡さない（字の「null」が出る）', () => {
+  it('企業ランキングのエリアの知らせは、あるときだけ足す', () => {
+    const R = src('uix/screens/ranking.ts');
+    expect(R).toContain('...(alerts.childElementCount ? [alerts] : []), r.el);');
+  });
+  it('企業ランキングに「null!」で DOM へ渡す所が無い', () => {
+    expect(src('uix/screens/ranking.ts')).not.toContain('null!');
+  });
+});
+
+describe('R7-01・R3-20：発掘のあいだに月が締まったら、町に戻る前に必ずその月の報告を出す', () => {
+  const DG = src('p1/digui.ts');
+  const M = src('p1/main.ts');
+  it('月をまたいだ札：おすすめのキーは出さず、「工房で作る」は報告へ', () => {
+    expect(DG).toContain('rec: rec && !cross ? {');
+    expect(DG).toContain('make: cross ? () => (closeDig(), cross()) : () => p.hooks.make?.(key)');
+  });
+  it('札のほかの出口から町に戻っても、まだ出していないまとめ報告を出す', () => {
+    expect(M).toContain('digSummaryDue = end.crossed ? end : null;');
+    expect(M).toMatch(/function showDigSummary\(end: RunEnd\) \{\n\s*digSummaryDue = null;/);
+    expect(M).toMatch(/const due = digSummaryDue;\s*if \(due && !digOpen\(\)\) showDigSummary\(due\);/);
+  });
+});

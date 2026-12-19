@@ -1985,6 +1985,11 @@ function openDigPanel(note?: string) {
         renderAll();
         // 町に戻ったら：復興（土 → 草地）・ダンジョンの入り口が見つかった演出
         setTimeout(() => townFxNow(), 380);
+        // 月をまたいだ作業のまとめ報告を、まだ出していない（札の主のキー以外の出口）：町に戻ったところで出す
+        setTimeout(() => {
+          const due = digSummaryDue;
+          if (due && !digOpen()) showDigSummary(due);
+        }, 0);
       },
       hit: (hits) => digHit(hits),
       make: (key) => makeRelic(key),
@@ -2138,6 +2143,8 @@ function finishDig() {
   if (sheetOpen()) closeSheet();
   if (!digOpen()) openDigPanel();
   const meetFirst = s.flags.digMeet === 'open';
+  // 月をまたいだ作業：まとめ報告を見せるまで覚えておく（札のほかの出口から町に戻っても、必ず出す。束 Q：R7-01・R3-20）
+  digSummaryDue = end.crossed ? end : null;
   showEndCard(end, {
     then: end.crossed ? () => showDigSummary(end) : undefined,
     again: meetFirst ? undefined : () => startDig(end.site),
@@ -2150,7 +2157,9 @@ function finishDig() {
   renderAll();
 }
 /** まとめ報告 1 枚（作業のあいだに締めた月）。閉じたら月末ポーズ（「次の月へ」を押すまで止まる。endRun で monthPause） */
+let digSummaryDue: RunEnd | null = null;
 function showDigSummary(end: RunEnd) {
+  digSummaryDue = null;
   speed = 0;
   closePop();
   const sum = digSummary(s, end.held, end.got);
