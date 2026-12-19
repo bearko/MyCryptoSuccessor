@@ -3670,7 +3670,7 @@ function meetTalk(c: NonNullable<ReturnType<typeof nextPop>>): boolean {
         ? { text: pg.text, npc: { name: ev.name(), img: ev.img } }
         : { text: pg.text, crest: c.dip!.land, role: t(`${def.name}の使者`, `Envoy of ${def.name}`) }
       : pg.who === 'officer'
-        ? { text: pg.text, npc: { name: t('復興局 石田三成', 'Ishida Mitsunari, Recovery Office'), img: 12012 } }
+        ? { text: pg.text, npc: { name: t('復興局 石田三成', 'Officer Ishida'), img: 12012 } }
         : { text: pg.text },
   );
   storyEmit(s, { k: 'envoy', land: c.dip.land });

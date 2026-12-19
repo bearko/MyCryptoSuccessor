@@ -85,8 +85,8 @@ export const SIDE_LINES = () => [
 ];
 /** 関所を開けた（ボタン「ランドマップへ」） */
 export const GATE_LINES = (toll: number) => [
-  t(`通行料 ${money(toll)} を納めて、[[関所]]が開いたよ！ この先には新しい[[ランドセクタ]]が広がっているよ。`, `You paid the ${money(toll)} toll and the [[gate]] is open! New [[land sectors]] lie beyond.`),
-  t('ほかのセクタに出店すると、ここは[[セクター長]]に任せるよ。まずは[[ランドマップ]]を見よう！', 'Open in another sector and a [[sector head]] runs this one. First, look at the [[land map]]!'),
+  // 束 Q（W4S）：2 枚 → 1 枚（任せる人の話は、移るときの選ぶ窓が言う）
+  t(`通行料 ${money(toll)} で[[関所]]が開いたよ！ 次の町は[[ランドマップ]]から選ぼう。`, `The ${money(toll)} toll opened the [[gate]]! Pick the next town on the [[land map]].`),
 ];
 /** 荒れ地が初めて復興した */
 export const REVIVE_LINE = () => t('荒れ地が[[復興]]したよ！ 建物を建てられるし、住む人も増えるよ。', 'The wasteland is [[revived]]! You can build here, and more people will live here.');

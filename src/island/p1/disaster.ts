@@ -34,7 +34,7 @@ export const defaultName = () => t('マイクリ商会', 'MyCrypto & Co.');
  * 役人はランド復興局の石田三成の影（絵はレプリカ 12012）・見習いは 1 回めウォーリアー → タクティシャン → アーティスト
  */
 export function disasterVoice(nth: number): NonNullable<DisasterView['voice']> {
-  const officer = (text: string) => ({ name: t('復興局 石田三成', 'Ishida Mitsunari, Recovery Office'), hero: 12012, text });
+  const officer = (text: string) => ({ name: t('復興局 石田三成', 'Officer Ishida'), hero: 12012, text });
   const crew = (hero: number, text: string) => ({ name: heroName(hero), hero, text });
   if (nth <= 1)
     return {
