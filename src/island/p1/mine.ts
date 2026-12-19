@@ -9,7 +9,7 @@
  */
 import { isEn, t } from '../../i18n';
 import { heroById } from '../../game/catalog';
-import { introFirstStep, P1B, TABLET_KNOW, type Tier } from './data';
+import { introFirstStep, P1B, SECTORS, TABLET_KNOW, type Tier } from './data';
 import { slotPending } from './policy';
 import { sectorDef, tierLabel } from './company';
 import { digMet, meetTip, topicsPage } from './digmeet';
@@ -112,13 +112,20 @@ export const LAND_CLEAR_LINE = (tier: Tier, n: number) =>
       ? t(`Uncommon の ${n} つのセクタすべてで 1 位！ 次は Rare で、アンコモンと復刻品で勝負しよう。`, `#1 in all ${n} Uncommon sectors! Next, Rare sectors with Uncommons and revivals.`)
       : tier === 'R'
         ? t(`Rare の ${n} つのセクタすべてで 1 位！ 次は Epic で、復刻品と骨董で勝負しよう。`, `#1 in all ${n} Rare sectors! Next, Epic sectors with revivals and antiques.`)
-        : t(`Epic の ${n} つのセクタすべてで 1 位！ Legendary の都は、まだ雲の向こう。`, `#1 in all ${n} Epic sectors! The Legendary capital is still beyond the clouds.`);
+        : tier === 'E'
+          ? SECTORS.some((x) => x.tier === 'L' && !x.cloud && !x.soon)
+            ? t(`Epic の ${n} つのセクタすべてで 1 位！ 次はランドのまん中、[[Legendary の都]]へ！`, `#1 in all ${n} Epic sectors! Next, the [[Legendary capital]] at the land’s heart!`)
+            : t(`Epic の ${n} つのセクタすべてで 1 位！ Legendary の都は、まだ雲の向こう。`, `#1 in all ${n} Epic sectors! The Legendary capital is still beyond the clouds.`)
+          : // 束 Q・W4C：Legendary の都の制覇（都は 1 つ）
+            t('都の総力戦に勝った！ ランドのまん中で、いちばんの[[ブランド]]になったよ。', 'You won the capital showdown! Your [[brand]] is now the first at the heart of the land.');
 
 // ---------------------------------------------------------------- 到着の案内（2 か所目のセクタから）
 
 /** ランクアップの災害のあとの 1 枚（Rare・Epic は町の違いの 1 枚とまとめる） */
 export const RESET_LINE = () => t('ここからまた一から！ でも[[研究ポイント]]とヒーローはそのまま。前の町の[[復興]]は任せられるよ。', 'Starting over! Your [[research points]] and heroes stay. You can leave the old towns’ [[recovery]] to a hero.');
 export const RESET_RARE = () => t('また一から！ この町は店がひしめいてる。お客さんは[[近くの店]]へ行くから、[[商圏]]の地図で場所を選ぼう。', 'Starting over! Shops crowd this town. Customers go to [[nearby stores]], so pick your spot on the [[trade area]] map.');
+/** 束 Q・W4C：Legendary の都へは仕切り直しをしない（揺れは来るが、先に分けたので裂けない） */
+export const RESET_LEGEND = () => t('揺れは来た。でも[[裂けなかった]]。先に分けたからだよ。お金も人も、[[全部そのまま]]！', 'The quake came — but nothing [[split]]. We shared first. Money and people, [[all still here]]!');
 export const RESET_EPIC = () => t('また一から！ この町では[[復刻品]]が[[骨董]]として高く売れるよ。他社の店は[[買収]]もできるの。', 'Starting over! Here [[revivals]] sell high as [[antiques]], and rival stores can be [[acquired]].');
 /** 被災した町に初めて戻ったとき（1 回だけ） */
 export const RUIN_LINE = () => t('[[廃墟]]をタップすると修繕できるよ。手で直すほうが安上がり！', 'Tap a [[ruin]] to repair it. Fixing it by hand is cheaper!');
@@ -162,7 +169,7 @@ export function arrivalPages(s: P1State, o: { target: string; fresh: boolean; ma
   const d = sectorDef(o.target);
   const head: ArrivePage[] = [];
   // ランクアップの災害のあと：Rare・Epic の町は、町の違い（商圏・骨董）とまとめて 1 枚
-  if (o.reset) head.push({ text: o.fresh && d.tier === 'R' ? RESET_RARE() : o.fresh && d.tier === 'E' ? RESET_EPIC() : RESET_LINE() });
+  if (o.reset) head.push({ text: o.fresh && d.tier === 'R' ? RESET_RARE() : o.fresh && d.tier === 'E' ? RESET_EPIC() : o.fresh && d.tier === 'L' ? RESET_LEGEND() : RESET_LINE() });
   const ruin = !o.fresh && ruinsOf(s).length > 0 && !s.flags.ruinTalk;
   const mgr: ArrivePage[] = o.manager != null ? [{ text: MANAGER_LINE(nameOf(o.manager)) }] : [];
   // 束 Q（W4S）：到着の案内は 3 枚だけ。災害のあとの気持ちと町の違い（商圏・骨董）は、物語の場面（章の頭：scenes/ch2〜ch4.ts）が

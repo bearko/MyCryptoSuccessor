@@ -204,7 +204,7 @@ import { boardDue, boardOf, boardQuarter, closeText } from './board';
 import { openBoard, type BoardHooks } from './boardui';
 import { selfDecideRows } from './headrun';
 import { KNOW_TALK, SLOT_TALK, slotNews, slotsOf, takePolNews } from './policy';
-import { FACTORY, POLICY_OF, unitsX } from './data';
+import { FACTORY, POLICY_OF, SECTORS, unitsX } from './data';
 import { openPolicyView } from './policyui';
 // 段 K3：経営方針発表会のカードの場面（boardui.ts の BOARD_SCENES に登録する）
 import './policycardsui';
@@ -216,13 +216,15 @@ import { BUDGET_TALK, CHIP_SRC, CLEAR_LINE, FOOT_TALK, HIRE_LINES, RP_LINE, DUNG
 import type { Stage } from './model';
 import { openBooks, openBrand, openLand, openRankUp, startMove } from './landui';
 import { pendingReset, rankUpTier } from './reset';
+import { CAPITAL_ID, TASK_OF, buildFlagship, aidTowns, capitalCleared, capitalLine, ensureCapital, inCapital, unseenReports } from './capital';
+import { openCapital, openCapitalQuake } from './capitalui';
 import { playDisaster } from './disaster';
 import { markSeen as storyMark, seenList, storyBefore, storyClear, storyDue, storyEmit, storyHooks, storyLoaded, storyNext, storyTaken, chapterName, sceneOf, allScenes, storySeen, type StoryEvent, type StoryPage, type StoryScene } from './story';
 import { brandAdd, sectorDef, sectorState, tierLabel, TIER_NAME } from './company';
 import { advanceGo, advanceOf, camCell, camShift, edgeNear, enteredSector, gridDelta, layerOf, needLine, sectorBadges, sectorFacts, switchSector, type SectorBadge } from './world';
 import type { Sku as SkuT } from './data';
 import { STRIP, corners, overviewScale, worldOf } from './worldrender';
-import { landCleared, letterLockOf, letterLocked, playable } from './land';
+import { landCleared, letterLockOf, letterLocked, moveTo as moveSector, playable } from './land';
 import { actOf, hlOf, pointOf, TUT, TUT_DONE, TUT_END, tutFix, tutOf, type TutGo, type TutPage, type TutStep } from './tut';
 import { btn, h, heroIcon, heroName, matIcon, money, plain, rich, signed, skuIcon, skuName } from './ui';
 import { mapGesture } from './gesture';
@@ -2723,6 +2725,25 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
     });
     return;
   }
+  // 束 Q・W4C：Legendary の都へは仕切り直しをしない：短い揺れと「残ったもの＝全部」の札のあと、到着の案内へ
+  const cap = fresh && sectorDef(target).tier === 'L' ? ensureCapital(s) : null;
+  if (cap && !cap.quake) {
+    cap.quake = true;
+    save();
+    renderAll();
+    // 場面の会話は「移動中」だと待たされて出ない（会話の器の決まり）ので、場面のあいだだけ移動中を外す（ランクアップの「前」の場面と同じ）。
+    // 外さないと、第 5 章の題のカードのあとで役人と見習いの 2 枚が出ず、揺れの札も到着の案内も出ないまま止まる（まとめ役の通しで再現）
+    moving = false;
+    storyThen({ k: 'rankup', tier: 'L', at: 'before' }, () => {
+      moving = true;
+      // 1 幕の題のカードは、ここでは出さない（題のカードが 2 枚続くため）。到着の案内のあと、capitalCheck が出す
+      openCapitalQuake(ctx, { money: money(s.money), staff: s.staff.length, skills: s.skills.length, towns: aidTowns(s).length }, () => {
+        moving = false;
+        arrive(target, fresh, manager, true);
+      });
+    });
+    return;
+  }
   sfx.play('win');
   moving = false;
   arrive(target, fresh, manager, false);
@@ -2774,9 +2795,11 @@ function showIntro(pages: ArrivePage[]) {
     renderAll();
   };
   const withData = pages.map((pg): TutPage => (pg.kind === 'research' ? { text: pg.text, button: [t('市場データを開く', 'Open market data'), () => (seen(), openData(ctx))] } : pg.kind === 'topic' ? { text: pg.text, el: () => topicsEl(id) } : { text: pg.text }));
-  talk(withData, ws ? t('はじめよう！', 'Let’s go!') : t('建築を開く', 'Open Build'), () => {
+  // 束 Q・W4C：都では、到着の案内のあとに建築の一覧を開かない（町の長との場面 → 1 幕の題のカード → 都の総力戦の札、の順に続く。建てる入口は札の「旗艦店を建てる」）
+  const cap = inCapital(s);
+  talk(withData, ws || cap ? t('はじめよう！', 'Let’s go!') : t('建築を開く', 'Open Build'), () => {
     seen();
-    if (!ws) openBuildTab();
+    if (!ws && !cap) openBuildTab();
   });
 }
 
@@ -2821,6 +2844,64 @@ function sectorChecks() {
     uxw.cheer!({ host: root, kind: 'land', title, say: body, bonus: { label: t('ブランド力', 'Brand'), n: BRAND.landClear }, actions: acts });
     return;
   }
+}
+
+/** 置ける最初のマス（確かめの口） */
+function islandDebugAllowed(id: string): [number, number] | null {
+  for (let j = 0; j < s.n; j++) for (let i = 0; i < s.n; i++) if (allowedDirs(s, id, i, j).length && !canPlaceAt(s, id, i, j, allowedDirs(s, id, i, j)[0])) return [i, j];
+  return null;
+}
+/**
+ * 束 Q・W4C：都の総力戦（会話も画面も開いていないとき）：幕が変わったら題のカード → 札／部長の 3 行の報告／都の制覇のお祝い（1 回）
+ */
+function capitalCheck() {
+  const c = s.capital;
+  if (!c || !inCapital(s) || arriveBusy || moving || placing || pop || tour || sheetOpen() || talkQ.length || storyPlaying || storyCard || root.querySelector('.isl-modal, .isl-rp-reveal, .isl-picker, .uxs-title')) return;
+  if (capitalCleared(s) && !c.cheered) {
+    c.cheered = true;
+    save();
+    return onCapitalClear();
+  }
+  // 出す場面（町の長との出会い ほか）が待っているあいだは、幕の題のカードを先に出さない（場面のあとで出す）
+  if (storyWaiting()) return;
+  // 都の長の教えを受け取る場面（着いたときの 1 つ）も、幕の題のカードより先に
+  if (lessonQ.length || lessonWait || s.lessons?.fresh.length) return;
+  if ((c.shown ?? 0) < c.act && c.act <= 3 && uxc.title) return capitalTitle(() => openCapital(ctx, money, ctx.showShop!));
+  if (unseenReports(c).length) return openCapital(ctx, money, ctx.showShop!, 'report');
+}
+/** 束 Q・W4C：いまの幕の題のカード（幕が変わったとき 1 回）→ then */
+function capitalTitle(then: () => void) {
+  const c = s.capital;
+  const line = capitalLine(s);
+  if (!c || !line || !uxc.title) return then();
+  c.shown = c.act;
+  save();
+  const [no, title] = line.title.split('　');
+  sfx.play('win');
+  storyCard = true;
+  uxc.title({
+    root,
+    no: no ?? line.title,
+    title: title ?? '',
+    bg: assetUrl((catalogRaw as { titleBg: string }).titleBg),
+    done: () => {
+      storyCard = false;
+      then();
+    },
+  });
+}
+/**
+ * 束 Q・W4C：都を制覇した瞬間に 1 回（月の締め・発表のどちらでも、制覇の札を閉じたあと）。終章の束（W4D）はここからつなぐ。
+ * 祝いは制覇のカットインと 1 枚まで（終章の入口 startFinale はまとめ役がここに 1 行足す）
+ */
+function onCapitalClear() {
+  brandAdd(s, BRAND.landClear, t('Legendary の都を制覇', 'Conquered the Legendary capital'));
+  save();
+  // 終章（F1「最後の発表」）がすぐ続くので、祝いは短く：発表の札（制覇のカットイン）で制覇したときは札を足さない。月の締めで制覇したときだけ 1 枚
+  if (s.capital?.via === 'present') return renderAll();
+  sfx.play('win');
+  const acts: UxwAct[] = [[t('ランドマップを見る', 'Open land map'), () => openLand(ctx), 'is-on'], [t('続ける', 'Keep going'), () => renderAll()]];
+  uxw.cheer!({ host: root, kind: 'land', title: t('Legendary の都を制覇！', 'The Legendary capital is yours!'), say: LAND_CLEAR_LINE('L', 1), bonus: { label: t('ブランド力', 'Brand'), n: BRAND.landClear }, actions: acts });
 }
 
 /** 関所のマスを開く（カメラも寄せる） */
@@ -3022,9 +3103,11 @@ function renderMissions() {
     }
   }
   const active = activeMissions(s);
-  const items: unknown[] = [missionFold, pendingClear, showCleared ? cleared : null, st && !showCleared ? [st.id, st.goal(s), (st.checks ?? []).map(([l, ok]) => [l, ok(s, seenNow())])] : null, active.map((m) => [m.id, s.missions[m.id], missionProgress(s, m.id)]), [...justChecked]];
+  // 束 Q・W4C：都の総力戦の札（いまの幕と進み。押すと札を開く）
+  const cap = capitalLine(s);
+  const items: unknown[] = [cap, missionFold, pendingClear, showCleared ? cleared : null, st && !showCleared ? [st.id, st.goal(s), (st.checks ?? []).map(([l, ok]) => [l, ok(s, seenNow())])] : null, active.map((m) => [m.id, s.missions[m.id], missionProgress(s, m.id)]), [...justChecked]];
   const key = JSON.stringify(items);
-  missionBox.hidden = !!placing || (!st && !showCleared && !active.length);
+  missionBox.hidden = !!placing || (!st && !showCleared && !active.length && !cap);
   if (key === missionKey) return;
   missionKey = key;
   const head = h('button', 'isl-missions-head');
@@ -3061,6 +3144,13 @@ function renderMissions() {
       row.append(h('small', 'isl-mis-go', `${a[0]} ▶`));
       row.addEventListener('click', () => tutGo(a[1]));
     }
+    list.append(row);
+  }
+  if (cap) {
+    const row = h('button', 'isl-mis is-capital');
+    row.type = 'button';
+    row.append(h('span', 'isl-mis-box', cap.act >= 4 ? '✓' : String(cap.act)), h('b', 'isl-mis-text', t(`都の総力戦：${cap.title}`, `Capital showdown: ${cap.title}`)), h('small', 'isl-mis-go', `${cap.text} ▶`));
+    row.addEventListener('click', () => openCapital(ctx, money, ctx.showShop!));
     list.append(row);
   }
   for (const m of active) {
@@ -4574,6 +4664,7 @@ function renderAll() {
   layout();
   if (titleUp) return;
   sectorChecks();
+  capitalCheck();
   storyCheck();
   deptChecks();
   deptTalk();
@@ -4657,7 +4748,8 @@ function lessonCheck() {
  */
 function lessonFlush() {
   if (!lessonQ.length || lessonWait) return;
-  if (toasts.querySelector('.isl-toast') || holdToasts() || digOpen() || root.querySelector('.isl-modal, .isl-rp-reveal')) {
+  // 進出・到着のひと続きと、待っている物語の場面（都の長との出会い ほか）が終わってから（教えの場面が、出会いの前や災害の前に割りこまない）
+  if (arriveBusy || storyPlaying || storyCard || storyWaiting() || toasts.querySelector('.isl-toast') || holdToasts() || digOpen() || root.querySelector('.isl-modal, .isl-rp-reveal')) {
     lessonWait = window.setTimeout(() => {
       lessonWait = 0;
       lessonFlush();
@@ -4694,6 +4786,8 @@ function lessonFlush() {
         talk(pg, lessonOk(), () => {
           lessonWait = 0;
           lessonFlush();
+          // 受け取る場面のあとに待っている物（都の幕の題のカード・物語の場面）を出す（時間が止まっていても）
+          renderAll();
         });
       });
     return;
@@ -4713,6 +4807,8 @@ function lessonFlush() {
     e.remove();
     lessonWait = 0;
     lessonFlush();
+    // お知らせのあとに待っている物（都の幕の題のカード ほか）を出す（時間が止まっていても）
+    if (!lessonQ.length && inCapital(s)) renderAll();
   }, 6500);
 }
 /** 段 UI6：初めて部長を任命するとき（候補を選ぶ前）のマインちゃんの一言。画面の上に出す */
@@ -4769,6 +4865,11 @@ let storyPlaying = false;
 let storyCard = false;
 /** 場面の 1 枚を、会話の 1 枚に（chief：その町の町の長） */
 const scenePage = (pg: StoryPage): TutPage => (pg.chief ? { ...pg, who: chiefOf(pg.chief) ?? undefined, role: t('町の長', 'Town head') } : pg);
+/** 出す場面が待っているか（見るだけ。印は付けない） */
+function storyWaiting(): boolean {
+  const tut = tutOf(s);
+  return !!storyNext(s, tut < TUT_DONE ? (TUT[tut]?.id ?? null) : null);
+}
 /** 何も開いていないとき、出す場面があれば出す（renderAll から毎回） */
 function storyCheck() {
   if (storyPlaying || talkQ.length || moving || talkWaits(uiNow()) || pendingReset(s)) return;
@@ -5581,6 +5682,9 @@ function advance(days: number) {
     }
     // 注文が届いた：問屋の人が工房に入って在庫になり、卸問屋へ帰っていく
     // 段 TRADE1b：輸入のトラックが境の拠点に着いた「ユーホタウンから ゴブレット 40 個（関税 58 G）」
+    // 束 Q・W4C：都の総力戦（援軍が届いた・部長が課題を解いた・社長の手で済んだ）
+    if (r.capital?.aid) news(t(`援軍が旗艦店に着いた：${r.capital.aid} 個`, `Reinforcements reached the flagship: ${r.capital.aid}`), { kind: 'logi' });
+    for (const d of r.capital?.self ?? []) toast(t(`都の課題：${TASK_OF[d].what()}（社長）`, `Capital task done: ${TASK_OF[d].what()} (you)`));
     for (const f of r.feeds ?? []) news(t(`${sectorDef(f.from).name}から ${skuName(f.sku)} ${f.n} 個（関税 ${money(f.duty)}）`, `${f.n} ${skuName(f.sku)} from ${sectorDef(f.from).name} (duty ${money(f.duty)})`), { kind: 'logi' });
     for (const o of r.orders ?? []) {
       // 段 TRADE1a：となり町からの取り寄せ「ユーホタウンから ガラス 10 個（関税 58 G）」
@@ -6277,6 +6381,41 @@ function qaOpen(id: string): true | string {
     ayumi: () => openAyumi(),
   },
   state: () => s,
+  /**
+   * 束 Q・W4C：Legendary の都。open()：準備中（soon）を外し、依頼状 'L' を足す（このページのあいだだけ。セーブは変えない）・
+   * go()：都へ進出（セクター長は手の空いた人）・panel()：都の総力戦の札を開く
+   */
+  capital: {
+    open: () => {
+      const d = SECTORS.find((x) => x.id === CAPITAL_ID)!;
+      delete d.soon;
+      if (!s.letters.includes('L')) s.letters.push('L');
+      renderAll();
+      return 'ok';
+    },
+    go: () => {
+      const free = s.staff.find((x) => x.task == null && !x.heads?.length) ?? s.staff.find((x) => x.task !== 'manager');
+      const e = moveSector(s, CAPITAL_ID, s.buildings.some((b) => b.owner === 'me') ? (free?.hero ?? null) : null);
+      if (!e) afterMove(CAPITAL_ID, true, free?.hero ?? null);
+      return e ?? 'ok';
+    },
+    panel: () => openCapital(ctx, money, ctx.showShop!),
+    /** 町の長の家のマス（発表の吹き出しを開く撮影用） */
+    chief: () => {
+      const b = chiefHome(s);
+      return b ? [b.i, b.j] : null;
+    },
+    /** 工房（無ければ）と旗艦店を、いちばん見込みの良い場所に建てる（撮影用） */
+    build: () => {
+      if (!s.buildings.some((b) => b.owner === 'me' && b.id === 'workshop')) {
+        const at = islandDebugAllowed('workshop');
+        if (at) build(s, 'workshop', at[0], at[1], allowedDirs(s, 'workshop', at[0], at[1])[0]);
+      }
+      const r = buildFlagship(s);
+      renderAll();
+      return typeof r === 'string' ? r : 'ok';
+    },
+  },
   /** 束 Q（QA キット。docs/QA_KIT.md）：セーブを読み込んで描き直す・「ふつうに遊んできた人の状態」にそろえる・いま画面に出るもの */
   load: qaLoad,
   settle: qaSettleNow,

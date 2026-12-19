@@ -29,6 +29,8 @@ export const CHIEF_CHEER: Record<string, () => string> = {
   e1: () => t('ええ町になったぜよ。皆で持ち寄った分、皆に返っちゅう。', 'A good town now. What everyone brought, everyone gets back.'),
   e2: () => t('……そう見えた。畑も店も、よう実ったのう。', '…As I foresaw. Fields and shops alike bear fruit.'),
   e3: () => t('測ってみればわかります。この町の灯は、去年より多い。', 'Measure it and you’ll see: this town has more lights than last year.'),
+  // 都（名前で売る老舗に、仕事で勝った）。このあと終章の「最後の発表」が続くので、ひと言だけ
+  l1: () => t('……勝ちましたね。名前ではなく、仕事で。', '…You have won. Not by name, but by work.'),
 };
 
 export const CH1: StoryScene[] = [
@@ -106,7 +108,7 @@ export const CH1: StoryScene[] = [
 /** 町を制覇したときの、町の長の祝い（はじめての制覇は c1-4 が出す。2 つ目の町から） */
 export const CHEERS: StoryScene[] = Object.keys(CHIEF_CHEER).map((sec): StoryScene => ({
   id: `cq-${sec}`,
-  chapter: sec[0] === 'c' ? 1 : sec[0] === 'u' ? 2 : sec[0] === 'r' ? 3 : 4,
+  chapter: sec[0] === 'c' ? 1 : sec[0] === 'u' ? 2 : sec[0] === 'r' ? 3 : sec[0] === 'l' ? 5 : 4,
   title: () => t('町の長の祝い', 'The town head’s blessing'),
   on: { k: 'conquer', sector: sec },
   when: (s) => seen(s, 'c1-4'),

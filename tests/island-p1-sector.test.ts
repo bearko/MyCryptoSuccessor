@@ -189,14 +189,15 @@ describe('はじまりの国 Lime：21 セクタ', () => {
     // 段 H1：Epic も遊べる（出店には Epic の調査依頼状。入国料は Rare より高い）。Legendary は雲
     for (const d of SECTORS.filter((x) => x.tier === 'E')) expect([d.need, d.soon, d.cloud]).toEqual([undefined, undefined, undefined]);
     expect(SECTORS.filter((x) => x.tier === 'E').map((x) => x.fee)).toEqual([1200000, 1400000, 1600000]);
-    for (const d of SECTORS.filter((x) => x.tier === 'L')) expect(d.cloud).toBe(true);
+    // 束 Q・W4C：Legendary の都（l1）は雲から出た（入国料 0。仕上がるまでは soon で止める・入れるかは sectorState が決める）
+    for (const d of SECTORS.filter((x) => x.tier === 'L')) expect([d.cloud, d.fee]).toEqual([undefined, 0]);
   });
 
   it('他社の名前も id もセクタをまたいで重ならない。Common・Uncommon・Rare・Epic はみな 4 社の個性を持つ', () => {
     const all = [...RIVALS, ...SECTORS.flatMap((x) => x.profile.rivals ?? [])];
     expect(new Set(all.map((r) => r.id)).size).toBe(all.length);
     expect(new Set(all.map((r) => r.name)).size).toBe(all.length);
-    for (const d of SECTORS.filter((x) => (x.tier === 'C' || x.tier === 'U' || x.tier === 'R' || x.tier === 'E') && x.id !== 'c1')) {
+    for (const d of SECTORS.filter((x) => x.id !== 'c1')) {
       expect(d.profile.rivals).toHaveLength(4);
       expect(d.profile.intro).toHaveLength(3);
       expect(d.profile.intro[0]).toContain(d.name);
