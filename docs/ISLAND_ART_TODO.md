@@ -73,6 +73,7 @@
 |---|---|---|---|---|---|
 | ux_bench | 作業台（万力つきの台） | 工房の札 → 設備投資「作業台を増やす」の絵（`workshop.ts` の `INVEST_ICON`） | コードのドット絵（仮） | 12×12（4 倍で 48px） | a tiny wooden workbench with a small vise on top, side view, dark 1px outline, pixel art, transparent background; 12px |
 | ux_cart | 荷車 | 設備投資「荷車を増やす」の絵・月次報告のサプライチェーンの「③ 物流」 | 同上 | 12×12 | a tiny two-wheeled hand cart with a crate, side view, dark 1px outline, pixel art, transparent background; 12px |
+| 制覇の飾り（旗の綱・王冠の旗） | `public/island/props/bunting.png`・`crown_flag.png` | 200×40・16×24 | 旗の綱：両端の柱の下（x=1 と x=196, y=39）を地面に。横から見た形（通りに沿わせるなら斜めに置かず、そのまま）。王冠の旗：社旗と同じ竿の位置（4,23）。1 コマ（はためきは社旗の 2 コマ目と入れ替えるなら同じ処理で作れる） | 旗の綱は `generate-image-v2` 1 回＋両端の柱を PIL で。王冠の旗は社旗 `flag_0` の布を金にし、王冠を手で打った |
 | ux_shelf | 物置の棚 | 設備投資「物置の整理」の絵 | 同上 | 12×12 | a tiny storage shelf with three rows of small boxes, front view, dark 1px outline, pixel art, transparent background; 12px |
 | ux_wrench | 道具（スパナ） | 設備投資「道具の新調」の絵 | 同上 | 12×12 | a tiny wrench laid diagonally, dark 1px outline, pixel art, transparent background; 12px |
 | ux_cup | 休憩所（湯気の立つ湯のみ） | 設備投資「職人の休憩所」の絵 | 同上 | 12×12 | a tiny mug with two wisps of steam, side view, dark 1px outline, pixel art, transparent background; 12px |
