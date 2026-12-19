@@ -117,3 +117,20 @@ describe('点検の道具（scripts/qa）', () => {
     expect(read('scripts/qa/prod-smoke.mjs')).toContain("await page.waitForSelector('.uxo-title', { state: 'detached', timeout: 30_000 });");
   });
 });
+
+describe('ホーム画面のアイコンとリンクの絵（R10-17）', () => {
+  it('manifest の色は板の色。アイコンは 192・512・丸く切られる用の 512 を別々に', () => {
+    const m = JSON.parse(read('public/manifest.webmanifest'));
+    expect(m.background_color).toBe('#0b0d17');
+    expect(m.theme_color).toBe('#0b0d17');
+    expect(m.icons.map((i: { src: string; purpose: string }) => `${i.src}:${i.purpose}`)).toEqual(['icons/icon-192.png:any', 'icons/icon-512.png:any', 'icons/icon-512-maskable.png:maskable']);
+    // PNG の大きさ（IHDR）
+    const size = (f: string) => {
+      const b = readFileSync(new URL(`../public/${f}`, import.meta.url));
+      return [b.readUInt32BE(16), b.readUInt32BE(20)];
+    };
+    expect(size('icons/icon-192.png')).toEqual([192, 192]);
+    expect(size('icons/icon-512.png')).toEqual([512, 512]);
+    expect(size('icons/icon-512-maskable.png')).toEqual([512, 512]);
+  });
+});
