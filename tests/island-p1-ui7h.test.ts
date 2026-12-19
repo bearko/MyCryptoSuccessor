@@ -44,7 +44,15 @@ function months(p: 'normal' | 'rta', seed: number, all = false): string[] {
   const k = `${p}:${seed}:${all}`;
   if (!saves.has(k)) {
     const xs: string[] = [];
-    runOnce(p, seed, { onlyFirst: !all, onMonth: (s, _sec, m) => void (myShops(s).length && m >= 2 && xs.push(serializeP1(s))) });
+    // 束 Q（W2C）：小さな提案は部長が実行するようになった（headrun.ts）。ここは「社長の前に出る提案書」の質を数多く調べたいので、
+    // 設定「小さな提案も自分で決める」を入にして回す（全部がカードで上がる＝前と同じ流れ。部長が実行する側の決まりは island-w2c-headrun.test.ts）
+    runOnce(p, seed, {
+      onlyFirst: !all,
+      onMonth: (s, _sec, m) => {
+        s.flags.selfDecide = true;
+        if (myShops(s).length && m >= 2) xs.push(serializeP1(s));
+      },
+    });
     saves.set(k, xs);
   }
   return saves.get(k)!;
