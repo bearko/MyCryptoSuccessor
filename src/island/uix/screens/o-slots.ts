@@ -25,6 +25,8 @@ export interface TitleCont {
   year: number | null;
   month: number | null;
   rank: number | null;
+  /** 束 Q（W4D）：終章をクリアした（「クリア済み」の印） */
+  cleared?: boolean;
 }
 
 export interface TitleHandle {

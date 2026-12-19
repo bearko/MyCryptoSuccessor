@@ -1,0 +1,128 @@
+/* 束 Q（W4D）：エンディング（ending.ts）。class は uxe-。html.is-uxc の内側・角は丸めない・日本語は 16px から。 */
+
+html.is-uxc .uxe-h { margin: 0; font-size: 16px; font-weight: 400; color: var(--ux-amber); letter-spacing: 0.12em; text-align: center; }
+html.is-uxc .uxe-go { min-width: 200px; }
+html.is-uxc .uxe-line { margin: 0; font-size: 18px; line-height: 1.5; text-align: center; color: var(--ux-paper); max-width: 560px; }
+
+/* ---------- E1 スタッフロール：左にあゆみ（町の札）・右に名前 */
+html.is-uxc .uxf-box.is-e1 { justify-content: stretch; padding-top: calc(60px + var(--ux-safe-t)); }
+html.is-uxc .uxe-roll {
+  flex: 1 1 auto;
+  width: min(900px, 100%);
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+html.is-uxc .uxe-col { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+html.is-uxc .uxe-win { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+html.is-uxc .uxe-track { display: grid; gap: 10px; padding: 0 2px; }
+html.is-uxc .is-rolling .uxe-win { -webkit-mask-image: linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent); }
+html.is-uxc .is-rolling .uxe-track { padding-top: 70vh; animation: uxe-roll var(--roll, 72s) linear both; }
+@keyframes uxe-roll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -100%, 0); }
+}
+html.is-uxc.is-calm .uxe-track { animation: none !important; padding-top: 0; }
+html.is-uxc .uxe-town {
+  --tc: #8f9bb8;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  background: rgba(9, 11, 24, 0.7);
+  box-shadow: inset 4px 0 0 var(--tc), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+html.is-uxc .uxe-town img { width: 40px; height: 40px; image-rendering: pixelated; }
+html.is-uxc .uxe-town b { display: block; font-size: 16px; font-weight: 400; }
+html.is-uxc .uxe-town small { display: block; font-size: 16px; color: var(--ux-paper3); }
+html.is-uxc .is-credits .uxe-track h3 { margin: 0; font-size: 16px; font-weight: 400; color: var(--ux-amber); }
+html.is-uxc .is-credits .uxe-track p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ux-paper); }
+html.is-uxc .uxe-thanks { padding-top: 30vh; color: var(--ux-amber) !important; }
+
+/* ---------- E2 その後 */
+html.is-uxc .uxe-after { width: min(560px, 100%); display: grid; justify-items: center; gap: 12px; }
+html.is-uxc .uxe-art {
+  --sky: #2a3350;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 320 / 200;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky), #10131f 140%);
+  box-shadow: inset 0 0 0 2px var(--ux-paper3), 0 4px 0 #05070f;
+}
+html.is-uxc .uxe-art.is-in { animation: uxe-fade 420ms steps(6, end) both; }
+@keyframes uxe-fade { from { opacity: 0; } }
+html.is-uxc.is-calm .uxe-art.is-in { animation: none; }
+html.is-uxc .uxe-art-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+html.is-uxc .uxe-art-p {
+  position: absolute;
+  width: calc(64px * var(--s, 1));
+  height: auto;
+  transform: translate(-50%, -100%);
+  image-rendering: pixelated;
+}
+html.is-uxc .uxe-art-p.is-flip { transform: translate(-50%, -100%) scaleX(-1); }
+html.is-uxc .uxe-art-p.is-dim { filter: sepia(0.8) brightness(0.7); opacity: 0.75; }
+
+/* ---------- E3 記録の 1 枚 */
+html.is-uxc .uxe-rec { display: grid; justify-items: center; gap: 12px; width: min(420px, 100%); }
+html.is-uxc .uxe-card {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 16px;
+  background: var(--ux-paper);
+  color: var(--ux-ink);
+  clip-path: var(--ux-notch4);
+  box-shadow: inset 0 0 0 2px var(--ux-ink), inset 0 0 0 5px var(--ux-paper), inset 0 0 0 7px var(--ux-ink);
+}
+html.is-uxc .uxe-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+html.is-uxc .uxe-card-head img { height: 32px; width: auto; image-rendering: pixelated; }
+html.is-uxc .uxe-card-head b { font-size: 16px; font-weight: 400; letter-spacing: 0.3em; }
+html.is-uxc .uxe-store { margin: 0; font-size: 22px; font-weight: 400; text-align: center; border-bottom: 2px solid var(--ux-ink); padding-bottom: 4px; }
+html.is-uxc .uxe-card dl { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; font-size: 16px; }
+html.is-uxc .uxe-card dt { color: #4b4456; }
+html.is-uxc .uxe-card dd { margin: 0; text-align: right; font-size: 18px; }
+html.is-uxc .uxe-top { display: grid; gap: 4px; font-size: 16px; border-top: 2px dotted var(--ux-paper3); padding-top: 6px; }
+html.is-uxc .uxe-top > div { display: flex; justify-content: space-around; gap: 6px; }
+html.is-uxc .uxe-topone { display: grid; justify-items: center; gap: 2px; }
+html.is-uxc .uxe-topone img { width: 48px; height: 48px; image-rendering: pixelated; }
+html.is-uxc .uxe-topone small { font-size: 16px; text-align: center; }
+html.is-uxc .uxe-cleared { margin: 0; text-align: center; color: #c81e33; font-size: 18px; letter-spacing: 0.2em; box-shadow: inset 0 0 0 2px #c81e33; padding: 4px; }
+
+/* ---------- E4 世界地図 */
+html.is-uxc .uxe-world { width: min(560px, 100%); display: grid; justify-items: center; gap: 10px; }
+html.is-uxc .uxe-map {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 52vh;
+  background:
+    radial-gradient(closest-side, rgba(120, 150, 200, 0.16), transparent),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 24px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 24px),
+    #0e1a2c;
+  box-shadow: inset 0 0 0 2px var(--ux-paper3);
+}
+html.is-uxc .uxe-land { position: absolute; display: grid; justify-items: center; gap: 2px; transform: translate(-50%, -50%); }
+html.is-uxc .uxe-land img { width: 64px; height: 64px; image-rendering: pixelated; }
+html.is-uxc .uxe-land small { white-space: nowrap; font-size: 16px; color: var(--ux-paper); background: rgba(9, 11, 24, 0.7); padding: 0 4px; }
+html.is-uxc .uxe-land.is-fog img { filter: brightness(0.25) blur(1px); opacity: 0.6; }
+html.is-uxc .uxe-land.is-fog::before {
+  content: '';
+  position: absolute;
+  inset: -16px -24px;
+  background: radial-gradient(closest-side, rgba(210, 216, 232, 0.5), transparent);
+}
+html.is-uxc .uxe-lamp { position: absolute; top: 28px; width: 8px; height: 8px; background: #ffd34d; box-shadow: 0 0 10px 4px rgba(255, 211, 77, 0.6); animation: uxe-lamp 2.4s steps(4, end) infinite alternate; }
+@keyframes uxe-lamp { from { opacity: 0.4; } }
+html.is-uxc.is-calm .uxe-lamp { animation: none; }
+html.is-uxc .uxe-next { margin: 0; font-size: 16px; color: var(--ux-amber); letter-spacing: 0.1em; }
+
+/* スマホ：あゆみとクレジットを上下に（町の札を 1 行で読めるように） */
+@media (max-width: 600px) {
+  html.is-uxc .uxe-roll { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.3fr) minmax(0, 1fr); }
+  html.is-uxc .is-rolling .uxe-track { padding-top: 40vh; }
+}

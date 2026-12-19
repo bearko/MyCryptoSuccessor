@@ -219,6 +219,7 @@ import { CAPITAL_ID, TASK_OF, buildFlagship, aidTowns, capitalCleared, capitalLi
 import { openCapital, openCapitalQuake } from './capitalui';
 import { playDisaster } from './disaster';
 import { markSeen as storyMark, seenList, storyBefore, storyClear, storyDue, storyEmit, storyHooks, storyLoaded, storyNext, storyTaken, chapterName, sceneOf, allScenes, storySeen, type StoryEvent, type StoryPage, type StoryScene } from './story';
+import { finaleDebug, finaleInit, finaleReplay, isFinScene } from './finaleui';
 import { brandAdd, sectorDef, sectorState, tierLabel, TIER_NAME } from './company';
 import { advanceGo, advanceOf, camCell, camShift, edgeNear, enteredSector, gridDelta, layerOf, needLine, sectorBadges, sectorFacts, switchSector, type SectorBadge } from './world';
 import type { Sku as SkuT } from './data';
@@ -4880,6 +4881,7 @@ function storyCheck() {
  * replay：あゆみ・確かめの口から（記録も、見たあとに起きることも、変えない）
  */
 function playScene(sc: StoryScene, o: { replay?: boolean; then?: () => void } = {}) {
+  if (o.replay && isFinScene(sc.id)) return finaleReplay(sc.id); // 束 Q（W4D）：終章とエンディングは、短い版で見直す（finaleui.ts）
   storyPlaying = true;
   storyTaken(sc.id);
   if (!o.replay) {
@@ -4932,6 +4934,7 @@ function openAyumi() {
   });
 }
 storyHooks.ayumi = openAyumi;
+finaleInit({ s: () => s, root, save, render: renderAll }); // 束 Q（W4D）：終章「Successor」（入口 startFinale は都の制覇から）
 
 function deptTalk() {
   // 段 UI5b：読み込んだときに兼任を外した（役職は 1 人 1 つ）：マインちゃんの一言（会話が出せるときに 1 回）
@@ -6152,7 +6155,7 @@ function startPlay() {
 function titleCont(): TitleCont | null {
   if (tutOf(s) === 0 && !s.buildings.some((b) => b.owner === 'me')) return null;
   const d = date(s);
-  return { town: sectorDef(s.sector ?? 'c1').name, year: d?.year ?? null, month: d?.month ?? null, rank: s.reports[s.reports.length - 1]?.rank ?? null };
+  return { town: sectorDef(s.sector ?? 'c1').name, year: d?.year ?? null, month: d?.month ?? null, rank: s.reports[s.reports.length - 1]?.rank ?? null, ...(s.finale?.done ? { cleared: true } : {}) };
 }
 /** 題の画面が出ている（うしろの町を流す・抜けたら寄る）。出さずに始めたときは偽のまま */
 let titleShown = false;
@@ -6366,6 +6369,8 @@ function qaOpen(id: string): true | string {
 }
 
 (window as unknown as { islandDebug: unknown }).islandDebug = {
+  /** 束 Q（W4D）：終章。play(part?)・ending()・replay(id)・reset()・state()・sfx() */
+  finale: finaleDebug,
   /** 束 Q（W2B）：物語の場面。play(id)：出す（記録は変えない。{ mark: true } で本番と同じに見た記録も残す）・list()：登録した場面と見たか・due()：待っている場面・ayumi()：あゆみを開く */
   story: {
     play: (id: string, o: { mark?: boolean } = {}) => {
