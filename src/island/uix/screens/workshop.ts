@@ -210,7 +210,9 @@ function benchView(ctx: Ctx, done: () => void): BenchView {
     }
     ctl.hidden = false;
     const { batch, max, cur } = planRange(st, sl);
-    const sig = `${sl.sku}|${batch}|${max}|${sl.repeat}|${sl.running}`;
+    // 束 Q（W1A）：作る物の切り替えが予約のあいだは「次は 〇〇」と出す（黙って替わらないように）
+    const pend = (st.deleg?.pend?.[k] as Sku | undefined) ?? null;
+    const sig = `${sl.sku}|${batch}|${max}|${sl.repeat}|${sl.running}|${pend ?? ''}`;
     if (sig === ctlSig) {
       ctlRef.fader?.set(cur);
       ctlRef.qty?.set(cur, { dur: 160 });
@@ -229,7 +231,9 @@ function benchView(ctx: Ctx, done: () => void): BenchView {
         done();
       },
     });
-    const text = sl.repeat
+    const text = pend
+      ? t(`次は「${D.skuName(pend)}」：いまのロットが終わったら切り替わります。`, `Next: ${D.skuName(pend)} — switches after the current lot.`)
+      : sl.repeat
       ? t('素材があるかぎり作り続けます。', 'Keeps making while materials last.')
       : max === 0
         ? t('素材が足りないので、いまは作れません。', 'Not enough materials right now.')

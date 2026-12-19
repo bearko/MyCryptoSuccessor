@@ -525,3 +525,67 @@ html.is-uxc .uxb-hist-key > .ux-cap {
 html.is-uxc .uxb-hist-key.is-prev .ux-ico {
   transform: scaleX(-1);
 }
+
+/* ---------- 束 Q（W1A）：詰まりの札の「ほかの手」・押せる制覇の条件の行 */
+html.is-uxc .uxb-jam-more-k {
+  display: block;
+  margin-top: 4px;
+  color: var(--ux-k5);
+}
+html.is-uxc .uxb-jam-more {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+html.is-uxc .uxb-jam-altkey {
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding: 6px 10px;
+  text-align: left;
+  white-space: normal;
+}
+html.is-uxc .uxb-jam-altkey * {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html.is-uxc .uxb-jam-alt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+html.is-uxc .uxb-jam-alt > b {
+  line-height: 1.4;
+}
+html.is-uxc .uxb-jam-alt-sub {
+  color: var(--ux-k5);
+  line-height: 1.4;
+}
+html.is-uxc .uxb-jam-alt-sub.is-short {
+  color: var(--ux-amber);
+}
+html.is-uxc .uxb-jam.is-goal {
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 6px 0 0 0 var(--ux-amber);
+}
+html.is-uxc .ux-key.uxb-scm-cond.is-key {
+  justify-content: flex-start;
+  min-height: 48px;
+  padding: 6px 10px;
+  text-align: left;
+  white-space: normal;
+}
+html.is-uxc .uxb-scm-cond-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+}
+html.is-uxc .uxb-scm-cond-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ux-amber);
+}

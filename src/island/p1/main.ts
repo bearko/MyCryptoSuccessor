@@ -165,7 +165,7 @@ import {
   sheetHooks,
   setOpenGuard,
 } from './screens';
-import { openSupply } from './scm';
+import { markMove, openMove, openSupply } from './scm';
 import { openSales } from './sales';
 import { pickHooks } from './heroui';
 import { openDigSummary, openMonthReport } from './report';
@@ -492,6 +492,23 @@ const ctx: Ctx = {
     openPop(b.i, b.j);
     renderAll();
   },
+  // 束 Q（W1A）：発表への手の行き先（荒れ地の吹き出し・町の長への発表）
+  showSite: (k) => {
+    const sp = wasteSpots(s.sector ?? 'c1')[k];
+    if (!sp) return;
+    closeSheet();
+    menu = null;
+    sub = null;
+    focusWaste(k);
+    openPop(sp[0], sp[1]);
+    renderAll();
+  },
+  present: () => {
+    closeSheet();
+    menu = null;
+    sub = null;
+    startPresent();
+  },
   step: () => (tutOf(s) < TUT_DONE ? (TUT[tutOf(s)]?.id ?? null) : null),
   dismissed: () => {
     menu = null;
@@ -510,6 +527,8 @@ pickHooks.changed = () => {
 };
 // 付け替え（ほかの担当の人を押して、ここに付ける）はチュートリアルが終わってから
 pickHooks.tutorial = () => tutOf(s) < TUT_DONE;
+// 束 Q（W1A）：手の空いた人がいないときの道しるべ（選ぶ引き出しの「人材登用へ」）
+pickHooks.hire = () => openHire(ctx);
 
 // ---------------------------------------------------------------- 上の帯
 
@@ -590,6 +609,8 @@ const JAM_NAME = (k: Stage) => ({ buy: t('① 調達', '① Buy'), craft: t('②
 statJam.addEventListener('click', () => {
   const c = chipOf(s);
   if (!c) return;
+  // 束 Q（W1A）：制覇まで（1 位を 2 か月守って発表がまだ）：サプライチェーンの画面の「制覇まで、あと 1 つ」へ
+  if (c.k === 'goal') return openSupply(ctx);
   if (c.k !== 'jam') {
     openBuildTab();
     return;
@@ -668,7 +689,10 @@ function renderJam() {
   if (key === jamKey) return;
   jamKey = key;
   statJam.classList.toggle('is-build', c.k !== 'jam');
-  if (c.k === 'jam') {
+  if (c.k === 'goal') {
+    statJam.replaceChildren(h('small', '', t('制覇まで', 'To conquer')), h('b', '', t('📜 発表', '📜 Present')));
+    statJam.title = t('1 位を 2 か月守りました。あとは研究成果の発表。押すと、次の一歩', '#1 for two months. Present your findings next. Tap for the next step');
+  } else if (c.k === 'jam') {
     // 段 UI5a：「詰まり」→「課題あり」（月次報告の KPI ③ とそろえる）
     statJam.replaceChildren(h('small', '', t('課題あり', 'Issue')), h('b', '', `${JAM_ICON[c.stage]} ${JAM_NAME(c.stage)}`));
     statJam.title = t('いちばんの課題。押すと、担当の提案かサプライチェーンの画面', 'The biggest issue. Tap for the proposal or the supply chain screen');
@@ -2404,6 +2428,9 @@ function goMark(m: MapMark) {
   const g = m.go;
   if (g.k === 'order') {
     const at = s.buildings.find((x) => x.uid === g.uid);
+    // 束 Q（W1A）：お金を使う指示（従業員を増やす・素材を注文する）は、確かめの 1 枚を通す（黙ってお金を使わない）
+    const mv = at ? markMove(s, at.uid, g.order) : null;
+    if (mv) return openMove(ctx, mv, () => renderAll());
     if (at && runOrderOf(ctx, at, g.order, { close: () => closePop(), redraw: () => renderAll() })) return;
     if (at) openPop(at.i, at.j);
     return;
@@ -2416,6 +2443,7 @@ function goMark(m: MapMark) {
   if (g.id === 'buy') openBuy(ctx);
   else if (g.id === 'staff') openStaff(ctx);
   else if (g.id === 'store') openWorkshop(ctx, { invest: true });
+  else if (g.id === 'supply') openSupply(ctx);
   else if (g.id === 'shop' && g.uid != null) openShop(ctx, g.uid);
   else if (g.id === 'cs') openInboxScreen();
 }

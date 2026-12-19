@@ -1,0 +1,117 @@
+/* 束 Q（W1A）：実行の前の確かめ 1 枚（docs/ISLAND_UIX.md「画面：確かめの 1 枚」）。
+   セレクタはすべて html.is-uxc の内側。class の接頭辞は uxb-mv-。寸法は 2px の倍数・角は丸めない・動かすのは transform と opacity。 */
+
+html.is-uxc .uxb-mv .uxb {
+  padding-bottom: 0;
+}
+html.is-uxc .uxb-mv-host {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html.is-uxc .uxb-mv-list > .uxb-mv-card {
+  animation: uxb-mv-in var(--ux-d-in) steps(4, end) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+html.is-uxc .uxb-mv-list > .uxb-mv-card:nth-child(2) {
+  --i: 1;
+}
+html.is-uxc .uxb-mv-list > .uxb-mv-card:nth-child(3) {
+  --i: 2;
+}
+html.is-uxc .uxb-mv-list > .uxb-mv-card:nth-child(n + 4) {
+  --i: 3;
+}
+@keyframes uxb-mv-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+html.is-uxc .uxb-mv-card .uxp-card-desc {
+  white-space: normal;
+}
+html.is-uxc .uxb-mv-pic {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-k0);
+}
+html.is-uxc .uxb-mv-sub {
+  color: var(--ux-k5);
+  line-height: 1.5;
+}
+html.is-uxc .uxb-mv-sub.is-short {
+  color: var(--ux-amber);
+}
+/* 止まる商品のある案：左に赤い帯 */
+html.is-uxc .uxb-mv-card.is-stops {
+  box-shadow: inset 4px 0 0 0 var(--ux-bad);
+}
+
+/* 変わることの行：矢印 ＋ 文 ＋ 右に費用 */
+html.is-uxc .uxb-mv-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html.is-uxc .uxb-mv-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+html.is-uxc .uxb-mv-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 8px;
+  padding: 6px 8px;
+  background: var(--ux-k1);
+  box-shadow: inset 2px 0 0 var(--ux-k3);
+  color: var(--ux-paper);
+  line-height: 1.5;
+}
+html.is-uxc .uxb-mv-row > .ux-ico {
+  margin-top: 6px;
+}
+html.is-uxc .uxb-mv-row.is-warn {
+  box-shadow: inset 4px 0 0 var(--ux-bad);
+  color: var(--ux-paper);
+}
+html.is-uxc .uxb-mv-row.is-warn .uxb-mv-row-t {
+  color: #ffb4a8;
+}
+html.is-uxc .uxb-mv-row-c {
+  color: var(--ux-amber);
+  white-space: nowrap;
+}
+html.is-uxc .uxb-mv-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* やめる：帯の左の弱いキー（押せる大きさは 44px 以上） */
+html.is-uxc .uxb-mv-cancel {
+  min-height: 44px;
+  min-width: 72px;
+}
+html.is-uxc.is-calm .uxb-mv-list > .uxb-mv-card {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.is-uxc .uxb-mv-list > .uxb-mv-card {
+    animation: none;
+  }
+}
+
+/* 選んだ手の題（中身のいちばん上） */
+html.is-uxc .uxb-mv-title {
+  display: block;
+  padding: 6px 8px;
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-amber);
+  color: var(--ux-paper);
+  line-height: 1.5;
+}

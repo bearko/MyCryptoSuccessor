@@ -1985,7 +1985,10 @@ export function coreOfCard(s: P1State, c: Card, pick?: number): SummaryCore | nu
     case 'idle': {
       const st = i.stage ?? bottleneck(stageCaps(s));
       const ev = t(`わたしは[[待機中]]で手が空いています。${loss}`, `I am [[idle]] with free hands.${loss}`);
-      const cause = i.what === 'assign' ? t(`[[${STAGE_PLAIN[st]()}]]に人員を足せば処理量が伸びるのに、空いた手が活きていないことが原因です。`, `Adding people to [[${STAGE_PLAIN[st]()}]] would lift throughput, yet my hands go unused.`) : i.what === 'ad' ? t('売り場には集客の余地があり、手の空いた人員を[[宣伝]]に回せると考えます。', 'The shops have room to draw more customers, and I can run an [[ad]].') : t('荒れ地には出土品が眠っており、手の空いた人員を[[発掘]]に回せると考えます。', 'Finds sleep in the wasteland, and I can [[dig]].');
+      // 束 Q（W1A）：原因の文は、いま見せている選択肢（対応）に合わせる。前は、見込みのいちばん大きい選択肢の種類（i.what）で書いていたので、
+      // 原因「荒れ地には出土品が眠っており…」→ 対応「チラシ配り」のように、つながらないカードが出た（所見 R1 の付録）
+      const what = ch.kind === 'ad' ? 'ad' : ch.kind === 'permit' ? 'permit' : person ? 'assign' : i.what;
+      const cause = what === 'assign' ? t(`[[${STAGE_PLAIN[st]()}]]に人員を足せば処理量が伸びるのに、空いた手が活きていないことが原因です。`, `Adding people to [[${STAGE_PLAIN[st]()}]] would lift throughput, yet my hands go unused.`) : what === 'ad' ? t('売り場には集客の余地があり、手の空いた人員を[[宣伝]]に回せると考えます。', 'The shops have room to draw more customers, and I can run an [[ad]].') : t('荒れ地には出土品が眠っており、手の空いた人員を[[発掘]]に回せると考えます。', 'Finds sleep in the wasteland, and I can [[dig]].');
       return mk(bn(st), ev, cause);
     }
     case 'hire': {

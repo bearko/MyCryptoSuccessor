@@ -140,6 +140,7 @@ import { PORTER_ID } from './walkers';
 import { addXp, baseStats, heroRarityOf, initGrowth, levelForXp, passiveMul, passiveSum, promoteStaff, syncGrowth, type LevelUp, type PromoErr } from './hero';
 import { delegDay, delegMiss, delegMonth, headFx, newDeleg, roleXp, sectorApprove, type DelegReport, type DelegState } from './deleg';
 import { cardsCompany, cardsDay, cardsMonth, type CardReport, type CardState } from './card';
+import { noteStops } from './planmoves';
 import { acctMonth, deduct, panelKind, priceMul, type AcctState, type TaxRec } from './acct';
 import { fatigueMul } from './ga';
 import { csDay, csMonth, visitMul, type CsReport, type CsState } from './cs';
@@ -574,6 +575,10 @@ export interface Flags {
   goalMonths?: number;
   /** 段 ST1：目標の道で自動で取ったパネル（下の帯の経営企画のタブの数字・経営企画を開いたときの一覧。見たら消す） */
   goalGot?: string[];
+  /** 束 Q（W1A）：実行した打ち手の記録（planmoves.ts。新しい順に 4 つまで。「先月の一手 → 結果」と、効かなかった手を外す判断に使う。無くてよい項目） */
+  planLog?: { id: string; title: string; at: string; rep: number; sold: number; units: number }[];
+  /** 束 Q（W1A）：作業台が止まっていた日数（planmoves.ts の noteStops。今月と先月・理由ごと。月次報告の「下がった理由」と課題の判定に使う。無くてよい項目） */
+  stops?: { at: string; rep: number; days: number; all: number; by: Record<string, number>; last?: { days: number; all: number; by: Record<string, number> } };
 }
 
 export interface P1State {
@@ -4505,6 +4510,8 @@ export function step(s: P1State): DayResult {
       sl.progress = 0;
     }
   });
+  // 束 Q（W1A）：止まっていた作業台と理由を数える（月次報告の「下がった理由」・課題の判定。planmoves.ts）
+  if (ws) noteStops(s);
 
   // 運搬：運搬係ごとに、荷車の数まで便を出す（段 TRADE1b：工房を建てる前でも、物流拠点があれば輸入の商品を運ぶ）
   if (ws || myDepots(s).length) {

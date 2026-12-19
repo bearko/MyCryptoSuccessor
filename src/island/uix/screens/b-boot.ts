@@ -4,6 +4,7 @@
  */
 import type { UxbDeps } from '../../p1/uxb';
 import { setB } from './b-deps';
+import { openMoveConfirmUx } from './moveconfirm';
 import { uxb } from './b-slots';
 import { openAdsUx, openBomUx, openDataUx, openSalesUx } from './biz';
 import { openBuyUx } from './buy';
@@ -20,6 +21,7 @@ import { openTradeUx } from './trade';
 export function installB(d: UxbDeps) {
   setB(d);
   uxb.buy = openBuyUx;
+  uxb.moveConfirm = openMoveConfirmUx;
   uxb.shop = openShopUx;
   uxb.supply = openSupplyUx;
   uxb.bom = openBomUx;
