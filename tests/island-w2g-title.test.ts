@@ -84,12 +84,13 @@ describe('題の画面（uix/screens/title.ts）', () => {
 
 describe('始まり方（p1/main.ts）', () => {
   it('題の画面のあいだ：時間は止まり、手引き・会話・カード・発掘の時計は動かない', () => {
-    expect(MAIN).toContain('const uiHold = () => titleUp || (!s.digRun && (');
+    // 題の画面が出ていれば、ほかの条件（石板・発掘ほか）を見る前に止める
+    expect(MAIN).toMatch(/const uiHold = \(\) => titleUp \|\| /);
     expect(MAIN).toContain('if (!titleUp) tutTick();');
     expect(MAIN).toMatch(/layout\(\);\n {2}if \(titleUp\) return;\n {2}sectorChecks\(\);/);
-    expect(MAIN).toContain('modal: titleUp || !!root.querySelector(\'.isl-modal\'),');
+    expect(MAIN).toMatch(/modal: titleUp \|\| !!root\.querySelector\('\.isl-modal'\)/);
     expect(MAIN).toContain('if (titleUp || placing || menu || pop');
-    expect(MAIN).toContain('if (s.digRun && !titleUp) {');
+    expect(MAIN).toMatch(/if \(s\.digRun && !titleUp[ )&]/);
   });
   it('［はじめる］のあと：建築の一覧を先に開かない（最初の会話の最後のキーで開く）。手引きの最初の段の番号と id は変えない', () => {
     expect(MAIN).not.toContain("// 始めたばかりなら、建築の一覧を開いておく\nif (!s.buildings.some((b) => b.owner === 'me')) openBuildTab();");
@@ -120,6 +121,8 @@ describe('点検の道具（scripts/qa）', () => {
 
 describe('ホーム画面のアイコンとリンクの絵（R10-17）', () => {
   it('manifest の色は板の色。アイコンは 192・512・丸く切られる用の 512 を別々に', () => {
+    // アイコンは prebuild（scripts/sync-assets.mjs）が毎回作る（public/icons/ は .gitignore）
+    expect(read('scripts/sync-assets.mjs')).toContain("readFileSync(join(root, 'public', 'island', 'b', 'workshop', 'rd.png'))");
     const m = JSON.parse(read('public/manifest.webmanifest'));
     expect(m.background_color).toBe('#0b0d17');
     expect(m.theme_color).toBe('#0b0d17');
