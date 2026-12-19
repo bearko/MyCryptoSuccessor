@@ -10,7 +10,7 @@ import { isEn, t } from '../../i18n';
 import { lessonText } from './lesson';
 import { addressOf, registerOf, ticOf, voiceSentence } from './summary';
 import { talkLen, TALK_MAX } from './mine';
-import { lineOf } from './voice';
+import { baseId, lineOf } from './voice';
 import type { LessonGot } from './lesson';
 import type { P1State, Report } from './model';
 import type { TutPage } from './tut';
@@ -58,7 +58,7 @@ export function lessonScene(s: P1State, hero: number): TutPage[] {
   const x = lessonText(hero);
   if (!x) return [];
   const got = Object.values(s.lessons?.got ?? {}).find((g) => g.hero === hero) ?? null;
-  const n = s.lessons?.n ?? 1;
+  const n = lessonPageNo(s, hero);
   const role = t('教え', 'Lesson');
   // 口ぐせ：前置きが 1 文で、足しても 60 字に収まるときだけ頭に（声の無い英語では足さない）
   const pre = voiced(hero, preface(got));
@@ -70,6 +70,13 @@ export function lessonScene(s: P1State, hero: number): TutPage[] {
     { who: hero, role, text: x.body, stop: true },
     { face: 'sparkle', text: t(`「${x.name}」、ノートに書き写したよ！ 教えの図鑑の ${n} 頁目だね。`, `“${x.name}” — copied into my notebook! Page ${n} of your lessons.`) },
   ];
+}
+/** 図鑑の頁の番号（受け取った順で何番目か。1 から） */
+export function lessonPageNo(s: Pick<P1State, 'lessons'>, hero: number): number {
+  const b = baseId(hero);
+  const xs = Object.entries(s.lessons?.got ?? {}).sort((a, c) => a[1].day - c[1].day || Number(a[0]) - Number(c[0]));
+  const i = xs.findIndex(([k]) => k === String(b));
+  return i < 0 ? xs.length + 1 : i + 1;
 }
 /** 受け取る場面の最後のキー */
 export const lessonOk = () => t('ノートを閉じる', 'Close the notebook');

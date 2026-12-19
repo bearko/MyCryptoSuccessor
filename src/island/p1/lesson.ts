@@ -59,6 +59,8 @@ export function loadLessons(): Promise<void> {
     TEXT = (m.default ?? m) as unknown as Record<string, LessonText>;
   }));
 }
+/** 束 Q（W4T）：人ごとの文を読み込んだか（英語の表示は型の文なので、いつも true） */
+export const lessonsLoaded = () => isEn || !!TEXT;
 /** テスト：読み込みを捨てる（型の文に戻す） */
 export const unloadLessons = () => {
   TEXT = null;

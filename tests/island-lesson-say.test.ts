@@ -37,7 +37,7 @@ describe('受け取る場面（lessonScene）', () => {
         }
         expect(pg[0].who).toBe(id);
         expect(pg[2].who).toBeUndefined();
-        expect(pg[2].text).toContain('4 頁目');
+        expect(pg[2].text).toContain('1 頁目');
         if (voiceOf(id)) expect(pg[0].text, String(id)).toContain(addressOf(id).fp);
         // 崩れた活用が出ない（「預かりた」「守りた」）
         expect(pg[0].text).not.toMatch(/[りち]た[。！よぜ]/);

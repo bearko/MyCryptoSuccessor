@@ -1281,6 +1281,50 @@ html.is-uxc #isl-ui .uxh-ls-met {
 html.is-uxc .uxp-face.is-off .ux-hero {
   opacity: 0.35;
 }
+/* 束 Q（W4T）：受け取る場面の、図鑑の頁がめくれる絵（会話の上の絵） */
+html.is-uxc #isl-ui .uxh-lpage {
+  position: relative;
+  width: min(340px, 86vw);
+  margin: 0 auto;
+  perspective: 900px;
+}
+html.is-uxc #isl-ui .uxh-lpage-under {
+  position: absolute;
+  inset: 6px -6px -6px 6px;
+  background: var(--ux-paper);
+  box-shadow: inset 0 0 0 2px var(--ux-k0);
+  opacity: 0.55;
+}
+html.is-uxc #isl-ui .uxh-lpage-p {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transform-origin: left center;
+}
+html.is-uxc #isl-ui .uxh-lpage-p p {
+  margin: 0;
+}
+html.is-uxc #isl-ui .uxh-lpage-p.is-flip {
+  animation: uxh-lpage-flip 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+html.is-uxc #isl-ui .uxh-lpage-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: #5b5640;
+}
+@keyframes uxh-lpage-flip {
+  from {
+    transform: rotateY(-100deg);
+    opacity: 0.2;
+  }
+  to {
+    transform: rotateY(0);
+    opacity: 1;
+  }
+}
 /* 受け継いだときのお知らせ（トーストの列） */
 html.is-uxc #isl-ui .uxh-lspop.isl-toast {
   display: flex;
@@ -2091,7 +2135,8 @@ html.is-uxc.is-calm #isl-ui .uxh-free.is-armed > .ux-cap,
 html.is-uxc.is-calm .uxh-pf.isl-hpfx,
 html.is-uxc.is-calm .uxh-pf-box,
 html.is-uxc.is-calm #isl-ui .uxh-badge.is-hit,
-html.is-uxc.is-calm #isl-ui .uxh-ms.is-flip {
+html.is-uxc.is-calm #isl-ui .uxh-ms.is-flip,
+html.is-uxc.is-calm #isl-ui .uxh-lpage-p.is-flip {
   animation: none;
 }
 html.is-uxc.is-calm #isl-ui .uxh-apt .uxh-apt-bar,

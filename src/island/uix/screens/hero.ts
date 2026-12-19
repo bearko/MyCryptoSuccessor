@@ -428,6 +428,40 @@ export function lessonPopUx(hero: number, onOpen?: () => void): HTMLElement {
   return e;
 }
 
+/**
+ * 束 Q（W4T）：受け取る場面の「図鑑の頁が 1 枚めくれる」絵（会話の器の上の絵 el。マインちゃんの枚）。
+ * 前の頁（地の紙）の上に、新しい頁が左を軸にめくれて重なる（LPAGE_MS）。めくれたら紙の音。動きを減らすときは、めくれずに置かれる
+ */
+export const LPAGE_MS = 420;
+export function lessonPageUx(hero: number, n: number): HTMLElement {
+  const x = H.lessonText(hero);
+  const calm = isCalm();
+  const page = uxpPaper(
+    { cls: `uxh-lpage-p${calm ? '' : '.is-flip'}` },
+    el('div.uxh-lpage-h', el('span.ux-num', t(`教えの図鑑　${n} 頁`, `Lessons · page ${n}`)), x ? typeChip(x.type) : null),
+    el('div.uxh-ls-row-h', face(hero, 40), el('b', H.heroName(hero))),
+    x ? el('b.uxh-ls-name', x.name) : null,
+    x?.body ? el('p', t(`「${x.body}」`, `“${x.body}”`)) : null,
+    x ? el('p.uxh-ls-root', H.fxLine(x.type)) : null,
+  );
+  const box = el('div.uxh-lpage', { 'aria-label': t(`教えの図鑑の ${n} 頁`, `Lessons page ${n}`) }, el('div.uxh-lpage-under'), page);
+  setTimeout(() => {
+    if (!box.isConnected) return;
+    uxSfx('page');
+    if (!calm) sparks(mid(page), 10, ['#ffb81f', '#fffdf3']);
+  }, calm ? 0 : LPAGE_MS);
+  return box;
+}
+/** 束 Q（W4T。R8-14）：社長の判断が当たった月の一言（トーストの列）。顔・名前・その人の成功のセリフ・社長の判断にふれる 1 行 */
+export function callPopUx(hero: number, win: string | null, call: string, onOpen?: () => void): HTMLElement {
+  const e = el('div.isl-toast.isl-call-pop.uxh-lspop', uxLamp('good', true), face(hero, 40), el('span.uxh-lspop-t', win ? el('span.uxh-dim', t(`${H.heroName(hero)}「${win}」`, `${H.heroName(hero)}: “${win}”`)) : el('span.uxh-dim', H.heroName(hero)), el('b', call)));
+  if (onOpen) {
+    e.classList.add('is-tap');
+    e.addEventListener('click', onOpen);
+  }
+  return e;
+}
+
 // ================================================================= 組み合わせ図鑑（段 P2）
 /** 見つけた組み合わせ（顔・名前・関係・条件・効き目・史実の一言・期限）。まだの物は数だけ（影の札） */
 export function dexPanel(s: P1State): HTMLElement {
