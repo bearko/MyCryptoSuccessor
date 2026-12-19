@@ -14,7 +14,7 @@ import { coreOfCard, newCards, type Card } from '../src/island/p1/card';
 import { newDeleg } from '../src/island/p1/deleg';
 import { planOf } from '../src/island/p1/plan';
 import { marksDue, marksOf } from '../src/island/p1/mapmarks';
-import { benchSku, boughtAsGoods, canPay, cashLow, costText, dryShop, lastMoveResult, logMove, makerFor, monthNote, moveChanges, moveOfPlan, noteStops, planAll, planMoves, planReset, planStage, procNeed, realJam, runMove, shopInWork, runnable, shelfComing, staleMoves, stallNow, stopText, topStop, type GoodsBal, type Move } from '../src/island/p1/planmoves';
+import { benchSku, boughtAsGoods, canPay, cashLow, costText, digDue, dryShop, lastMoveResult, logMove, makerFor, monthNote, moveChanges, moveOfPlan, noteStops, planAll, planMoves, planReset, planStage, procNeed, realJam, runMove, shopInWork, runnable, shelfComing, staleMoves, stallNow, stopText, topStop, type GoodsBal, type Move } from '../src/island/p1/planmoves';
 import { fixOf, playTutorial } from '../scripts/island/weak';
 
 /** 見習い明け（チュートリアルを案内のとおりに終えた 2 か月目の頭） */
@@ -60,6 +60,72 @@ describe('打ち手の層：いちばんの案だけで 8 か月', () => {
     expect(months.filter((m) => m.ratio < 0.85).map((m) => Math.round(m.ratio * 100))).toEqual([]);
     // 8 か月で売上は伸びている
     expect(months[7].rev).toBeGreaterThan(months[0].rev);
+  });
+});
+
+describe('月に 1 回の発掘を、案内の手に入れる（所見 W5Q1-04）', () => {
+  /** 見習い明け・発掘との出会いが済んだ会社（月が進んでいる） */
+  function met(): P1State {
+    const s = fresh(1);
+    s.flags.digMeet = 'done';
+    s.monthPause = false;
+    if (s.dig) delete s.dig.last;
+    // 出会いで、最初の荒れ地の発掘許可が下りている
+    s.dig!.sites[0].permit = true;
+    planReset();
+    return s;
+  }
+  it('月が進んでいるあいだ・今月まだ掘っていない：先頭が「◯◯を掘る」（今月の発掘）。掘ったら出ない・次の月にまた出る', () => {
+    const s = met();
+    expect(digDue(s)).toBe(true);
+    const m = head(s)!;
+    expect(m.id).toBe('dig');
+    expect(m.why).toContain('今月の発掘がまだです');
+    expect(m.go).toMatchObject({ k: 'site' });
+    expect(m.free).toBe(true);
+    // 今月掘った
+    s.dig!.last = s.day;
+    planReset();
+    expect(digDue(s)).toBe(false);
+    expect(head(s)?.id).not.toBe('dig');
+    // 次の月（30 日あと）
+    s.day += 30;
+    planReset();
+    expect(digDue(s)).toBe(true);
+  });
+  it('掘れる荒れ地が無いときは、発表への手（次の荒れ地の発掘許可）が、その月の発掘の手になる', () => {
+    const s = met();
+    for (const x of s.dig!.sites) x.permit = false;
+    planReset();
+    const m = head(s)!;
+    expect(m.id).toBe('permit');
+    expect(m.why).toContain('今月の発掘がまだです');
+  });
+  it('計画中（月末ポーズ）は出さない（掘り始めると月が始まる）。出会いの前・発掘中・手引きのあいだも出さない', () => {
+    const s = met();
+    s.monthPause = true;
+    planReset();
+    expect(digDue(s)).toBe(false);
+    expect(planMoves(s, 8).map((x) => x.id)).not.toContain('dig');
+    s.monthPause = false;
+    s.flags.digMeet = undefined;
+    expect(digDue(s)).toBe(false);
+    s.flags.digMeet = 'tap';
+    expect(digDue(s)).toBe(false);
+    s.flags.digMeet = 'done';
+    s.tut = 3;
+    expect(digDue(s)).toBe(false);
+  });
+  it('止まっている所を直す手のほうが先（閉まっているお店に人を置く → 掘る）', () => {
+    const s = met();
+    const shop = myShops(s)[0];
+    s.shops[shop.uid].staff = null;
+    s.shops[shop.uid].part = 0;
+    planReset();
+    const ids = planMoves(s, 6).map((x) => x.id);
+    // 止まりを 1 つ直した次が、今月の発掘（止まりの手が何本あっても、2 番目）
+    expect(ids.indexOf('dig')).toBe(1);
+    expect(planMoves(s, 1)[0].src).toBe('stall');
   });
 });
 

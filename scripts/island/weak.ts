@@ -60,6 +60,7 @@ import {
   openHQ,
   openRing,
   order,
+  clearWaiting,
   permitFee,
   poolFree,
   present,
@@ -363,7 +364,8 @@ export function fromPlan(s: P1State, m: Move): Guide {
  * 「掘る」は発掘の手順（月 1 回）が受け持つので、ここでは次の手を見る
  */
 export function fixOf(s: P1State): Guide | null {
-  const all = planAll(s).filter((x) => x.id !== 'dig');
+  // 「発表する」も発掘の手順が受け持つ（お題がそろったら発表。束 Q：画面は、発表できるならいつでも先頭に出す）
+  const all = planAll(s).filter((x) => x.id !== 'dig' && x.id !== 'present');
   // 先頭が「払うと手元が薄い」「いまは打てない」手なら、その下に並ぶ打てる手（画面の「ほかの手」）を見る
   const m = all.find((x) => !x.block && !(x.thin && x.src !== 'setup' && x.src !== 'stall')) ?? all[0];
   return m ? fromPlan(s, m) : null;
@@ -823,7 +825,8 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
           count('mine');
         }
         // 画面の「いちばんの案」が「〇〇を掘る」（1 位を 2 か月守って発表がまだ）の月は、その案のとおりにもう 1 回掘る
-        const digs = (o.digs ?? 1) + ((o.digs ?? 1) > 0 && planAll(s)[0]?.id === 'dig' ? 1 : 0);
+        // （束 Q：画面は「月に 1 回の発掘」も先頭に出すようになった。もう 1 回掘るのは、前と同じく 1 位を 2 か月守っている月だけ）
+        const digs = (o.digs ?? 1) + ((o.digs ?? 1) > 0 && clearWaiting(s) && planAll(s)[0]?.id === 'dig' ? 1 : 0);
         if (!s.digRun && D.runs < digs && !setupTown()) {
           let k = digSiteOf(s);
           // 画面の案内（発表への手：深い層の許可のパネル・次の荒れ地の発掘許可）に従う（パネルは続けて 3 枚まで）

@@ -1421,7 +1421,10 @@ const ERR: Record<PlaceErr, string> = {
   revive: t('遺物の展示館は、復興した土地（掘りきった荒れ地）にだけ建てられる', 'The relic museum can only go on revived land (a dug-out wasteland)'),
 };
 /** 建てられない理由（建物ごと：展示館は会社で 1 つ） */
-const errOf = (id: string, e: PlaceErr) => (id === 'museum' && e === 'limit' ? t('遺物の展示館は会社で 1 つまで', 'Only one relic museum per company') : id === 'museum' && e === 'locked' ? t('遺物の展示館は、復興した土地（掘りきった荒れ地）ができると建てられる', 'The relic museum unlocks once you have revived land (a dug-out wasteland)') : ERR[e]);
+/** 束 Q（所見 W5Q1-08）：工房がまだ無いので建てられない（都に着いてすぐ旗艦店を置こうとしたとき、理由の無い「まだ建てられません」だった） */
+const needsWorkshop = (id: string) => id !== 'workshop' && id !== 'museum' && !s.buildings.some((x) => x.owner === 'me' && x.id === 'workshop');
+const NO_WORKSHOP = () => t('先に工房（本店）を建てよう', 'Build the workshop (HQ) first');
+const errOf = (id: string, e: PlaceErr) => (e === 'locked' && needsWorkshop(id) ? NO_WORKSHOP() : id === 'museum' && e === 'limit' ? t('遺物の展示館は会社で 1 つまで', 'Only one relic museum per company') : id === 'museum' && e === 'locked' ? t('遺物の展示館は、復興した土地（掘りきった荒れ地）ができると建てられる', 'The relic museum unlocks once you have revived land (a dug-out wasteland)') : ERR[e]);
 
 function lockNote(id: string): string {
   const b = P1B[id];
@@ -1741,6 +1744,7 @@ function reasonOf(err: PlaceErr | 'spot' | null): string {
   if (err === 'road') return t('道路に面していません', 'Doesn’t face a road');
   if (err === 'money') return t('資金が足りません', 'Not enough funds');
   if (placing.up && err === 'locked') return t('光っている場所を選んでね', 'Pick a glowing spot');
+  if (err === 'locked' && needsWorkshop(placing.id)) return NO_WORKSHOP();
   return ERR[err];
 }
 /** 段 FACTORY1a：建て替えの名前（「町工場（1×2）」など） */
@@ -3332,7 +3336,7 @@ let welcomeUntil = 0;
 let welcomeLine: string | null = null;
 function nextNow(): NextStep | null {
   const now = performance.now();
-  const key = [s.tut, s.reports.length, s.flags.learn, s.skills.length, s.staff.length, s.monthPause ? 1 : 0, Math.sign(s.money), s.buildings.length, menu ?? '', sheetOpen() ? 1 : 0, s.capital?.act ?? 0, s.finale?.done ? 1 : 0].join('|');
+  const key = [s.tut, s.reports.length, s.flags.learn, s.skills.length, s.staff.length, s.monthPause ? 1 : 0, Math.sign(s.money), s.buildings.length, menu ?? '', sheetOpen() ? 1 : 0, s.capital?.act ?? 0, s.finale?.done ? 1 : 0, s.cleared ? 1 : 0, s.gateOpen ? 1 : 0, s.land ? 1 : 0, s.buildings.reduce((n, b) => n + (b.owner === 'me' && b.left > 0 ? 1 : 0), 0)].join('|');
   if (nextCache && nextCache.key === key && now - nextCache.at < 3000) return nextCache.v;
   let v: NextStep | null = null;
   try {
@@ -3355,6 +3359,8 @@ function nextGo(g: NextGo | null) {
   if (g.k === 'chief') return startPresent();
   if (g.k === 'capital') return openCapital(ctx, money, ctx.showShop!);
   if (g.k === 'ayumi') return openAyumi();
+  if (g.k === 'gate') return showGate();
+  if (g.k === 'land') return goSub('strategy', 'land');
 }
 /**
  * 束 Q（W2A）：2 か月目の「買う人を雇おう」（もとの段 scm・recruit・hire）。研究 → 雇う → 置く の画面へ。
@@ -5680,7 +5686,7 @@ uxSoundInit({
   ambient: () => (digOpen() || root.querySelector('.uxs-bench-stage') ? 'hammer' : uxSceneNow() === 'map' && !sheetOpen() ? 'waves' : null),
 });
 // 束 Q（W2D）：節目の祝い（p1/cheerfx.ts）
-cheerInit({ root, s: () => s, save, free: () => !arriveBusy && !storyPlaying && !storyCard && !talkQ.length && !moving && !placing && !menu && !pop && !sheetOpen() && !root.querySelector('.isl-modal, .isl-rp-reveal, .isl-talk, .uxf-win'), openTrophies: () => openTrophies(ctx), openDept: (d) => goSub(d, subsOf(d)[0]?.key ?? ''), openRanking: () => openRanking(ctx), money: () => statMoney, camWide: (k) => ((cam.x = 0), (cam.y = (s.n - 1) * 55), (cam.zoom = homeZoom(DPR, innerWidth < 600) * k), (tween = null), (dirty = true)), camHome: (ms) => { const z1 = homeZoom(DPR, innerWidth < 600); const at = homeAt(z1) ?? { x: 0, y: (s.n - 1) * 55 }; tween = { x0: cam.x, y0: cam.y, x1: at.x, y1: at.y, z0: cam.zoom, z1, t0: performance.now(), dur: ms }; } });
+cheerInit({ root, s: () => s, save, free: () => !arriveBusy && !storyPlaying && !storyCard && !talkQ.length && !moving && !placing && !menu && !pop && !sheetOpen() && !root.querySelector('.isl-modal, .isl-rp-reveal, .isl-talk, .uxfw-win'), openTrophies: () => openTrophies(ctx), openDept: (d) => goSub(d, subsOf(d)[0]?.key ?? ''), openRanking: () => openRanking(ctx), money: () => statMoney, camWide: (k) => ((cam.x = 0), (cam.y = (s.n - 1) * 55), (cam.zoom = homeZoom(DPR, innerWidth < 600) * k), (tween = null), (dirty = true)), camHome: (ms) => { const z1 = homeZoom(DPR, innerWidth < 600); const at = homeAt(z1) ?? { x: 0, y: (s.n - 1) * 55 }; tween = { x0: cam.x, y0: cam.y, x1: at.x, y1: at.y, z0: cam.zoom, z1, t0: performance.now(), dur: ms }; } });
 
 // ---------------------------------------------------------------- 時間
 
