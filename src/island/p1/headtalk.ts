@@ -208,7 +208,7 @@ export function headTalkDue(s: P1State): DeptId | null {
 /** 初めて部長を置けるようになったときのマインちゃん（3 枚・60 字まで） */
 export const HEAD_OPEN_TALK = (d: DeptId) => [
   t(`[[${DEPT[d].name}]]に[[事業部長]]を置けるようになったよ！ 部長を選ぶと、[[操作の仕方が大きく変わる]]の。`, `You can now place a [[division head]] in [[${DEPT[d].name}]]! Picking a head [[changes how you play]] a lot.`),
-  t('部長が部門の細かい業務を回して、あなたには[[確認したいことだけ]]を聞いてくるよ。社長らしく任せる形だね。', 'The head runs the small tasks and only asks you about [[what needs your OK]]. You lead like a president.'),
+  t('部長が部門の細かい業務を回して、あなたには[[確認したいことだけ]]を聞いてくるよ。社長らしく任せる形だね。', 'The head runs the small tasks and only asks you about [[what needs your OK]]. That’s how a chief delegates.'),
   t('置かずに全部自分で決めることもできるけど、大変だよ。[[組織図]]で、向いているヒーローを選んでみて！', 'You can still decide everything yourself, but it’s a lot. Pick a well-suited hero on the [[org chart]]!'),
 ];
 /** 初めて部長を任命するとき（候補を選ぶ前。束 Q（W3C）：2 枚 → 1 枚。細かい画面の話は人事の画面の「詳しい画面を開く」が言う） */

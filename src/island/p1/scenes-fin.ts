@@ -52,14 +52,14 @@ export function f5Pages(c: FinTalkCtx): StoryPage[] {
     capital(t('約束は守るためにある。あなたは、この国の約束を守りました。', 'Promises exist to be kept. You kept this land’s promise.'), { el: seat(0) }),
     ...c.entrust.slice(0, 3).map((x, i): StoryPage => ({ who: x.who, role: x.role, text: x.text, el: seat(1 + i) })),
     capital(t(`役目を果たしたら、席は次に譲る。この席は今日から、[[${c.store}]]の看板のものです。`, `When your duty is done, you yield your seat. From today, this seat belongs to the sign of [[${c.store}]].`), { el: seat(4), stop: true }),
-    mine(t('看板、掛かったね。……似合ってるよ。', 'The sign is up. …It suits this place.'), 'smile', { el: seat(5) }),
+    mine(t('看板、掛かったね。……似合ってるよ。', 'The sign is up. …It suits you.'), 'smile', { el: seat(5) }),
   ];
 }
 /** F7 ノートを置く（3 枚。最後の 1 行で、マインちゃんがはじめて「社長」と呼ぶ） */
 export const f7Pages = (c: Partial<FinTalkCtx>): StoryPage[] => [
   mine(t('掘れば分かるって、ずっと思ってた。でも分かったことは、書いて渡さなきゃ、だね。', 'I always thought digging would tell me everything. But what you learn, you have to write down and pass on.'), 'talk', { el: c.tablet }),
   mine(t('ノートは石板に写して、置いていくよ。いつか誰かが、もう一度ここから始められるように。', 'I’ll copy my notebook onto a tablet and leave it here. So someone, someday, can begin again from here.'), 'smile', { el: c.tablet }),
-  mine(t('行こう。——社長。', 'Let’s go. —Boss.'), 'smile', { el: c.tablet, stop: true }),
+  mine(t('行こう。——社長。', 'Let’s go — Chief.'), 'smile', { el: c.tablet, stop: true }),
 ];
 /** 会話のキー（最後の枚） */
 export const finOk = {
@@ -78,7 +78,7 @@ export const F3 = {
   hint: () => t('受け継いだ教えから 3 枚を選んで、机に出そう', 'Choose 3 lessons you inherited and lay them on the desk'),
   hintBack: () => t('置いた札を押すと、手札にもどせます', 'Tap a placed card to take it back'),
   ok: () => t('この 3 枚で出す', 'Submit these 3'),
-  title: () => t('Lime を、分けて続ける提案', 'A proposal to share Lime, and keep it going'),
+  title: () => t('Lime を、分けて続ける提案', 'Share Lime, and keep it going'),
   /** 題の下の行（何枚目・教えの名前） */
   row: (k: number, name: string) => t(`${['一', '二', '三'][k] ?? k + 1}、${name}`, `${k + 1}. ${name}`),
   hand: () => t('受け継いだ教え', 'Lessons you inherited'),

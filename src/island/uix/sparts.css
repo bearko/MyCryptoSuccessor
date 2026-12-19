@@ -974,3 +974,21 @@ html.is-uxc .isl-together .uxp-foot {
   position: relative;
   bottom: auto;
 }
+/* 束 Q（W5E）：英語は語が長い。棒の名前と見出しの添え書きは、切らずに 2 行まで折り返す（日本語は今のまま） */
+html.is-uxc:lang(en) .uxp-bar-l {
+  white-space: normal;
+  line-height: 1.1;
+}
+/* 棒が 7 本以上（列が細い）：英語の名前は縦に寝かせて、下から上へ読む（語の途中で切らない） */
+html.is-uxc:lang(en) .uxp-bars.is-many .uxp-bar-l {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  max-height: 5.5rem;
+  min-height: 0;
+  margin: 0 auto;
+}
+html.is-uxc:lang(en) .uxp-head-note {
+  white-space: normal;
+  line-height: 1.2;
+}

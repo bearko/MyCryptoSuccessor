@@ -1313,7 +1313,7 @@ export const goneWhyText = (w: GoneWhy): string =>
 export const goneLine = (g: Pick<Gone, 'name' | 'why'>): string => {
   // 手の名前に「」が入っていれば（「チラシ配り」を出す）二重にしない
   const nm = g.name.includes('「') ? g.name : t(`「${g.name}」`, `“${g.name}”`);
-  return t(`状況が変わったので、${nm}は取り下げました（理由：${goneWhyText(g.why)}）`, `Things changed, so ${nm} was withdrawn (${goneWhyText(g.why)})`);
+  return t(`状況が変わったので、${nm}は取り下げました（理由：${goneWhyText(g.why)}）`, `${nm} withdrawn: ${goneWhyText(g.why)}`);
 };
 /** いまの月・いまの町で取り下げたもの（受け箱の上に出す） */
 export const goneNow = (s: P1State): Gone[] => (s.cards?.gone ?? []).filter((g) => g.mk === cardsOf(s).mk && g.sector === here(s));

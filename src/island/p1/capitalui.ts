@@ -105,7 +105,7 @@ const FIT_NAME: Record<Fit, () => string> = { good: () => t('効く', 'Strong'),
 /** 部長の 3 行：その人の声のひと言（無ければ決まり文句）・したこと・結果 */
 export function reportLines(s: P1State, d: DeptId, hero: number): [string, string, string] {
   const T = TASK_OF[d];
-  const say = lineOf(hero, 'success', s.day) ?? t('社長、やっておきました。', 'Boss, it’s done.');
+  const say = lineOf(hero, 'success', s.day) ?? t('社長、やっておきました。', 'Chief, it’s done.');
   return [say, T.what(), T.done()];
 }
 

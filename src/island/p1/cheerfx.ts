@@ -80,7 +80,8 @@ const voiceNo = (name: string) => {
 /** 採用のひと言：その人の声（あいさつのセリフ）。無ければ口調の型から（1 秒で読める長さ） */
 export function hireLine(hero: number, salt: number): string {
   const x = lineOf(hero, 'greet', salt);
-  if (x && [...x].length <= 40) return x;
+  // 英語の声（W5E）は字が多いので 56 字まで
+  if (x && [...x].length <= (/[A-Za-z]/.test(x) ? 56 : 40)) return x;
   const tone = TONE_TEXT[toneOf(hero)];
   return tone.pre() + t('今日からよろしく！', 'glad to be on board!');
 }
@@ -134,7 +135,7 @@ export function cheerDept(d: DeptId): boolean {
       icon: 'flag',
       stamp: t('開設', 'Opened'),
       lines: DEPT_CAN[d]?.() ?? [def.note, t('スキルツリーに新しい枝', 'A new branch in the skill tree')],
-      who: t('マインちゃん', 'Mine'),
+      who: t('マインちゃん', 'Mine-chan'),
       say: t(`${def.name}が開いたよ！ さっそく見てみよう。`, `${def.name} is open! Let’s take a look.`),
       voice: 3,
       main: { label: t('開く', 'Open'), fn: () => h.openDept(d) },
@@ -168,7 +169,7 @@ export function cheerTrophy(d: TrophyDef, done: () => void): boolean {
     icon: 'trophy',
     stamp: t('獲得', 'Earned'),
     lines: [d.cond()],
-    who: t('マインちゃん', 'Mine'),
+    who: t('マインちゃん', 'Mine-chan'),
     say: t('はじめてのトロフィー！ 棚に飾っておくね。', 'Your first trophy! I’ll put it on the shelf.'),
     voice: 3,
     main: { label: t('棚を見る', 'View shelf'), fn: () => h.openTrophies() },
@@ -209,7 +210,7 @@ export function cheerFirstSale(from: Element | null, then: () => void) {
         title: t('はじめての売上！', 'Your first sale!'),
         icon: 'coin',
         stamp: t('達成', 'Done'),
-        who: t('マインちゃん', 'Mine'),
+        who: t('マインちゃん', 'Mine-chan'),
         say: t('売れた！ お金が[[資金]]に入ったよ。', 'Sold! The money went into your [[funds]].'),
         voice: 3,
         auto: 2600,
@@ -248,7 +249,7 @@ export function cheerAreaTop(then: () => void): boolean {
       icon: 'crown',
       stamp: t('1 位', '#1'),
       lines: [t('来月も 1 位なら、[[研究成果の発表]]で制覇', 'Stay #1 next month and [[present findings]] to conquer')],
-      who: t('マインちゃん', 'Mine'),
+      who: t('マインちゃん', 'Mine-chan'),
       say: t(`${town}でいちばんの会社になったよ！`, `You’re the top company in ${town}!`),
       voice: 3,
       main: { label: t('ランキングを見る', 'Open ranking'), fn: () => h.openRanking() },

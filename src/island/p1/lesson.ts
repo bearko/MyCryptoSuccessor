@@ -11,6 +11,7 @@
 import { isEn, t } from '../../i18n';
 import fitRaw from './heroes/fit.json';
 import { DELEG, LESSON, type LessonType } from './data';
+import { heroById } from '../../game/catalog';
 import { baseId } from './voice';
 import type { P1State, Report } from './model';
 import type { LessonFix } from './lessonfix';
@@ -98,7 +99,16 @@ export function lessonText(hero: number): { type: LessonType; name: string; body
   const x = !isEn ? TEXT?.[k] : undefined;
   const f = FIX?.[k];
   const g = x ? null : GENERIC[type]();
-  return { type, name: f?.n?.() ?? x?.n ?? g!.n, body: f?.b() ?? x?.b ?? g!.b, root: x?.r ?? '' };
+  const own = f?.n?.() ?? (isEn ? f?.ne : undefined) ?? x?.n;
+  return { type, name: own ?? (isEn ? `${g!.n} (${surname(hero)})` : g!.n), body: f?.b() ?? x?.b ?? g!.b, root: x?.r ?? '' };
+}
+/**
+ * 束 Q（W5E）：英語で、その人の名前の無い教え（型の名前）は、後ろに名字を付けて分ける
+ * （同じ型の 2 人の教えが、手札と提案書で同じ行に並ばないように）
+ */
+function surname(hero: number): string {
+  const nm = (heroById.get(baseId(hero) ?? hero) as { nameEn?: string } | undefined)?.nameEn?.trim() ?? '';
+  return nm.split(/\s+/).pop() || `#${hero}`;
 }
 
 // ---------------------------------------------------------------- 記録（セーブ）

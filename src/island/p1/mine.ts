@@ -258,7 +258,7 @@ export const BUDGET_TALK = () => [
  * 段 UI5b：下の帯がグループの帯になったときのマインちゃんの説明（2 枚・60 字まで）。会話のあと、人事の入っているグループ（管理）を光らせる（main.ts の footGuide）
  */
 export const FOOT_TALK = () => [
-  t('部門が増えたから、下の帯は[[事業・戦略・管理・基盤]]の 4 つのグループにまとめたよ。真ん中は[[経営企画]]のまま。', 'With more departments, the bottom bar now groups them into [[Business, Strategy, Admin and Base]]. [[Strategy]] stays in the middle.'),
+  t('部門が増えたから、下の帯は[[事業・戦略・管理・基盤]]の 4 つのグループにまとめたよ。真ん中は[[経営企画]]のまま。', 'With more departments, the bottom bar now groups them into [[Business, Growth, Admin and Base]]. [[Strategy]] stays in the middle.'),
   t('グループを押すと部門が並ぶの。人を雇う[[人事]]は[[管理]]の中。光っている[[管理]]を押してみて！', 'Tap a group to see its departments. [[HR]], for hiring, is under [[Admin]]. Try the glowing [[Admin]]!'),
 ];
 

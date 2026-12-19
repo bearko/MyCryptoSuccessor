@@ -26,7 +26,7 @@ export function goalStat(go: () => void): { el: HTMLButtonElement; render: (s: P
     key = k;
     b.dataset.lamps = lamps;
     b.dataset.tag = tag;
-    const word = tag === 'done' ? t('制覇', 'Conquered') : tag === 'landslide' ? t('圧勝', 'Landslide') : tag === 'wait' ? t('発表待ち', 'Present') : '';
+    const word = tag === 'done' ? t('制覇', 'Conquered') : tag === 'landslide' ? t('圧勝', 'Landslide') : tag === 'wait' ? t('発表待ち', 'To present') : '';
     b.replaceChildren(Object.assign(document.createElement('small'), { textContent: t('制覇まで', 'To conquer') }), Object.assign(document.createElement('b'), { textContent: `${l.on.map((x) => (x ? '●' : '○')).join('')}${word ? ' ' + word : ''}` }));
     const names = [t('1 位を取る', 'Take #1'), t('1 位を守る', 'Hold #1'), t('研究成果を発表する', 'Present findings')];
     b.title = names.map((n, i) => `${l.on[i] ? '✓' : '·'} ${n}`).join(' / ') + t('。押すと、次の一手へ', '. Tap for the next move');
