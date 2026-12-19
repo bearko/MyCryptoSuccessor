@@ -173,7 +173,7 @@ describe('QA キット：islandDebug のつなぎ・セーブを作る道具', (
     const at = main.indexOf('.islandDebug = {');
     expect(at).toBeGreaterThan(0);
     const dbg = main.slice(at);
-    for (const k of ['load: qaLoad', 'settle: qaSettleNow', 'pending: () => qaPending(s)']) expect(dbg, k).toContain(k);
+    for (const k of ['load: qaLoad', 'settle: qaSettleNow', 'pending: () => qaPending(s)', 'screens: qaScreens', 'open: qaOpen']) expect(dbg, k).toContain(k);
   });
 
   it('最初の町だけの通しから、c1_m2・c1_m3・c1_m4・c1_clear が取れる（どれも開いたとき静か・計画の段）', () => {

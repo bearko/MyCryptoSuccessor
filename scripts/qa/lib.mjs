@@ -160,7 +160,7 @@ export function overlays(page) {
       const st = getComputedStyle(e);
       return !e.hidden && r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none';
     };
-    const names = { '.isl-talk': '会話', '.isl-modal': '窓', '.isl-cardm': 'カード', '.isl-rp-reveal': '月次報告の発表', '.isl-disaster': '災害の演出', '.isl-tour': '流れの案内', '.isl-advisor': 'マインちゃんの吹き出し', '.isl-sheet': '画面', '.isl-picker': '選ぶ窓', '.isl-pop': '吹き出し', '.isl-place-bar': '建てるバー' };
+    const names = { '.isl-talk': '会話', '.isl-modal': '窓', '.isl-cardm': 'カード', '.isl-rp-reveal': '月次報告の発表', '.isl-disaster': '災害の演出', '.isl-tour': '流れの案内', '.isl-advisor': 'マインちゃんの吹き出し', '.isl-sheet': '画面', '.isl-picker': '選ぶ窓', '.isl-pop': '吹き出し', '.isl-place-bar': '建てるバー', '.isl-news-list': 'ニュースの一覧' };
     const out = [];
     for (const [sel, name] of Object.entries(names)) if ([...document.querySelectorAll(sel)].some(vis)) out.push(name);
     return out;
@@ -219,7 +219,8 @@ export async function contactSheet(browser, items, out, o = {}) {
  * コマ送り（openGame の clock: true で開いたページ）。時間を止めて、dt ミリ秒ずつ進める。
  * - JS の時間（Date・performance.now・setTimeout・requestAnimationFrame）は Playwright の時計で進める。
  * - CSS の動き（transition・animation）は時計では止まらないので、Web Animations で 1 つずつ止めて、同じだけ進める
- *   （止めたあとに始まった動きは、始まったコマを 0 として次のコマから進む：ずれは 1 コマ以内）。
+ *   （止めたあとに始まった動きは、始まったコマを 0 として次のコマから進む：ずれは 1 コマ以内）。終わりまで来た動きは終わらせる
+ *   （「動きが終わった」の合図を待つ画面が進むように）。
  * 機械が混んでいても、コマの間隔は変わらない（設計どおりの動きを見る道具。実際のコマ落ちは見えない）。
  */
 export async function stepper(page) {
@@ -238,11 +239,14 @@ export async function stepper(page) {
     page.evaluate((dt) => {
       const w = window;
       w.__qaAnims ??= new Map();
+      w.__qaDone ??= new WeakSet();
       let n = 0;
       for (const an of document.getAnimations()) {
+        // 終わらせた動き（終わりの形のまま残っているもの）は、もう触らない
+        if (w.__qaDone.has(an)) continue;
         let t = w.__qaAnims.get(an);
         if (t === undefined) {
-          // はじめて見る動き：いまの位置で止める（止める前から動いていたものは、その位置から）
+          // はじめて見る動き：止める（止める前から動いていたものは、その位置から。止めたあとに始まったものは 0 から）
           t = typeof an.currentTime === 'number' && w.__qaFirst ? an.currentTime : 0;
           try {
             an.pause();
@@ -250,11 +254,23 @@ export async function stepper(page) {
             continue;
           }
         } else t += dt;
+        // 終わりまで来た動きは、終わらせる（止めたままだと「動きが終わった」の合図＝transitionend・animationend が出ず、それを待つ画面が進まない）
+        const end = an.effect?.getComputedTiming?.().endTime;
+        if (typeof end === 'number' && Number.isFinite(end) && t >= end) {
+          w.__qaAnims.delete(an);
+          w.__qaDone.add(an);
+          try {
+            an.finish();
+          } catch {
+            // 終わらせられない動きはそのまま
+          }
+          continue;
+        }
         w.__qaAnims.set(an, t);
         try {
           an.currentTime = t;
         } catch {
-          // 終わった動きなど、動かせないものはそのまま
+          // 動かせないものはそのまま
         }
         n++;
       }

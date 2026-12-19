@@ -5534,6 +5534,7 @@ function qaCalm() {
   moving = false;
   moneyAnim = null;
   tween = null;
+  ticker.closeList();
   for (const e of root.querySelectorAll('.isl-modal, .isl-talk, .isl-cardm, .isl-rp-reveal, .isl-disaster, .isl-newdept, .isl-praise, .isl-picker')) e.remove();
   toasts.replaceChildren();
   anim.walkers = [];
@@ -5599,12 +5600,72 @@ function qaSettleNow(opt: SettleOpt = {}): string[] {
   return did;
 }
 
+/**
+ * 下の帯の画面の一覧（開いている部門 × サブタブ × まとめた画面の部分。menus.ts の SUB_DEFS から）。
+ * id は `tab.<部門>.<サブタブ>`（まとめた画面の 2 つ目からの部分は、うしろに `.<部分>`）。off：まだ使えない（needs の条件）
+ */
+function qaScreens() {
+  const out: { id: string; dept: Menu; sub: string; part: ScreenId; name: string; deptName: string; off: string | null }[] = [];
+  for (const m of menuDepts(s))
+    for (const x of subsOf(m)) {
+      const parts = x.def.parts.filter((p) => p !== 'test' || TEST);
+      parts.forEach((p, k) => out.push({ id: k === 0 ? `tab.${m}.${x.key}` : `tab.${m}.${x.key}.${p}`, dept: m, sub: x.key, part: p, name: x.name, deptName: DEPT[m].name, off: needsOff(x) ? (x.needs ?? 'off') : null }));
+    }
+  return out;
+}
+/**
+ * 画面を id で開く（目録・撮影用）。開けたら true、開けなければ理由（英数字の短い名前）。
+ * - `tab.<部門>.<サブタブ>[.<部分>]`：下の帯の画面（部長との会話に替わる部門も、詳しい画面のほうを開く）
+ * - `shop`（1 軒目）・`shop.<uid>`：お店の画面／`deleg.<部門>`：担当の任命／`headtalk.<部門>`：部長との会話（人事）／`brand`：ブランド力
+ */
+function qaOpen(id: string): true | string {
+  const [kind, a, b, c] = id.split('.');
+  if (s.digRun) return 'digging';
+  if (kind === 'tab') {
+    const m = a as Menu;
+    if (!menuDepts(s).includes(m)) return 'dept-closed';
+    const x = subsOf(m).find((y) => y.key === b);
+    if (!x) return 'no-sub';
+    if (c && !x.def.parts.includes(c as ScreenId)) return 'no-part';
+    if (needsOff(x)) return `needs-${x.needs ?? 'x'}`;
+    if (subLocked(m, x.key)) return 'tutorial-lock';
+    closePop();
+    drawer = null;
+    menu = m;
+    openSub(x, (c as ScreenId | undefined) ?? null);
+    return true;
+  }
+  closePop();
+  closeSheet();
+  menu = null;
+  sub = null;
+  if (kind === 'shop') {
+    const shop = a ? myShops(s).find((x) => x.uid === Number(a)) : myShops(s)[0];
+    if (!shop) return 'no-shop';
+    openShop(ctx, shop.uid);
+  } else if (kind === 'deleg') {
+    if (!menuDepts(s).includes(a as Menu)) return 'dept-closed';
+    openDeleg(ctx, a as Menu);
+  } else if (kind === 'headtalk') {
+    const m = a as Menu;
+    if (!talkMode(s, m)) return 'no-talk-mode';
+    menu = m;
+    openHeadTalk(ctx, m, { detail: (key) => goSub(m, key) });
+  } else if (kind === 'brand') openBrand(ctx);
+  else return 'unknown';
+  renderAll();
+  return true;
+}
+
 (window as unknown as { islandDebug: unknown }).islandDebug = {
   state: () => s,
   /** 束 Q（QA キット。docs/QA_KIT.md）：セーブを読み込んで描き直す・「ふつうに遊んできた人の状態」にそろえる・いま画面に出るもの */
   load: qaLoad,
   settle: qaSettleNow,
   pending: () => qaPending(s),
+  /** 束 Q：下の帯の画面の一覧・画面を id で開く（`tab.<部門>.<サブタブ>[.<部分>]`・`shop`・`deleg.<部門>`・`headtalk.<部門>`・`brand`） */
+  screens: qaScreens,
+  open: qaOpen,
   /** 段 N1（撮影・確かめ用）：テロップの最近の知らせ・知らせを流す・一覧を開く */
   news: () => ticker.list(),
   newsPush: (text: string, opt?: NewsOpt) => news(text, opt),
