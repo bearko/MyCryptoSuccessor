@@ -120,7 +120,10 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   const meetDig = !!s.dig && !s.digRun && (meet === 'tap' || meet === 'open');
   if (meetDig && !s.monthPause) return { kind: 'goal', title: t('光っている荒れ地を掘る', 'Dig at the glowing wasteland'), items: [{ label: t('復興局の手紙：荒れ地を押して「⛏ 発掘する」（15 秒）', 'The Recovery Office letter: tap the wasteland, then “⛏ Dig” (15 s)'), st: 'todo' }], go: { k: 'meet' } };
   if (meet === 'skill') return { kind: 'goal', title: t('スキルツリーで研究パネルを開く', 'Open a research panel in the skill tree'), items: [{ label: t('掘って貯めた研究ポイントで、新しい力を開く', 'Spend the research points you dug up'), st: 'todo' }], go: { k: 'meet' } };
-  const ms = moves(s).filter((m) => m.id !== 'dig' || !s.digRun);
+  const msAll = moves(s).filter((m) => m.id !== 'dig' || !s.digRun);
+  // 計画中（月末ポーズ）は「掘る」を行に出さない：掘り始めると月が始まるので、計画の手が先（行の下に「月が始まったら掘る」と知らせる）。
+  // 1 位を守って発表を待つ月は、打ち手の層の先頭が「掘る」になる。計画中もそれを行に出すと、計画の手を 1 つも打てないまま月が始まる
+  const ms = s.monthPause ? msAll.filter((m) => m.id !== 'dig') : msAll;
   // 束 Q（W4C）：都では、いまの幕が次の一手（1 幕 旗を立てる → 2 幕 11 部門 → 3 幕 王者との 3 か月）。その下に、いま効く手を 2 つまで
   const cap = capitalLine(s);
   // （都でも、工房とお店がまだ無いあいだは、立ち上げの手が先：旗艦店は工房のあとでないと建てられない。所見 W5Q1-08）
@@ -151,10 +154,14 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     return { kind: 'goal', title: t('ランドマップで、次の町を選ぶ', 'Pick the next town on the land map'), items: [{ label: t('この町は制覇しました', 'This town is conquered'), st: 'done' as NextState }, ...more], go: { k: 'land' } };
   }
   // 束 Q（W3A・R1-09）：1 位は守ったのに発表がまだ（発表待ち）：「あと お題 N つ：荒れ地へ」（案内の層の発表への手 stage 'goal' へ）
+  // 束 Q（通しの確かめ 2 回目）：行の題は、する事そのもの（「◯◯を掘る（あと お題 N つ）」）。はじめは「あと お題 N つ：荒れ地へ」だけで、
+  // 発表への手が上の 3 つに無いときは、いちばん上の別の手（お店を建てる ほか）へ飛んでいた。行だけに従う人は、1 位を 9 か月守っても掘らず、26 か月で制覇できなかった
   const lp = lampsOf(s);
   if (lp?.wait && lp.left > 0) {
-    const gm = ms.find((m) => m.stage === 'goal') ?? ms[0];
-    return { kind: 'goal', title: t(`あと お題 ${lp.left} つ：荒れ地へ`, `${lp.left} more targets: to the wasteland`), items: lampItems(lp), go: gm ? { k: 'move', move: gm } : { k: 'ranking' } };
+    const gm = ms.find((m) => m.stage === 'goal');
+    if (gm) return { kind: 'goal', title: t(`${gm.title}（あと お題 ${lp.left} つ）`, `${gm.title} (${lp.left} targets left)`), items: lampItems(lp), go: { k: 'move', move: gm } };
+    // 打てる手が 1 つも無い：荒れ地へ寄る（吹き出しから掘る・許可を申請する）。計画の手があるときは、下のふつうの次の一手へ（行の下に「月が始まったら掘る」）
+    if (!ms.length) return { kind: 'goal', title: t(`あと お題 ${lp.left} つ：荒れ地へ`, `${lp.left} more targets: to the wasteland`), items: lampItems(lp), go: s.dig ? { k: 'meet' } : { k: 'ranking' } };
   }
   // 束 Q（W3A）：余っている資金（3 か月ぶんの費用＋いちばん高い次の一手をこえた分）の行
   const spare = surplusOf(s, Math.max(0, ...ms.map((m) => m.cost.money)));
@@ -163,7 +170,7 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     const top = ms[0];
     const items: NextItem[] = ms.slice(1, 3).map((m) => ({ label: m.title, st: 'todo' as NextState }));
     // 束 Q（所見 W5Q1-04）：計画中は、月が始まったあとの「今月の発掘」を先に知らせる（掘り始めると月が始まるので、計画の手が先）
-    const digSoon = !!s.monthPause && (meetDig || digDue({ ...s, monthPause: false } as P1State));
+    const digSoon = !!s.monthPause && (meetDig || msAll.some((m) => m.id === 'dig') || digDue({ ...s, monthPause: false } as P1State));
     const list = [...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : []), ...items].slice(0, digSoon ? 2 : 3);
     if (digSoon) list.push({ label: t('月が始まったら、荒れ地を掘る（今月の発掘）', 'Once the month starts: dig at a wasteland (this month’s dig)'), st: 'todo' });
     return { kind: 'move', title: top.title, items: list.concat(spareItem), go: { k: 'move', move: top } };
