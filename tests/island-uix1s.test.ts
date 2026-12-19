@@ -273,6 +273,20 @@ describe('段 UIX1s：音の口（uxSfx）と重なりの上限', () => {
     return { ctx, e, m, b };
   };
 
+  it('束 Q・W1E（R5-05）：掘る 1 打は、続けて打つほど上る（0.6 秒あくと戻る・7 で頭打ち）', () => {
+    const { ctx, b } = rig();
+    const ns: number[] = [];
+    for (let k = 0; k < 10; k++) {
+      ctx.currentTime = 1 + k * 0.2;
+      b.play('dig');
+      ns.push(b.sfx.digN);
+    }
+    expect(ns).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 7, 7]);
+    ctx.currentTime += 0.7;
+    b.play('dig');
+    expect(b.sfx.digN).toBe(0);
+  });
+
   it('名前は約束の 22 種（見た目の担当と合わせる）。どの名前も、音源を 1 つ以上作る', () => {
     expect([...UX_SFX]).toEqual(['press', 'release', 'open', 'close', 'page', 'tab', 'lever', 'clunk', 'lamp', 'coin', 'cash', 'deny', 'confirm', 'rankup', 'conquest', 'build', 'done', 'tick', 'blip', 'toggle', 'slide', 'error']);
     for (const name of ALL_SFX) {
@@ -757,10 +771,19 @@ describe('段 UIX1s：見本（public/uixlab/c/js）と同じ音を出す', () =
       s2.rnd = lcg();
       run(s2 as never);
       expect(want.length, name).toBeGreaterThan(0);
-      // 束 Q・W1E（R5-13）：「足りない」は大きさだけ見本から下げた（0.16・0.15 → 0.09・0.08）。並び・高さ・長さは見本と同じ
-      const noVol = (xs: Call[]) => xs.map(({ vol: _v, ...r }) => r);
-      if (name === 'deny') expect(noVol(got), name).toEqual(noVol(want));
-      else expect(got, name).toEqual(want);
+      // 束 Q・W1E：見本から直した音。deny は大きさだけ（R5-13）。print・coin・sale・roll・tick は曲に埋もれないよう大きさと帯（R5-12）。
+      // approve（clunk）・dock は、小さなスピーカーでも聞こえる 0.8〜2kHz の短い音を足した（R5-15）。見本の音の並び（種類と高さ）は残す
+      const TUNED = ['deny', 'print', 'coin', 'sale', 'roll', 'tick', 'approve', 'dock'];
+      if (TUNED.includes(name)) {
+        const shape = (x: Call) => `${x.kind}:${x.m ?? x.f ?? x.type ?? ''}:${x.wave ?? ''}`;
+        const g = got.map(shape);
+        let i = 0;
+        for (const w of want.map(shape)) {
+          while (i < g.length && g[i] !== w) i++;
+          expect(i < g.length, `${name}: ${w}`).toBe(true);
+          i++;
+        }
+      } else expect(got, name).toEqual(want);
     }
   });
 
