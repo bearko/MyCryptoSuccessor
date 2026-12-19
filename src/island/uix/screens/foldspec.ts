@@ -160,7 +160,7 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
   props: {
     notes: NOTE,
     lists: [
-      { item: '.uxd-inbox-list > .uxp-card', keep: 4, row: false },
+      { item: '.uxd-inbox-list > .uxp-card', keep: 3 },
       { item: '.uxd-dl-paper, .uxr-heads', head: ':first-child', keep: 9 },
       { item: '.uxd-iss-row', keep: 1, row: false },
       { item: '.uxd-gone-row', keep: 1, row: false },
@@ -168,6 +168,7 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     hot: '.uxd-inbox-list > .uxp-card',
     say: (n) => t(`届いている提案が ${n} 件あります`, `${n} proposals are waiting`),
     press: '.ux-key',
+    label: () => t('いちばん上の提案を開く', 'Open the top proposal'),
     first: '.uxd-inbox',
     calm: () => t('いまは提案がありません（月の締めで届きます）', 'No proposals now (they arrive at month end)'),
   },

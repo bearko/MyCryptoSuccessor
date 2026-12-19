@@ -166,7 +166,7 @@ export function foldUx(_ctx: Ctx, host: HTMLElement, id: string) {
   // 3・4. 行
   let hotRows: HTMLElement[] = [];
   (spec.lists ?? []).forEach((ls, li) => {
-    const items = [...host.querySelectorAll<HTMLElement>(ls.item)].filter((x) => !x.closest('.uxf-ans') && !x.classList.contains('is-tap'));
+    const items = [...host.querySelectorAll<HTMLElement>(ls.item)].filter((x) => !x.closest('.uxf-ans'));
     runs(items).forEach((run, ri) => {
       const flags = run.map((r) => ({ hot: !!ls.hot && (r.matches(ls.hot) || !!r.querySelector(ls.hot)), done: !!ls.done && (r.matches(ls.done) || !!r.querySelector(ls.done)), pin: !!r.querySelector(PIN) || r.matches(PIN) }));
       if (li === 0) hotRows.push(...run.filter((_, i) => flags[i].hot));
@@ -183,7 +183,8 @@ export function foldUx(_ctx: Ctx, host: HTMLElement, id: string) {
       order.forEach((i, k) => {
         const r = run[i];
         r.classList.toggle('uxf-more', k >= shown);
-        if (ls.row !== false) makeRow(r, id, li, ls.head, rowName(r, spec));
+        // 押すと選ぶ・開く札（is-tap）は、もとの押し方のまま（たたまない。並べ方と「ほか N 件」だけ）
+        if (ls.row !== false && !r.classList.contains('is-tap')) makeRow(r, id, li, ls.head, rowName(r, spec));
       });
       if (shown < run.length) {
         const n = run.length - shown;
