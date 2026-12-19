@@ -228,6 +228,7 @@ import { closeDig, debugTablet, digOpen, digRect, extIcon, noteCrewHits, openDig
 import { MEET_FOUND, MEET_LINES, canPresent, chiefHome, digMet, chiefOf, digSummary, letterToGet, lettersLeft, meetReady, meetTip, presentAfter, presentPages } from './digmeet';
 import { BUDGET_TALK, CHIP_SRC, CLEAR_LINE, FOOT_TALK, HIRE_LINES, RP_LINE, DUNGEON_LINE, GATE_LINES, LAND_CLEAR_LINE, MUSEUM_LINE, RANK_LINES, RELIC_LINE, REVIVE_LINE, SIDE_LINES, TOUR, tourCapMs, arrivalPages, bubbleKind, chipOf, deptTalkNext, introPages, needsIntro, talkWaits, type ArrivePage, type TalkUi, type TourEv, type TourPhase } from './mine';
 import type { Stage } from './model';
+import { daySlicer } from './dayslice';
 import { openBooks, openBrand, openLand, openRankUp, startMove } from './landui';
 import { pendingReset, rankUpTier } from './reset';
 import { CAPITAL_ID, TASK_OF, buildFlagship, aidTowns, capitalCleared, capitalLine, ensureCapital, inCapital, unseenReports } from './capital';
@@ -6469,6 +6470,9 @@ function mapCovered(now: number): boolean {
   return covered;
 }
 
+/** 束 Q（W1C2）：1 日の小分け（チュートリアルの案内・発掘のあいだ・Common と Uncommon の町は今までどおり一気に） */
+const daySl = daySlicer();
+const slicedDays = () => !tour && !s.digRun && (s.tier === 'R' || s.tier === 'E' || s.tier === 'L');
 /** 束 Q（R7-05）：毎コマの処理で例外が出ても、次のコマは必ず呼ぶ。出たら保存と時間を止めて知らせる（壊れたかもしれない状態でセーブを上書きしない） */
 function frame(now: number) {
   try {
@@ -6513,10 +6517,10 @@ function frameBody(now: number) {
   let changed = false;
   // 束 Q（W1C）：1 コマで進めるのは 1 日まで（コマが遅れたとき、⏩ で 1 コマに 3 日ぶんを続けて計算して、さらに遅れていた）。
   // 遅れたぶんは捨てて、時間の進みを少し遅らせる（たまっても次のコマで 1 日ぶんまで）
-  if (acc >= dayMs() && speed > 0) {
+  // 束 Q（W1C2）R6-02：Rare から上の町は、重い日を小分けで進める（dayslice.ts。終わるまで次の日へ進めない・結果は同じ）
+  if (acc >= dayMs() && speed > 0 && !held && daySl.ready(s, slicedDays()) && daySl.run(s, () => advance(1))) {
     acc = Math.min(acc - dayMs(), dayMs());
     changed = true;
-    advance(1);
   }
   if (moneyAnim) {
     // 段 UIX1s：数字が回るあいだの「チチチ」

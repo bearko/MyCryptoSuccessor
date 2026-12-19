@@ -8,6 +8,7 @@ import { t } from '../../i18n';
 import { DEF } from '../defs';
 import { ADS, INVEST, P1B, PRODUCT, SHOP, SKILL, isResearch, rpCost, sku, skuParts, type Rar, type Sku, unitsX } from './data';
 import { DAYS, adBoostAt, adCost, adPick, adWide, allowedDirs, batchOf, canBuild, craftCheck, extName, has, hasRoute, investCost, myShops, recipeOf, sellNow, sellWhatIf, skillLock, type P1State, type WhatIf, type WhatIfKind } from './model';
+import { unit } from './slice';
 import type { Mat } from './data';
 
 /** 販売の手で打つもの（deleg.ts の PropAct の一部と同じ形。execute がそのまま打つ） */
@@ -144,7 +145,9 @@ export function supplyFor(s: P1State, x: Sku): { ok: boolean; make?: number } {
  * 販売の手（毎月の費用を引いた利益の見込みの大きい順）。純粋関数（s は書き換えない）。
  * お店が無い・売り場に人がいないときは空
  */
-export function sellMoves(s: P1State): SellMove[] {
+// 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
+export const sellMoves = unit('sellMoves', sellMoves0, (s) => `${s.day}|${s.buildings.length}`, { memo: true });
+function sellMoves0(s: P1State): SellMove[] {
   const shops = myShops(s);
   if (!shops.length) return [];
   const ws = sellWhatIf(s);

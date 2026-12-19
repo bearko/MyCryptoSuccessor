@@ -282,6 +282,12 @@ export interface WipeOpts {
 }
 /** 幕の長さ（見本の値）：閉じる 230ms・止まる 50ms・晴れる 250ms */
 export const WIPE = { inMs: 230, holdMs: 50, outMs: 250, cell: 10 };
+/**
+ * 束 Q（W1C2）R5-02・K-6・R3-16：ふだんの札の出入りの幕（何十回も通るので短く）。開く：閉じる 120・止まる 0・晴れる 160ms（字の札なし。
+ * 中身は 0.12 秒から見えはじめ 0.28 秒で晴れきる）。閉じる：暗転も字の札もなく、札を消してから晴れる半分だけ 160ms。
+ * いまの長い幕（WIPE）は、題の画面ほか節目の入口に残す
+ */
+export const WIPE_QUICK = { open: { inMs: 120, holdMs: 0, outMs: 160 }, close: { inMs: 1, holdMs: 0, outMs: 160 } };
 
 /** 升目ごとの「埋まる順」（0〜1）。四角く広がる（円にしない）：チェビシェフ距離とマンハッタン距離のあいだ ＋ 網目 */
 export function wipeOrder(W: number, H: number, ox: number, oy: number): Float32Array {

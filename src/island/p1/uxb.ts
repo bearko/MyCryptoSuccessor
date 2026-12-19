@@ -57,6 +57,7 @@ import { clearCondText } from './digmeet';
 import { TASK_NAME } from './heroui';
 import { MAX_HAULERS, clearGoal, craftDays, learn, matDays, monthRevenue, nextJam, sellInfo, shopArea, speed, stageCaps, whatIf } from './model';
 import { bestSell, shopMonthly } from './moves';
+import { memoScope } from './slice';
 import { GOODS_WHY, LAMP_NAME, STAGE, WHY_NAME, gainText, goodsReason, jamGain, moveSub, moveUp, nextSkills, openMove, planUp, scmIssues, scmJam, sellBigUp, shopLabel, upsOf, whatIfUp, whyLine } from './scm';
 import { boughtAsGoods, costText, goalMoves, moveChanges, planAll, planMoves, planStage, runnable, shelfComing, sizeWord } from './planmoves';
 import { openAds, openBuy, openData, openHire, openShop, openStaff, openWorkshop } from './screens';
@@ -189,6 +190,8 @@ export const uxbDeps = {
   stageCaps,
   whatIf,
   bestSell,
+  /** 束 Q（W1C2）R6-03：画面を組むあいだの覚え */
+  memoScope,
   shopMonthly,
   GOODS_WHY,
   LAMP_NAME,
