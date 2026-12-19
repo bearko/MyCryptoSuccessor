@@ -449,6 +449,18 @@ html.is-uxc #isl-ui.uxm-on.uxm-sheet.uxm-plan .uxm-hud .isl-speed {
 html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-gauge .ux-tape {
   display: none;
 }
+/* 束 R（読みやすさ）：増減の札は、資金の数字の右に出す。「資金」の札を隠した 1 段の帯では、今までの場所（札の右）だと
+   数字の上に重なり、0.9 秒のあいだ資金が読めなかった。理由の添え書きは、この細い帯では出さない */
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-delta {
+  left: calc(100% + 6px);
+  right: auto;
+  top: 50%;
+  margin-top: -0.625rem;
+  white-space: nowrap;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-delta-why {
+  display: none;
+}
 html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-date {
   flex: 1 1 auto;
   height: auto;

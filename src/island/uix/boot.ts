@@ -3,7 +3,6 @@
  * ここから先（値・部品の CSS・書体・上掛けの canvas）は、切のときは 1 バイトも読まない。
  * やること：書体と CSS を読む・設定を class に当てる・上掛けの層を作る・いまの入口（札・窓・お知らせ・ボタン）へ差し込む。
  */
-import '@fontsource/dotgothic16/400.css';
 import '@fontsource/jersey-10/400.css';
 import './tokens.css';
 import './base.css';
