@@ -4006,6 +4006,28 @@ function myOffers(s: P1State, key: string, stocked: boolean, away = false) {
   return out;
 }
 
+/**
+ * 束 Q（W1C）：自社の棚（並んでいるとして見込む＝myOffers(s, key, false, away)）を、全部の商品について 1 回で。商品の key → offers。
+ * 商品ごとの並び・強さは myOffers とまったく同じ（同じ順に回り、同じ式で強さを出す）
+ */
+function myOffersByKey(s: P1State, away: boolean) {
+  const out = new Map<string, (Offer & { b: PBuilding; sh: ShopState; x: Sku })[]>();
+  for (const b of myShops(s)) {
+    const sh = s.shops[b.uid];
+    for (const x of sh.shelves) {
+      if (!x) continue;
+      const c = x.indexOf(':');
+      const key = c < 0 ? x : x.slice(0, c);
+      const w = pull(s, b, sh, x, away ? 'out' : 'in') * (sh.aw ?? 1);
+      if (!(w > 0)) continue;
+      let l = out.get(key);
+      if (!l) out.set(key, (l = []));
+      l.push({ i: b.i, j: b.j, w, g: 'me', b, sh, x });
+    }
+  }
+  return out;
+}
+
 /** 道のりのマス数（道路をたどる。つながっていなければまっすぐの距離） */
 const pathCache = new Map<string, number>();
 export function pathLen(s: P1State, a: PBuilding, b: PBuilding): number {
@@ -5795,8 +5817,10 @@ function potentialOf(s: P1State, mul = 1) {
     [true, 1 - u],
   ] as [boolean, number][]) {
     if (k <= 0) continue;
+    // 束 Q（W1C）：自社の棚は 1 回だけ回って商品ごとに分ける（前は商品ごとに全部の棚を回っていた。並びも中身も myOffers と同じ）
+    const byKey0 = myOffersByKey(s, away);
     for (const p of productsOf(s)) {
-      const mine = myOffers(s, p.key, false, away).map((o) => ({ ...o, w: o.w * mul }));
+      const mine = (byKey0.get(p.key) ?? []).map((o) => ({ ...o, w: o.w * mul }));
       if (!mine.length) continue;
       const month = capture(s, p.key, [...mine, ...rivalOffers(s, p.key)]);
       for (let n = 0; n < mine.length; n++) {

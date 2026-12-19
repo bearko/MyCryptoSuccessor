@@ -304,7 +304,8 @@ describe('設備投資', () => {
     expect(IV).toMatch(/K\.open\(\s*ctx,\s*t\('設備投資', 'Capital investment'\),[\s\S]*?undefined,\s*true,\s*\);/);
   });
   it('中身は今の画面と同じ（自社の建物・屋台の類は除く・その種類の設備・お店はいま効く順・チュートリアルのあいだは並べ替えない・今の目印 data-invest）', () => {
-    for (const k of ["b.owner === 'me' && P1B[b.id]?.kind !== 'food'", 'shopInvestOrder(s, b)', "kind === 'shop' && b.left <= 0 && s.shops[b.uid] && !tut", 'INVESTS.filter((v) => v.kind === kind)', 'investCost(b, x.id)', 'invLv(b, x.id)']) expect(UXK, k).toContain(k);
+    // 束 Q（W1C）：いまの販売の見込みは全部のお店で 1 回だけ数えて渡す（base0）
+    for (const k of ["b.owner === 'me' && P1B[b.id]?.kind !== 'food'", 'shopInvestOrder(s, b, base0)', "kind === 'shop' && b.left <= 0 && s.shops[b.uid] && !tut", 'INVESTS.filter((v) => v.kind === kind)', 'investCost(b, x.id)', 'invLv(b, x.id)']) expect(UXK, k).toContain(k);
     expect(IV).toContain("attrs: { 'data-invest': it0.id }");
     expect(IV).toContain("t('建物ごとに設備を良くします。地図で自社の建物をタップしても投資できます。'");
     expect(IV).toContain("t('まだ建物がありません。', 'No buildings yet.')");
