@@ -117,6 +117,7 @@ import {
   type Task,
   SIDE,
   MARKET,
+  copyCapOf,
   DEPOT,
   anyOfMet,
   techSkill,
@@ -309,6 +310,9 @@ export interface RivalState {
   /** 町から撤退した（Rare の町 ②：店が全部撤退した。ランキング・追随・巻き返しに出ない） */
   gone?: boolean;
 }
+
+/** 他社が真似（追随）でいま扱っている自社の商品の数（MARKET.copyPerRival と比べる。もとから扱う商品は数えない） */
+export const copiesOf = (r: RivalState): number => Object.keys(r.follow ?? {}).filter((k) => (r.sells[k] ?? 0) > 0).length;
 
 /** 商圏の取り合い（Rare の町 ②）：他社の店 1 軒。share0＝開店のときの取り分（町のお客さんのうち）・share＝いまの取り分・weak＝取り分が quitAt を下回った月の続き */
 export interface AreaStore {
@@ -4855,6 +4859,7 @@ export function endMonth(s: P1State): Report {
   // Uncommon は他社の追随が早い（UNCOMMON_RIVAL.entryAfter。発掘 v2 の 8 段目）
   const tune = rivalTune(s);
   const entryAfter = tune?.entryAfter ?? ENTRY_AFTER;
+  const copyCap = copyCapOf(s.tier);
   for (const p of productsOf(s)) {
     const sold = (s.monthSales[p.key] ?? 0) > 0;
     const n = sellersOf(s, p.key);
@@ -4877,7 +4882,7 @@ export function endMonth(s: P1State): Report {
     if (patentBlocks(s, p.key)) {
       if (p.relic && sold && n === 0 && s.recipes?.[p.key]?.sold != null) s.alone[p.key] = Math.max(entryAfter, s.alone[p.key] ?? 0);
       if ((s.alone[p.key] ?? 0) >= entryAfter) {
-        const next = s.rivals.filter((r) => !r.gone && !((r.sells[p.key] ?? 0) > 0) && !r.quit?.includes(p.key)).sort((a, b) => rivals[a.id] - rivals[b.id])[0];
+        const next = s.rivals.filter((r) => !r.gone && !((r.sells[p.key] ?? 0) > 0) && !r.quit?.includes(p.key) && copiesOf(r) < copyCap).sort((a, b) => rivals[a.id] - rivals[b.id])[0];
         patentStopped(s, p.key, next?.id ?? null);
       }
       s.alone[p.key] = Math.min(entryAfter - 1, s.alone[p.key] ?? 0);
@@ -4886,7 +4891,8 @@ export function endMonth(s: P1State): Report {
     // 独占が切れた月の締め（まだどこも真似していない）：独占の月数が ENTRY_AFTER より短くても、ここで 1 社目（v13：monopolyMonths 3）
     if (p.relic && sold && n === 0 && s.recipes?.[p.key]?.sold != null) s.alone[p.key] = Math.max(entryAfter, s.alone[p.key] ?? 0);
     if ((s.alone[p.key] ?? 0) >= entryAfter) {
-      const next = s.rivals.filter((r) => !r.gone && !((r.sells[p.key] ?? 0) > 0) && !r.quit?.includes(p.key)).sort((a, b) => rivals[a.id] - rivals[b.id])[0];
+      // 他社 1 社が真似できるのは copyCap 品まで（R2-01。MARKET.copyPerRival）
+      const next = s.rivals.filter((r) => !r.gone && !((r.sells[p.key] ?? 0) > 0) && !r.quit?.includes(p.key) && copiesOf(r) < copyCap).sort((a, b) => rivals[a.id] - rivals[b.id])[0];
       s.alone[p.key] = 0;
       if (next) {
         next.sells[p.key] = 0.8;

@@ -1014,7 +1014,15 @@ export const MARKET = {
    */
   rally: 1.25,
   rallyMonths: 2,
+  /**
+   * 他社の追随の上限（束 Q・R2-01）：他社 1 社が真似できる自社の商品の数（ランクごと）。
+   * 上限に達した他社は次の真似をしない（真似をやめれば、また真似できる）。全部の他社が上限なら、その商品はだれも真似しない。
+   * 他社が雪だるま式に膨らむ（1 社が 4 品を同時に真似て売上が倍になる）のを止める。他社がもとから扱う商品は数えない
+   */
+  copyPerRival: { C: 1, U: 1, R: 1, E: 1, L: 1 } as Record<Tier, number>,
 };
+/** 他社 1 社が真似できる自社の商品の数（MARKET.copyPerRival。無いランクは上限なし） */
+export const copyCapOf = (tier?: Tier): number => MARKET.copyPerRival[tier ?? 'C'] ?? Infinity;
 /** 制覇（KGI の達成）：そのセクタで、この月数だけ続けて 1 位 */
 export const TOP_STREAK = 2;
 /**
