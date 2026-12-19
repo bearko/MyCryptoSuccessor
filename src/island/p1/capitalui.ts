@@ -14,6 +14,7 @@ import {
   aidTowns,
   bestCard,
   capitalLine,
+  cheerOf,
   fitOf,
   flagshipOf,
   handOf,
@@ -83,7 +84,9 @@ export interface CapitalView {
     move: { name: string; say: string; pow: number };
     card: string | null;
     hand: CapCard[];
-    log: { move: string; card: string; fit: Fit | null; mine: number; champ: number; win: boolean }[];
+    log: { move: string; card: string; fit: Fit | null; mine: number; champ: number; win: boolean; sales: number | null; cheer: number }[];
+    /** いまの都の声援の倍率（1 ＝ なし。やり直すたびに増える） */
+    cheer: number;
     won: boolean;
     tries: number;
   };
@@ -148,7 +151,8 @@ export function capitalView(ctx: Ctx, money: (n: number) => string, showShop: (u
           move: { name: MOVES[d.move].name(), say: MOVES[d.move].say(), pow: MOVES[d.move].pow },
           card: d.card,
           hand: handOf(s).map((id) => ({ id, name: POLICY_OF[id].name, fit: fitOf(d.move, id), rec: id === bestCard(s, d.move), on: id === d.card, el: () => policyCardEl(POLICY_OF[id]) })),
-          log: d.log.map((x) => ({ move: MOVES[x.move as MoveId].name(), card: x.card ? POLICY_OF[x.card]?.name ?? x.card : t('出さなかった', 'None'), fit: x.fit, mine: x.mine, champ: x.champ, win: x.win })),
+          log: d.log.map((x) => ({ move: MOVES[x.move as MoveId].name(), card: x.card ? POLICY_OF[x.card]?.name ?? x.card : t('出さなかった', 'None'), fit: x.fit, mine: x.mine, champ: x.champ, win: x.win, sales: x.sales ?? null, cheer: x.cheer ?? 1 })),
+          cheer: cheerOf(c),
           won: !!c.won,
           tries: d.try,
         }
@@ -170,6 +174,8 @@ export function capitalView(ctx: Ctx, money: (n: number) => string, showShop: (u
         const x = c.tasks[r.dept];
         if (x) x.seen = true;
       }
+      // 3 幕の月の結果も、札を開いたら見たことにする（月の締めのあとに 1 回だけ自分で開く）
+      if (c.duel) c.logSeen = c.duel.log.length;
       ctx.save();
     },
   };
