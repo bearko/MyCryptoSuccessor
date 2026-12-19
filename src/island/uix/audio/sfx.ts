@@ -22,7 +22,8 @@ export const VOICES: Voice[] = [
   { wave: 'p50', deg: 0, oct: 4, len: 0.045, vol: 0.085 },
   { wave: 'tri', deg: 2, oct: 4, vol: 0.12 },
   { wave: 'p25', deg: 3, oct: 4, vol: 0.08 },
-  { wave: 'tri', deg: 2, oct: 5, len: 0.04, vol: 0.13 },
+  // 3 番（案内役）：高いオクターブの三角波で前に出るので、ほかの声と同じくらいに（0.13 → 0.09。所見 R5-10）
+  { wave: 'tri', deg: 2, oct: 5, len: 0.04, vol: 0.09 },
   { wave: 'p25', deg: 0, oct: 5, len: 0.04, vol: 0.085 },
   { wave: 'p12', deg: 1, oct: 5, len: 0.04, vol: 0.09 },
   { wave: 'p50', deg: 3, oct: 3, len: 0.05, vol: 0.085 },
@@ -136,7 +137,8 @@ export class Sfx {
   print(n = 4): void {
     if (!this.gate('print', 40)) return;
     const t = this.e.now;
-    for (let i = 0; i < n; i++) this.nz({ t: t + i * 0.022, type: 'metal', rate: 0.5 + (i % 3) * 0.12, dur: 0.012, vol: 0.05, hp: 2400, seed: i * 0.21 });
+    // 曲に埋もれないよう 0.05 → 0.12（所見 R5-12）
+    for (let i = 0; i < n; i++) this.nz({ t: t + i * 0.022, type: 'metal', rate: 0.5 + (i % 3) * 0.12, dur: 0.012, vol: 0.12, hp: 2400, seed: i * 0.21 });
   }
 
   // ---- タブ
@@ -166,6 +168,8 @@ export class Sfx {
     this.nz({ t: t + 0.004, type: 'metal', rate: 0.7, dur: 0.12, vol: 0.14, hp: 1800, seed: 0.2 });
     this.tn({ t, f: 120, to: 42, toT: 0.2, dur: 0.22, vol: 0.5, wave: 'sin', a: 0.002, r: 0.1 });
     this.tn({ t, f: 240, to: 90, toT: 0.07, dur: 0.07, vol: 0.2, wave: 'tri', r: 0.04 });
+    // 小さなスピーカーでも「ドン」の頭が聞こえる帯（0.8〜2kHz の短い音。所見 R5-15）
+    this.nz({ t, dur: 0.03, vol: 0.6, bp: 1300, q: 1.1, seed: 0.52 });
     [0, 1, 2].forEach((i) => this.tn({ t: t + 0.012, m: this.ct(i, 4), dur: 0.22, vol: 0.06, wave: 'p50', a: 0.004, d: 0.2, s: 0.25, r: 0.2, pan: (i - 1) * 0.4, echo: 0.25 }));
   }
   /** ランプが 1 つずつ点く（i が上がるほど高い） */
@@ -188,7 +192,7 @@ export class Sfx {
     if (!this.gate('coin', 42)) return;
     const t = this.e.now;
     const m = this.sc(Math.floor(p * 12), 5);
-    this.tn({ t, m, dur: 0.035, vol: 0.058, wave: 'p25', d: 0.05, s: 0.3, r: 0.06, det: this.jit(5), pan: this.jit(0.35), echo: 0.12 });
+    this.tn({ t, m, dur: 0.035, vol: 0.09, wave: 'p25', d: 0.05, s: 0.3, r: 0.06, det: this.jit(5), pan: this.jit(0.35), echo: 0.12 });
     this.tn({ t: t + 0.03, m: m + 12, dur: 0.02, vol: 0.03, wave: 'tri', r: 0.05 });
     this.nz({ t, dur: 0.005, vol: 0.035, hp: 6000, seed: p });
   }
@@ -196,7 +200,8 @@ export class Sfx {
   tick(): void {
     if (!this.gate('tick', 46)) return;
     const t = this.e.now;
-    this.nz({ t, dur: 0.006, vol: 0.09, hp: 3800, seed: this.rnd() });
+    // 9ms・重心 13kHz で聞き取りにくかった：長く・低いほうへ（所見 R5-12）
+    this.nz({ t, dur: 0.014, vol: 0.09, hp: 2400, seed: this.rnd() });
   }
   /** 入金（チャリン） */
   deposit(v = 1): void {
@@ -213,12 +218,14 @@ export class Sfx {
     [0, 2, 3, 5].forEach((i, n) => this.tn({ t: t + 0.03 + n * 0.055, m: this.ct(i, 5), dur: 0.05, vol: 0.075, wave: n % 2 ? 'p25' : 'tri', d: 0.06, s: 0.3, r: 0.12, echo: 0.3, pan: -0.3 + n * 0.2 }));
     this.nz({ t: t + 0.25, type: 'metal', rate: 2, dur: 0.2, vol: 0.035, hp: 7000 });
   }
-  /** 足りない：責めない、やわらかい 2 音 */
+  /** 足りない：責めない、やわらかい 2 音。「買った」「決定」より前に出ない大きさ（所見 R5-13）。続けて鳴ったら 2 回目から小さく */
   deny(): void {
     const t = this.e.now;
-    this.tn({ t, m: this.ct(1, 4), dur: 0.09, vol: 0.16, wave: 'tri', a: 0.015, r: 0.08 });
-    this.tn({ t: t + 0.12, m: this.ct(0, 4), dur: 0.14, vol: 0.15, wave: 'tri', a: 0.015, r: 0.14 });
-    this.nz({ t, dur: 0.02, vol: 0.04, lp: 900, seed: 0.3 });
+    const v = t - (this.last.deny ?? -9) < 1.5 ? 0.7 : 1;
+    this.last.deny = t;
+    this.tn({ t, m: this.ct(1, 4), dur: 0.09, vol: 0.09 * v, wave: 'tri', a: 0.015, r: 0.08 });
+    this.tn({ t: t + 0.12, m: this.ct(0, 4), dur: 0.14, vol: 0.08 * v, wave: 'tri', a: 0.015, r: 0.14 });
+    this.nz({ t, dur: 0.02, vol: 0.04 * v, lp: 900, seed: 0.3 });
   }
   /** 決定 */
   decide(): void {
@@ -241,8 +248,9 @@ export class Sfx {
     if (!this.gate('sale', 160)) return;
     const t = this.e.now;
     const i = this.seq++ % 3;
-    this.tn({ t, m: this.ct(i, 6), dur: 0.03, vol: 0.055, wave: 'p25', d: 0.04, s: 0.3, r: 0.07, pan: this.jit(0.5), echo: 0.2 });
-    this.tn({ t: t + 0.05, m: this.ct(i + 1, 6), dur: 0.04, vol: 0.055, wave: 'p25', d: 0.05, s: 0.3, r: 0.1, pan: this.jit(0.5), echo: 0.2 });
+    // よく鳴るので小さめだが、曲より 10dB 小さく埋もれていた：0.055 → 0.08（所見 R5-12）
+    this.tn({ t, m: this.ct(i, 6), dur: 0.03, vol: 0.08, wave: 'p25', d: 0.04, s: 0.3, r: 0.07, pan: this.jit(0.5), echo: 0.2 });
+    this.tn({ t: t + 0.05, m: this.ct(i + 1, 6), dur: 0.04, vol: 0.08, wave: 'p25', d: 0.05, s: 0.3, r: 0.1, pan: this.jit(0.5), echo: 0.2 });
   }
 
   // ---- 順位・制覇
@@ -270,7 +278,8 @@ export class Sfx {
     for (let i = 0; i < n; i++) {
       const k = i / n;
       const t = from + (to - from) * (1 - Math.pow(1 - k, 1.25));
-      this.nz({ t, dur: 0.05, vol: 0.04 + 0.1 * k, bp: 1900, q: 0.8, seed: i * 0.07 });
+      // 判定の盛り上げ：曲より 14dB 小さかった（0.04〜0.14 → 0.08〜0.22。所見 R5-12）
+      this.nz({ t, dur: 0.05, vol: 0.08 + 0.14 * k, bp: 1900, q: 0.8, seed: i * 0.07 });
     }
   }
   /** 花火 */
@@ -353,6 +362,8 @@ export class Sfx {
     this.nz({ t, dur: 0.04, vol: 0.3 * v, lp: 1600, seed: 0.45 });
     this.tn({ t, f: 130, to: 55, toT: 0.07, dur: 0.07, vol: 0.28 * v, wave: 'sin', r: 0.04 });
     this.nz({ t: t + 0.01, type: 'metal', rate: 1.1, dur: 0.03, vol: 0.06 * v, hp: 2400 });
+    // 小さなスピーカーでも「ガチャ」が聞こえる帯（所見 R5-15）
+    this.nz({ t, dur: 0.025, vol: 0.5 * v, bp: 1500, q: 1.1, seed: 0.61 });
   }
 
   // ================================================================ 足した音（見本に無い場面。同じ音色の決まりで）
@@ -368,6 +379,8 @@ export class Sfx {
     this.nz({ t: at, dur: 0.04, vol: 0.28, lp: 1600, seed: 0.45 });
     this.tn({ t: at, f: 130, to: 55, toT: 0.07, dur: 0.07, vol: 0.26, wave: 'sin', r: 0.04 });
     this.nz({ t: at + 0.01, type: 'metal', rate: 1.1, dur: 0.03, vol: 0.05, hp: 2400 });
+    // 槌と土台の頭に 0.8〜2kHz の短い音（小さなスピーカーで胴が消えても「トン」「ガチャ」が残る。所見 R5-15）
+    [0, 0.13, 0.28].forEach((dt, n) => this.nz({ t: t + dt, dur: 0.025, vol: n === 2 ? 0.5 : 0.35, bp: 1100 + n * 250, q: 1.1, seed: 0.7 + n * 0.1 }));
     [0, 2].forEach((i, n) => this.tn({ t: at + 0.02 + n * 0.055, m: this.ct(i, 5, at), dur: 0.05, vol: 0.065, wave: 'p25', d: 0.05, s: 0.35, r: 0.1, echo: 0.25, pan: n ? 0.25 : -0.25 }));
   }
   /** 建物の完成：土台がはまる音のあと、できあがりの 4 音 */
@@ -387,19 +400,35 @@ export class Sfx {
       this.tn({ t: t + dt, m, dur: n ? 0.1 : 0.07, vol: 0.17, wave: 'tri', a: 0.008, r: n ? 0.1 : 0.05 });
       this.tn({ t: t + dt, m: m + 12, dur: 0.05, vol: 0.026, wave: 'p50', a: 0.008, r: 0.04 });
       this.nz({ t: t + dt, dur: 0.03, vol: 0.06, lp: 700, seed: 0.3 + n * 0.2 });
+      // 小さなスピーカーでも聞こえる帯（所見 R5-15）
+      this.nz({ t: t + dt, dur: 0.025, vol: 0.22, bp: 1000, q: 1.2, seed: 0.5 + n * 0.2 });
     });
   }
-  /** 発掘のマスを打つ：低い「ゴツッ」と、土が崩れる「ザッ」。depth（0〜）が深いほど低く重い */
+  /** 続けて打った数（0.6 秒あくと 0 に戻る・7 で頭打ち）と、最後に打った時刻 */
+  digN = 0;
+  private digAt = -9;
+  /**
+   * 発掘のマスを打つ：低い「ゴツッ」と、土が崩れる「ザッ」。depth（0〜）が深いほど低く重い。
+   * 1 打ごとに高さを少し揺らし、続けて打つほど短い三角波が音階を上る（金貨と同じ作り）。
+   * 頭に 1.5〜2.5kHz の短い「カッ」を足して、小さなスピーカーでも打った音が残る（所見 R5-05・R5-15）
+   */
   dig(v = 1, depth = 0): void {
     if (!this.gate('dig', 40)) return;
     const t = this.e.now;
-    const k = Math.pow(2, -Math.max(0, Math.min(8, depth)) / 12);
+    this.digN = t - this.digAt < 0.6 ? Math.min(7, this.digN + 1) : 0;
+    this.digAt = t;
+    const k = Math.pow(2, -Math.max(0, Math.min(8, depth)) / 12) * Math.pow(2, this.jit(0.6) / 12);
+    const pan = this.jit(0.25);
+    const dz = Math.round(Math.max(0, Math.min(8, depth)));
+    // 続けて打つほど上る短い音（奥の層ほど低い）。この音と「カッ」が、小さなスピーカーに残る
+    this.tn({ t: t + 0.008, m: this.sc(this.digN, 5) - dz, dur: 0.04, vol: 0.16 * v, wave: 'p25', d: 0.03, s: 0.3, r: 0.05, det: this.jit(6), pan });
     // よく続けて鳴るので、帯のはまる音（dock）より小さく。小さなスピーカーでも聞こえるよう、三角波の胴と崩れる土を重ねる
-    this.tn({ t, f: 110 * k, to: 48 * k, toT: 0.09, dur: 0.09, vol: 0.22 * v, wave: 'sin', a: 0.002, r: 0.05 });
-    this.tn({ t, f: 190 * k, to: 95 * k, toT: 0.04, dur: 0.04, vol: 0.1 * v, wave: 'tri', r: 0.03 });
+    this.tn({ t, f: 110 * k, to: 48 * k, toT: 0.09, dur: 0.09, vol: 0.13 * v, wave: 'sin', a: 0.002, r: 0.05 });
+    this.tn({ t, f: 190 * k, to: 95 * k, toT: 0.04, dur: 0.04, vol: 0.1 * v, wave: 'tri', r: 0.03, pan });
     this.nz({ t, dur: 0.03, vol: 0.14 * v, lp: 900, seed: this.rnd() });
+    this.nz({ t, dur: 0.025, vol: 0.45 * v, bp: 1700 + this.digN * 120, q: 1.2, seed: this.rnd(), pan });
     this.nz({ t: t + 0.02, dur: 0.16, vol: 0.07 * v, bp: 1400, sweep: 500, q: 0.7, seed: this.rnd() });
-    this.tn({ t, m: this.ct(0, 3), dur: 0.03, vol: 0.05 * v, wave: 'tri', r: 0.04 });
+    this.tn({ t, m: this.ct(0, 3), dur: 0.03, vol: 0.05 * v, wave: 'tri', r: 0.04, det: this.jit(25) });
   }
   /** つるはしが石に当たる「カツン」：金物のノイズと、高い三角波の響き */
   clink(v = 1): void {

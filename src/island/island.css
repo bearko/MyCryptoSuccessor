@@ -35,6 +35,13 @@ body.isl {
   touch-action: none;
   cursor: grab;
 }
+/* R6-05：地面の層（地図の canvas の下。指は地図の canvas が受ける） */
+#isl-ground {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
 #isl-map.is-placing {
   cursor: crosshair;
 }

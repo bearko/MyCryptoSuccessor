@@ -35,6 +35,7 @@ export function renderUxSettings(body: HTMLElement) {
   const note = el('p.ux-set-note.ux-t-dim', calmNote());
   const cvd = uxToggle({ label: t('色覚に配慮した色', 'Colour-vision friendly'), value: prefs.cvd, onChange: (v) => setPrefs({ cvd: v }) });
   const crt = uxToggle({ label: t('走査線', 'Scanlines'), value: prefs.crt, onChange: (v) => setPrefs({ crt: v }) });
+  const buzz = uxToggle({ label: t('振動', 'Vibration'), value: prefs.buzz, onChange: (v) => setPrefs({ buzz: v }) });
   const sample = el(
     'div.ux-set-sample',
     el('span.ux-set-chip.is-good', uxIcon('up', { color: '#1a1c2e', scale: 1 }), t('増えた', 'Up')),
@@ -61,6 +62,7 @@ export function renderUxSettings(body: HTMLElement) {
       sample,
       row(t('吹き出しの速さ', 'Speech speed'), seg<UxPrefs['talk']>(t('吹き出しの速さ', 'Speech speed'), [[1, t('ゆっくり', 'Slow')], [2, t('ふつう', 'Normal')], [3, t('はやい', 'Fast')], [4, t('すぐ', 'Instant')]], prefs.talk, (v) => setPrefs({ talk: v }))),
       row(t('走査線', 'Scanlines'), crt.el, t('画面の横線とにじみ（重いときは自動で切れます）', 'Screen lines and colour bleed (turned off automatically on slow devices)')),
+      row(t('振動', 'Vibration'), buzz.el, t('押した・建てた・掘った手応え（振動の無い端末では何も起きません）', 'Taps, builds and digs (nothing happens on devices without vibration)')),
     ),
   );
 }
