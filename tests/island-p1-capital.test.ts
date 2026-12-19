@@ -3,7 +3,7 @@
  * 都に入る（仕切り直しなし）・都の発掘（お題 4 つのうち 2 つで発表）・1 幕（旗艦店と援軍）・2 幕（部長が解く・社長の手）・
  * 3 幕（王者の手とカードの相性・2 勝で制覇の条件・2 敗でやり直し）・制覇（flags.landLegend）・古いセーブ。
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { CAPITAL, DIG_BALANCE, DIG_SITES, DIG_TOPIC_NEED, FLAGSHIP, MARKET_SERIES, POLICY_OF, SECTORS, SECTOR_CHIEF, TABLETS, relicSells, rivalsOf, type DeptId } from '../src/island/p1/data';
 import { moveTo } from '../src/island/p1/land';
 import { rankUpTier } from '../src/island/p1/reset';
@@ -28,15 +28,6 @@ import {
 import { allowedDirs, build, canBuild, deserializeP1, endMonth, newP1, openGate, present, presentLock, serializeP1, step, type P1State, type PBuilding } from '../src/island/p1/model';
 
 const L1 = SECTORS.find((x) => x.id === 'l1')!;
-let soon: boolean | undefined;
-// 仕上がるまで l1 は soon（作りかけの都に入れない）。テストのあいだだけ開ける
-beforeAll(() => {
-  soon = L1.soon;
-  delete L1.soon;
-});
-afterAll(() => {
-  if (soon) L1.soon = soon;
-});
 
 function lot(s: P1State, id: string, skip = 0): [number, number, 'rd' | 'ld' | 'lu' | 'ru'] {
   let n = 0;
@@ -102,6 +93,8 @@ describe('1. 都を開く・入る', () => {
     expect(L1.profile.rivals).toHaveLength(4);
     expect(L1.profile.intro).toHaveLength(3);
     expect(L1.fee).toBe(0);
+    // 仕上がったので準備中ではない（古いセーブで依頼状 'L' を持っていれば、そのまま入れる）
+    expect([L1.soon, L1.cloud]).toEqual([undefined, undefined]);
     expect(rivalsOf('l1').map((r) => r.id)).toEqual(['gansoya', 'outo', 'norenkai', 'goyotashi']);
     const s = epicCo();
     expect(rankUpTier(s, 'l1')).toBeNull();

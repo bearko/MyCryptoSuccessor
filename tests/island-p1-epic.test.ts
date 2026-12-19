@@ -318,9 +318,11 @@ describe('3. Epic の発掘', () => {
     expect(presentPages(s)[1].text).toContain('[[分けた]]');
     expect(present(s)).toMatchObject({ rp: 937, letter: null });
     const t2 = townAt('e2', 'E', ['e1']);
-    expect(presentPages(t2)[2].text).toContain('Legendary の都はまだ雲の向こう');
+    // 束 Q・W4C：Legendary の都が遊べるようになったので「雲の向こう」とは言わない（都へ進出できる）
+    expect(presentPages(t2)[2].text).not.toContain('雲の向こう');
     expect(present(t2)).toMatchObject({ letter: 'L' });
-    expect(presentAfter('L', 0, false, 'E')).toContain('雲の向こう');
+    expect(presentAfter('L', 0, false, 'E')).toContain('都');
+    expect(presentAfter('L', 0, false, 'E')).not.toContain('雲の向こう');
   });
 });
 

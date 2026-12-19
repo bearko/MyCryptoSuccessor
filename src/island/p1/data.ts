@@ -998,7 +998,6 @@ export const SECTORS: SectorDef[] = [
   // ---------------------------------------------------------------- Legendary（束 Q・W4C：王のいない都。3 幕の総力戦は capital.ts）
   // 他社は老舗 4 社：「名前で売る」＝物は外から仕入れ、ブランド力が高い（売り場の強さはランクの倍率 × LEGEND_RIVAL）。買収できない（legal.ts）。
   // 都の売れ方にはブランド力が強く効く（CAPITAL.brand）。入国料 0（Epic の 2 町で発表 → Legendary の調査依頼状。災害と徴収は無い：reset.ts の rankUpTier）。
-  // soon：3 幕の総力戦が仕上がるまで止める（古いセーブは依頼状 'L' をもう持っているので、作りかけの都に入れないように）
   {
     id: 'l1',
     tier: 'L',
@@ -1006,7 +1005,6 @@ export const SECTORS: SectorDef[] = [
     fee: 0,
     at: [50, 23],
     grid: [0, 0],
-    soon: true,
     profile: {
       rivals: [
         rv('gansoya', t('元祖ヤマピー堂', 'Original Yamapi-do'), { Sensu: 1.4, Lantern: 1.3, Mallet: 1.2, Hat: 1.1, JapaneseDoll: 1 }, 19000, 'import', 0.22),
