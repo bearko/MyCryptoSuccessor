@@ -6,7 +6,7 @@
  * - 読み返し（あゆみ・2 回目）：F2 と F6 を省いた短い版。進みとクリアの記録は変えない。
  * 文と画面の束は、始めるときに読む（起動の束に入れない）。
  */
-import { t } from '../../i18n';
+import { isEn, t } from '../../i18n';
 import { TIERS, SECTOR_CHIEF, type Tier } from './data';
 import { defaultName } from './disaster';
 import { extIcon } from './digui';
@@ -84,8 +84,8 @@ export const isFinScene = (id: string) => id === 'fin' || id === 'fin-end';
 const tierWord: Record<Tier, string> = { C: 'Common', U: 'Uncommon', R: 'Rare', E: 'Epic', L: 'Legendary' };
 const tierNo: Record<Tier, number> = { C: 1, U: 2, R: 3, E: 4, L: 5 };
 const limeCrest = (tier: Tier) => `mch/Image/LandSectors/04_Lime_${tierNo[tier]}_${tierWord[tier]}.png`;
-/** 印の字（偉人の名前の頭の語。6 字まで） */
-const sealOf = (name: string) => [...(name.split(/[・\s]/)[0] || name)].slice(0, 6).join('');
+/** 印の字（偉人の名前の頭の語。日本語 6 字・英語 10 字まで。長い字は枠の中で折り返す） */
+const sealOf = (name: string) => [...(name.split(/[・\s]/)[0] || name)].slice(0, isEn ? 10 : 6).join('');
 /** その人の声（finalelines.ts へ渡す） */
 export function vo(hero: number, salt = 0): FinVoice {
   const { fp, to } = addressOf(hero);
@@ -264,6 +264,8 @@ async function play(parts: PartId[], replay: boolean) {
       mark(s, 'fin');
       D.save();
     }
+    // ほかの窓・会話（教えを受け取る場面・月次報告など）が開いていれば、閉じるのを待ってから（重ねない。幕が出たあとは、ほかが待つ）
+    await idle(D.root);
     uxc.finale(call);
   } catch (e) {
     playing = false;
@@ -271,6 +273,13 @@ async function play(parts: PartId[], replay: boolean) {
   }
 }
 
+/** 窓・会話が何も開いていなくなるまで待つ */
+function idle(root: HTMLElement): Promise<void> {
+  return new Promise((ok) => {
+    const look = () => (root.querySelector('.isl-modal') ? setTimeout(look, 300) : ok());
+    look();
+  });
+}
 /** あゆみに残す（研究ノートから見直せる） */
 function mark(s: P1State, id: string) {
   markSeen(s, id, { day: s.day, sec: s.sector ?? undefined });

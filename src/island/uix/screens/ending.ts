@@ -93,13 +93,12 @@ export function playEnding(id: 'e1' | 'e2' | 'e3' | 'e4', v: EndView, c: EndCtx)
       const a = v.after[k++];
       const art = el('div.uxe-art', a.art.sky ? { style: `--sky:${a.art.sky}` } : null);
       if (a.art.img) {
-        // 1 枚絵が無いあいだ（作るまで）は、仮の絵（小物と人）だけ
+        // 1 枚絵が読めないときだけ、仮の絵（小物と人）を出す
         const bg = el<HTMLImageElement>('img.uxe-art-bg', { alt: '', draggable: 'false' });
-        bg.onload = () => art.classList.add('has-bg');
-        bg.onerror = () => bg.remove();
+        bg.onerror = () => (bg.remove(), art.classList.add('no-bg'));
         bg.src = C.assetUrl(a.art.img);
         art.append(bg);
-      }
+      } else art.classList.add('no-bg');
       for (const p of a.art.parts ?? []) {
         const pic = p.who != null ? C.heroIcon(p.who, 64) : el('img', { alt: '', draggable: 'false', src: C.assetUrl(p.img ?? '') });
         pic.classList.add('uxe-art-p');

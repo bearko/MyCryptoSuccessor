@@ -16,7 +16,7 @@ import { finChord, finRumble, finStamp } from '../audio/finsfx';
 import { el } from '../dom';
 import { sparks } from '../fx';
 import { later } from '../loop';
-import { shake, uxKey, vibrate } from '../parts';
+import { shake, uxKey, vibrate as buzz } from '../parts';
 import { isCalm } from '../prefs';
 import { uxScene, uxSfx } from '../sound';
 import { C } from './c-deps';
@@ -163,6 +163,13 @@ export function deskCore(n = 3) {
 }
 
 // ---------------------------------------------------------------- 部品
+
+/** 振動（開き直した直後など、まだ一度も押していないときは鳴らさない：ブラウザが止めて警告を出すため） */
+const vibrate = (ms: number | number[]) => {
+  const ua = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  if (ua && !ua.hasBeenActive) return;
+  buzz(ms);
+};
 
 const rich = (text: string) => richParts(text).map((p) => (p.em ? el('b.uxf-em', p.text) : p.text));
 function face(who: number | null, size = 64): HTMLElement {
@@ -494,7 +501,10 @@ export function playFinaleUx(v: FinCall) {
     });
     function arm() {
       tick?.();
-      tick = later(FIN_MS.stamp, () => core.tick(performance.now()));
+      // 画面の時計とページの時計が少しずれても止まらないように、進まなければ待ち直す
+      tick = later(FIN_MS.stamp, () => {
+        if (!core.tick(performance.now()) && !core.ended) arm();
+      });
     }
     function mineDo() {
       if (phase !== 'mine') return;
