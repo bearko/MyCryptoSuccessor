@@ -148,7 +148,9 @@ function averted(src: CardSrc, fix: AutoRec['fix']): string {
 export function didLine(s: P1State, x: AutoRec): string {
   const what = x.what ?? (x.act.k === 'skill' && !x.act.id ? '' : actName(s, x.act));
   const body = isEn ? `${averted(x.src, x.fix)} I took care of it: ${what}.` : `${averted(x.src, x.fix)}、${what}を済ませておきました。`; // i18n-ja
-  return `${heroNm(x.hero)}${t('：', ': ')}${voiced(x.hero, body)}`;
+  const who = heroNm(x.hero);
+  const v = voiced(x.hero, body);
+  return t(`${who}：${v}`, `${who}: ${v}`);
 }
 /** 月次報告の「やっておきました」（その月に部長が実行した手。新しい順に max 行） */
 export function didLines(s: P1State, r: Pick<Report, 'cards'>, max = 3): string[] {
