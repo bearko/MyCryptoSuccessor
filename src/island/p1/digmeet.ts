@@ -145,6 +145,8 @@ export const CHIEF_PRESENT: Record<string, () => string> = {
   e1: () => t('裂けた夜が明けて、皆この丘に集まったがよ。一冊の帳面で、足りん者に[[分けた]]がじゃ。', 'After the night of the rift, all gathered on this hill. With one ledger, we [[shared]] with those in need.'),
   e2: () => t('ひと袋だけ残った種を、9 つに分けた。[[土は借りもの]]、掘ったら埋め戻す約束じゃ。', 'We split the last sack of seed nine ways. [[The soil is borrowed]]; what you dig, you refill.'),
   e3: () => t('人々は塔の灯を、霧の向こうへ送りつづけました。ある晩、[[返事の光]]が見えたのです。', 'People kept sending the tower’s light into the mist. One night, [[an answering light]] appeared.'),
+  // 都の長（ワシントンの影）：見習いの道具が、受け継がれて極まった姿で都に眠っていた（終章の「最後の発表」へ続く）
+  l1: () => t('見習いの道具が、極まった姿で……。名前だけでなく、[[技を継ぐ者]]が来たのですね。', 'The apprentices’ tools, in their perfected form… One who inherits [[the craft]], not just the name, has come.'),
 };
 
 /**
