@@ -17,6 +17,7 @@ import { standing } from './digview';
 import { RUIN } from './company';
 import { chiefHome } from './digmeet';
 import { WALKER_ART } from './walkers';
+import { townLooks } from './townlook';
 import { borderAt } from './tariff';
 import { MAPVIZ_COLOR, areaCells, routeLines, type Heat } from './mapviz';
 
@@ -125,9 +126,12 @@ function edge(ctx: CanvasRenderingContext2D, i: number, j: number, color: string
  * 地面の層（R6-05）：rect（ワールド座標）にかかる地面・道路・砂浜・海と、動かない荒れ地を描く。海を描いたら true。
  * groundcache.ts がチャンクごとに 1 度だけ呼ぶ（覚えられないときは drawP1 がその場で呼ぶ）
  */
+/** R10-10：草地の色の加工（地面の層と隣の町で同じ） */
+export const GRASS_TONE = 'brightness(0.9) saturate(0.75)';
 function paintGround(ctx: CanvasRenderingContext2D, s: P1State, world: World | null, rect: { x0: number; y0: number; x1: number; y1: number }, wf: number, live: boolean[]): boolean {
   const water = image(`tiles/water${wf}.png`);
-  const grass = image('tiles/grass.png');
+  // R10-10：草地は主役（建物）より 1 段控えめに（明るさ −10%・彩度 −25%。加工した絵は 1 度だけ作る）
+  const grass = tinted(image('tiles/grass.png'), GRASS_TONE);
   const sand = image('tiles/sand.png');
   // タイルの絵（200×200）はマスの真ん中から 左右 100・上 114・下 86
   const hit = (cx: number, cy: number, l: number, r: number, t: number, b: number) => cx + r > rect.x0 && cx - l < rect.x1 && cy + b > rect.y0 && cy - t < rect.y1;
@@ -747,11 +751,15 @@ export function artLook(s: P1State): (b: P1State['buildings'][number], def: (typ
   const home = chiefHome(s)?.uid ?? -1;
   const hubs = new Set<number>();
   for (const d of myDepots(s)) if (d.id === 'logistics' && borderAt(s, d.i, d.j, d.dir).length) hubs.add(d.uid);
+  // R10-03：町の住宅の見た目（ランクと町の個性。絵の選び方だけ）
+  const looks = townLooks(s.sector ?? 'c1', s.tier ?? 'C', s.n, s.buildings, (b) => b.uid === home);
   return (b, def) => {
     if (def.art) return def;
     if (isGate(b)) return { ...def, art: s.gateOpen ? 'gate_open' : 'gate' };
     if (b.uid === home && def.size !== 2 && def.size !== 4) return { ...def, art: 'chief_home' };
     if (hubs.has(b.uid)) return { ...def, art: 'border_hub' };
+    const lk = looks.get(b.uid);
+    if (lk) return { ...def, art: lk };
     return def;
   };
 }

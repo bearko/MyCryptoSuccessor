@@ -132,9 +132,9 @@ export function depthOf(def: Def, i: number, j: number, dir: Dir): number {
 }
 
 /** 1 マスの絵（土台・足場・キラキラ）をマスに置く */
-export function drawCell(ctx: CanvasRenderingContext2D, im: HTMLImageElement, i: number, j: number, frame = 0) {
+export function drawCell(ctx: CanvasRenderingContext2D, im: Pic, i: number, j: number, frame = 0) {
   if (!ok(im)) return;
-  const h = im.naturalHeight;
+  const h = picH(im);
   const c = center(i, j);
   ctx.drawImage(im, frame * 200, 0, 200, h, c.x - 100, c.y + 55 - (h - 31), 200, h);
 }
