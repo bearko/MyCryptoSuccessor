@@ -24,6 +24,7 @@ import { gradeOf, P2_OFF } from './voice';
 import { laborPush } from './board';
 import { polFx } from './policy';
 import { lessonFx } from './lesson';
+import { rareBudgetOk } from './unlock';
 
 // ---------------------------------------------------------------- 型
 
@@ -130,7 +131,7 @@ export interface BudgetReport {
 export const BUDGET_OFF = { on: false };
 const ORDER: Tier[] = ['C', 'U', 'R', 'E', 'L'];
 /** 予算で任せられるか（会社が BUDGET.from の町に出店したことがある） */
-export const budgetOpen = (s: Pick<P1State, 'tier' | 'land'>) => !BUDGET_OFF.on && ORDER.indexOf(topTierOf(s)) >= ORDER.indexOf(BUDGET.from);
+export const budgetOpen = (s: Pick<P1State, 'tier' | 'land'> & { day?: number; flags?: P1State['flags'] }) => !BUDGET_OFF.on && ORDER.indexOf(topTierOf(s)) >= ORDER.indexOf(BUDGET.from) && rareBudgetOk(s as P1State); // 束 Q（W3C）：Rare の中では最初の四半期の締めから（unlock.ts）
 /** 予算を渡す部門（開いている部門のうち、社長の経営企画を除く） */
 export const budgetDepts = (s: P1State): DeptId[] => menuDepts(s).filter((d) => d !== 'strategy');
 const newStat = (): BudgetStat => ({ acts: 0, spent: 0, saved: 0, hired: 0, fired: 0, wages: 0, asks: {} });

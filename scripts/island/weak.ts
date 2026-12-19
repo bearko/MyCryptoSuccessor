@@ -21,6 +21,9 @@ import { lightOpt } from '../../src/island/p1/events';
 import { boardAuto, boardDue } from '../../src/island/p1/board';
 import { marksOf, tipPanels, type MapMark } from '../../src/island/p1/mapmarks';
 import { goalMoves, logMove, planAll, runMove, type Move } from '../../src/island/p1/planmoves';
+import { FIRSTS_OFF } from '../../src/island/p1/firsts';
+// 束 Q（W3C）：「はじめての手」（誘うだけの手）は出さずに読む（計測の結果を変えない）
+FIRSTS_OFF.on = true;
 import { benchToChange, lowMat } from '../../src/island/p1/orders';
 import { storeFix } from '../../src/island/p1/stock';
 import { bestReply, reply } from '../../src/island/p1/cs';
@@ -586,6 +589,8 @@ export interface WeakOpts {
    * - 空いた作業台があって手の空いた人がいれば、職人に置く（工房の吹き出しの「職人を置く」が印になっているものとして）
    */
   plus?: boolean;
+  /** 束 Q（W3C）：月の締めのたびに（数える道具・テスト。判断は変えない） */
+  onMonth?: (s: P1State) => void;
   /**
    * 仕組みの効きの確かめ（ゲームは変えない。計測の中で状態を戻す）：月の締めのたびに、他社が始めた追随（真似。r.follow に載っている商品）を取り消す。
    * 「他社の追随が無かったら」の比べ用
@@ -691,6 +696,7 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
     const rec = monthRec(s, r, moves, shown, notes, best);
     rec.waited = waited || (!moves.some((x) => !x.startsWith('card:')) && kind === 'guided');
     out.months.push(rec);
+    o.onMonth?.(s);
     if (s.money < 0) out.redMonths++;
     if (r.rank === 1 && r.revenue > 0 && town.first == null) town.first = r.month;
     if (s.cleared && town.clearedDay == null) {

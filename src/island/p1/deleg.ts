@@ -102,7 +102,8 @@ import { adGain, grossRate, sellMoves } from './moves';
 import { applyPlan, planOf, stepsOf } from './plan';
 import { amountOf, budgetOpen, budgetReport, budgetTry, costNeed, deptBudget, restOf, valG, type TryRes } from './budget';
 import { perHeadOf } from './board';
-import { headsOpen, isLocked, leadersOpen, propsOpen, rankLocked, rankLockText, type Left } from './stage';
+import { headsOpen, isLocked, leadersOpen, lockShort, propsOpen, rankLocked, rankLockText, type Left } from './stage';
+import { seatWait } from './unlock';
 import { actTheme } from './brief';
 import { moneyGain, payOk } from './acctgain';
 import { polTouch, tiltOf } from './policy';
@@ -192,6 +193,8 @@ export function headLeft(s: P1State, d: DeptId): Left {
   if (!menuDepts(s).includes(d)) return null;
   if (!headsOpen(s)) return L0.headFrom;
   // 段 I1：会社が Rare に届いたら、理解度に関係なく全部門に部長を置ける（予算で任せる。経営企画は社長）
+  const w = seatWait(s, d); // 束 Q（W3C）：Rare の中は席の数（3 → 6 → 全部）
+  if (w !== undefined) return w;
   if (d !== 'strategy' && budgetOpen(s)) return 0;
   return Math.max(0, DELEG.headAt - deptLevel(s, d));
 }
@@ -1619,7 +1622,7 @@ export function bandText(s: P1State, d: DeptId): { long: string; short: string; 
   if (!duties.length) {
     const hl = headLeft(s, d) ?? 0;
     // 段 L0：Rare の町を開くまでは置けない
-    if (rankLocked(hl)) return { long: t(`事業部長：${rankLockText(hl)}`, `Division head: ${rankLockText(hl)}`), short: `🔒 ${hl}`, on: false };
+    if (rankLocked(hl)) return { long: t(`事業部長：${rankLockText(hl)}`, `Division head: ${rankLockText(hl)}`), short: `🔒 ${lockShort(hl)}`, on: false };
     return hl > 0
       ? { long: t(`事業部長：理解度 ${DELEG.headAt} から（あと ${hl}）`, `Division head: at understanding ${DELEG.headAt} (${hl} to go)`), short: t(`担当：あと ${hl}`, `Lead: ${hl} to go`), on: false }
       : { long: t('担当：事業部長を置けます', 'Lead: you can place a head'), short: t('担当：部長', 'Lead: head'), on: true };
@@ -1627,7 +1630,7 @@ export function bandText(s: P1State, d: DeptId): { long: string; short: string; 
   const left = leaderLeft(s, d) ?? 0;
   const n0 = duties.filter((x) => leaderOf(s, x)).length;
   // 段 L0：Uncommon の町を開くまでは置けない（古いセーブで置いてあるリーダーは残る：そのときは人数を出す）
-  if (rankLocked(left) && !n0) return { long: t(`チームリーダー：${rankLockText(left)}`, `Team leader: ${rankLockText(left)}`), short: `🔒 ${left}`, on: false };
+  if (rankLocked(left) && !n0) return { long: t(`チームリーダー：${rankLockText(left)}`, `Team leader: ${rankLockText(left)}`), short: `🔒 ${lockShort(left)}`, on: false };
   if (typeof left === 'number' && left > 0) return { long: t(`チームリーダー：理解度 ${DELEG.leaderAt} から（あと ${left}）`, `Team leader: at understanding ${DELEG.leaderAt} (${left} to go)`), short: t(`担当：あと ${left}`, `Lead: ${left} to go`), on: false };
   const n = duties.filter((x) => leaderOf(s, x)).length;
   return { long: t(`担当：チームリーダー ${n} / ${duties.length}`, `Lead: team leaders ${n} / ${duties.length}`), short: t(`担当 ${n}/${duties.length}`, `Lead ${n}/${duties.length}`), on: true };

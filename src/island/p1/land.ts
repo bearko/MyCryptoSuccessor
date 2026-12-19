@@ -13,6 +13,7 @@ import { adWide, assign, trimForSector, dropStaleArea, ensureDig, fitEquipment, 
 import { rankUpTier, resetForTier } from './reset';
 import { ensureCapital } from './capital';
 import { lessonGrant } from './lessonms';
+import { rareArrive } from './unlock';
 
 /** セクタごとに持つもの（セクタを離れるときに写しを取り、戻ったら戻す） */
 export const SECTOR_KEYS = [
@@ -236,6 +237,7 @@ export function moveTo(s: P1State, target: string, manager: number | null): Move
       book(s, 'fees', fee);
     }
     land.mine.push(target);
+    rareArrive(s, target); // 束 Q（W3C）：はじめての Rare の町なら、解放の 3 回を数え始める（unlock.ts）
     // 段 H1：災害で失わずに運んできた骨董は、新しい町の倉庫へ（Epic の町ではそのまま棚に並べられる）
     for (const [k, n] of Object.entries(reset?.keep ?? {})) s.stock[k as Sku] = (s.stock[k as Sku] ?? 0) + n;
     brandAdd(s, BRAND.enter[def.tier], t(`${def.name}に出店`, `Opened in ${def.name}`));

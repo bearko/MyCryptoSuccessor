@@ -38,6 +38,8 @@ import { lessonMilestones } from './lessonms';
 import { craftedText, makeTicker, type NewsOpt } from './ticker';
 import { openBudget } from './budgetui';
 import { budgetOpen } from './budget';
+import { budgetWaitText } from './unlock';
+import { unlockInit, unlockTick } from './unlockui';
 import { saveTrophies, type TrophyDef } from './trophy';
 import { autoText, cardInbox, cardsCompany, cardsDay, cardsMonth, demoDraft, diploDraft, stockCard, enqueue, eventDraft, markSeen, nextPop, takeAuto } from './card';
 import { duoPages } from './duo';
@@ -1208,7 +1210,7 @@ function openSub(x: Sub, part: ScreenId | null = null) {
   if (x.needs === 'workshop' && !myWorkshop(s)) return needWs();
   if (x.needs === 'land' && !s.land) return toast(t('ランドのふちの関所を開くと使えます', 'Open the gate at the edge of the land first'));
   if (x.needs === 'tree' && !myWorkshop(s) && !s.land) return needWs();
-  if (x.needs === 'budget' && !budgetOpen(s)) return toast(t('Rare の町に出店すると開きます', 'Opens once you open in a Rare town'));
+  if (x.needs === 'budget' && !budgetOpen(s)) return toast(budgetWaitText(s) ?? t('Rare の町に出店すると開きます', 'Opens once you open in a Rare town'));
   if (x.needs === 'museum' && !museumOpen(s)) return toast(t('遺物の展示館を建てると開けます（復興した土地に。経営企画 → 建築）', 'Build the relic museum first (on revived land: Strategy → Build)'));
   if (x.needs === 'hire' && !s.skills.includes('hire')) {
     sfx.play('error');
@@ -4281,6 +4283,7 @@ function maybeCard(now: number) {
   flushCardToasts();
   if (titleUp || placing || menu || pop || sheetOpen() || tour || s.digRun || digOpen() || meetPing || tutOf(s) < TUT_DONE || now < autoHoldUntil) return;
   if (root.querySelector('.isl-modal, .isl-rp-reveal, .isl-tour:not([hidden])')) return;
+  if (unlockTick()) return; // 束 Q（W3C）：Rare の解放の札（経営会議より先に 1 枚）
   // 段 I2：経営会議（四半期の締めのあと。カードより先に。開いているあいだは時間が止まる）
   if (boardDue(s)) {
     closePop();
@@ -5344,9 +5347,11 @@ function openAyumi() {
   });
 }
 storyHooks.ayumi = openAyumi;
-finaleInit({ s: () => s, root, save, render: renderAll }); // 束 Q（W4D）：終章「Successor」（入口 startFinale は都の制覇から）
+finaleInit({ s: () => s, root, save, render: renderAll });
+unlockInit({ root, s: () => s, save, free: () => !arriveBusy && !moving && !talkQ.length && !trophyQ.length && trophyWait === 0 && !lessonQ.length && !root.querySelector('.uxw-cel') && !talkWaits(uiNow()) && !needsIntro(s) && !pendingReset(s) && !storyPlaying && !storyCard && !storyWaiting() && !root.querySelector('.isl-modal'), openOrg: () => goSub('hr', 'org'), openPolicy: () => openPolicyView(ctx) }); // 束 Q（W3C） // 束 Q（W4D）：終章「Successor」（入口 startFinale は都の制覇から）
 
 function deptTalk() {
+  if (tutOf(s) >= TUT_DONE && unlockTick()) return; // 束 Q（W3C）：Rare の解放の札（unlockui.ts）
   // 段 UI5b：読み込んだときに兼任を外した（役職は 1 人 1 つ）：マインちゃんの一言（会話が出せるときに 1 回）
   if (s.flags.roleFix?.length && tutOf(s) >= TUT_DONE && !talkWaits(uiNow())) {
     const names = s.flags.roleFix.map((id) => heroName(id)).join(t('・', ', '));
