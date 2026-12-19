@@ -9,11 +9,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sku } from '../src/island/p1/data';
-import { assign, clearWaiting, deserializeP1, grantFirst, myShops, myWorkshop, newP1, poolUsed, procMats, procQty, serializeP1, stallOf, step, type P1State, type Report } from '../src/island/p1/model';
+import { assign, clearWaiting, deserializeP1, grantFirst, myShops, myWorkshop, newP1, poolUsed, procMats, procQty, serializeP1, setProcQty, stallOf, step, type P1State, type Report } from '../src/island/p1/model';
 import { newDeleg } from '../src/island/p1/deleg';
 import { planOf } from '../src/island/p1/plan';
 import { marksDue, marksOf } from '../src/island/p1/mapmarks';
-import { benchSku, boughtAsGoods, canPay, cashLow, costText, lastMoveResult, logMove, makerFor, monthNote, moveChanges, moveOfPlan, noteStops, planAll, planMoves, planReset, planStage, runMove, runnable, shelfComing, staleMoves, stallNow, stopText, topStop, type Move } from '../src/island/p1/planmoves';
+import { benchSku, boughtAsGoods, canPay, cashLow, costText, dryShop, lastMoveResult, logMove, makerFor, monthNote, moveChanges, moveOfPlan, noteStops, planAll, planMoves, planReset, planStage, procNeed, realJam, runMove, runnable, shelfComing, staleMoves, stallNow, stopText, topStop, type GoodsBal, type Move } from '../src/island/p1/planmoves';
 import { fixOf, playTutorial } from '../scripts/island/weak';
 
 /** 見習い明け（チュートリアルを案内のとおりに終えた 2 か月目の頭） */
@@ -491,5 +491,138 @@ describe('打ち手の層：月次報告の一言・棒の単位・棚の知ら�
     expect(r.ok).toBe(true);
     expect(r.did[0]).toMatch(/調達の月の量を、売れる数に合わせました/);
     expect(procQty(s, mat)).toBe(m!.proc![mat]);
+  });
+});
+
+describe('打ち手の層：建てたお店を開ける・売る棚を増やす・運ぶ力（月 1 手でも伸びが止まらない）', () => {
+  /** 見習い明けから、毎月「いちばんの案」だけを実行して n か月（月の頭に 1 手）。打った手の id を返す */
+  function play(s: P1State, n: number, until?: (id: string) => boolean): string[] {
+    const ids: string[] = [];
+    for (let m = 0; m < n; m++) {
+      const mv = head(s);
+      const fx = fixOf(s);
+      if (mv && fx?.run && s.money >= fx.cost && (s.rp ?? 0) >= fx.rp) {
+        if (until?.(mv.id)) return ids;
+        fx.run();
+        ids.push(mv.id);
+      }
+      for (let k = 0; k < 40; k++) if (step(s).report) break;
+      planReset();
+    }
+    return ids;
+  }
+  it('お店を建てたあと、売り場に人がいなければ「人を置く」が先頭（閉まったお店を残さない）', () => {
+    const s = fresh(1, false);
+    const done = play(s, 6, (id) => id === 'hire:shop' || id === 'assign:shop' || id.startsWith('part:'));
+    expect(done).toContain('build:general_store');
+    const closed = myShops(s).filter((b) => b.left <= 0 && s.shops[b.uid].staff == null && s.shops[b.uid].part <= 0);
+    expect(closed.length).toBe(1);
+    const m = head(s)!;
+    expect(m.src).toBe('stall');
+    expect(m.why).toMatch(/売り場に人がいません（お店が閉まっています）/);
+    expect(['hire:shop', 'assign:shop', `part:${closed[0].uid}`]).toContain(m.id);
+    // 閉まったお店があるあいだ、次のお店は「いちばんの案」にしない
+    expect(m.id).not.toBe('build:general_store');
+    expect(runMove(s, m).ok).toBe(true);
+    const sh = s.shops[closed[0].uid];
+    expect(sh.staff != null || sh.part > 0).toBe(true);
+  });
+  it('2 軒目のお店にも、棚を足して、もう作っている商品を並べる手が出る。実行すると、題のとおりの商品が並ぶ', () => {
+    const s = fresh(1, false);
+    play(s, 8, (id) => /^stock:.+@\d+$/.test(id));
+    const m = head(s)!;
+    expect(m.id).toMatch(/^stock:.+@\d+$/);
+    const uid = Number(m.id.split('@')[1]);
+    const x = m.plan!.goods![0];
+    expect(m.title).toContain('棚を 1 段足して');
+    expect(m.cost.money).toBeGreaterThan(0);
+    expect(m.free).toBeFalsy();
+    // もう作っている商品（作業台は増やさない・替えない）
+    expect(s.slots.some((sl) => sl.sku === x && sl.worker != null)).toBe(true);
+    expect(m.plan!.steps.map((st) => st.k)).toEqual(['shelf']);
+    expect(s.shops[uid].shelves).not.toContain(x);
+    const n0 = s.shops[uid].shelves.length;
+    const r = runMove(s, m);
+    expect(r.ok).toBe(true);
+    expect(r.did.join('')).toMatch(/の棚を \d 段に/);
+    expect(s.shops[uid].shelves.length).toBe(n0 + 1);
+    // 題で言った商品が、その棚に並ぶ（棚は製造に合わせて並ぶ。遅くとも次の日）
+    step(s);
+    expect(s.shops[uid].shelves).toContain(x);
+  });
+  it('宣伝（期間が終わると効き目も終わる手）は、続く手のうしろ', () => {
+    const s = fresh(1, false);
+    play(s, 6);
+    const now = planAll(s).filter((m) => m.stage === 'sell' && m.src === 'jam' && !m.block && !m.thin);
+    const ad = now.findIndex((m) => m.id.startsWith('ad:'));
+    if (ad >= 0) expect(now.slice(ad).every((m) => m.id.startsWith('ad:'))).toBe(true);
+    // 宣伝より見込みの数が小さくても、続く手が先
+    const durable = now.filter((m) => !m.id.startsWith('ad:'));
+    if (ad >= 0 && durable.length) expect(now.indexOf(durable[durable.length - 1])).toBeLessThan(ad);
+  });
+  it('調達の月の量は、在庫の月数で増減する（主力は 1 倍より下げない・3 か月ぶん以上ある商品のぶんは買わない）', () => {
+    const s = fresh();
+    // センス（木材 6 個で 80 個）は、よろず屋の主力。糸切り鋏（鉄 5 個で 80 個）は主力でない商品として見る
+    expect(s.shops[myShops(s)[0].uid].shelves[0]).toBe('Sensu:C');
+    const row = (x: string, all: number): GoodsBal => ({ x: x as GoodsBal['x'], make: 800, sell: 100, at: 0, all, benches: [0], shelved: true });
+    // 主力：0.5 か月ぶん → 1.5 倍（150 個ぶん＝1.875 ロット）／2.5 か月ぶん → 1 倍より下げない／5 か月ぶん → それでも 1 倍
+    expect(procNeed(s, [row('Sensu:C', 50)]).wood).toBe(Math.ceil(1.875 * 6));
+    expect(procNeed(s, [row('Sensu:C', 250)]).wood).toBe(Math.ceil(1.25 * 6));
+    expect(procNeed(s, [row('Sensu:C', 500)]).wood).toBe(Math.ceil(1.25 * 6));
+    // 主力でない商品：0.5 か月 → 1.5 倍／1.5 か月 → 1 倍／2.5 か月 → 0.5 倍（最低 1 ロット）／3.5 か月 → 買わない（0 個）
+    expect(procNeed(s, [row('Scissors:C', 50)]).iron).toBe(Math.ceil(1.875 * 5));
+    expect(procNeed(s, [row('Scissors:C', 150)]).iron).toBe(Math.ceil(1.25 * 5));
+    expect(procNeed(s, [row('Scissors:C', 250)]).iron).toBe(5);
+    expect(procNeed(s, [row('Scissors:C', 350)]).iron).toBe(0);
+    // 作業台の無い商品は数えない
+    expect(procNeed(s, [{ ...row('Scissors:C', 50), benches: [] }])).toEqual({});
+  });
+  it('手で決めた調達の量が、いま要る量より少なくなったら「合わせ直す」が出る（お店や商品を増やしたあと）', () => {
+    const s = fresh();
+    expect(planAll(s).some((m) => m.id === 'proc:match')).toBe(false);
+    const mat = procMats(s)[0].m;
+    setProcQty(s, mat, 1);
+    planReset();
+    const m = planAll(s).find((x) => x.id === 'proc:match')!;
+    expect(m).toBeTruthy();
+    expect(m.title).toMatch(/合わせ直す/);
+    expect(m.cost).toEqual({ money: 0, rp: 0, monthly: 0 });
+    expect(m.proc![mat]).toBeGreaterThan(1);
+    expect(runMove(s, m).ok).toBe(true);
+    expect(procQty(s, mat)).toBe(m.proc![mat]);
+    planReset();
+    expect(planAll(s).some((x) => x.id === 'proc:match')).toBe(false);
+  });
+  it('工房に品がたまっているのに棚がからのお店があるときは、運ぶ力が細い（③ 物流）。お店に品があれば、運ぶ人を足す手は出さない', () => {
+    const s = fresh();
+    const shop = myShops(s)[0];
+    const sh = s.shops[shop.uid];
+    expect(dryShop(s)).toBe(false);
+    // お店に品がある・工房にも品がたまっている：売る力の話（運ぶ人を足しても、たまる数が増えるだけ。所見 R2-14）
+    s.stock['Sensu:C'] = 2000;
+    for (const k of Object.keys(s.mats)) s.mats[k as keyof typeof s.mats] = 0;
+    s.buyTrip = null;
+    for (const sl of s.slots) sl.running = false;
+    for (let k = 0; k < 3; k++) noteStops(s);
+    planReset();
+    expect(realJam(s)).not.toBe('haul');
+    expect(planAll(s).some((m) => m.src === 'stall' && m.stage === 'haul')).toBe(false);
+    // 棚も裏もから：品はあるのに届いていない
+    sh.shelf = {};
+    sh.storage = {};
+    s.trips = [];
+    planReset();
+    expect(dryShop(s)).toBe(true);
+    // 地図の印（品が無いお店）の行き先は、直せる画面（サプライチェーン）。お店の画面を開くだけにしない
+    expect(marksOf(s).find((x) => x.uid === shop.uid && x.kind === 'sell')?.go).toEqual({ k: 'screen', id: 'supply' });
+    expect(realJam(s)).toBe('haul');
+    expect(planStage(s)).toBe('haul');
+    // 運ぶ力の手が、止まりの手として出る（売る手より先）。費用の無い手（調達の量を合わせる）が先頭に来ることはある
+    const all = planAll(s);
+    const haul = all.find((m) => m.src === 'stall' && m.stage === 'haul')!;
+    expect(haul).toBeTruthy();
+    expect(haul.why).toMatch(/棚がからのお店があります（運ぶのが追いついていません）/);
+    const sell = all.findIndex((m) => m.src === 'stall' && m.stage === 'sell' && !!m.block === !!haul.block && !!m.thin === !!haul.thin);
+    if (sell >= 0) expect(all.indexOf(haul)).toBeLessThan(sell);
   });
 });

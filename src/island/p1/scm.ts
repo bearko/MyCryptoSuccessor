@@ -6,17 +6,16 @@
 import { t } from '../../i18n';
 import { DEF } from '../defs';
 import { INVEST, MARKET, PRODUCT, SKILL, SKILLS, TRANSPORT, skuPrice, type Sku } from './data';
-import { has, invest, skillLock, type PBuilding, jamOf, oneWay, craftCheck, matDays, myShops, myWorkshop, poolFree, stageCaps, staffOf, type GoodsWhy, type P1State, type SellInfo, type SellWhy, type Stage, type StageIf, type WhatIf } from './model';
+import { has, skillLock, type PBuilding, jamOf, oneWay, craftCheck, matDays, myShops, myWorkshop, poolFree, stageCaps, staffOf, type GoodsWhy, type P1State, type SellInfo, type SellWhy, type Stage, type StageIf, type WhatIf } from './model';
 import { TASK_NAME } from './heroui';
 import { after, openAds, openBuy, openData, openHire, openShop, openStaff, openWorkshop, type Ctx } from './screens';
 import { openSkills } from './tree';
 import { goodsName, type SellMove } from './moves';
-import { canPay, costText, moveOfPlan, planAll, runMove, runnable, sizeWord, type Move, type MoveGo } from './planmoves';
+import { canPay, costText, moveOfIf, moveOfPlan, moveOfSell, planAll, runMove, runnable, sizeWord, type Move, type MoveGo } from './planmoves';
 import { lowMat } from './orders';
 import { manualPlan, planOf } from './plan';
 import { MATS, SELF_RUN } from './data';
 import { LOT, unitPrice } from './model';
-import { execute } from './deleg';
 import { heroName, money, skuName } from './ui';
 import { uxb } from '../uix/screens/b-slots';
 
@@ -101,18 +100,12 @@ export function moveUp(ctx: Ctx, s: P1State, w: StageIf): Up {
         sub: short ? t(`${gain}・あと ${money(m.cost - s.money)}`, `${gain} · ${money(m.cost - s.money)} short`) : t(`${gain}・設備投資 ${money(m.cost)}`, `${gain} · invest ${money(m.cost)}`),
         buy: true,
         short,
+        // 束 Q（W1A）：その場で黙って買わない。確かめの 1 枚（費用・変わること）を出してから。作業台は、置く人・作る物までを 1 つの案に
         go: () => {
-          const e = invest(s, m.uid, m.id);
-          if (e === 'money') {
-            ctx.sfx?.('error');
-            ctx.toast(t('資金が足りません', 'Not enough funds'));
-          } else if (!e) {
-            ctx.sfx?.('spend');
-            ctx.toast(t(`「${INVEST[m.id].name}」を導入しました（${b ? DEF[b.id].name : ''}）`, `Installed: ${INVEST[m.id].name} (${b ? DEF[b.id].name : ''})`));
-          }
-          after(ctx);
-          // 作業台を増やしたら、人を置く画面へ
-          if (!e && m.id === 'bench') openWorkshop(ctx);
+          const st = ctx.s();
+          const mv = moveOfIf(st, w) ?? moveOfPlan(st, planOf(st, [{ k: 'invest', id: m.id, uid: m.uid }]), { id: `invest:${m.id}`, stage: w.stage, units: w.units, title: t(`${b ? DEF[b.id].name : ''}に「${INVEST[m.id].name}」を入れる`, `Install ${INVEST[m.id].name}${b ? ` at ${DEF[b.id].name}` : ''}`), why: t(`${STAGE[w.stage].n} ${STAGE[w.stage].name}を太くする手です`, `A move to widen ${STAGE[w.stage].n} ${STAGE[w.stage].name}`) });
+          // 作業台だけを増やしたとき（置く人・作る物が決まらなかった）は、人を置く画面へ
+          openMove(ctx, mv, m.id === 'bench' && !mv.plan?.steps.some((x) => x.k === 'make') ? () => openWorkshop(ctx) : undefined);
         },
       };
     }
@@ -194,20 +187,12 @@ export function whatIfUp(ctx: Ctx, s: P1State, w: WhatIf): { label: string; sub:
       return {
         label: t('棚 +1（別の商品を並べると売上が増える）', 'Shelf +1 (a new item adds sales)'),
         sub: t(`${at}の設備投資 ${money(w.cost ?? 0)}・「${name}」を並べる`, `Invest ${money(w.cost ?? 0)} at ${at}, stock ${name}`),
+        // 束 Q（W1A）：その場で黙って買わない。確かめの 1 枚を出してから（実行したら、並べる品を選ぶお店の画面へ）
         go: () => {
-          if (w.uid == null) return;
-          const e = invest(s, w.uid, 'shelves');
-          if (e === 'money') {
-            ctx.sfx?.('error');
-            ctx.toast(t('資金が足りません', 'Not enough funds'));
-            return;
-          }
-          if (!e) {
-            ctx.sfx?.('spend');
-            ctx.toast(t(`「${INVEST.shelves.name}」を導入しました（${at}）`, `Installed: ${INVEST.shelves.name} (${at})`));
-          }
-          after(ctx);
-          openShop(ctx, w.uid);
+          const uid = w.uid;
+          if (uid == null) return;
+          const st = ctx.s();
+          openMove(ctx, moveOfPlan(st, planOf(st, [{ k: 'invest', id: 'shelves', uid }]), { id: `invest:shelves:${uid}`, units: w.units, title: t(`${at}の棚を 1 段増やす`, `Add a shelf at ${at}`), why: t('④ 販売を太くする手です（別の商品を並べると売上が増えます）', 'A move to widen ④ Sell (a new item adds sales)') }), () => openShop(ctx, uid));
         },
       };
     }
@@ -238,7 +223,9 @@ export function sellBigUp(ctx: Ctx, s: P1State, m: SellMove): Up {
   const shop = m.uid != null ? s.buildings.find((b) => b.uid === m.uid) : undefined;
   const at = shop ? shopLabel(s, shop) : '';
   const cost = m.rp ? t(`研究 ${m.rp} RP`, `${m.rp} RP`) : m.cost > 0 ? money(m.cost) : t('費用なし', 'free');
-  const run = (ok: string) => () => {
+  // 束 Q（W1A）：その場で黙って打たない（所見 R3-03：確かめなしで 3,000 G を使い、ただ 1 台の作業台を替える予約を入れていた）。
+  // 打ち手の層の手にして openMove へ：費用のかかる手・作る物が替わる手は確かめの 1 枚、費用の無い手は 1 押し。知らせは起きたことの文
+  const run = () => () => {
     // 打てない（作り手がいない商品など）：お店か工房の画面へ
     if (!m.act) {
       if (m.kind === 'goods' || m.kind === 'shelf') openWorkshop(ctx);
@@ -249,45 +236,32 @@ export function sellBigUp(ctx: Ctx, s: P1State, m: SellMove): Up {
       ctx.build?.(m.act.id, [m.act.i, m.act.j]);
       return;
     }
-    const e = execute(s, m.act as Parameters<typeof execute>[1]);
-    if (e === 'money' || e === 'rp') {
-      ctx.sfx?.('error');
-      ctx.toast(e === 'money' ? t(`資金が足りません（あと ${money(Math.max(0, m.cost - s.money))}）`, `Not enough funds (${money(Math.max(0, m.cost - s.money))} short)`) : t('研究ポイントが足りません', 'Not enough RP'));
-      return;
-    }
-    if (e) {
-      ctx.sfx?.('error');
-      ctx.toast(t('いまは打てない手でした', 'That move is not possible now'));
-      after(ctx);
-      return;
-    }
-    ctx.sfx?.('spend');
-    ctx.toast(ok);
-    after(ctx);
-    if (m.act.k === 'stock' && m.uid != null) {
-      openShop(ctx, m.uid);
-    }
+    const mv = moveOfSell(ctx.s(), m);
+    if (mv) return openMove(ctx, mv);
+    // 手にならないもの（もう作っている商品は、できしだい棚に並ぶ）：棚の様子が見えるお店の画面へ
+    if (m.uid != null) openShop(ctx, m.uid);
+    else openWorkshop(ctx);
   };
   const nm = m.key ? goodsName(m.key) : '';
   switch (m.kind) {
     case 'shelf':
-      return { label: t(`棚をもう 1 段、「${nm}」も並べる`, `One more shelf, and stock ${nm}`), sub: t(`${gain}・${at}の設備投資 ${cost}`, `${gain} · invest ${cost} at ${at}`), buy: true, short: s.money < m.cost, go: run(t(`棚を増やして「${nm}」を並べました（${at}）`, `Added a shelf with ${nm} (${at})`)) };
+      return { label: t(`棚をもう 1 段、「${nm}」も並べる`, `One more shelf, and stock ${nm}`), sub: t(`${gain}・${at}の設備投資 ${cost}`, `${gain} · invest ${cost} at ${at}`), buy: true, short: s.money < m.cost, go: run() };
     case 'goods':
-      return { label: m.replace ? t(`「${goodsName(m.replace)}」を「${nm}」に替える`, `Swap ${goodsName(m.replace)} for ${nm}`) : t(`空いた棚に「${nm}」を並べる`, `Stock ${nm} on the free shelf`), sub: t(`${gain}・${at}`, `${gain} · ${at}`), go: run(t(`「${nm}」を並べました（${at}）`, `Stocked ${nm} (${at})`)) };
+      return { label: m.replace ? t(`「${goodsName(m.replace)}」を「${nm}」に替える`, `Swap ${goodsName(m.replace)} for ${nm}`) : t(`空いた棚に「${nm}」を並べる`, `Stock ${nm} on the free shelf`), sub: t(`${gain}・${at}`, `${gain} · ${at}`), go: run() };
     case 'shop':
-      return { label: myShops(s).length >= 2 ? t('次のお店を建てる', 'Build another shop') : t('2 軒目のお店を建てる', 'Build a 2nd shop'), sub: t(`${gain}・建築 ${cost}＋毎月 ${money(m.monthly)}（食い合いあり）`, `${gain} · build ${cost} + ${money(m.monthly)}/mo (shares customers)`), short: s.money < m.cost, go: run('') };
+      return { label: myShops(s).length >= 2 ? t('次のお店を建てる', 'Build another shop') : t('2 軒目のお店を建てる', 'Build a 2nd shop'), sub: t(`${gain}・建築 ${cost}＋毎月 ${money(m.monthly)}（食い合いあり）`, `${gain} · build ${cost} + ${money(m.monthly)}/mo (shares customers)`), short: s.money < m.cost, go: run() };
     case 'part':
-      if (m.w?.unmanned) return { label: t(`${at}の売り場に人を置く`, `Staff the floor at ${at}`), sub: t(`${gain}・アルバイト 1 人`, `${gain} · one part-timer`), go: run(t(`${at}にアルバイトを置きました。お店が開きます`, `Put a part-timer at ${at}. The shop opens`)) };
-      return { label: t('アルバイト +1', 'One more part-timer'), sub: t(`${gain}・${at}`, `${gain} · ${at}`), go: run(t('アルバイトを 1 人増やしました', 'Added a part-timer')) };
+      if (m.w?.unmanned) return { label: t(`${at}の売り場に人を置く`, `Staff the floor at ${at}`), sub: t(`${gain}・アルバイト 1 人`, `${gain} · one part-timer`), go: run() };
+      return { label: t('アルバイト +1', 'One more part-timer'), sub: t(`${gain}・${at}`, `${gain} · ${at}`), go: run() };
     case 'fixtures':
-      return { label: t('陳列の什器 +1', 'Display fixtures +1'), sub: t(`${gain}・${at}の設備投資 ${cost}`, `${gain} · invest ${cost} at ${at}`), buy: true, short: s.money < m.cost, go: run(t(`「${INVEST.fixtures.name}」を導入しました（${at}）`, `Installed: ${INVEST.fixtures.name} (${at})`)) };
+      return { label: t('陳列の什器 +1', 'Display fixtures +1'), sub: t(`${gain}・${at}の設備投資 ${cost}`, `${gain} · invest ${cost} at ${at}`), buy: true, short: s.money < m.cost, go: run() };
     case 'famous':
-      return { label: t('名物店主を置く', 'Celebrity shopkeeper'), sub: t(`${gain}・${cost}`, `${gain} · ${cost}`), short: (s.rp ?? 0) < (m.rp ?? 0) || s.money < m.cost, go: run(t('名物店主を置きました', 'Celebrity shopkeeper set')) };
+      return { label: t('名物店主を置く', 'Celebrity shopkeeper'), sub: t(`${gain}・${cost}`, `${gain} · ${cost}`), short: (s.rp ?? 0) < (m.rp ?? 0) || s.money < m.cost, go: run() };
     case 'ad':
-      return { label: t('宣伝を出す', 'Run an ad'), sub: t(`期間で +${money(m.net)}（費用を引いて）・${cost}`, `+${money(m.net)} over the run, net · ${cost}`), short: s.money < m.cost, go: run(t('宣伝を始めました', 'Ad started')) };
+      return { label: t('宣伝を出す', 'Run an ad'), sub: t(`期間で +${money(m.net)}（費用を引いて）・${cost}`, `+${money(m.net)} over the run, net · ${cost}`), short: s.money < m.cost, go: run() };
     default: {
       const id = m.act && m.act.k === 'skill' ? m.act.id : 'host';
-      return { label: t(`「${SKILL[id]?.name ?? id}」を取る`, `Take ${SKILL[id]?.name ?? id}`), sub: t(`${gain}・${cost}`, `${gain} · ${cost}`), short: (s.rp ?? 0) < (m.rp ?? 0) || s.money < m.cost, go: m.act ? run(t(`「${SKILL[id]?.name ?? id}」を取りました`, `Took ${SKILL[id]?.name ?? id}`)) : () => openSkills(ctx, id) };
+      return { label: t(`「${SKILL[id]?.name ?? id}」を取る`, `Take ${SKILL[id]?.name ?? id}`), sub: t(`${gain}・${cost}`, `${gain} · ${cost}`), short: (s.rp ?? 0) < (m.rp ?? 0) || s.money < m.cost, go: m.act ? run() : () => openSkills(ctx, id) };
     }
   }
 }

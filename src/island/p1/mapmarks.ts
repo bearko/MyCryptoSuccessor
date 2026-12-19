@@ -108,7 +108,9 @@ export function marksOf(s: P1State): MapMark[] {
     }
     const stocked = sh.shelves.some((x) => x);
     const goods = Object.values(sh.shelf).reduce<number>((a, n) => a + (n ?? 0), 0) + Object.values(sh.storage).reduce<number>((a, n) => a + (n ?? 0), 0);
-    if (!stocked || goods <= 0) raw.push({ uid: b.uid, kind: 'sell', pri: 90, go: { k: 'screen', id: 'shop', uid: b.uid }, fix: 'display' });
+    // 束 Q（W1A）：並べる品が決まっているのに品が無いお店は、お店の画面では直せない（品が届いていない・作れていない）。
+    // 行き先はサプライチェーンの画面（「いまの詰まり」と「いちばんの案」）。並べる品が決まっていないお店は、今までどおりお店の画面（棚の「選ぶ」）
+    if (!stocked || goods <= 0) raw.push({ uid: b.uid, kind: 'sell', pri: 90, go: stocked ? { k: 'screen', id: 'supply' } : { k: 'screen', id: 'shop', uid: b.uid }, fix: 'display' });
     if (sh.staff != null && (sh.offLast ?? 0) >= 2 && sh.part < SELF_RUN.min) raw.push({ uid: b.uid, kind: 'people', pri: 60, go: { k: 'order', uid: b.uid, order: 'staff' }, fix: null });
   }
   // 倉庫がいっぱい（倉庫の提案の元）

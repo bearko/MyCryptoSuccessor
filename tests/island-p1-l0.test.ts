@@ -242,16 +242,24 @@ describe('地図の印（2）', () => {
     expect(marksOf(s).find((x) => x.uid === b.uid)?.kind).not.toBe('people');
   });
 
-  it('棚が空のお店に「売れない」（赤）。押すとそのお店の画面（品出し）', () => {
+  it('棚が空のお店に「売れない」（赤）。押すと、直せる画面（並べる品が決まっていなければお店の画面・品が届いていなければサプライチェーン）', () => {
     const s = midGame();
     const b = shopsOf(s)[0];
     const sh = s.shops[b.uid];
     if (sh.staff == null && !sh.part) sh.part = 1;
     sh.shelf = {};
     sh.storage = {};
+    // 束 Q（W1A）：並べる品は決まっているのに品が無い（届いていない・作れていない）：お店の画面では直せないので、
+    // サプライチェーンの画面（「いまの詰まり」と「いちばんの案」）へ。前はお店の画面を開くだけだった（所見 R2-03・R2-06）
+    expect(sh.shelves.some((x) => x)).toBe(true);
     const m = marksOf(s).find((x) => x.uid === b.uid);
     expect(m?.kind).toBe('sell');
-    expect(m?.go).toEqual({ k: 'screen', id: 'shop', uid: b.uid });
+    expect(m?.go).toEqual({ k: 'screen', id: 'supply' });
+    // 並べる品が決まっていない棚だけのお店：今までどおり、そのお店の画面（棚の「選ぶ」）
+    sh.shelves = sh.shelves.map(() => null);
+    const m2 = marksOf(s).find((x) => x.uid === b.uid);
+    expect(m2?.kind).toBe('sell');
+    expect(m2?.go).toEqual({ k: 'screen', id: 'shop', uid: b.uid });
   });
 
   it('詰まりと一致：調達係がいない → 問屋に「人」（調達係を置く）。作業台に職人がいない → 工房に「人」（職人を置く）', () => {
