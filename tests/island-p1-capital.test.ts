@@ -190,6 +190,22 @@ describe('3. 2 幕：都の課題', () => {
     expect(c.tasks.logistics?.by).toBe('head');
     expect(c.tasks.logistics!.done! - day0).toBeLessThanOrEqual(CAPITAL.headDays[1] + 2);
   });
+  it('任せた人は速い：7 部門に部長を置くと、社長が何もしなくても 2 幕が headDays の上限までに済む。置かないと済まない', () => {
+    const run = (heads: boolean) => {
+      const s = inCap();
+      act1(s);
+      if (heads) for (const d of ['marketing', 'logistics', 'sales', 'support', 'systems', 'rnd', 'hr'] as DeptId[]) expect(setHead(s, d, spare(s))).toBeNull();
+      const day0 = s.day;
+      // 社長は何もしない（課題は部長だけが解く）：日の進みだけ
+      while (s.day < day0 + CAPITAL.headDays[1] + 1) {
+        s.day++;
+        capitalDay(s);
+      }
+      return tasksDone(s.capital!);
+    };
+    expect(run(true)).toBeGreaterThanOrEqual(CAPITAL.tasks);
+    expect(run(false)).toBeLessThan(CAPITAL.tasks);
+  });
   it('7 つ済むと、次の締めで 3 幕へ', () => {
     const s = inCap();
     act1(s);

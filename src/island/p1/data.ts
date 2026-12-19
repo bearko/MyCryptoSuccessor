@@ -233,11 +233,13 @@ export const EPIC_RIVAL: typeof UNCOMMON_RIVAL = {
 };
 /**
  * Legendary の都の老舗 4 社の強さ（束 Q・W4C。EPIC_RIVAL と同じ形。ランクの倍率 TIERS.L.rival ×8 にさらに掛ける）。
+ * base 65：仕切り直しなしで全部持ち込んだ会社（1 か月目から Epic の終わりと同じくらい売れる）が、3 幕で 1〜2 回は王者に負けて、
+ * 都にいる月数が 6〜9 か月になる強さ（自動プレイの通常。docs/ISLAND_BALANCE.md）。
  * 巻き返しのセールは無い（max 0）：都では王者（売上 1 位の老舗）が 3 幕で毎月 1 手を打つ（capital.ts の MOVES）。
  * 商圏の取り合い（AREA_TUNE）は無い（都は 1 町だけ。置き場所の遊びは 1 幕の旗艦店のヒートマップで）
  */
 export const LEGEND_RIVAL: typeof UNCOMMON_RIVAL = {
-  base: 18,
+  base: 65,
   town: {},
   growth: 0.015,
   baseCap: 1.1,
@@ -251,7 +253,7 @@ export const LEGEND_RIVAL: typeof UNCOMMON_RIVAL = {
  *   3 幕で 2 敗するたびに ×(1 ＋ retry × 負けた回数)。届く日数は、地図のふち（境）から旗艦店までの道のり ÷ 荷車の速さ
  * - tasks：2 幕で 3 幕へ進むのに要る「都の課題」の数（11 のうち）。headDays：部長が自分で解く日数（出来の高い人ほど短い）
  * - duel：3 幕。rounds か月のうち need 勝で制覇の条件。fit：出した全社方針のカードと王者の手の相性（効く・ふつう・効かない・出さない）が、
- *   その月の都での自社の売り場の強さに掛かる
+ *   その月の都での自社の売り場の強さに掛かる。tire：2 敗でやり直すたびに、王者の手の上乗せが ×(1 − tire × やり直した回数)
  */
 /** 旗艦店の建物の id（デパート） */
 export const FLAGSHIP = 'department';
@@ -259,8 +261,8 @@ export const CAPITAL = {
   brand: { from: 300, per: 0.0008, cap: 0.8 },
   aid: { per: { C: 3, U: 5, R: 8, E: 12, L: 0 } as Record<Tier, number>, half: 0.5, every: 30, retry: 0.25 },
   tasks: 7,
-  headDays: [20, 45] as [number, number],
-  duel: { rounds: 3, need: 2, fit: { good: 1.3, normal: 1.1, bad: 0.9, none: 1 } },
+  headDays: [30, 60] as [number, number],
+  duel: { rounds: 3, need: 2, tire: 0.3, fit: { good: 1.3, normal: 1.1, bad: 0.9, none: 1 } },
 };
 /**
  * Epic の町の商圏の取り合い（段 H1。RARE_AREA と同じ式・同じ項目）。Epic の地図は 26 × 26 マスと Rare（21）より広いので、

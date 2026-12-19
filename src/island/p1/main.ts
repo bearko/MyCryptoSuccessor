@@ -206,7 +206,7 @@ import { BUDGET_TALK, CHIP_SRC, CLEAR_LINE, FOOT_TALK, HIRE_LINES, RP_LINE, DUNG
 import type { Stage } from './model';
 import { openBooks, openBrand, openLand, openRankUp, startMove } from './landui';
 import { pendingReset, rankUpTier } from './reset';
-import { CAPITAL_ID, TASK_OF, aidTowns, capitalCleared, capitalLine, ensureCapital, inCapital, unseenReports } from './capital';
+import { CAPITAL_ID, TASK_OF, buildFlagship, aidTowns, capitalCleared, capitalLine, ensureCapital, inCapital, unseenReports } from './capital';
 import { openCapital, openCapitalQuake } from './capitalui';
 import { playDisaster } from './disaster';
 import { markSeen as storyMark, seenList, storyBefore, storyClear, storyDue, storyEmit, storyHooks, storyLoaded, storyNext, storyTaken, chapterName, sceneOf, allScenes, storySeen, type StoryEvent, type StoryPage, type StoryScene } from './story';
@@ -2597,10 +2597,12 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
     save();
     renderAll();
     storyThen({ k: 'rankup', tier: 'L', at: 'before' }, () =>
-      openCapitalQuake(ctx, { money: money(s.money), staff: s.staff.length, skills: s.skills.length, towns: aidTowns(s).length }, () => {
-        moving = false;
-        arrive(target, fresh, manager, true);
-      }),
+      openCapitalQuake(ctx, { money: money(s.money), staff: s.staff.length, skills: s.skills.length, towns: aidTowns(s).length }, () =>
+        capitalTitle(() => {
+          moving = false;
+          arrive(target, fresh, manager, true);
+        }),
+      ),
     );
     return;
   }
@@ -2686,6 +2688,11 @@ function sectorChecks() {
   }
 }
 
+/** 置ける最初のマス（確かめの口） */
+function islandDebugAllowed(id: string): [number, number] | null {
+  for (let j = 0; j < s.n; j++) for (let i = 0; i < s.n; i++) if (allowedDirs(s, id, i, j).length && !canPlaceAt(s, id, i, j, allowedDirs(s, id, i, j)[0])) return [i, j];
+  return null;
+}
 /**
  * 束 Q・W4C：都の総力戦（会話も画面も開いていないとき）：幕が変わったら題のカード → 札／部長の 3 行の報告／都の制覇のお祝い（1 回）
  */
@@ -2697,20 +2704,29 @@ function capitalCheck() {
     save();
     return onCapitalClear();
   }
-  if ((c.shown ?? 0) < c.act && c.act <= 3 && uxc.title) {
-    c.shown = c.act;
-    save();
-    const line = capitalLine(s)!;
-    const [no, title] = line.title.split('　');
-    sfx.play('win');
-    storyCard = true;
-    uxc.title({ root, no: no ?? line.title, title: title ?? '', bg: assetUrl((catalogRaw as { titleBg: string }).titleBg), done: () => {
-      storyCard = false;
-      openCapital(ctx, money, ctx.showShop!);
-    } });
-    return;
-  }
+  if ((c.shown ?? 0) < c.act && c.act <= 3 && uxc.title) return capitalTitle(() => openCapital(ctx, money, ctx.showShop!));
   if (unseenReports(c).length) return openCapital(ctx, money, ctx.showShop!, 'report');
+}
+/** 束 Q・W4C：いまの幕の題のカード（幕が変わったとき 1 回）→ then */
+function capitalTitle(then: () => void) {
+  const c = s.capital;
+  const line = capitalLine(s);
+  if (!c || !line || !uxc.title) return then();
+  c.shown = c.act;
+  save();
+  const [no, title] = line.title.split('　');
+  sfx.play('win');
+  storyCard = true;
+  uxc.title({
+    root,
+    no: no ?? line.title,
+    title: title ?? '',
+    bg: assetUrl((catalogRaw as { titleBg: string }).titleBg),
+    done: () => {
+      storyCard = false;
+      then();
+    },
+  });
 }
 /**
  * 束 Q・W4C：都を制覇した瞬間に 1 回（月の締め・発表のどちらでも、制覇の札を閉じたあと）。終章の束（W4D）はここからつなぐ。
@@ -5923,6 +5939,21 @@ function qaOpen(id: string): true | string {
       return e ?? 'ok';
     },
     panel: () => openCapital(ctx, money, ctx.showShop!),
+    /** 町の長の家のマス（発表の吹き出しを開く撮影用） */
+    chief: () => {
+      const b = chiefHome(s);
+      return b ? [b.i, b.j] : null;
+    },
+    /** 工房（無ければ）と旗艦店を、いちばん見込みの良い場所に建てる（撮影用） */
+    build: () => {
+      if (!s.buildings.some((b) => b.owner === 'me' && b.id === 'workshop')) {
+        const at = islandDebugAllowed('workshop');
+        if (at) build(s, 'workshop', at[0], at[1], allowedDirs(s, 'workshop', at[0], at[1])[0]);
+      }
+      const r = buildFlagship(s);
+      renderAll();
+      return typeof r === 'string' ? r : 'ok';
+    },
   },
   /** 束 Q（QA キット。docs/QA_KIT.md）：セーブを読み込んで描き直す・「ふつうに遊んできた人の状態」にそろえる・いま画面に出るもの */
   load: qaLoad,

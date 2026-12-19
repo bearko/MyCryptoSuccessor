@@ -17,7 +17,9 @@
 import { t } from '../../i18n';
 import { CAPITAL, DEPTS, FLAGSHIP, P1B, POLICY_OF, SALES1, TRANSPORT, rivalDef, sku, type DeptId, type PolTheme, type Sku, type Tier } from './data';
 import { reviveScale, sectorDef } from './company';
-import { doorOf, roadLines, roadPath, type P1State, type PBuilding, type Report } from './model';
+import { allowedDirs, build, doorOf, roadLines, roadPath, type P1State, type PBuilding, type Report } from './model';
+import { shopHeatAt } from './mapviz';
+import type { Dir } from '../sim';
 import { headOf, quality } from './deleg';
 import { corpOf, openPolicies } from './policy';
 import { envItems } from './ga';
@@ -122,6 +124,32 @@ export const flagshipOf = (s: Pick<P1State, 'buildings'>): PBuilding | null => s
 /** 旗艦店が開いている */
 export const flagshipOpen = (s: Pick<P1State, 'buildings'>) => (flagshipOf(s)?.left ?? 1) <= 0;
 
+/**
+ * 旗艦店のいちばん見込みの良い場所（置くモードの塗りと同じ見込み客 shopHeatAt。自動プレイ・確かめの口）。
+ * 置ける場所が無ければ null
+ */
+export function bestFlagSpot(s: P1State): [number, number, Dir] | null {
+  let best: [number, number, Dir] | null = null;
+  let bv = -Infinity;
+  for (let j = 0; j < s.n; j++)
+    for (let i = 0; i < s.n; i++) {
+      const ds = allowedDirs(s, FLAGSHIP, i, j);
+      if (!ds.length) continue;
+      const v = shopHeatAt(s, i, j).est;
+      if (v > bv) {
+        bv = v;
+        best = [i, j, ds[0]];
+      }
+    }
+  return best;
+}
+/** 旗艦店を建てる（いちばん見込みの良い場所に。お金・場所が無ければ理由） */
+export function buildFlagship(s: P1State): PBuilding | string {
+  const at = bestFlagSpot(s);
+  if (!at) return 'no-lot';
+  return build(s, FLAGSHIP, ...at);
+}
+
 /** 援軍を送る町：出店した町（都を除く）のうち、復興が CAPITAL.aid.half 以上の町（被災していない町は 1）。scale は復興の割合 */
 export function aidTowns(s: P1State): { id: string; tier: Tier; scale: number }[] {
   const land = s.land;
@@ -181,7 +209,7 @@ function aidSkus(s: P1State): Sku[] {
   if (!out.size) out.add(sku('Sensu', 'C'));
   return [...out].slice(0, 3);
 }
-/** 援軍 1 便を受け取る：旗艦店の裏（開いていて、棚の商品なら）か、運ぶ前の商品へ。入れた数（商品が決まらなければ 0＝次の日に持ち越す） */
+/** 援軍 1 便を受け取る：旗艦店の裏（開いていれば）か、運ぶ前の商品へ。入れた数（商品が決まらなければ 0＝次の日に持ち越す） */
 function landAid(s: P1State, n: number): number {
   const skus = aidSkus(s);
   if (!skus.length || n <= 0) return 0;
@@ -192,7 +220,8 @@ function landAid(s: P1State, n: number): number {
     const m = k === skus.length - 1 ? left : Math.floor(n / skus.length);
     left -= m;
     if (m <= 0) return;
-    if (sh?.shelves.includes(x)) sh.storage[x] = (sh.storage[x] ?? 0) + m;
+    // 旗艦店の裏へ（棚には syncShelves が並べる）。開く前は運ぶ前の商品へ
+    if (sh) sh.storage[x] = (sh.storage[x] ?? 0) + m;
     else s.stock[x] = (s.stock[x] ?? 0) + m;
   });
   return n;
@@ -349,7 +378,8 @@ export function capitalPull(s: P1State): number {
 export function capitalMoveMul(s: P1State, rid: string): number {
   const c = s.capital;
   if (!c || c.act !== 3 || c.won || !inCapital(s) || c.duel?.champ !== rid) return 0;
-  return MOVES[c.duel.move].pow;
+  // やり直すたびに王者の手は弱まる（行き止まりを作らない。援軍も増える）
+  return MOVES[c.duel.move].pow * Math.max(0, 1 - CAPITAL.duel.tire * (c.retries ?? 0));
 }
 /** 3 幕で 2 勝した（制覇の 1 つ目の条件） */
 export const capitalWon = (s: Pick<P1State, 'capital'>) => !!s.capital?.won;
