@@ -185,3 +185,15 @@ describe('R4-07・R4-08：読める数字', () => {
     expect(p).toMatch(/\.ux-odo-sep \{[^}]*color: var\(--ux-paper\);/);
   });
 });
+
+describe('R4-13・R4-14：古い見た目の字の大きさ', () => {
+  const skin = readFileSync(new URL('../src/island/uix/screens/c-skin.css', import.meta.url), 'utf8');
+  it('ブランド力・炎上の札・場所の見込み・目標との比べは 16px（1rem）', () => {
+    expect(skin).toMatch(/\.isl-sheet-body:has\(> \.isl-brand-top\) :is\(h3, p, small, li, b, span\)[^{]*,\s*html\.is-uxc #isl-ui \.isl-flame :is\(h3, p, small, b\) \{\s*font-size: 1rem;/);
+    expect(skin).toMatch(/:is\(\.isl-site-head small, \.isl-site-row, \.isl-cv-bullet\) \{\s*font-size: 1rem;/);
+  });
+  it('炎上の札に絵文字の 🙇・🧯 を使わない', () => {
+    const cs = readFileSync(new URL('../src/island/p1/csui.ts', import.meta.url), 'utf8');
+    expect(cs).not.toMatch(/🙇|🧯/);
+  });
+});

@@ -965,3 +965,31 @@ html.is-uxc.is-calm #isl-ui :is(.isl-toast.uxc-sig, .isl-praise.uxc-hit, .isl-mi
 html.is-uxc.is-calm #isl-ui .isl-tour.uxc-run .isl-tour-steps::after {
   display: none;
 }
+
+/* ==================================================================== 束 Q（R4-13）：ブランド力の画面（landui.ts の openBrand・今の要素）と炎上の札（csui.ts の flameCard）
+   ほかの画面にそろえて、日本語の字は 16px（いまのブランド力の大きな数字とグラフの目盛りはそのまま）。角は付けない */
+html.is-uxc #isl-ui .isl-sheet-body:has(> .isl-brand-top) :is(h3, p, small, li, b, span):not(.isl-brand-big, .isl-brand-big *),
+html.is-uxc #isl-ui .isl-flame :is(h3, p, small, b) {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+html.is-uxc #isl-ui .isl-sheet-body:has(> .isl-brand-top) :is(.isl-card2, .isl-brand-skill, .isl-brand-log),
+html.is-uxc #isl-ui .isl-flame {
+  border-radius: 0;
+}
+
+/* 束 Q（R4-14）：置くモードの「場所の見込み」（p1.css の .isl-site・12px）と、目標との比べの札（ui8.css の .isl-cv-bullet・12px）も 16px・角なし */
+html.is-uxc #isl-ui .isl-site {
+  min-width: min(300px, 92vw);
+  border-radius: 0;
+}
+html.is-uxc #isl-ui :is(.isl-site-head, .isl-site-row) > b {
+  white-space: nowrap;
+}
+html.is-uxc #isl-ui :is(.isl-site-head small, .isl-site-row, .isl-cv-bullet) {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+html.is-uxc #isl-ui .isl-note-meters .isl-cv-bullet {
+  border-radius: 0;
+}
