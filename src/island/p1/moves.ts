@@ -146,7 +146,7 @@ export function supplyFor(s: P1State, x: Sku): { ok: boolean; make?: number } {
  * お店が無い・売り場に人がいないときは空
  */
 // 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
-export const sellMoves = unit('sellMoves', sellMoves0, (s) => `${s.day}|${s.buildings.length}`);
+export const sellMoves = unit('sellMoves', sellMoves0, (s) => `${s.day}|${s.buildings.length}`, { memo: true });
 function sellMoves0(s: P1State): SellMove[] {
   const shops = myShops(s);
   if (!shops.length) return [];

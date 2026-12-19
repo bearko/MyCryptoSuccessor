@@ -1748,7 +1748,7 @@ export const lotsFor = unit('lotsFor', (s: P1State, id: string): [number, number
       if (dirs.length) out.push([i, j, dirs[0]]);
     }
   return out;
-}, (s, id) => `${s.day}|${s.buildings.length}|${id}`);
+}, (s, id) => `${s.day}|${s.buildings.length}|${id}`, { memo: true });
 /** ignore：動かす建物（その建物のマスは空いているとみなし、形はその建物の段の形。段 FACTORY1a） */
 export function allowedDirs(s: P1State, id: string, i: number, j: number, ignore?: number): Dir[] {
   const mv = ignore != null ? s.buildings.find((b) => b.uid === ignore) : undefined;
@@ -5972,7 +5972,7 @@ function haulDays(s: P1State, st: Staff): number {
 /** お店の棚に商品があるとして、ひと月に売れそうな数（いまの売り場の強さ・認知度・ライバルで） */
 /** その商品を自社のお店（無ければ区画の真ん中のお店 1 軒）に並べたときの、ひと月に売れる見込みの数 */
 // 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
-export const sellEstimate = unit('sellEstimate', sellEstimate0, (s, key, r = 'C') => `${s.day}|${key}|${r}`);
+export const sellEstimate = unit('sellEstimate', sellEstimate0, (s, key, r = 'C') => `${s.day}|${key}|${r}`, { memo: true });
 function sellEstimate0(s: P1State, key: string, r: Rar = 'C'): number {
   const rv = rivalOffers(s, key);
   const shops = myShops(s);
@@ -5989,7 +5989,7 @@ function sellEstimate0(s: P1State, key: string, r: Rar = 'C'): number {
  * mul：自社の売り場の強さに掛ける倍率（打ち手の見込み用）
  */
 // 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
-const potentialOf = unit('potentialOf', potentialOf0, (s, mul = 1) => `${s.day}|${s.buildings.length}|${mul}`);
+const potentialOf = unit('potentialOf', potentialOf0, (s, mul = 1) => `${s.day}|${s.buildings.length}|${mul}`, { memo: true });
 function potentialOf0(s: P1State, mul = 1) {
   let units = 0;
   let yen = 0;
@@ -6274,7 +6274,7 @@ export interface WhatIf {
 
 /** 販売の数字と売上（処理力で頭打ちなら、その割合で売上も縮める） */
 // 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
-export const sellNow = unit('sellNow', sellNow0, (s, mul = 1) => `${s.day}|${s.buildings.length}|${mul}`);
+export const sellNow = unit('sellNow', sellNow0, (s, mul = 1) => `${s.day}|${s.buildings.length}|${mul}`, { memo: true });
 function sellNow0(s: P1State, mul = 1): { units: number; yen: number } {
   const pot = potentialOf(s, mul);
   const cap = displayCap(s);
@@ -6290,7 +6290,7 @@ const withShops = (s: P1State, shops: Record<number, ShopState>): P1State => ({ 
  * 純粋関数（s は書き換えない）。効き目の大きい順
  */
 // 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
-export const sellWhatIf = unit('sellWhatIf', sellWhatIf0, (s) => `${s.day}|${s.buildings.length}`);
+export const sellWhatIf = unit('sellWhatIf', sellWhatIf0, (s) => `${s.day}|${s.buildings.length}`, { memo: true });
 function sellWhatIf0(s: P1State): WhatIf[] {
   const base = sellNow(s);
   const out: WhatIf[] = [];
@@ -6425,7 +6425,7 @@ export function buyMonthAll(s: P1State): number {
 
 /** exact：数字を丸めない（監査・見込みの比べ用）。noSell：④ 販売を計算しない（見込みの比べで、ほかの段だけ要るとき） */
 // 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
-export const stageCaps = unit('stageCaps', stageCaps0, (s, exact = false, noSell = false) => `${s.day}|${s.buildings.length}|${exact}|${noSell}`);
+export const stageCaps = unit('stageCaps', stageCaps0, (s, exact = false, noSell = false) => `${s.day}|${s.buildings.length}|${exact}|${noSell}`, { memo: true });
 function stageCaps0(s: P1State, exact = false, noSell = false): Record<Stage, StageCap> {
   const R = (v: number) => (exact ? v : Math.round(v));
   const plan = craftPlan(s);
@@ -6634,7 +6634,7 @@ function putPerson(c: P1State, p: { hero: number; hire: boolean }, task: Task, t
  * ④ 販売は sellWhatIf（直前の販売の内訳と同じ）。純粋関数（s は書き換えない）。docs/ISLAND_PHASE1.md「見込みつきの打ち手」
  */
 // 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
-export const whatIf = unit('whatIf', whatIf0, (s, stage) => `${s.day}|${stage}`);
+export const whatIf = unit('whatIf', whatIf0, (s, stage) => `${s.day}|${stage}`, { memo: true });
 function whatIf0(s: P1State, stage: Stage): StageIf[] {
   if (stage === 'sell') return sellWhatIf(s).map((w) => ({ stage, move: { kind: 'sell', w } as StageMove, units: w.units, ok: w.ok }));
   const base = stageCaps(s, true, true)[stage];

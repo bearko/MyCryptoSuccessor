@@ -57,12 +57,30 @@ let progressed = false;
 
 /** 数え（テスト・計測用） */
 export const SLICE_STAT = {
+  memoHits: 0,
   units: 0,
   hits: 0,
   replays: 0,
   diverged: 0,
   slow: {} as Record<string, number>,
 };
+
+/** 画面を組むあいだの覚え（状態のオブジェクトごと）。memoScope の中だけ */
+let scope: WeakMap<object, Map<string, unknown>> | null = null;
+/**
+ * 束 Q（W1C2）R6-03：画面を組む 1 回のあいだ（状態を書き換えない間）だけ、包んだ計算のうち memo の印の付いた物を、
+ * 同じ状態のオブジェクト・同じ引数の印で覚える（サプライチェーンを開くと、同じ打ち手の見込みを 4〜5 回計算していた）。
+ * f の中で状態を書き換えないこと（書き換える操作のあとの描き直しは、書き換えのあとで新しく scope を始める）
+ */
+export function memoScope<T>(f: () => T): T {
+  if (scope) return f();
+  scope = new WeakMap();
+  try {
+    return f();
+  } finally {
+    scope = null;
+  }
+}
 
 /** 結果の写し（覚えた答えを 2 回以上渡すので、受け取った側が書き換えても覚えは変わらないように）。素のデータだけ（数・文字・配列・オブジェクト） */
 function copy<T>(v: T): T {
@@ -82,10 +100,23 @@ function copy<T>(v: T): T {
  * 重い計算を包む。fn は状態を書き換えない（純粋）こと・答えは素のデータ（数・文字・配列・オブジェクト）であること。
  * sig は引数の印（呼ばれ方のずれを見つけるため。状態そのものは入れない・軽く）
  */
-export function unit<A extends unknown[], R>(name: string, fn: (...a: A) => R, sig?: (...a: A) => string): (...a: A) => R {
+export function unit<A extends unknown[], R>(name: string, fn: (...a: A) => R, sig?: (...a: A) => string, opt: { memo?: boolean } = {}): (...a: A) => R {
   return (...a: A): R => {
     const j = stack.length ? stack[stack.length - 1] : null;
-    if (!j || j === DIRECT) return fn(...a);
+    if (!j || j === DIRECT) {
+      // 画面を組むあいだの覚え（memoScope）：同じ状態の物（同じオブジェクト）・同じ引数の印なら、2 回目からは覚えた答えの写し
+      if (!scope || !opt.memo || typeof a[0] !== 'object' || a[0] === null) return fn(...a);
+      let m = scope.get(a[0] as object);
+      if (!m) scope.set(a[0] as object, (m = new Map()));
+      const k = `${name}|${sig ? sig(...a) : ''}`;
+      if (m.has(k)) {
+        SLICE_STAT.memoHits++;
+        return copy(m.get(k)) as R;
+      }
+      const v = fn(...a);
+      m.set(k, copy(v));
+      return v;
+    }
     const sg = sig ? sig(...a) : '';
     if (j.pos < j.cache.length) {
       const h = j.cache[j.pos];
