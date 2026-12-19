@@ -3567,7 +3567,10 @@ function introPending(): boolean {
  * 会話・画面・吹き出し・置くモード・発掘・流れの案内・チュートリアルのあいだは出さない（次の機会に）
  */
 let cardCheck = 0;
+/** 束 Q（W1C）R6-10：月次報告を次のコマで開く（そのあいだにカード・経営会議を先に出さない） */
+let reportSoon = false;
 function maybeCard(now: number) {
+  if (reportSoon) return;
   if (now - cardCheck < 400) return;
   cardCheck = now;
   flushCardToasts();
@@ -5206,7 +5209,17 @@ function advance(days: number) {
       save();
       // 流れの案内のあいだは、終わってから出す
       if (tour) tourReport = rep;
-      else showReport(rep);
+      else {
+        // 束 Q（W1C）R6-10：締めの計算のコマと、月次報告の画面を組むコマを分ける（1 コマに詰めると 0.12 秒〜止まっていた）。
+        // 時間はこの場で止め（月末ポーズ）、画面は次のコマで開く
+        speed = 0;
+        s.monthPause = true;
+        reportSoon = true;
+        requestAnimationFrame(() => {
+          reportSoon = false;
+          showReport(rep);
+        });
+      }
       break;
     }
   }
