@@ -111,14 +111,17 @@ describe('突発のできごと：出る時', () => {
     expect(contestingTop(c)).toBe(false);
     for (let mk = 0; mk < due; mk++) expect(eventDue(c, mk)).toBeNull();
     expect(eventDue(c, due)).not.toBeNull();
-    // 外交：石板を読んでいても、1 位を争っている月は使者が来ない
+    // 外交：1 位を争っている月は、使者・提案を控える。ただし、はじめての使者だけは来る
+    // （束 Q・W4S：物語の山場＝問い 2 の答え。通常の遊び方の通しで 1 度も来なかった）
     const e = epic();
     e.tablets = ['tab_e3b'];
     e.day += 30;
     e.reports[0].rank = 1;
-    expect(diploCompany(e)).toBeNull();
-    e.reports[0].rank = 4;
     expect(diploCompany(e)?.kind).toBe('meet');
+    for (let m = 0; m < 12; m++) {
+      e.day += 30;
+      expect(diploCompany(e)).toBeNull();
+    }
   });
 
   it('同じセーブ（シード）なら、同じできごとが同じ締めに出る（再現できる）', () => {
