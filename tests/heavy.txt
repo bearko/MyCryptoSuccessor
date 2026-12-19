@@ -12,3 +12,4 @@ tests/island-p1-legal.test.ts
 tests/island-p1-dig.test.ts
 tests/island-p1-ui7e.test.ts
 tests/island-p1-acct.test.ts
+tests/island-p1-w1c-memo.test.ts

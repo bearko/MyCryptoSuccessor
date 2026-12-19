@@ -116,12 +116,22 @@ html.is-uxc #isl-ui .isl-btn:focus-visible {
 html.is-uxc #isl-ui .isl-btn:focus-visible::after {
   box-shadow: inset 0 0 0 2px var(--ux-cyan), inset 4px 4px 0 0 var(--ux-hi);
 }
-/* btn() を通らないボタン（h('button') の 94 か所）：形はそのまま、押した手応え（沈む）だけ付ける */
-html.is-uxc #isl-ui button:not(.isl-btn):not([class*='ux-']):not([data-ux-key]) {
+/* btn() を通らないボタン（h('button') の 94 か所）：形はそのまま、押した手応え（沈む）だけ付ける。
+   押した印の class（is-ux-down）自身が「ux-」を含むので、目印は「ux- で始まる class」で見る。
+   :where で軽くして、部品ごとの沈み（上の帯のキー・カードほか）があればそちらを使う */
+html.is-uxc #isl-ui :is(button, [role='button']):where(:not(.isl-btn):not([class^='ux-']):not([class*=' ux-']):not([data-ux-key])) {
   transition: translate 60ms steps(2, end);
 }
-html.is-uxc #isl-ui button.is-ux-down:not(.isl-btn):not([class*='ux-']):not([data-ux-key]) {
+html.is-uxc #isl-ui .is-ux-down:is(button, [role='button']):where(:not(.isl-btn):not([class^='ux-']):not([class*=' ux-']):not([data-ux-key])) {
   translate: 0 2px;
+}
+/* もう選ばれている物（沈んだ形のまま）も、押した瞬間は光って応える */
+html.is-uxc #isl-ui .is-ux-down:where(.is-on, .is-cur, .is-sel, [aria-pressed='true'], [aria-selected='true'], [aria-checked='true']) {
+  filter: brightness(1.25);
+}
+/* 脈打つ・光るキーは、押しているあいだ止める（沈んだ形を見せる） */
+html.is-uxc #isl-ui .isl-btn.is-ux-down {
+  animation: none;
 }
 
 /* ---------- 札の器（.isl-sheet）：機械の胴の板・ねじ・見出し・✕ のキー */

@@ -431,6 +431,10 @@ html.is-uxc .ux-switch[aria-checked='true'] .ux-switch-knob {
   background: var(--ux-good);
   box-shadow: inset 2px 2px 0 #b9ffd8, inset -2px -2px 0 var(--ux-good-lo);
 }
+/* 押しているあいだ、つまみが半分動く（離すと切り替わる） */
+html.is-uxc .ux-switch.is-ux-down .ux-switch-knob {
+  transform: translateX(14px);
+}
 html.is-uxc .ux-switch-state {
   min-width: 2.2em;
   color: var(--ux-k5);
@@ -722,6 +726,9 @@ html.is-uxc .ux-pop-say {
   position: relative;
   cursor: pointer;
   min-height: 44px;
+}
+html.is-uxc .ux-pop-say.is-ux-down {
+  translate: 0 2px;
 }
 html.is-uxc .ux-pop-text {
   margin: 0;

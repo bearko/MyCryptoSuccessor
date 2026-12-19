@@ -14,6 +14,8 @@ import { openDigSummaryUx, openMonthReportUx } from './report';
 import { setDeps } from './s-deps';
 import { uxs, uxsBoot } from './s-slots';
 import { installW } from './w-boot';
+import { uxo } from './o-slots';
+import { openTitleUx } from './title';
 // 段 UIX4a：段の絵の表を全部登録しておく（土台の部品の ico が、どの段の絵の名前でも描けるように。どれも上の束がもう読んでいるので、束の分かれ方は変わらない）
 import './micons';
 import './s-icons';
@@ -37,6 +39,8 @@ export function install(d: UxsDeps) {
   installH(d.h);
   installR(d.r);
   installT(d.t);
+  // 束 Q・W2G：題の画面
+  uxo.title = openTitleUx;
 }
 // 読めたら、入れ方を差し込み口の横に置く（入口が先に読んだとき、本体が起動のその場で入れる）
 uxsBoot.install = install;

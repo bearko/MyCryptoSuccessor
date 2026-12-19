@@ -314,7 +314,7 @@ export function openCheerUx(v: CheerView) {
   const say = sayBox(v.say);
   const lamps = lampRow(9, false);
   const stamp = el('span.uxw-end-stamp', uxIcon('check', { color: '#1a1c2e' }), el('b', v.kind === 'clear' ? t('達成', 'Cleared') : t('制覇', 'Conquered')));
-  const body: Kid[] = [lamps, el('div.uxw-end-town', uxTape(v.kind === 'clear' ? t('フェーズ 1', 'Phase 1') : t('ランド', 'Land'), 'amber'), stamp)];
+  const body: Kid[] = [lamps, el('div.uxw-end-town', uxTape(v.kind === 'clear' ? t('はじめての制覇', 'First conquest') : t('ランド', 'Land'), 'amber'), stamp)];
   let bonus: Odo | null = null;
   if (v.bonus) {
     bonus = new Odo({ digits: rpDigits(v.bonus.n), size: 'l', cls: 'ux-odo--amber' });

@@ -78,7 +78,15 @@ islandDebug.settle()                      // いまの状態をそろえる。�
 islandDebug.pending()                     // いま出るはずのもの（空なら静か）
 islandDebug.screens()                     // 下の帯の画面の一覧（開いている部門 × サブタブ × まとめた画面の部分。menus.ts から）：{ id, dept, sub, part, name, deptName, off }
 islandDebug.open(id)                      // 画面を id で開く。開けたら true・開けなければ理由（'needs-land'・'dept-closed'・'no-shop' …）
+islandDebug.title()                       // 題の画面を出す（束 Q・W2G。開いている窓・会話は片付ける。［はじめる］［つづきから］でそのまま遊べる）
 ```
+
+### 題の画面（束 Q・W2G）
+起動すると、まず題の画面が出る（［はじめる］／［つづきから］を押すまで時間は止まり、手引き・会話・カードは始まらない）。道具は URL の印で選ぶ：
+- `?title=0`：題の画面を出さずに、いままでどおり地図から始める。**`lib.mjs` の `openGame` は既定でこれを付ける**（`shot`・`frames`・`catalog`・`saves-check` はそのまま動く）。
+- `?title=1`：同じタブで 1 度通ったあとでも出す。`openGame({ title: true })` はこれを付けて、主役のキー（`.uxo-title .uxo-main`）を押し、題の画面が消えるまで待つ（`passTitle`）。`tut-run.mjs` はこの道（初めての人と同じ）。
+- 印が無いとき：題の画面を出す。ただし同じタブで 1 度通ったあとの読み直し（言語の切り替え・`islandDebug.load(…, { reload: true })`）は出さない。
+- 自分で開く道具（`/mnt/user-data/outputs/succ-q/kit/qa.cjs` など）は、URL に `?title=0` を付けるか、`.uxo-title .uxo-main` を押してから使う。上の帯（`.uxm-hud`）は題の画面のうしろで先に出来ているので、それを待つだけでは足りない。
 
 `open` の id：`tab.<部門>.<サブタブ>`（まとめた画面の 2 つ目からの部分は、うしろに `.<部分>`。例 `tab.hr.staff.org`）・`shop`（1 軒目）・`shop.<uid>`・`deleg.<部門>`（担当の任命）・`headtalk.<部門>`（部長との会話）・`brand`（ブランド力）。
 部長との会話に替わる部門（人事）も、`tab.hr.*` は詳しい画面のほうを開く。
