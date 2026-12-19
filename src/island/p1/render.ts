@@ -19,7 +19,7 @@ import { chiefHome } from './digmeet';
 import { WALKER_ART } from './walkers';
 import { townLooks } from './townlook';
 import * as deco from './mapdeco';
-import { flag, frontEdges, hasArt, pennant, roofTop, shopDeco } from './mapdeco';
+import { flag, frontEdges, hasArt, pennant, roofTop, shopDeco, smoke } from './mapdeco';
 import { borderAt } from './tariff';
 import { MAPVIZ_COLOR, areaCells, routeLines, type Heat } from './mapviz';
 
@@ -70,7 +70,9 @@ function cart(ctx: CanvasRenderingContext2D, x: number, y: number) {
 }
 
 /** reduced-motion（脈打つ演出を止める。テストでは matchMedia が無い） */
-const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rmq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+/** R6-05 付録：呼ぶたびに matchMedia を作らない（端末の設定が変わればそのまま追いかける）。設定の「動きを減らす」（is-calm）も */
+const reducedMotion = () => !!rmq?.matches || (typeof document !== 'undefined' && document.documentElement.classList.contains('is-calm'));
 
 /**
  * 段 UX1（B-2）：チュートリアルの「ここに建ててみて！」のマス。縁は画面で 3px の金色、まわりに金色の輪が 1.2 秒ごとに外へ広がる。
@@ -295,7 +297,8 @@ export function drawP1(ctx: CanvasRenderingContext2D, s: P1State, cam: Camera, w
     areaEdge(ctx, s, ac.mine, MAPVIZ_COLOR.mine, cam.zoom, visible);
   }
   // 段 MAP1：サプライチェーンの線（調達＝橙の点線・輸送＝青の点線と「N 日」の札）。地面の層（荷車・人は上を通る）
-  if (viz?.lines) drawRoutes(ctx, s, cam.zoom, now, visible);
+  // 点線の流れは遊びの時計（anim.clock）で：時間を止めているあいだは流さない（R10-07 の飾りの描き直しで流れて見えないように）
+  if (viz?.lines) drawRoutes(ctx, s, cam.zoom, anim?.clock ?? now, visible);
 
   // 営業（Rare の町 ②）：商圏の塗り分け（マスごとに、お客さんがいちばん行く会社の色。濃いほど取り分が大きい。仮の塗り。docs/ISLAND_ART_TODO.md）
   if (areaOverlay.on && s.area) {
@@ -322,6 +325,7 @@ export function drawP1(ctx: CanvasRenderingContext2D, s: P1State, cam: Camera, w
   type Item = { depth: number; draw: () => void };
   const items: Item[] = [];
   const look = artLook(s);
+  const crafting = s.slots.some((sl) => sl.running);
   // 止まっている理由（0.25 秒に 1 回。吹き出しと同じ）
   const stops = new Map<number, Stop>();
   for (const x of bubbleList(s)) if (!('kind' in x.st)) stops.set(x.b.uid, x.st.stop);
@@ -352,6 +356,17 @@ export function drawP1(ctx: CanvasRenderingContext2D, s: P1State, cam: Camera, w
           drawVacant(ctx, b, def, now, shutterFx.get(b.uid) ?? null);
           return;
         }
+        // R5-04：置いた瞬間の足場の落下・完成の小さな跳ね
+        const lift = buildLift(b.uid, now);
+        if (lift) {
+          ctx.save();
+          ctx.translate(0, Math.round(lift));
+        }
+        drawOwned();
+        if (lift) ctx.restore();
+      },
+    });
+    function drawOwned() {
         // R10-16：店員・職人がいない／休憩中は暗く。R10-06：本店（工房）は明るく（地図でいちばん暗い絵だった）
         const st = b.owner === 'me' && b.left <= 0 ? stops.get(b.uid) : undefined;
         const dim = !!st && DIM_STOPS.has(st);
@@ -376,7 +391,7 @@ export function drawP1(ctx: CanvasRenderingContext2D, s: P1State, cam: Camera, w
         const y0 = fc.y + 55 - (im.naturalHeight - 31);
         const fl = b.dir === 'ld' || b.dir === 'ru';
         const at = (f: number) => ({ x: left + iw * f, y: y0 + roofTop(im, fl ? 1 - f : f) + 10 });
-        const fr = Math.floor(now / 300) % 2;
+        const fr = reducedMotion() ? 0 : Math.floor(now / 300) % 2;
         if (b.owner !== 'me') {
           const p = at(0.3);
           pennant(ctx, p.x, p.y, color, fr);
@@ -395,8 +410,9 @@ export function drawP1(ctx: CanvasRenderingContext2D, s: P1State, cam: Camera, w
         }
         // 自社の建物：設備投資の段の合計で、手前ののぼりが増える（1 段〜1 本・4 段〜2 本）
         if (b.owner === 'me') shopDeco(ctx, fc.x, fc.y, Object.values(b.inv ?? {}).reduce((a: number, v) => a + (v ?? 0), 0), OWN, fr);
-      },
-    });
+        // R10-07：作っている工房の煙突から煙（計画中・一時停止でも飾りとして流れる。reduced-motion では出さない）
+        if (ws && crafting && !reducedMotion()) smoke(ctx, at(0.62), now, b.uid);
+    }
   }
   // 荒れ地の旗（発掘許可あり）：建物と同じく奥から手前へ
   wastes.forEach(([i0, j0], k) => {
@@ -787,6 +803,29 @@ function hexA(hex: string, a: number) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a.toFixed(3)})`;
 }
+/**
+ * R5-04：建てた手応え（main.ts が入れる。値は performance.now）。drop：置いた瞬間に足場が上から落ちてくる（0.35 秒・最後に小さく弾む）。
+ * pop：完成で建物が小さく跳ねる（0.45 秒）。画面を押せば消す（main.ts）。reduced-motion では入れない
+ */
+export const buildFx = { drop: new Map<number, number>(), pop: new Map<number, number>() };
+export const DROP_MS = 350;
+export const POP_MS = 450;
+/** 建てた手応えの、いまの上下のずれ（ワールド座標。上がマイナス） */
+export function buildLift(uid: number, now: number): number {
+  const d = buildFx.drop.get(uid);
+  if (d != null) {
+    const k = (now - d) / DROP_MS;
+    if (k < 0) return -90;
+    if (k < 0.75) return -90 * (1 - k / 0.75) ** 2;
+    if (k < 1) return -10 * Math.sin(((k - 0.75) / 0.25) * Math.PI);
+  }
+  const p = buildFx.pop.get(uid);
+  if (p != null) {
+    const k = (now - p) / POP_MS;
+    if (k >= 0 && k < 1) return -14 * Math.sin(k * Math.PI);
+  }
+  return 0;
+}
 /** 他社の店が撤退した時刻（performance.now。シャッターが下りる演出。main.ts が月の締めで入れる） */
 export const shutterFx = new Map<number, number>();
 const SHUTTER_MS = 2200;
@@ -914,7 +953,8 @@ function areaEdge(ctx: CanvasRenderingContext2D, s: P1State, cells: Map<number, 
 let routeMemo: { s: P1State | null; t: number; lines: ReturnType<typeof routeLines> } = { s: null, t: 0, lines: [] };
 function drawRoutes(ctx: CanvasRenderingContext2D, s: P1State, zoom: number, now: number, visible: (i: number, j: number) => boolean) {
   // R6-05：線の形と動きの旗は 0.25 秒に 1 回だけ（routeLines は毎回、鍵の文字列を作って調べていた）
-  if (routeMemo.s !== s || now - routeMemo.t > 250 || now < routeMemo.t) routeMemo = { s, t: now, lines: routeLines(s) };
+  const tm = typeof performance !== 'undefined' ? performance.now() : now;
+  if (routeMemo.s !== s || tm - routeMemo.t > 250 || tm < routeMemo.t) routeMemo = { s, t: tm, lines: routeLines(s) };
   const lines = routeMemo.lines;
   if (!lines.length) return;
   const flow = !reducedMotion();

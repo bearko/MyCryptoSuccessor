@@ -174,3 +174,20 @@ export function frontEdges(ctx: CanvasRenderingContext2D, cs: [number, number][]
   ctx.stroke();
   ctx.restore();
 }
+
+/**
+ * R10-07：煙突の煙。灰色の四角の塊が 3 つ、1.8 秒で上って薄れる（絵の画素にそろえる）。p：煙の出る所（屋根の上）
+ */
+export function smoke(ctx: CanvasRenderingContext2D, p: { x: number; y: number }, now: number, seed: number) {
+  const T = 1800;
+  for (let k = 0; k < 3; k++) {
+    const f = ((now + seed * 97 + (k * T) / 3) % T) / T;
+    const sz = 6 + Math.round(f * 8) * 2;
+    const x = p.x - 4 + Math.round(Math.sin(f * 3 + k) * 4 + f * 14);
+    const y = p.y - 14 - Math.round(f * 46);
+    ctx.globalAlpha = 0.55 * (1 - f);
+    px(ctx, x - sz / 2, y - sz / 2, sz, sz, '#d9dde3');
+    px(ctx, x - sz / 2, y + sz / 2 - 2, sz, 2, '#9aa0aa');
+  }
+  ctx.globalAlpha = 1;
+}

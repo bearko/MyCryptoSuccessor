@@ -4,7 +4,7 @@
  * 時計（clock）はゲームの時間で進み、メニューを開いて止めているあいだは動かない。
  */
 import { heroById, heroFacesRight } from '../../game/catalog';
-import { drawRef } from '../../render/images';
+import { drawRef, fileOf, img, ready } from '../../render/images';
 import { center } from '../render';
 import type { Mat } from './data';
 import { WALKER_ART } from './walkers';
@@ -80,7 +80,37 @@ export function along(path: [number, number][], f: number): { i: number; j: numb
   return { i: ai + (bi - ai) * t, j: aj + (bj - aj) * t, di: bi - ai, dj: bj - aj };
 }
 
-const HERO = 74;
+/** R10-08：人は絵のまま 64（以前は 74 に引き伸ばしてにじんでいた） */
+const HERO = 64;
+
+/**
+ * R10-08：歩く人の絵に 1px の暗い縁を付けた版を 1 度だけ作る（建物の黒い輪郭にそろえる）。
+ * 小さな canvas にしておくと、毎回大きな絵の一覧（アトラス）から切り出さずに済む。読み込み前は null
+ */
+const outlined = new Map<string, HTMLCanvasElement>();
+function walkerPic(ref: string): HTMLCanvasElement | null {
+  const hit = outlined.get(ref);
+  if (hit) return hit;
+  if (typeof document === 'undefined' || !ready(img(fileOf(ref)))) return null;
+  const P = 2;
+  const W = HERO + P * 2;
+  const base = document.createElement('canvas');
+  base.width = base.height = W;
+  const bg = base.getContext('2d')!;
+  bg.imageSmoothingEnabled = false;
+  drawRef(bg, ref, P, P, HERO, HERO);
+  const out = document.createElement('canvas');
+  out.width = out.height = W;
+  const g = out.getContext('2d')!;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.drawImage(base, dx, dy);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#181818';
+  g.fillRect(0, 0, W, W);
+  g.globalCompositeOperation = 'source-over';
+  g.drawImage(base, 0, 0);
+  outlined.set(ref, out);
+  return out;
+}
 
 /**
  * ヒーローを地図の上で歩かせて描く（Workshop のお客さんと同じ：進む向きに体を向け、歩くと小さく跳ねる）。
@@ -93,27 +123,32 @@ export function drawWalker(ctx: CanvasRenderingContext2D, hero: number, i: numbe
   const c = center(i, j);
   const facing = (di - dj) * 100 < 0 ? -1 : 1;
   const flip = heroFacesRight(hero) ? facing < 0 : facing > 0;
-  const hop = Math.abs(Math.sin(bob)) * 7;
-  const s = HERO / 64;
-  const x = c.x - (flip ? 64 - h.cx : h.cx) * s;
-  const y = c.y + 6 - HERO - hop;
+  const hop = Math.round(Math.abs(Math.sin(bob)) * 6);
+  const x = Math.round(c.x - (flip ? 64 - h.cx : h.cx));
+  const y = Math.round(c.y + 6 - HERO - hop);
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.beginPath();
-  ctx.ellipse(c.x, c.y + 4, 20, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // R10-08：影は楕円をやめ、絵の画素にそろえた 3 段の四角（建物の土台の影と同じ硬さ）
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  const sx = Math.round(c.x);
+  const sy = Math.round(c.y);
+  ctx.fillRect(sx - 12, sy, 24, 2);
+  ctx.fillRect(sx - 16, sy + 2, 32, 4);
+  ctx.fillRect(sx - 12, sy + 6, 24, 2);
+  const pic = walkerPic(h.image);
   if (flip) {
     ctx.translate(x + HERO, y);
     ctx.scale(-1, 1);
-    drawRef(ctx, h.image, 0, 0, HERO, HERO);
-  } else drawRef(ctx, h.image, x, y, HERO, HERO);
+    if (pic) ctx.drawImage(pic, -2, -2);
+    else drawRef(ctx, h.image, 0, 0, HERO, HERO);
+  } else if (pic) ctx.drawImage(pic, x - 2, y - 2);
+  else drawRef(ctx, h.image, x, y, HERO, HERO);
   ctx.restore();
   if (carry && carry.complete && carry.naturalWidth) {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(carry, c.x - 16, y - 30, 32, 32);
+    ctx.drawImage(carry, Math.round(c.x - 16), y - 30, 32, 32);
     ctx.restore();
   }
 }

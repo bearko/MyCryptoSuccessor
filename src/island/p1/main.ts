@@ -126,7 +126,7 @@ import {
 import type { LevelUp } from './hero';
 import { openMuseum } from './museumui';
 import { along, newAnim, type Walker } from './anim';
-import { areaOverlay, drawP1, invalidateGround, shutterFx, type MapViz, type P1Ghost } from './render';
+import { DROP_MS, POP_MS, areaOverlay, buildFx, drawP1, invalidateGround, shutterFx, type MapViz, type P1Ghost } from './render';
 import { crispDpr, crispSteps, homeZoom, snapZoom } from './crisp';
 import { daysHeat, popPlace, shopHeat, shopHeatAt, landZoomSteps, type Heat } from './mapviz';
 import { openTrade } from './tradeui';
@@ -1583,6 +1583,7 @@ function tryPlace() {
     const r = build(s, placing.id, placing.i, placing.j, placing.dir);
     if (typeof r === 'string') toast(errOf(placing.id, r));
     else {
+      buildHit(r.uid);
       toast(t(`${name}の工事を始めました（${P1B[placing.id].days} 日）`, `Started building: ${name} (${P1B[placing.id].days} days)`));
       // お金が減るときは資金の演出で同じ音が鳴る。無料（工房）のときだけここで鳴らす
       if (!P1B[placing.id].cost) sfx.play('place');
@@ -4686,6 +4687,9 @@ const mapXY = (e: PointerEvent) => {
 addEventListener(
   'pointerdown',
   (e) => {
+    // R5-04：建てた手応えの動きは、押せば飛ばす
+    buildFx.drop.clear();
+    buildFx.pop.clear();
     if (!onMapLayer(e)) return;
     const onCanvas = e.target === canvas;
     if (onCanvas) canvas.setPointerCapture(e.pointerId);
@@ -4849,6 +4853,21 @@ function craftFx(uid: number) {
   if (overviewOn() || digOpen()) return;
   const at = bldFoot(uid);
   if (at) mapFx('hammer-sparks', at[0], at[1] - 40, { scale: Math.max(1, cam.zoom * 3), thin: `craft:${uid}`, seed: (uid * 17 + Math.floor(performance.now())) >>> 0 });
+}
+/** 地図の動きを減らす（端末の設定か、設定の「動きを減らす」） */
+const stillMap = () => reduceMotion() || document.documentElement.classList.contains('is-calm');
+/**
+ * R5-04：置いた瞬間の手応え。マスごとに土ぼこり（poof）・足場が上から落ちてきて小さく弾む（render.ts の buildFx）。
+ * 音はいまの「置いた」の音（tryPlace）。動きを減らす設定では出さない
+ */
+function buildHit(uid: number) {
+  if (stillMap() || digOpen()) return;
+  const b = s.buildings.find((x) => x.uid === uid);
+  if (!b) return;
+  const t0 = performance.now();
+  buildFx.drop.set(uid, t0);
+  const z = Math.max(1, cam.zoom * 3);
+  cells(defOf(b), b.i, b.j, b.dir).forEach(([i, j], k) => mapFx('poof', (i - j) * 100, (i + j) * 55 + 20, { scale: z, palette: FX_PAL.dust, delay: DROP_MS * 0.75 + 40 * k, seed: uid * 11 + k }));
 }
 /** 段 FACTORY1a：建て替えが終わった：マスごとに足場が外れる土ぼこり（poof）と、まんなかで金の光（sunburst）。縮小の全体表示・発掘・reduced-motion では出さない */
 function upFx(uid: number) {
@@ -5067,7 +5086,8 @@ function tradeAnim(walk = true) {
   anim.gates = gates;
   if (anim.tolls) anim.tolls = anim.tolls.filter((x) => anim.clock - x.t < 1600);
 }
-const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rmq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+const reduceMotion = () => !!rmq?.matches;
 const animating = () => !!anim.mark || !!anim.tolls?.length || !!anim.trucks?.length || anim.crowd.length > 0 || anim.walkers.length > 0 || !!anim.buyer || s.trips.length > 0 || !!s.orders?.length || anim.plus.length > 0 || s.slots.some((sl) => sl.running) || [...anim.coins.values()].some((l) => l.some((c) => anim.clock - c.t < 2600));
 let lastDraw = 0;
 let last = performance.now();
@@ -5091,6 +5111,8 @@ function advance(days: number) {
     if (gs.reached) news(t(`🎯 目標の「${SKILL[gs.reached]?.name ?? gs.reached}」に届きました`, `🎯 Goal reached: ${SKILL[gs.reached]?.name ?? gs.reached}`), { kind: 'promo' });
     for (const b of r.finished) {
       fx.push({ uid: b.uid, start: performance.now() });
+      // R5-04：完成で小さく跳ねる
+      if (!stillMap()) buildFx.pop.set(b.uid, performance.now());
       news(t(`${bName(b)}が完成しました！`, `${bName(b)} is complete!`), { kind: 'build', group: 'built', name: bName(b) });
       sfx.play('done');
     }
@@ -5437,6 +5459,14 @@ let lastHeld = false;
  * R6-18：札（シート）が地図を覆いきっているあいだは、地図を描かない（覆いが外れたコマで 1 回描く）。
  * 札が落ち着いているとき（uxm-rest）だけ、0.5 秒に 1 回、画面の 5 点に地図が出ているかを調べる
  */
+/** R10-07：町の飾りを動かす間隔（1 秒に 8 コマ） */
+const DECOR_MS = 125;
+/** 飾りがあるか（自社か他社の建物がある。建物の数が変わったときだけ数え直す） */
+let decorMemo = { n: -1, on: false };
+function decorOn(): boolean {
+  if (decorMemo.n !== s.buildings.length) decorMemo = { n: s.buildings.length, on: s.buildings.some((b) => b.owner !== 'town') };
+  return decorMemo.on && !overviewOn();
+}
 let coverAt = -1e9;
 let covered = false;
 function mapCovered(now: number): boolean {
@@ -5521,6 +5551,14 @@ function frame(now: number) {
   if (!held && speed > 0 && now - lastDraw > 33 && animating()) dirty = true;
   // 段 UX1（B-2）：「ここに建ててみて！」の金色の輪は、時間を止めていても脈打つ
   if (anim.mark && now - lastDraw > 33) dirty = true;
+  // R5-04：建てた手応えの動き（0.35〜0.45 秒）のあいだは毎コマ
+  if (buildFx.drop.size || buildFx.pop.size) {
+    for (const m of [buildFx.drop, buildFx.pop]) for (const [k, t0] of m) if (now - t0 > POP_MS + 50) m.delete(k);
+    dirty = true;
+  }
+  // R10-07：町の飾り（旗・のぼり・煙）は、計画中・一時停止でも 1 秒に 8 コマで動かす（時間は進めない）。
+  // 窓が地図を覆っているとき（mapCovered）・タブが隠れているとき（rAF が止まる）・動きを減らす設定では動かさない
+  if (now - lastDraw > DECOR_MS && !stillMap() && decorOn()) dirty = true;
   // 段 TRADE1b：縮小した地図の輸入のトラックは、時間を止めていても往復する
   if (anim.trucks?.length && overviewOn() && now - lastDraw > 33) dirty = true;
   lastWater = wf;
