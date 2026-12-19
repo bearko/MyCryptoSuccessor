@@ -159,6 +159,45 @@ export class Music {
     return t < this.eng.now + 0.02 ? t + bar : t;
   }
 
+  /**
+   * 束 Q（W2D）：次の拍の頭で曲を替える（発掘・報告。頼んでから 0.5 秒まで）。小節の頭を待たない。
+   * 予約ずみの前の曲の音は、前の出口を絞って消す（0.12 秒）。返り値：替わる時刻
+   */
+  cueBeat(name: SongName): number {
+    if (!this.song || name === this.name) {
+      this.pending = null;
+      return this.eng.now;
+    }
+    const beat = this.step * 4;
+    const k = Math.ceil((this.eng.now + 0.05 - this.t0) / beat);
+    const t = this.t0 + Math.max(0, k) * beat;
+    this.pending = null;
+    this.prev = { song: this.song, t0: this.t0 };
+    const old = this.decks[this.cur];
+    old.out.gain.cancelScheduledValues(t);
+    old.out.gain.setValueAtTime(1, t);
+    old.out.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    this.cur = 1 - this.cur;
+    const d = this.decks[this.cur];
+    d.out.gain.cancelScheduledValues(0);
+    d.out.gain.setValueAtTime(0.0001, this.eng.now);
+    d.out.gain.setValueAtTime(1, Math.max(0, t - 0.001));
+    this.song = SONGS[name];
+    this.name = name;
+    this.t0 = t;
+    this.n = 0;
+    // 層は、その場で全部の大きさに（小節をかけて入れない）
+    const want = new Set<Layer>(this.song.layers ?? LAYERS.slice(0, this.level));
+    for (const k of LAYERS) {
+      const g = d.layer[k].gain;
+      g.cancelScheduledValues(0);
+      g.setValueAtTime(want.has(k) ? 1 : 0.0001, Math.max(0, t - 0.001));
+    }
+    this.on = want;
+    this.pump();
+    return t;
+  }
+
   /** 層の数（1〜5）。小節の頭で効く */
   setLevel(n: number): void {
     this.level = Math.max(1, Math.min(5, Math.round(n)));

@@ -1,0 +1,32 @@
+/* 束 Q：セーブを守る札（savestop.ts）。地図・帯・画面の上を全部覆う */
+html .uxs-stop {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(11, 13, 23, 0.82);
+}
+html .uxs-stop-plate {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 440px;
+  width: 100%;
+  padding: 24px 20px 20px;
+}
+html .uxs-stop-plate > .ux-tape {
+  align-self: flex-start;
+  font-size: 18px;
+}
+html .uxs-stop-text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+}
+html .uxs-stop-plate > button {
+  min-height: 48px;
+  align-self: stretch;
+}

@@ -1,7 +1,7 @@
 
 import { type DigSummary } from './digmeet';
 import { t } from '../../i18n';
-import { jamOf, type FlowKey, type P1State, type Report, type Stage } from './model';
+import { jamOf, rankName, type FlowKey, type P1State, type Report, type Stage } from './model';
 import { type Speech } from './card';
 import type { Plan } from './plan';
 import { type Ctx } from './screens';
@@ -144,7 +144,8 @@ export function openMonthReport(ctx: Ctx, r: Report, hooks: ReportHooks, then?: 
   const again = announced.has(r);
   announced.add(r);
   // 段 UIX2s：新しい画面（uix/screens/report.ts）。発表を 1 回だけにする決まり（again）は今のまま
-  return uxs.report!(ctx, r, hooks, then, again);
+  // 他社の名前は今の言葉で（束 Q・R4-16。締めたときの言葉で記録に残っている）
+  return uxs.report!(ctx, { ...r, area: r.area.map((x) => ({ ...x, name: rankName(x) })) }, hooks, then, again);
 }
 
 // ---------------------------------------------------------------- 発掘作業のまとめ報告（docs/ISLAND_PHASE1.md「まとめ報告」）

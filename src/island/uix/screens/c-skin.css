@@ -505,6 +505,32 @@ html.is-uxc #isl-ui .isl-sheet-box > .isl-dband :is(.isl-dband-go, button.isl-db
 html.is-uxc #isl-ui .isl-sheet-box > .isl-dband button.isl-dband-lead.is-on {
   color: var(--ux-amber);
 }
+/* 束 Q（R7-04・R4-12・R4-16）：帯は 1 行。名前・理解度・「パネル ›」は縮めず、部長のキーと「次の節目」だけが縮んで「…」で切れる
+   （部長のキーが縮まないと「パネル ›」が画面の外へ押し出され、次の節目の字が右のキーの下に潜っていた） */
+html.is-uxc #isl-ui .isl-sheet-box > .isl-dband {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+html.is-uxc #isl-ui .isl-sheet-box > .isl-dband :is(.isl-dband-name, .isl-dband-lv, .isl-dband-go) {
+  flex: none;
+}
+html.is-uxc #isl-ui .isl-sheet-box > .isl-dband .isl-dband-next {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.is-uxc #isl-ui .isl-sheet-box > .isl-dband button.isl-dband-lead {
+  flex: 0 1 auto;
+  min-width: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.is-uxc #isl-ui .isl-sheet-box > .isl-dband .isl-dband-go {
+  margin-left: auto;
+}
 
 /* ==================================================================== 設定とシステムの札：キーの列（1 列。左に名前・右に今の値） */
 html.is-uxc #isl-ui .isl-sheet-body:has(> .isl-sys-list) > .isl-dim {
@@ -938,4 +964,37 @@ html.is-uxc.is-calm #isl-ui :is(.isl-toast.uxc-sig, .isl-praise.uxc-hit, .isl-mi
 }
 html.is-uxc.is-calm #isl-ui .isl-tour.uxc-run .isl-tour-steps::after {
   display: none;
+}
+
+/* ==================================================================== 束 Q（R4-13）：ブランド力の画面（landui.ts の openBrand・今の要素）と炎上の札（csui.ts の flameCard）
+   ほかの画面にそろえて、日本語の字は 16px（いまのブランド力の大きな数字とグラフの目盛りはそのまま）。角は付けない */
+html.is-uxc #isl-ui .isl-sheet-body:has(> .isl-brand-top) :is(h3, p, small, li, b, span):not(.isl-brand-big, .isl-brand-big *),
+html.is-uxc #isl-ui .isl-flame :is(h3, p, small, b) {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+html.is-uxc #isl-ui .isl-sheet-body:has(> .isl-brand-top) :is(.isl-card2, .isl-brand-skill, .isl-brand-log),
+html.is-uxc #isl-ui .isl-flame {
+  border-radius: 0;
+}
+
+/* 束 Q（R4-14）：置くモードの「場所の見込み」（p1.css の .isl-site・12px）と、目標との比べの札（ui8.css の .isl-cv-bullet・12px）も 16px・角なし */
+html.is-uxc #isl-ui .isl-site {
+  min-width: min(300px, 92vw);
+  border-radius: 0;
+}
+html.is-uxc #isl-ui :is(.isl-site-head, .isl-site-row) > b {
+  white-space: nowrap;
+}
+html.is-uxc #isl-ui :is(.isl-site-head small, .isl-site-row, .isl-cv-bullet) {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+html.is-uxc #isl-ui .isl-note-meters .isl-cv-bullet {
+  border-radius: 0;
+}
+
+/* 束 Q（R4-15）：設定の「最初から」（会社が消える）は、ほかのキーから離して置く（赤い形は今の入口の is-danger） */
+html.is-uxc #isl-ui .isl-sys-list > .isl-btn.is-danger {
+  margin-top: 24px;
 }

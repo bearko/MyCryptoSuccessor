@@ -13,7 +13,7 @@ import { coinsFly, coinsPop, sparks } from '../fx';
 import { later as laterOn } from '../loop';
 import { Odo, press, shake, uxKey, uxLamp, uxPlate, uxTape, vibrate } from '../parts';
 import { isCalm } from '../prefs';
-import { uxScene, uxSfx } from '../sound';
+import { uxDuck, uxScene, uxSfx } from '../sound';
 import { inkIcon, sIcon } from './s-icons';
 import { safe } from './s-press';
 import './report.css';
@@ -653,9 +653,13 @@ function pageOne(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | n
     ls[0]?.classList.add('is-on');
     ls[1]?.classList.add('is-on');
     let done = false;
+    // 数え上げのあいだ、曲を少し下げる（祝いと曲の束の口。終わる・とばす、のどちらでも戻す。念のため時間でも戻す）
+    const up = uxDuck();
+    window.setTimeout(up, countMs(s.reports.length) + 600);
     const end = () => {
       if (done) return;
       done = true;
+      up();
       odo.finish();
       odo.el.classList.add('is-done');
       // 月の締めの入金：資金の計器へ金貨が飛ぶ（0.4 秒以内。動きを減らすときは数字だけ）
@@ -672,6 +676,7 @@ function pageOne(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | n
     odo.set(r.revenue, { dur: countMs(s.reports.length), ease: (x) => 1 - Math.pow(1 - x, 2.2), onTick: (k) => uxSfx('coin', { step: k * 11.99 }), onDone: end });
     api.skip(() => {
       done = true;
+      up();
       finish();
     });
   };

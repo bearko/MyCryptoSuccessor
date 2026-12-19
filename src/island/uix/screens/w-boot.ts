@@ -3,6 +3,7 @@
  * 切のときは、このファイルも、ここから読む画面と CSS も読まない。
  */
 import type { UxwDeps } from '../../p1/uxw';
+import { cheerMiniUx, openCelebrateUx, townPlateUx } from './cheer';
 import { openCheerUx, openLetterUx } from './conquer';
 import { digUx } from './dig';
 import { openDisasterUx, roadUx } from './disaster';
@@ -15,6 +16,9 @@ export function installW(d: UxwDeps) {
   setW(d);
   uxw.letter = openLetterUx;
   uxw.cheer = openCheerUx;
+  uxw.celebrate = openCelebrateUx;
+  uxw.cheerMini = cheerMiniUx;
+  uxw.townPlate = townPlateUx;
   uxw.land = openLandUx;
   uxw.rankUp = openRankUpUx;
   uxw.sectorCard = openSectorCardUx;

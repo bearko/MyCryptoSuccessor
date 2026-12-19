@@ -509,3 +509,6 @@ html.is-uxc .uxw-road-txt {
   gap: 2px;
 }
 html.is-uxc .uxw-road-txt b { font-weight: 400; line-height: 1.3; }
+/* 束 Q（W2D・R5-08）：短い版の 1 行のまとめ（①災害・②被害。通知の紙の上） */
+html.is-uxc .uxw-ds-brief { display: grid; gap: 6px; margin: 0 0 8px; }
+html.is-uxc .uxw-ds-brief > .uxw-ds-sub { display: flex; align-items: center; gap: 8px; }

@@ -14,7 +14,7 @@ import { uxIcon } from '../icons';
 import { later, loop } from '../loop';
 import { Odo, shake, typeText, uxKey, uxLamp, uxTape, vibrate } from '../parts';
 import { isCalm } from '../prefs';
-import { uxMusic, uxSfx } from '../sound';
+import { uxDuck, uxMusic, uxSfx } from '../sound';
 import { safe } from './s-press';
 import { W } from './w-deps';
 import './conquer.css';
@@ -23,6 +23,8 @@ import type { CheerView, LetterView, UxwAct } from './w-slots';
 /** カットインの長さ（見本：2.6 秒。動きを減らすときは 1.8 秒） */
 export const CUT_MS = 2600;
 export const CUT_CALM_MS = 1800;
+/** 短い版（束 Q・W2D：3 つ目の町から・設定の「演出の長さ：短く」）のカットイン。p1/cheer.ts の CUT_SHORT_MS と同じ（テストで見る） */
+export const CUT_SHORT_MS = 1200;
 /** カットインが引く長さ（見本：220ms） */
 export const CUT_OUT_MS = 220;
 /** 曲が鳴っていないときの、連打の長さ（音の側と同じ 0.9 秒） */
@@ -76,7 +78,7 @@ export const rpDigits = (rp: number) => Math.max(2, String(Math.max(0, Math.roun
  * 場面の進み（DOM なし）：'pre'（判定のランプ・連打）→ 'cut'（カットイン）→ 'card'（札）。押すと次の段へ飛ぶ。
  * 制覇でなければ、はじめから札。どの段でも、札へ進むのは 1 回だけ
  */
-export function cutCore(kind: LetterKind, ev: { pre: () => void; cut: () => void; card: () => void }) {
+export function cutCore(kind: LetterKind, ev: { pre: () => void; cut: () => void; card: () => void }, short = false) {
   let at: 'none' | 'pre' | 'cut' | 'card' = 'none';
   const go = (to: 'pre' | 'cut' | 'card') => {
     if (at === 'card' || at === to) return;
@@ -87,7 +89,8 @@ export function cutCore(kind: LetterKind, ev: { pre: () => void; cut: () => void
     get at() {
       return at;
     },
-    start: () => go(kind === 'conquest' ? 'pre' : 'card'),
+    // 短い版（束 Q・W2D）：判定の待ちなしで、すぐカットインへ
+    start: () => go(kind === 'conquest' ? (short ? 'cut' : 'pre') : 'card'),
     /** 小節の頭が来た */
     bar: () => at === 'pre' && go('cut'),
     /** カットインが終わった */
@@ -246,6 +249,10 @@ export function openLetterUx(v: LetterView) {
   const core = cutCore(kind, {
     pre: () => {
       m.append(pre);
+      // 判定のあいだ曲を少し下げる（束 Q・W2D。カットインで戻す）
+      const up = uxDuck();
+      offs.push(up);
+      offs.push(later(barWait(uxMusic()) + 60, up));
       offs.push(chase(preLamps));
       offs.push(later(barWait(uxMusic()), () => core.bar()));
     },
@@ -257,7 +264,7 @@ export function openLetterUx(v: LetterView) {
         const r = big.getBoundingClientRect();
         offs.push(later(380, () => sparks({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, 22)));
       }
-      offs.push(later(isCalm() ? CUT_CALM_MS : CUT_MS, () => core.end()));
+      offs.push(later(v.short ? CUT_SHORT_MS : isCalm() ? CUT_CALM_MS : CUT_MS, () => core.end()));
     },
     card: () => {
       pre.remove();
@@ -285,7 +292,7 @@ export function openLetterUx(v: LetterView) {
         offs.push(later(CUT_OUT_MS, show));
       } else show();
     },
-  });
+  }, !!v.short);
   // 押すと飛ばせる（判定の途中・カットインの途中）
   m.addEventListener('pointerdown', () => {
     if (core.at === 'pre' || core.at === 'cut') {

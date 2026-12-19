@@ -19,6 +19,7 @@ import { K } from './k-deps';
 import { kIcon, noEmoji } from './k-icons';
 import './k-screens.css';
 import type { BookRow, BooksView } from '../../p1/uxk';
+import { edgeHint } from './hscroll';
 import type { Ctx } from '../../p1/screens';
 
 // ---------------------------------------------------------------- DOM なしの芯（テストから読む）
@@ -57,6 +58,8 @@ function render(ctx: Ctx, body: HTMLElement) {
   const page = el('div.uxk-bk-page');
   root.append(el('p.uxk-note', t('会社ぜんたいの決算書（簡易版）。会社の月はゲームの最初から 30 日ごとに締め、3 か月で 1 四半期です。ほかのセクタの利益は「他セクタからの利益」に入ります。', 'Company-wide statements (simplified). Company months close every 30 days from the start; 3 months make a quarter. Profit from managed sectors is listed separately.')), chips, statsBox, page);
   body.append(root);
+  // 束 Q（R4-05）：四半期の札が横に隠れているときの印
+  edgeHint(chips);
   let shownQ: number | null = null;
 
   function draw(anim: boolean) {

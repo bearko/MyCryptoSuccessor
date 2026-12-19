@@ -246,6 +246,12 @@ html.is-uxc #isl-ui.uxm-on .uxm-date-txt {
 }
 html.is-uxc #isl-ui.uxm-on .uxm-date-txt.is-flip,
 html.is-uxc #isl-ui.uxm-on .uxm-date-txt.is-flip-b { animation-duration: 200ms; }
+/* 束 Q（R4-19）：日付と計画中の短い言い方は、文字を 130% にしたスマホだけ */
+html.is-uxc #isl-ui.uxm-on .uxm-date .uxm-short { display: none; }
+@media (max-width: 599px) {
+  html.is-uxc.is-t130 #isl-ui.uxm-on .uxm-date .uxm-long { display: none; }
+  html.is-uxc.is-t130 #isl-ui.uxm-on .uxm-date .uxm-short { display: inline; }
+}
 html.is-uxc #isl-ui.uxm-on .uxm-held { display: none; }
 html.is-uxc #isl-ui.uxm-on .uxm-date.is-held .uxm-held {
   display: block;

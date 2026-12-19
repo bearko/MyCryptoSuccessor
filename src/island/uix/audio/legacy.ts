@@ -12,6 +12,8 @@ export type LegacySfx = (typeof LEGACY_SFX)[number];
 export interface UxCall {
   name: SfxName;
   opts?: SfxOpts;
+  /** 続けて鳴らす音（ms 後に）。出土の「入る音 → 石に当たる音」など */
+  then?: { name: SfxName; opts?: SfxOpts; ms: number };
 }
 
 /** 再生の速さ（今の音の rate）→ 半音 */
@@ -51,13 +53,15 @@ export function legacyToUx(k: LegacySfx, gain = 1, rate = 1): UxCall {
     case 'sale':
       return { name: 'sale' };
     case 'levelup':
+      // 中の段（買った・上がった）。続けて上がる場面（レベル・ブランド力）は p1/cheer.ts の streak を呼ぶ
       return { name: 'stamp' };
     case 'mission':
       return { name: 'rankup' };
     case 'report':
       return { name: 'bell' };
     case 'win':
-      return { name: 'rankup', opts: g(gain) };
+      // 小さい呼び出し（大きさ 0.6・0.7：発掘の許可・復興）は中の段。大きい呼び出しは大の段（束 Q・W2D：祝いの 4 段）
+      return gain < 0.9 ? { name: 'stamp' } : { name: 'rankup', opts: g(gain) };
     case 'check':
       return { name: 'lamp', opts: { step: 2, ...g(gain) } };
     case 'clear':
@@ -68,7 +72,8 @@ export function legacyToUx(k: LegacySfx, gain = 1, rate = 1): UxCall {
       // 奥の層ほど低く（今の音は 1 層ごとに速さ −0.13）
       return { name: 'dig', opts: { step: Math.max(0, Math.round((1 - rate) / 0.13)), ...g(Math.min(1.4, gain)) } };
     case 'treasure':
-      return { name: 'stamp' };
+      // 出土：入る音（deposit）に、石に当たる音（clink）を重ねる（束 Q・W2D。前は stamp で、レベルアップと同じ音だった）
+      return { name: 'deposit', then: { name: 'clink', opts: { pitch: 7 }, ms: 70 } };
     case 'mining':
       return { name: 'rankup' };
     case 'katsun':
