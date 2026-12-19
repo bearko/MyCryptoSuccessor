@@ -230,3 +230,11 @@ describe('R4-05：横に送れる列の端の印', () => {
     expect(src('books.ts')).toContain('edgeHint(chips);');
   });
 });
+
+describe('R4-09：カードの主のキーは 1 行', () => {
+  it('カードの下の帯は折り返し、注記もキーも幅いっぱい', () => {
+    const css = readFileSync(new URL('../src/island/uix/screens/d-card.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.uxd-card > \.uxp-foot \{[^}]*flex-wrap: wrap;/);
+    expect(css).toMatch(/\.uxd-card > \.uxp-foot \.uxp-foot-main \{\s*flex: 1 1 100%;/);
+  });
+});
