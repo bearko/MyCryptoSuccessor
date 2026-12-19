@@ -54,6 +54,9 @@ import {
   signFee,
   wageMul,
   wageOf,
+  develop,
+  devCost,
+  devDays,
   type P1State,
   type Stage,
 } from './model';
@@ -83,7 +86,9 @@ export type Step =
   /** 段 UI5c：お店の方針「在庫を優先して売りさばく」（cut：値引きの段の番号。null でオフ） */
   | { k: 'clear'; uid: number; cut: number | null }
   /** 段 UI5c：作業台 slot で、手持ちの素材で作れるだけ x を作る（作り終えたらいまの商品に戻る） */
-  | { k: 'useup'; slot: number; x: Sku };
+  | { k: 'useup'; slot: number; x: Sku }
+  /** 束 Q（W3G）：商品開発（そのシリーズのアンコモンを作れるようにする。魔法の釜が要る。model.ts の develop） */
+  | { k: 'dev'; key: string };
 
 export interface Plan {
   /** 話し手（担当者）と読みの確かさ（出来）・部門 */
@@ -341,6 +346,9 @@ export function planCost(s: P1State, p: Plan): PlanCost {
       case 'clear':
         if (st.cut != null && (CLEAR.cuts[st.cut] ?? 0) > 0) add(t(`値引き ${Math.round(CLEAR.cuts[st.cut] * 10)} 割（${shopNm(s, st.uid)}・在庫品だけ）`, `${Math.round(CLEAR.cuts[st.cut] * 100)}% off (${shopNm(s, st.uid)}, stock items only)`), {});
         break;
+      case 'dev':
+        add(t(`商品開発「${PRODUCT[st.key]?.name ?? st.key}」のアンコモン（${devDays(s)} 日）`, `Develop an Uncommon ${PRODUCT[st.key]?.name ?? st.key} (${devDays(s)} days)`), { money: devCost(st.key), days: devDays(s) });
+        break;
       case 'useup':
         add(t(`作業台 ${st.slot + 1}：手持ちの素材で${goodsName(st.x)}×${lotsHave(s, st.x) * batchOf(st.x, s)}（素材は買い足さない）`, `Bench ${st.slot + 1}: ${goodsName(st.x)} ×${lotsHave(s, st.x) * batchOf(st.x, s)} from stock (no new materials)`), {});
         break;
@@ -503,6 +511,16 @@ export function applyPlan(s: P1State, p: Plan): PlanRes {
         if (setClear(s, st.uid, st.cut)) {
           core++;
           did.push(st.cut == null ? t(`${shopNm(s, st.uid)}の売りさばきをやめた`, `${shopNm(s, st.uid)} stops clearing stock`) : t(`${shopNm(s, st.uid)}は在庫品を先に（${clearName(st.cut)}）`, `${shopNm(s, st.uid)} clears stock first (${clearName(st.cut)})`));
+        }
+        break;
+      }
+      case 'dev': {
+        const e = develop(s, st.key);
+        if (e === 'money') fail ??= 'money';
+        else if (e) fail ??= 'gone';
+        else {
+          core++;
+          did.push(t(`「${PRODUCT[st.key]?.name ?? st.key}」のアンコモンの開発を始めた（${devDays(s)} 日）`, `Started developing an Uncommon ${PRODUCT[st.key]?.name ?? st.key} (${devDays(s)} days)`));
         }
         break;
       }
