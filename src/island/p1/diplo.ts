@@ -169,7 +169,8 @@ export function diploCompany(s: P1State): DipData | null {
   D.since ??= m;
   if ((s.tier ?? 'C') !== 'E') return null;
   // 1 位を争っている月は新しい使者・提案を控える（できごとと同じ。結んだ交易・受けた依頼はそのまま続く）
-  if (contestingTop(s)) return null;
+  // 束 Q（W4S）：はじめての使者だけは、1 位を争っている月でも来る（物語の山場：問い 2 の答え。来ないまま章が終わらないように）
+  if (contestingTop(s) && D.lands.length) return null;
   const host = hostCost(s);
   // 次のランドの使者（初めては石板 e3-b を読んだか、着いてから afterMonths か月）
   if (D.lands.length < LAND_IDS.length) {
@@ -420,20 +421,39 @@ export function dipOptText(s: P1State, d: DipData, o: DipOpt): { icon: string; l
 export const relTeaser = (rel: number) =>
   rel >= DIPLO.open ? t('仲が深まった。霧の向こうへの道が、いつか開く…', 'Close ties. Someday a road beyond the mist will open…') : t(`仲が ${DIPLO.open} を超えると、いつか霧の向こうへの道が開く…`, `Above ${DIPLO.open}, someday a road beyond the mist will open…`);
 
-/** 初めての使者の会話（物語。60 字まで × 数枚）。who：'mine' はマインちゃん、'envoy' は使者 */
-export function meetPages(land: string): { who: 'mine' | 'envoy'; text: string }[] {
+/**
+ * 使者の名前と絵（束 Q・W4S。3 人の声を分ける：ルビー＝そろばんの先に立つていねい／ストロベリー＝おおらかな土の人「〜だでな」／
+ * ブルーベリー＝短く荒い「〜だ」。絵は public/island/story/envoy_0〜2.png・やや正面向き）
+ */
+export const ENVOY: Record<string, { name: () => string; img: string }> = {
+  ruby: { name: () => t('ルビーの使者 ベニヤ', 'Beniya, envoy of Ruby'), img: 'island/story/envoy_0.png' },
+  strawberry: { name: () => t('ストロベリーの使者 イチベエ', 'Ichibei, envoy of Strawberry'), img: 'island/story/envoy_1.png' },
+  blueberry: { name: () => t('ブルーベリーの使者 アイゾウ', 'Aizo, envoy of Blueberry'), img: 'island/story/envoy_2.png' },
+};
+
+/**
+ * 初めての使者の会話（物語。60 字まで × 数枚）。who：'mine' はマインちゃん、'envoy' は使者、'officer' はランド復興局の役人。
+ * 束 Q（W4S）：はじめての使者は、数世代ぶりの再会（灯 → 船 → 名乗り → 「Lime は、もう無いものと」→ 9 つに分けた種を渡す）。問い 2 の答えは、このあとの場面 c4-5
+ */
+export function meetPages(land: string): { who: 'mine' | 'envoy' | 'officer'; text: string }[] {
   const L = landName(land);
-  const first = (diploFirst(land));
-  if (first)
+  if (diploFirst(land))
     return [
-      { who: 'mine', text: t('[[太陽の塔]]の灯に、霧の向こうから[[返事]]が来たよ！ 小さな船が港に着いたって。', 'The [[sun tower]]’s beacon got an [[answer]]! A small ship reached the harbor.') },
-      { who: 'envoy', text: t(`霧の向こうの[[${L}]]から参りました。あなたがたの灯を、ずっと見ておりました。`, `We come from [[${L}]] beyond the mist. We have watched your beacon all along.`) },
-      { who: 'envoy', text: t('裂けた大地のあと、私どもも立て直してまいりました。[[交易]]から、またつながりませんか。', 'After the rift, we rebuilt too. Shall we reconnect, starting with [[trade]]?') },
-      { who: 'mine', text: t('使者とは[[仲の良さ]]が大事だよ。約束を守るほど、良い話が来るみたい！', 'With envoys, [[relations]] matter. Keep your promises and better offers will come!') },
+      { who: 'mine', text: t('[[太陽の塔]]の灯に、[[返事]]が来たよ！ 霧の向こうから、小さな船が港に。', 'The [[sun tower]]’s beacon got an [[answer]]! A small boat came out of the mist.') },
+      { who: 'envoy', text: t(`灯の数を、毎晩かぞえておりました。[[${L}]]の交易組合、ベニヤと申します。`, `We counted your lights every night. I am Beniya, of the [[${L}]] trade guild.`) },
+      { who: 'envoy', text: t('裂けたあと、私どもも立て直してまいりました。Lime は、もう無いものと。', 'After the rift, we rebuilt as well. We thought Lime was gone.') },
+      { who: 'officer', text: t(`殿。都からの預かり物にござる。9 つに分けた種の、[[${L}]]の分。`, `My lord, held in trust by the capital: [[${L}]]’s share of the seed split nine ways.`) },
+      { who: 'mine', text: t('取ってあったんだ……いつか会う日のぶん。あなたの手から、渡そう。', 'They kept it… for the day we’d meet. You should hand it over.') },
+      { who: 'envoy', text: t('……たしかに。では、商いの話をいたしましょう。', '…Received. Now, shall we talk business?') },
+    ];
+  if (land === 'strawberry')
+    return [
+      { who: 'mine', text: t(`霧の向こうから、また船が来たよ！ こんどは[[${L}]]の人だって。`, `Another boat from beyond the mist! This time from [[${L}]].`) },
+      { who: 'envoy', text: t('あの灯で、うちの婆さまが泣いたでな。まずは、これを食ってくれ。', 'That light made my old granny cry, it did. Here — eat this first.') },
     ];
   return [
-    { who: 'mine', text: t(`霧の向こうから、また船が来たよ！ 今度は[[${L}]]の使者だって。`, `Another ship from beyond the mist! This time, an envoy from [[${L}]].`) },
-    { who: 'envoy', text: t(`[[${L}]]から参りました。私どもとも、つながっていただけませんか。`, `We come from [[${L}]]. Will you connect with us as well?`) },
+    { who: 'mine', text: t(`霧の向こうから、また船が来たよ！ こんどは[[${L}]]の人だって。`, `Another boat from beyond the mist! This time from [[${L}]].`) },
+    { who: 'envoy', text: t('灯は 3 代前から見えてた。霧が切れるのを、待ってたんだ。', 'We’ve seen your light for three generations. We waited for the mist to break.') },
   ];
 }
 const diploFirst = (land: string) => land === LAND_IDS[0];

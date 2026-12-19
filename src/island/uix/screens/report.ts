@@ -100,9 +100,10 @@ export type TrendView = 'sales' | 'both' | 'cash';
 /**
  * 紙テープのページ送りの芯（DOM なし）：いまのページ・送っている途中（押しても進まない）・もう見たページ（数え上げをしない）・
  * 「紙を押すとすぐ出る」・最後のページの「つぎへ」は閉じる。
- * render(k, dir, feed)：k ページ目を出す。feed が真なら紙を送る動き（600ms）をして、終わったら fed() を呼ぶ
+ * render(k, dir, feed)：k ページ目を出す。feed が真なら紙を送る動き（600ms）をして、終わったら fed() を呼ぶ。
+ * finish()：送っている途中で押されたとき、送りをすぐ終える（fed() まで済ませる）。押した回数だけ進む（所見 R5-19）
  */
-export function paperCore(n: number, ev: { render: (k: number, dir: 1 | -1, feed: boolean) => void; close: () => void }, calm: () => boolean = () => false, again = false) {
+export function paperCore(n: number, ev: { render: (k: number, dir: 1 | -1, feed: boolean) => void; close: () => void; finish?: () => void }, calm: () => boolean = () => false, again = false) {
   let page = -1;
   let busy = false;
   let skip: (() => void) | null = null;
@@ -148,6 +149,8 @@ export function paperCore(n: number, ev: { render: (k: number, dir: 1 | -1, feed
     },
     /** つぎへ（d=1）・前へ（d=-1）。最後のページのつぎは、閉じる */
     go(d: 1 | -1) {
+      // 送っている途中：その送りを終えてから次へ（終えられないときだけ、押しを捨てる）
+      if (busy) ev.finish?.();
       if (busy) return;
       if (d > 0 && page >= n - 1) return ev.close();
       if (d < 0 && page <= 0) return;
@@ -380,7 +383,11 @@ function openPaper(ctx: Ctx, o: PaperOpts): void {
     sheet?.classList.add('uxs-rp', 'ux-root', 'is-report-sheet');
     body.classList.add('uxs-rp-body');
     release = uxScene('report');
-    if (!o.again) uxSfx('bell');
+    if (!o.again) {
+      uxSfx('bell');
+      // 月の締め：鐘と一緒に短い振動（所見 R5-16）
+      vibrate(10);
+    }
 
     // ---- 見出し：題・年月の貼り札・「とばす」（今の ✕ のキーを、字のキーにする）
     const head = sheet?.querySelector<HTMLElement>('.isl-sheet-head');
@@ -439,11 +446,15 @@ function openPaper(ctx: Ctx, o: PaperOpts): void {
     win.addEventListener('click', () => {
       if (core.tap()) uxSfx('flap');
     });
+    /** 送っている途中の紙を、すぐ送り終える（連打で追いつく） */
+    let endFeed: (() => void) | null = null;
     const core = paperCore(
       n,
       {
         close,
+        finish: () => endFeed?.(),
         render(k, dir, feed) {
+          endFeed?.();
           clear();
           tip.classList.add('is-off');
           const pg = o.pages[k](api);
@@ -473,13 +484,17 @@ function openPaper(ctx: Ctx, o: PaperOpts): void {
           printer.classList.add('is-feed');
           const opt: KeyframeAnimationOptions = { duration: FEED_MS, easing: 'steps(9, end)', fill: 'both' };
           old.animate([{ transform: 'translate3d(0,0,0)' }, { transform: `translate3d(0,${dir * 104}%,0)` }], opt);
-          pg.el.animate([{ transform: `translate3d(0,${-dir * 104}%,0)` }, { transform: 'translate3d(0,0,0)' }], opt).onfinish = () => {
+          const done = () => {
+            if (endFeed !== done) return;
+            endFeed = null;
             old.remove();
             for (const a of pg.el.getAnimations()) a.cancel();
             printer.classList.remove('is-feed');
             core.fed();
             if (!dead) start();
           };
+          endFeed = done;
+          pg.el.animate([{ transform: `translate3d(0,${-dir * 104}%,0)` }, { transform: 'translate3d(0,0,0)' }], opt).onfinish = done;
         },
       },
       isCalm,

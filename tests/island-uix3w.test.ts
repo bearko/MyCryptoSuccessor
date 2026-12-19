@@ -391,7 +391,6 @@ describe('災害と徴収の演出・「道が開いた」のお知らせ', () =
       '開拓した土地は荒れ地に戻り、建物はすべて廃墟に…',
       'ランド復興局からの通知',
       'ランドの復興のため、進出企業の資金を全額徴収します。',
-      '研究ポイント・ヒーロー・研究で開けたパネルは、そのまま残ります。',
       '復興協定書',
       '第 3 条　乙は、被災した町の復興に努める。',
       '乙（店の名前）',
@@ -459,6 +458,9 @@ describe('災害と徴収の演出・「道が開いた」のお知らせ', () =
   it('まとめ：手放したもの・残ったものを数字の札で（責めない言い方）。主役は「〇〇へ」の主のキー 1 つ。名前の入力は「サインする」', () => {
     for (const k of ['手放したもの', '残ったもの', '資金（徴収）', '研究ポイント', 'ヒーロー', '研究で開けたパネル', '運んだ骨董', '町は、手で直すか、ヒーローに任せて復興できます。']) expect(DS_SRC, k).toContain(k);
     expect(DS_SRC.match(/kind: 'main'/g)?.length).toBe(2);
+    // 束 Q（W4S）：残ったものを先に（失うものから始めない）。通知の紙の「そのまま残ります」は、まとめの「残ったもの」に任せた
+    expect(DS_SRC.indexOf("'section.uxw-ds-col.is-keep'")).toBeLessThan(DS_SRC.indexOf("'section.uxw-ds-col.is-lose'"));
+    for (const k of ['v.voice?.storm', 'v.voice?.damage', 'v.voice?.notice']) expect(DS_SRC, k).toContain(k);
     expect(DS_SRC).toContain('safe(() => core.finish())');
   });
   it('音と曲：警報・札を打つ・紙・サイン・ハンコ・支度金。曲は、演出のあいだだけ替えて戻す。動きを減らすと、札・サイン・数字はすぐ出る', () => {

@@ -6,7 +6,8 @@
  * 縮小したときは、セクタごとに一度だけ小さな canvas に描いて使い回す（重くならないように）。
  * docs/ISLAND_PHASE1.md「つながった地図」。
  */
-import { center, depthOf, drawBuilding, drawCell, image, loading } from '../render';
+import { townLooks } from './townlook';
+import { art, artOf, center, depthOf, drawArt, drawBuilding, drawCell, image, loading, tinted } from '../render';
 import { cells, frontCell } from '../sim';
 import { TIERS, type Tier } from './data';
 import { sectorDef, sectorState } from './company';
@@ -182,7 +183,8 @@ function fog(ctx: CanvasRenderingContext2D, r: Region) {
 
 /** 1 つのセクタを描く（地面 → 建物 → 灰色・雲・霧） */
 function drawRegion(ctx: CanvasRenderingContext2D, s: P1State, w: World, r: Region, vis: (i: number, j: number) => boolean, now: number) {
-  const grass = image('tiles/grass.png');
+  // R10-10：草地はいまの町と同じ加工
+  const grass = tinted(image('tiles/grass.png'), 'brightness(0.9) saturate(0.75)');
   const sand = image('tiles/sand.png');
   const dim = r.kind === 'mine';
   // 地面（出店済みは外側の砂浜も）
@@ -217,15 +219,16 @@ function drawRegion(ctx: CanvasRenderingContext2D, s: P1State, w: World, r: Regi
     items.push({ depth: depthOf(def, b.i, b.j, b.dir), b });
   }
   items.sort((a, b) => a.depth - b.depth);
+  // R10-03：となりの町も、ランクと町の個性の見た目で
+  const looks = townLooks(r.id, r.tier, r.n, r.buildings);
   for (const { b } of items) {
-    const def = defOf(b);
+    const d0 = defOf(b);
+    const lk = looks.get(b.uid);
+    const def = lk && !d0.art ? { ...d0, art: lk } : d0;
     const at = { ...b, i: b.i + r.oi, j: b.j + r.oj };
     // 廃墟（ランクアップの災害。発掘 v2 の 7 段目）：となりの町からも、暗く色あせて見える（仮の絵）
     if (b.owner === 'ruin') {
-      ctx.save();
-      ctx.filter = 'grayscale(0.75) brightness(0.5) sepia(0.35)';
-      drawBuilding(ctx, { ...at, left: 0 }, def, now);
-      ctx.restore();
+      drawArt(ctx, tinted(def.art ? artOf(def, at.dir) : art(at.id, at.dir), 'grayscale(0.75) brightness(0.5) sepia(0.35)'), def, at);
       continue;
     }
     if (b.owner !== 'town') for (const [x, y] of cells(def, at.i, at.j, at.dir)) outline(ctx, x, y, b.owner === 'me' ? '#3fd6c4' : '#f0565a');

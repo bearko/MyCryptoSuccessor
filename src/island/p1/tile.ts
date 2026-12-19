@@ -2,6 +2,7 @@
  * 地図のマスを押したときの吹き出しの中身：名前・説明・建築者・所有者。
  * 自社の建物はデータと移転・撤去・設備投資、他社の店は調査（段階的にデータが分かる）。
  */
+import { townLooks } from './townlook';
 import { t } from '../../i18n';
 import { DEF } from '../defs';
 import { INTEL, INVEST, MATS, P1B, PRODUCT, SELF_RUN, rivalDef, sku, skuParts, type Sku } from './data';
@@ -524,6 +525,9 @@ export function tileContent(ctx: Ctx, i: number, j: number, hooks: TileHooks): {
     body.append(meta(isHome ? [[t('建築者', 'Builder'), t('地元の工務店', 'Local builders')], [t('所有者', 'Owner'), t('住民', 'Residents')]] : [[t('建築者', 'Builder'), t('エリアの自治体', 'Local government')], [t('所有者', 'Owner'), t('エリアの自治体', 'Local government')]]));
     body.append(h('p', '', isHome ? HOME : (DESC[b.id] ?? '')));
     if (isHome) body.append(h('p', 'isl-dim', t(`${DEF[b.id].homes} 世帯が暮らしています。`, `${DEF[b.id].homes} households live here.`)));
+    // R10-03：見た目を町並み・目印に替えた住宅は、題を見た目の名前に（住まいとして数えるのは同じ）
+    const look = isHome ? townLooks(s.sector ?? 'c1', s.tier ?? 'C', s.n, s.buildings, (x) => isChiefHome(s, x as PBuilding)).get(b.uid) : undefined;
+    if (look && DEF[look]) return { title: DEF[look].name, body };
     return { title: name, body };
   }
   if (isVacant(b)) return { title: t('□ 空き店舗', '□ Vacant store'), body: vacantPop(ctx, b, body, hooks) };

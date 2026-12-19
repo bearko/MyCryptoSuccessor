@@ -79,7 +79,7 @@ describe('題のカード・石板', () => {
   it('石板を読んでいるあいだは、ゲームの時間も発掘の残り時間も止まる', () => {
     const main = src('p1/main.ts');
     expect(main).toContain("const tabletOpen = () => !!root.querySelector('.uxs-tab');");
-    expect(main).toMatch(/const uiHold = \(\) => tabletOpen\(\) \|\|/);
-    expect(main).toContain('if (s.digRun && !tabletOpen()) {');
+    expect(main).toMatch(/const uiHold = \(\) => (titleUp \|\| )?tabletOpen\(\) \|\|/);
+    expect(main).toMatch(/if \(s\.digRun && (!titleUp && )?!tabletOpen\(\)\) \{/);
   });
 });

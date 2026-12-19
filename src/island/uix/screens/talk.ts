@@ -219,7 +219,7 @@ export function showTalkUx(o: TalkCall) {
     const at = k;
     const id = setTimeout(() => {
       if (!dead && auto && k === at && !logEl) {
-        uxSfx('page');
+        uxSfx('page', { step: 3 });
         next();
       }
     }, autoWait(pg.text, prefs.talk));
@@ -228,7 +228,7 @@ export function showTalkUx(o: TalkCall) {
   // ---- とばす：次の大事な枚か、最後の枚へ（そこで止まる。最後のキーは人が押す）
   function skip() {
     if (k >= pages.length - 1) return bubble.skip();
-    uxSfx('page');
+    uxSfx('page', { step: 3 });
     const to = skipTo(pages, k);
     // 飛ばした枚も、読み返せるように記録へ
     for (let i = k + 1; i < to; i++) conv.push(lineOf(pages[i]));
@@ -343,7 +343,7 @@ export function showTalkUx(o: TalkCall) {
       go,
     );
     // スペース・Enter：最後の枚はキー、ほかは次の枚へ（今と同じ）。喋っている途中なら、まず最後まで出す
-    o.keys(m, () => (!ready() ? undefined : logEl ? toggleLog() : bubble.typing ? bubble.skip() : last ? (uxSfx('press'), close(then)) : (uxSfx('page'), next())));
+    o.keys(m, () => (!ready() ? undefined : logEl ? toggleLog() : bubble.typing ? bubble.skip() : last ? (uxSfx('press'), close(then)) : (uxSfx('page', { step: 3 }), next())));
     lamps.forEach((l, i) => {
       l.classList.toggle('is-on', i <= k);
       l.classList.toggle('is-blink', i === k && !last);
@@ -362,7 +362,8 @@ export function showTalkUx(o: TalkCall) {
     // キー・リンクの上は、それぞれの操作だけ
     if (e.target instanceof Element && e.target.closest('button, a, input, select, .ux-pop-say')) return;
     if (!ready()) return;
-    uxSfx('page');
+    // 送る音は「つぎへ」のキーと同じ短い 3 段（所見 R5-10）
+    uxSfx('page', { step: 3 });
     tap(false);
   });
   autoKey.classList.toggle('is-on', auto);

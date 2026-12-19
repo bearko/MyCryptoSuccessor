@@ -195,7 +195,8 @@ describe('トロフィー', () => {
     expect(TROPHIES[0].name()).toBe('マイクロマネジメント');
     expect(new Set(TROPHIES.map((x) => x.id)).size).toBe(TROPHIES.length);
     expect(TROPHIES.length).toBeGreaterThanOrEqual(3);
-    expect(TROPHIES.length).toBeLessThanOrEqual(6);
+    // 束 Q（W4S）：章の節目のトロフィー 3 つ（第 1 章の終わり・第 3 章の真ん中・第 4 章の使者）を足したので、上限 6 → 8
+    expect(TROPHIES.length).toBeLessThanOrEqual(8);
     for (const d of TROPHIES) {
       expect(d.name().length).toBeGreaterThan(0);
       expect(d.cond().length).toBeGreaterThan(0);

@@ -85,7 +85,8 @@ export function readSave(save, dir = '') {
  * ゲームを開く。返すもの：browser・context・page・errors（JS のエラー）・close()。
  * o：url・save（readSave の結果の ls か、ファイル・名前）・saves（フォルダ）・w・h・dpr・lang（ja|en）・reduce（動きを減らす）・
  *    touch（既定：幅 600 未満なら指）・sw（サービスワーカーを止めない）・wait（起動の目印のあと待つ ms。既定 0）・storage（ほかに入れる localStorage の値）・
- *    always（読み直すたびに localStorage を入れ直す）・browser（開いてあるブラウザを使う）・clock（時計を握る：stepper で止めてコマ送りする）
+ *    always（読み直すたびに localStorage を入れ直す）・browser（開いてあるブラウザを使う）・clock（時計を握る：stepper で止めてコマ送りする）・
+ *    title（題の画面を通る：［はじめる］／［つづきから］を押して地図へ。既定は URL に ?title=0 を付けて題の画面を出さない＝今までどおり地図から）
  */
 export async function openGame(o = {}) {
   const { chromium } = playwright();
@@ -138,13 +139,30 @@ export async function openGame(o = {}) {
     if (url.startsWith('https://bearko.games/')) return;
     errors.push(`console: ${m.text()}${url ? ` (${url})` : ''}`);
   });
-  const url = o.url || DEFAULT_URL;
+  const url = titleUrl(o.url || DEFAULT_URL, !!o.title);
   await page.goto(url, { waitUntil: 'load', timeout: 60_000 });
   await page.waitForSelector(`${READY}, .isl-boot-fail`, { state: 'attached', timeout: 60_000 });
   if (await page.$('.isl-boot-fail')) throw new Error('読み込みの失敗の表示が出た');
+  if (o.title) await passTitle(page);
   if (o.wait) await page.waitForTimeout(Number(o.wait));
   const own = !o.browser;
   return { browser, context, page, errors, url, saveFile, close: async () => (own ? browser.close() : context.close()) };
+}
+
+/**
+ * 題の画面（src/island/uix/screens/title.ts）：URL の印。title が偽なら ?title=0（題の画面を出さずに地図から。セーブを入れて開く道具の既定）、
+ * 真なら ?title=1（同じタブで 1 度通ったあとでも出す）。URL にもう title があれば、そのまま
+ */
+export function titleUrl(url, title = false) {
+  const u = new URL(url);
+  if (!u.searchParams.has('title')) u.searchParams.set('title', title ? '1' : '0');
+  return u.toString();
+}
+/** 題の画面の主役のキー（［はじめる］か［つづきから］）を押して、幕が晴れて題の画面が消えるまで待つ */
+export async function passTitle(page, timeout = 60_000) {
+  await page.waitForSelector('.uxo-title .uxo-main', { timeout });
+  await page.click('.uxo-title .uxo-main');
+  await page.waitForSelector('.uxo-title', { state: 'detached', timeout });
 }
 
 /** ページの中で JS を動かす（await を書ける。返した値が返る） */

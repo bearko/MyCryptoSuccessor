@@ -109,10 +109,11 @@ describe('発掘との出会い（2 か月目の途中、初めて手が空い�
     const lines = [...MEET_LINES(), MEET_FOUND()];
     expect(lines).toHaveLength(4);
     for (const l of lines) expect(l.replace(/[！？]/g, '。').split('。').filter((x) => x.trim()).length).toBeLessThanOrEqual(2);
-    expect(lines[0]).toContain('[[国の役所]]から手紙');
+    // 束 Q（W4S）：1 枚目は手紙の文（ランド復興局。場面 c1-1 で役人の声として出す）
+    expect(lines[0]).toContain('ランド復興局');
     expect(lines[0]).toContain('[[復興]]');
     expect(lines[1]).toContain('[[遺物]]');
-    expect(lines[2]).toContain('[[発掘許可]]');
+    expect(lines[1]).toContain('[[発掘許可]]');
     expect(lines[2]).toContain('掘ってみよう');
     expect(lines[3]).toContain('研究パネル');
     for (const l of lines) expect(l).not.toContain('ツルハシ');
@@ -162,8 +163,12 @@ describe('町の長と研究成果の発表', () => {
     expect(letterToGet(s)).toBeNull();
     expect(lettersLeft(s)).toBe(1);
     const pages = presentPages(s);
-    expect(pages.map((p) => p.who)).toEqual([null, SECTOR_CHIEF.c1, SECTOR_CHIEF.c1]);
-    expect(pages[2].text).toBe('あと 1 つ、別の町でも研究を発表してくれ。そうしたら[[Uncommon の調査依頼状]]を書こう。');
+    // 束 Q（W4S）：依頼状まで残りがあるときは 2 枚（はじめての発表の 1 枚目は「町の長＝偉人の影」・町の長はその人の声で町の昔を 1 枚）。
+    // 残りの数の案内は、発表のあとのマインちゃんの一言（presentAfter）が言う
+    expect(pages.map((p) => p.who)).toEqual([null, SECTOR_CHIEF.c1]);
+    expect(pages[0].text).toContain('[[影]]');
+    expect(pages[1].text).toContain('[[職人の町]]');
+    expect(presentAfter(null, lettersLeft(s))).toContain('あと 1 つ');
     const rp0 = s.rp;
     expect(present(s)).toEqual({ rp: RP_GAIN.C.present, letter: null, conquered: false });
     expect(s.rp - rp0).toBe(60);
@@ -210,7 +215,7 @@ describe('町の長と研究成果の発表', () => {
     s.letters = ['U'];
     expect(canPresent(s)).toBe(true);
     expect(letterToGet(s)).toBeNull();
-    expect(presentPages(s)[2].text).not.toContain('調査依頼状');
+    expect(presentPages(s).map((p) => p.text).join('')).not.toContain('調査依頼状');
   });
 
   it('到着の案内のお題の 1 枚：「この町の荒れ地には、栄えていた頃の[[〇〇]]が眠っているはず。お題は 3 つ（Uncommon は 4 つ）」', () => {
