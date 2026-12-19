@@ -4746,6 +4746,25 @@ button.isl-mis {
 .isl-dock[hidden] {
   display: none;
 }
+/* 束 Q（W2A）：光る枠と重なるときは上へ・上でも重なれば 1 行にたたむ（screens.ts の dockSide） */
+.isl-dock.is-top {
+  top: calc(var(--hud-h, 56px) + 8px);
+  bottom: auto;
+}
+.isl-dock.is-mini {
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto;
+  padding: 4px 6px 4px 10px;
+}
+.isl-dock.is-mini .isl-dock-mine,
+.isl-dock.is-mini .isl-talk-name {
+  display: none;
+}
+.isl-dock.is-mini .isl-dock-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .isl-dock.is-new {
   animation: isl-up 0.2s ease-out;
 }

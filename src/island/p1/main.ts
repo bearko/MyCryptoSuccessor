@@ -3274,7 +3274,7 @@ spotEl.addEventListener('click', (e) => {
 function updateSpot() {
   const sp = mapSpotNow();
   // カメラが動いているあいだは出さない（押すつもりの所から逃げない）
-  setHidden(spotEl, !sp || !!pop || sheetOpen() || !!tween);
+  setHidden(spotEl, !sp || sheetOpen() || !!tween);
   if (!sp || spotEl.hidden) return;
   const p = toScreen(sp[0] + 0.5, sp[1] + 0.5);
   spotEl.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y - 70 * cam.zoom)}px) translate(-50%, -100%)`;
@@ -3491,7 +3491,7 @@ function tutTick() {
     if (st.holdFF && !s.flags.ffTaught) speed = 0;
     // 光らせる空き地が画面の外なら、見える所まで送る（K-2）
     const sp = st.spot ? tutSpot(s, st.spot) : null;
-    if (sp && k > 0) setTimeout(() => tweenTo(sp[0], sp[1]), CELEBRATE_MS);
+    if (sp && k > 0) tweenTo(sp[0], sp[1]);
   }
   // 束 Q（W2A）：序章（物語の器の場面 p1 と看板）が先。新しく始めたときだけ
   if (k === 0 && prologueDue()) return;

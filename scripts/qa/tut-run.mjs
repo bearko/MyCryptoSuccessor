@@ -132,6 +132,14 @@ const VIEW = () => {
     const btn = top?.closest('button, [role="button"]');
     out.ring = { ...p, what: text(btn ?? top) || (top?.className ?? ''), cls: String((btn ?? top)?.className ?? '').slice(0, 80), speed: !!speedBox, speedGuide: !!speedBox?.querySelector('.isl-btn.is-guide') };
     // ⏩ で待つ段：光っている ⏩（まだ押していない）があれば、その場所
+    // 束 Q（W2A）：案内の箱（下の一言・地図の吹き出し）が、光る枠を隠しているか
+    const rr = ring.getBoundingClientRect();
+    out.ring.covered = ['.isl-dock', '.isl-advisor'].some((sel) => {
+      const e = one(sel);
+      if (!e || (top && e.contains(top))) return false;
+      const b = e.getBoundingClientRect();
+      return b.left < rr.right && rr.left < b.right && b.top < rr.bottom && rr.top < b.bottom;
+    });
     const ff = speedBox?.querySelector('.isl-btn.is-guide');
     if (ff && vis(ff)) out.ring.ff = mid(ff);
   }
@@ -224,6 +232,8 @@ let shotN = 0;
 let fail = null;
 let v = null;
 const steps = [];
+/** 束 Q（W2A）：案内の箱が光る枠を隠した所（段｜枠の字。同じ所は 1 回） */
+const covers = new Set();
 /**
  * 測る（--measure。findings/R3.md と同じ「人の速さをまねた時間」）：読む字数 × 120ms ＋ 押す 1 手ごとに TAP_MS ＋ 待ち（押す所が無い時間）。
  * TAP_MS は R3 の手引きの区間（13 分半・94 手・3,716 字・待ち約 30 秒）から逆算した「探して押す」1 手の平均。
@@ -271,6 +281,7 @@ try {
       v = await page.evaluate(VIEW);
     }
     readNew(v);
+    if (v.ring?.covered) covers.add(`${stepName(v.tut)}|${v.ring.what.slice(0, 18)}`);
     if (v.sale) mark('firstSale', v);
     if (v.dug) mark('firstDig', v);
     if (v.tut !== lastStep) {
@@ -468,6 +479,7 @@ if (a.measure) {
   console.log('MEASURE', JSON.stringify({ tapMs: TAP_MS, readMs: READ_MS, taps: M.taps, sends: M.sends, read: M.read, waitSec: Math.round(M.waitMs / 1000), humanSec: Math.round(human() / 1000), at: M.at, load: (await import('node:fs')).readFileSync('/proc/loadavg', 'utf8').trim() }));
   if (a.measureLog) (await import('node:fs')).writeFileSync(resolve(String(a.measureLog)), M.log.join('\n') + '\n');
 }
+console.log('COVERED', covers.size, JSON.stringify([...covers]));
 console.log('ERRS', JSON.stringify(errors));
 await g.close();
 process.exit(!fail && fin.tut === 99 && !errors.length ? 0 : 1);
