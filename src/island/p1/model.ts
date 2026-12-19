@@ -2370,7 +2370,19 @@ export function procMats(s: P1State): { m: Mat; from: 'item' | 'extra' }[] {
  * 工房が 100% 動いたときの月の素材の消費（作業台の設定と職人の速さ。作業台に無い作りたいエクステは速さ 1 の作業台 1 つぶん）。
  * withRest：職人が休む日も入れる（いつもの体制。稼働率 uptime）。調達係の月の量（自動）はこちら
  */
-export function fullUse(s: P1State, withRest = false): Partial<Record<Mat, number>> {
+/**
+ * 束 Q：買い付けの弁（step）で、出荷待ちの合計が上限をこえているときに「まだ買ってよい商品」。
+ * 人のいる作業台で作っていて、どこかの棚に並べている商品のうち、出荷待ちが「上限 ÷ その商品の数」に届いていない物。
+ * 返すのは、たまっている商品とそうでない商品が両方あるときだけ（どれもたまっている・1 つしか作っていない → null＝今までどおり控える）
+ */
+export function liveSkus(s: P1State, onShelf: ReadonlySet<Sku | null>, lim: number): Set<Sku> | null {
+  const made = [...new Set(s.slots.filter((sl) => sl.sku && sl.worker != null).map((sl) => sl.sku!))].filter((x) => onShelf.has(x));
+  if (made.length < 2) return null;
+  const each = lim / made.length;
+  const live = made.filter((x) => (s.stock[x] ?? 0) < each);
+  return live.length && live.length < made.length ? new Set(live) : null;
+}
+export function fullUse(s: P1State, withRest = false, only?: ReadonlySet<Sku>): Partial<Record<Mat, number>> {
   const out: Partial<Record<Mat, number>> = {};
   const add = (x: Sku, sp: number) => {
     const batches = (DAYS * sp) / craftDays(s, x);
@@ -2378,12 +2390,13 @@ export function fullUse(s: P1State, withRest = false): Partial<Record<Mat, numbe
   };
   const made = new Set<Sku>();
   for (const sl of s.slots) {
-    if (!sl.sku) continue;
+    if (!sl.sku || (only && !only.has(sl.sku))) continue;
     const st = sl.worker != null ? staffOf(s, sl.worker) : null;
     add(sl.sku, st ? speed(st, 'craft', s) * (withRest ? uptime(s, st) : 1) : 1);
     made.add(sl.sku);
   }
-  for (const x of s.proc.items) if (!made.has(x)) add(x, 1);
+  // only：その商品の作業台のぶんだけ（買い付けの弁の「たまっていない商品だけ買う」。step）
+  if (!only) for (const x of s.proc.items) if (!made.has(x)) add(x, 1);
   for (const k of Object.keys(out)) out[k as Mat] = Math.ceil(out[k as Mat] ?? 0);
   return out;
 }
@@ -4476,8 +4489,13 @@ export function step(s: P1State): DayResult {
   // （数えるのは、どこかのお店の棚に並べている商品だけ。並べなくなった商品の売れ残りでは止めない）
   const onShelf = new Set(myShops(s).flatMap((b) => s.shops[b.uid]?.shelves ?? []));
   const waiting = (Object.entries(s.stock) as [Sku, number][]).reduce((a, [x, n]) => a + (onShelf.has(x) ? n ?? 0 : 0), 0);
-  const backlog = waiting >= Math.max(unitsX(20), 2 * cartCap(s) * cartsOf(s) * Math.max(1, haulersN));
-  if (!s.buyTrip && ws0 && shopB && !backlog) {
+  const backlogLim = Math.max(unitsX(20), 2 * cartCap(s) * cartsOf(s) * Math.max(1, haulersN));
+  const backlog = waiting >= backlogLim;
+  // 束 Q：たまっているのが一部の商品だけなら、たまっていない商品の素材は買う（売る棚の少ない 1 つの商品のたまりで、
+  // 売れている商品の作業台まで素材切れで止めない。所見：鋏が 480 個たまって、センスとランタンの台が 1 か月止まった）。
+  // live：買ってよい商品（null＝ふだんどおり全部）。全部がたまっているとき・作っている商品が 1 つのときは、今までどおり買い付けを控える
+  const live = backlog ? liveSkus(s, onShelf, backlogLim) : null;
+  if (!s.buyTrip && ws0 && shopB && (!backlog || live)) {
     const st = s.staff.find((x) => x.task === 'buy' && !x.resting);
     const days = st ? buyDays(s, st) : null;
     if (st && days) {
@@ -4490,11 +4508,14 @@ export function step(s: P1State): DayResult {
       // （1 日ぶんは、自動なら職人が働いている日の速さ＝100% のときの消費で見る。作業台ごとに 1 ロットぶんの余裕も）
       const rest = st.stamina - drainOf(s, st) * days <= st.stats.hp * STAMINA.tired ? (st.stats.hp * (STAMINA.back - STAMINA.tired)) / restRateOf(s) : 0;
       const full = fullUse(s);
+      const fullLive = live ? fullUse(s, false, live) : null;
       const wants = procMats(s).map(({ m }) => {
         const onHand = (s.mats[m] ?? 0) + (s.orders ?? []).filter((o) => o.m === m).reduce((a, o) => a + o.qty, 0);
         const manual = s.proc.qty[m] && !s.proc.qty[m]!.auto;
-        const daily = (manual ? procQty(s, m) : Math.max(procQty(s, m), full[m] ?? 0)) / DAYS;
-        const lots = s.slots.reduce((a, sl) => a + (sl.sku && sl.worker != null ? recipeOf(sl.sku)[m] ?? 0 : 0), 0);
+        const plan = manual ? procQty(s, m) : Math.max(procQty(s, m), full[m] ?? 0);
+        // たまっていない商品だけ買うとき：その商品の作業台が使うぶんまで（たまっている商品のぶんは買わない）
+        const daily = (fullLive ? Math.min(plan, fullLive[m] ?? 0) : plan) / DAYS;
+        const lots = s.slots.reduce((a, sl) => a + (sl.sku && sl.worker != null && (!live || live.has(sl.sku)) ? recipeOf(sl.sku)[m] ?? 0 : 0), 0);
         // 段 TRADE1a：仕入れ先がとなり町の素材は、取り寄せの納期のぶんも先に（届くまでもつように）
         const src = sourceOf(s, m);
         const span = src ? importLead(s, src) + days + rest : 2 * days + rest;
