@@ -238,3 +238,10 @@ describe('R4-09：カードの主のキーは 1 行', () => {
     expect(css).toMatch(/\.uxd-card > \.uxp-foot \.uxp-foot-main \{\s*flex: 1 1 100%;/);
   });
 });
+
+describe('R4-20：札を開いているときのお知らせ', () => {
+  it('札・窓のあいだは 1 枚だけ（前の分は「ほか N 件」）', () => {
+    const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
+    expect(main).toMatch(/const crowded = sheetOpen\(\) \|\| !!root\.querySelector\('\.isl-modal'\);[\s\S]*?（ほか \$\{more\} 件）/);
+  });
+});

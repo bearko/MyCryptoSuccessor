@@ -411,7 +411,16 @@ function toast(text: string, img?: string): HTMLElement | null {
     prev.textContent = `${text} ×${n}`;
     return prev;
   }
-  const e = h('div', `isl-toast ${img ? 'has-icon' : ''}`, text);
+  // 束 Q（R4-20）：札・窓を開いているあいだは、お知らせは 1 枚だけ（中身の見出しと会話を覆わない）。前の分は「ほか N 件」の数で残す
+  const crowded = sheetOpen() || !!root.querySelector('.isl-modal');
+  let more = 0;
+  if (crowded)
+    for (const old of [...toasts.children] as HTMLElement[]) {
+      more += 1 + Number(old.dataset.more ?? 0);
+      old.remove();
+    }
+  const e = h('div', `isl-toast ${img ? 'has-icon' : ''}`, more ? `${text}${t(`（ほか ${more} 件）`, ` (+${more} more)`)}` : text);
+  if (more) e.dataset.more = String(more);
   if (img) {
     const im = h('img', 'isl-toast-icon');
     im.src = assetUrl(img);
