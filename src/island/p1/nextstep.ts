@@ -68,12 +68,15 @@ export function matsLow(s: P1State): boolean {
  * きっかけは素材が減ってきた日（2 か月目の締めを過ぎても減らなければ、そこで）
  */
 export function learnDue(s: P1State): boolean {
-  // 月末ポーズ（1 か月目の締めのすぐあと）では出さない：次の月が動きだしてから
-  if (inTut(s) || s.flags.learn || hasBuyer(s) || !myShops(s).length || s.monthPause) return false;
+  if (inTut(s) || s.flags.learn || hasBuyer(s) || !myShops(s).length) return false;
   // 人を雇ったことのある会社（最初の 3 人のほかに誰かいる）には出さない：この会話は、はじめて人を雇う 2 か月目のための物。
   // 前は、調達係を置く前の新しい町・都（Legendary）でも「素材が減ってきたよ。研究 → 雇う → 置く の順に…」が出た（所見 W5Q1-07 の 11）
   if (hiredSomeone(s)) return false;
-  return matsLow(s) || s.reports.length >= 2;
+  const low = matsLow(s) || s.reports[s.reports.length - 1]?.bottleneck === 'buy';
+  // 計画中（月末ポーズ）：1 か月目の締めのあと、素材が減っている（か、月次報告の細い所が ① 調達）なら、2 か月目の計画の最初に話す。
+  // はじめは「次の月が動きだしてから」だったが、計画の 2 手を決めた直後に別の話（買う人を雇おう）が出て、雇うのが 1 か月遅れた（所見 W5Q2-03）
+  if (s.monthPause) return s.reports.length >= 1 && low;
+  return low || s.reports.length >= 2;
 }
 /** 流れの途中（会話を見たが、まだ調達係がいない） */
 export const learnOn = (s: P1State) => s.flags.learn === 'go' && !hasBuyer(s);
