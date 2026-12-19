@@ -12,6 +12,7 @@ import type { Plan } from '../../p1/plan';
 import type { OneShelf, ShelfPick } from '../../p1/stock';
 import type { RescueView } from '../../p1/rescueui';
 import type { CapitalView } from '../../p1/capitalui';
+import type { TplView } from './template';
 
 export interface UxbScreens {
   /** 調達 */
@@ -21,6 +22,8 @@ export interface UxbScreens {
    * run：「この案を実行」を押した・go：その手の画面へ行く（実行できない手）
    */
   moveConfirm?: (ctx: Ctx, moves: Move[], hooks: { run: (m: Move) => void; go: (m: Move) => void }) => void;
+  /** 束 Q（W3A）：前の町の型で開業の 1 枚（uix/screens/template.ts。中身は p1/templateui.ts） */
+  template?: (ctx: Ctx, v: TplView) => void;
   /** お店の札 */
   shop?: (ctx: Ctx, uid: number) => void;
   /** サプライチェーン（breakdown：④ 販売の内訳を開いた状態で） */

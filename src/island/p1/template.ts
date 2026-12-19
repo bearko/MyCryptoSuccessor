@@ -10,7 +10,7 @@
  */
 import { t } from '../../i18n';
 import { DEF } from '../defs';
-import { INVEST, P1B, PRODUCT, aptitude, skuParts, type Mat, type Sku, type Task, type Tier } from './data';
+import { INVEST, MATS, P1B, PRODUCT, aptitude, skuParts, type Mat, type Sku, type Task, type Tier } from './data';
 import type { Dir } from '../sim';
 import { sectorProfile } from './company';
 import { LOT, allowedDirs, assign, build, canPlaceAt, craftCheck, hasRoute, invLv, invest, market, makeSku, myShops, myWorkshop, order, partMax, recipeOf, unitPrice, wsAny, type P1State, type PBuilding } from './model';
@@ -247,7 +247,7 @@ export function stepText(x: TplStep): string {
     case 'make':
       return t(`作業台 ${x.slot + 1} で${PRODUCT[skuParts(x.x)[0]]?.name ?? x.x}を作る`, `Bench ${x.slot + 1} makes ${PRODUCT[skuParts(x.x)[0]]?.name ?? x.x}`);
     case 'order':
-      return t(`素材を ${x.lots * LOT} 個注文`, `Order ${x.lots * LOT} materials`);
+      return t(`素材「${MATS[x.m]?.name ?? x.m}」を ${x.lots * LOT} 個注文`, `Order ${x.lots * LOT} ${MATS[x.m]?.name ?? x.m}`);
     case 'buyer':
       return t('調達係を置く', 'Assign a buyer');
     case 'hauler':

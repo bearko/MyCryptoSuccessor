@@ -176,6 +176,8 @@ import { openDigSummary, openMonthReport } from './report';
 import { bootUxs, loadUxs } from './uxs';
 import { uxw, type UxwAct } from '../uix/screens/w-slots';
 import { goalStat } from './goalui';
+import { TPL_OPEN, openTpl } from './templateui';
+import { tplDue } from './template';
 import { autoAccept, missionDot } from './goallamps';
 import { cheerAreaTop, cheerDept, cheerFirstSale, cheerHire, cheerInit, cheerSfx, cheerTrophy, cheerTrophyTap, cutShortNow, townShow } from './cheerfx';
 import { openOrg } from './orgui';
@@ -2865,6 +2867,22 @@ function topicsEl(sector: string): HTMLElement {
   return row;
 }
 
+/** 束 Q（W3A）：前の町の型で開業の 1 枚（p1/templateui.ts）。選んでいる置き場所を地図で光らせる印 */
+let tplMark: { i: number; j: number; label: string } | null = null;
+function tplOffer(): boolean {
+  return openTpl(ctx, {
+    look: (at, label) => {
+      tplMark = at ? { i: at[0], j: at[1], label } : null;
+      if (at) tweenTo(at[0], at[1]);
+      // 1 枚の外に見える所（スマホは上、PC は左）へ寄せる（template.css で 1 枚を下・右に置く）
+      if (at && tween) innerWidth < 600 ? (tween.y1 += (H * 0.18) / cam.zoom) : (tween.x1 += 250 / cam.zoom);
+      dirty = true;
+    },
+    self: () => openBuildTab(),
+    after: () => (save(), renderAll()),
+  });
+}
+TPL_OPEN.fn = () => tplOffer();
 /** 到着の案内を出す。最初の一手が工房なら、閉じたら建築を開く。2 枚目（リサーチ）には「市場データを開く」ボタン、お題の枚にはお題の絵 */
 function showIntro(pages: ArrivePage[]) {
   const id = s.sector ?? 'c1';
@@ -2880,7 +2898,8 @@ function showIntro(pages: ArrivePage[]) {
   const cap = inCapital(s);
   talk(withData, ws || cap ? t('はじめよう！', 'Let’s go!') : t('建築を開く', 'Open Build'), () => {
     seen();
-    if (!ws && !cap) openBuildTab();
+    // 束 Q（W3A）：2 つ目からの町は、まず「前の町の型で開業」の 1 枚（「自分で一から」で建築へ）
+    if (!ws && !cap && !tplOffer()) openBuildTab();
   });
 }
 
@@ -6506,6 +6525,7 @@ function frameBody(now: number) {
     const sp = tutSpotNow();
     const ms = sp ? null : mapSpotNow();
     anim.mark = sp ? { i: sp[0], j: sp[1], label: t('ここに建ててみて！', 'Build here!') } : ms ? { i: ms[0], j: ms[1], label: t('ここをタップ！', 'Tap here!') } : null;
+    if (!anim.mark && tplMark) anim.mark = tplMark;
     const un = upNow();
     const ghost: P1Ghost | null = placing ? { id: placing.id, i: placing.i, j: placing.j, dir: placing.dir, ok: !placeErr(), area: P1B[placing.id]?.kind === 'shop', hot: has(s, 'flow') && !placing.move ? hotCells(s) : undefined, up: placing.up && un ? { lv: placing.up, spots: un.glow } : undefined } : null;
     lastDraw = now;
@@ -6541,6 +6561,8 @@ function titleCam() {
  */
 function firstOpen() {
   if (s.buildings.some((b) => b.owner === 'me') || tutOf(s) === 0) return;
+  // 束 Q（W3A）：型で開業の町は、到着の案内のあとに型の 1 枚（案内を見たあとなら、いま）
+  if (tplDue(s)) return void (needsIntro(s) || tplOffer());
   openBuildTab();
 }
 /** 題の画面を抜けた（［はじめる］［つづきから］・幕の裏）：時間を動かし、最初の会話・お知らせを出す。町は引いた絵から、いつもの寄りへ */
