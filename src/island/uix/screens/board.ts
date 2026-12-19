@@ -20,7 +20,6 @@ import { sparks } from '../fx';
 import type { Ctx } from '../../p1/screens';
 import type { BoardHooks } from '../../p1/boardui';
 import type { BoardItem, BoardPick } from '../../p1/board';
-import type { Lever } from '../../p1/boardplan';
 import { Q } from './d-deps';
 import { INK, LITE, dDept, dText } from './d-kit';
 import { dotEmoji, kIcon } from './k-icons';
@@ -28,9 +27,7 @@ import './d-card.css';
 import './d-board.css';
 import './d-pol.css';
 
-const g = (v: number) => `${Math.round(v).toLocaleString('en-US')} G`;
 const stars = (n: number) => `${'★'.repeat(n)}${'☆'.repeat(3 - n)}`;
-const fmt1 = (v: number) => (v >= 10 ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
 /** 判を打ってから次の話し手まで（今と同じ：900ms・演出なしは 260ms） */
 export const NEXT_MS = 900;
 /** 会議の流れの 3 段 */
@@ -60,12 +57,6 @@ function options(xs: { name: string; val: string; off?: boolean }[], rec: number
   row.append(...cards);
   return row;
 }
-/** 発表の 1 つの段：見出しの貼り札と、話し手の吹き出し */
-function block(cls: string, title: string, say: string): HTMLElement {
-  return el(`section.uxd-bd-block.${cls}`, uxpHead(title, { kind: 'dark' }), el('p.uxd-bd-say', dText(say)));
-}
-const chip = (text: string, kind: '' | 'good' | 'bad' = '') => el(`span.uxd-bd-chip${kind ? '.is-' + kind : ''}`, kind ? uxLamp(kind === 'good' ? 'good' : 'bad', true) : null, el('span', dText(text)));
-
 /** 経営会議を開く（議題が無ければ何もしない）。閉じるときは hooks.done */
 export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
   const B = Q.boardKit;
@@ -76,6 +67,8 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
   hooks.bgm('bgmBoard');
   const items = A.items;
   let k = items.findIndex((x) => !x.done);
+  // 束 Q（W2C）：話すのは動きのあった 3 人まで（boardbet.ts の speakers）。残りは一覧の 1 行から
+  let queue: BoardItem[] = B.speakers(items);
   let busy = false;
   let jingled = false;
   const still = () => B.fxLevel() === 'off' || isCalm();
@@ -147,9 +140,18 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
   function intro() {
     setFlow('agenda');
     panel.replaceChildren();
+    // 束 Q（W2C）：話すのは動きのあった 3 人まで。残りは 1 行ずつ（押すと、その人の 1 画面）
     const list = el('ol.uxd-bd-agenda');
-    for (const it of items)
+    for (const it of queue)
       list.append(el('li', uxpFace(Q.heroIcon(it.hero, 64), { win: 40 }), el('span.uxd-bd-agenda-t', el('b', dText(B.heroNm(it.hero))), el('span', dText(`${B.itemTitle(it)} · ${B.roleOf(it)}`))), it.dept ? dDept(it.dept) : null));
+    const rest = items.filter((x) => !x.done && !queue.includes(x));
+    const restList = rest.length
+      ? el(
+          'div.uxd-bd-rest',
+          uxpHead(t('ほかの出席者（押すと話を聞く）', 'Others (tap to hear them)'), { kind: 'dark' }),
+          rest.map((it) => uxKey(el('span.uxd-bd-rest-t', dText(B.rowLine(it))), () => ((queue = [it, ...queue.filter((x) => x !== it)]), scenes(0)), { cls: 'uxd-bd-row', attrs: { 'data-row': it.key } })),
+        )
+      : null;
     const au = A!.auditor;
     const secTxt = secs ? t(`・セクター長 ${secs} 人`, `, ${secs} sector heads`) : '';
     panel.append(
@@ -158,9 +160,10 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
         B.isYearOpening(A!) ? el('p.uxd-bd-year', uxTape(el('b', t(`${B.yearOfBoard(A!)} 年目の年初の会議`, `Opening meeting of year ${B.yearOfBoard(A!)}`)), 'good')) : null,
         el(
           'p.uxd-bd-lead',
-          t(`出席：事業部長 ${heads} 人${secTxt}。1 人ずつ「予実の報告 → 来期の計画 → 必要予算」を聞いて、承認するか決めます。`, `Attending: ${heads} division heads${secTxt}. Hear each one’s results, plan and budget, then decide.`),
+          t(`出席：事業部長 ${heads} 人${secTxt}。動きのあった ${queue.length} 人に、来期の賭けを 1 つずつ聞きます。`, `Attending: ${heads} division heads${secTxt}. Ask the ${queue.length} with news for one bet each.`),
         ),
-        uxpPaper({ cls: 'uxd-bd-agpaper' }, uxpHead(t('議題：出席者', 'Agenda: attendees'), { kind: 'dark' }), list),
+        uxpPaper({ cls: 'uxd-bd-agpaper' }, uxpHead(t('話を聞く部長', 'Speaking today'), { kind: 'dark' }), list),
+        restList,
         el(
           `p.uxd-bd-audit.${au ? 'is-on' : 'is-off'}`,
           uxLamp(au ? 'good' : '', !!au),
@@ -179,7 +182,7 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
     );
     footSlot.replaceChildren(
       uxpFoot(
-        uxKey(t('全員 推奨で一括承認', 'Approve all as recommended'), () => bulk(), { kind: 'weak', cls: 'uxd-bd-bulk' }),
+        uxKey(t('全員このまま', 'Keep everyone as is'), () => bulk(), { kind: 'weak', cls: 'uxd-bd-bulk' }),
         el(
           'span.uxp-foot-main',
           uxKey(t('会議を始める', 'Start'), () => scenes(0), {
@@ -233,8 +236,10 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
 
   // ---- 1 人ずつの意見
   function speaker() {
-    k = items.findIndex((x) => !x.done);
-    if (k < 0) return result();
+    queue = queue.filter((x) => !x.done);
+    const nx = queue[0];
+    if (!nx) return result();
+    k = items.indexOf(nx);
     setFlow('talk');
     const it = items[k];
     seatEls.forEach((e, n) => e.classList.toggle('is-on', n === k));
@@ -256,149 +261,39 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
       ),
     );
     const card = el('div.uxd-bd-talk', who);
-    // ① 予実の報告
-    const b1 = block('is-b1', t('① 予実の報告', '① Results'), B.reportLine(it));
-    const meters = el('div.uxd-bd-meters');
-    if (it.prev)
-      meters.append(
-        B.bulletEl({
-          label: t('前期の成果（報告）', 'Last quarter (reported)'),
-          v: it.prev.claimed,
-          target: it.prev.targetRep,
-          tName: t('目標', 'Target'),
-          fmt: g,
-        }),
-      );
-    if ('acts' in it.was && it.was.amt > 0)
-      meters.append(
-        B.bulletEl({
-          label: t('予算の使い方', 'Budget use'),
-          v: it.was.used,
-          target: it.was.amt,
-          tName: t('予算', 'Budget'),
-          fmt: g,
-          over: 'cap',
-        }),
-      );
-    if (meters.childElementCount) b1.append(meters);
-    const nums = el('div.uxd-bd-nums');
-    if ('acts' in it.was) {
-      nums.append(chip(t(`施策 ${it.was.acts} 件`, `${it.was.acts} moves`)));
-      if (it.was.names.length) nums.append(chip(it.was.names.slice(0, 2).join(t('・', ' · '))));
-    } else nums.append(chip(t(`利益 ${g(it.was.profit)}`, `Profit ${g(it.was.profit)}`)), chip(t(`投資 ${g(it.was.invest)}`, `Reinvested ${g(it.was.invest)}`)), chip(t(`本社へ ${g(it.was.toHQ)}`, `To HQ ${g(it.was.toHQ)}`)));
-    if (it.prev) nums.append(chip(it.prev.okRep ? t('目標に届いた（報告）', 'Target met (reported)') : t('目標に届かなかった', 'Target missed'), it.prev.okRep ? 'good' : 'bad'));
-    b1.append(nums);
-    if (it.why) {
-      const cc = el('div.uxd-bd-nums');
-      for (const x of B.causeChips(it.why)) cc.append(chip(x));
-      b1.append(el(`div.uxd-bd-cause.is-${it.why.k}`, uxTape(el('b', t('原因', 'Cause')), 'dark'), el('b.uxd-bd-kbig', dText(B.causeName(it.why))), cc));
-    }
-    card.append(b1);
-    // 監査の指摘
-    const al = B.auditLines(it);
-    if (it.audit)
-      card.append(
-        el(
-          `div.uxd-bd-audit2.${al.length ? 'is-flag' : 'is-ok'}`,
-          el('b', uxLamp(al.length ? 'bad' : 'good', true, al.length > 0), kIcon('search', LITE), al.length ? t('監査の指摘', 'Audit findings') : t('監査：指摘なし', 'Audit: no findings')),
-          ...al.map((x) => el('p', dText(x))),
-        ),
-      );
-    // 段 K へのつなぎ口：足す行（事業別の方針など）
-    for (const f of B.itemLines) {
-      const x = f(s, it, A!);
-      if (!x) continue;
-      const bx = block('is-bx', x.title, x.say);
-      if (x.note) bx.append(el('p.uxd-bd-dim', dText(x.note)));
-      if (x.el) bx.append(x.el);
-      card.append(bx);
-    }
-    // ② 来期の計画
-    const b2 = block('is-b2', t('② 来期の計画', '② Plan'), B.planLine(it));
-    if (it.plan.moves.length) b2.append(el('p.uxd-bd-dim', t(`次の施策：${it.plan.moves.join('・')}`, `Next: ${it.plan.moves.join(', ')}`)));
-    if (it.lever) b2.append(leverEl(it, it.lever, pick));
-    const hint = el('p.uxd-bd-hint');
-    const raiseOk = B.canRaise(it);
-    b2.append(
+    // 束 Q（W2C）：1 人 1 問。成果 1 行と、来期の賭け 1 つ（目標を据え置く／+10%／+20%）。予算は足りない部門だけ
+    card.append(el('section.uxd-bd-block.is-b1', el('p.uxd-bd-say', dText(B.resultLine(it)))));
+    const bet = el('section.uxd-bd-block.is-bet', uxpHead(t('来期の賭け', 'Next quarter’s bet'), { kind: 'dark' }), el('p.uxd-bd-say', dText(B.betAsk(it))));
+    const bo = B.betOpts(it);
+    bet.append(
       options(
-        [0, 1, 2].map((x) => ({
-          name: B.planOptText(x),
-          val: !raiseOk ? (x ? t('見込みが無い', 'No forecast') : t('目標なし', 'No target')) : t(`目標 ${g(it.plan.rep * (1 + B.BOARD.plan[x]))}`, `Target ${g(it.plan.rep * (1 + B.BOARD.plan[x]))}`),
-          off: x > 0 && !raiseOk,
-        })),
-        it.rec.plan,
+        bo.map((x) => ({ name: x.name, val: x.val, off: x.off })),
+        -1,
         () => pick.plan,
-        (v) => ((pick.plan = v as BoardPick['plan']), upd()),
-      ),
-      hint,
-    );
-    if (!raiseOk) b2.append(el('p.uxd-bd-dim', dText(B.forecastHint(it.lever, it.why))));
-    card.append(b2);
-    // ③ 必要予算
-    const b3 = block('is-b3', t('③ 必要予算', '③ Budget'), B.askLine(it));
-    b3.append(
-      options(
-        [0, 1, 2].map((x) => B.budgetOptText(it, x)),
-        it.rec.budget,
-        () => pick.budget,
-        (v) => ((pick.budget = v as BoardPick['budget']), upd()),
+        (v) => (pick.plan = v as BoardPick['plan']),
       ),
     );
-    const slack = el('div.uxd-bd-slack');
-    const why3 = el('p.uxd-bd-recwhy');
-    if (it.kind === 'dept') b3.append(slack, why3);
-    card.append(b3);
-    // ④ その他の要求
-    const ol = B.otherLine(it);
-    if (ol) {
-      const b4 = block('is-b4', t('④ その他の要求', '④ Other request'), ol);
-      const o = it.other!;
-      const otherVal = o.k === 'hero' ? t(`${B.heroNm(o.hero)}を${B.DEPT[o.dept].name}部長に`, `${B.heroNm(o.hero)} heads ${B.DEPT[o.dept].name}`) : t(`${o.rp} RP を使う`, `Spend ${o.rp} RP`);
-      b4.append(
+    card.append(bet);
+    const ba = B.budgetAsk(it);
+    if (ba) {
+      const b3 = el('section.uxd-bd-block.is-b3', el('p.uxd-bd-say', dText(ba.text)));
+      b3.append(
         options(
           [
-            { name: t('承認', 'Approve'), val: otherVal },
-            {
-              name: t('否認', 'Deny'),
-              val: o.k === 'hero' ? (o.lvl < B.BOARD.heroAt ? t(`空席のまま（理解度 ${o.lvl}／${B.BOARD.heroAt}）`, `Leave empty (level ${o.lvl}/${B.BOARD.heroAt})`) : t('空席のまま', 'Leave it empty')) : t('RP を使わない', 'No RP'),
-            },
+            { name: t('増やす', 'Raise'), val: '' },
+            { name: t('据え置く', 'Keep'), val: '' },
           ],
-          it.rec.other,
-          () => pick.other,
-          (v) => (pick.other = v as BoardPick['other']),
+          -1,
+          () => (pick.budget === ba.keep ? 1 : 0),
+          (v) => (pick.budget = v === 1 ? ba.keep : ba.more),
         ),
       );
-      if (o.k === 'hero')
-        b4.append(
-          uxKey(
-            t('ほかの候補から選ぶ', 'Choose another candidate'),
-            () =>
-              B.pickHead(ctx, o.dept, null, (hero: number) => {
-                o.hero = hero;
-                it.pick = { ...pick, other: 0 };
-                ctx.save();
-                speaker();
-              }),
-            { cls: 'uxd-bd-pick', ico: 'people' },
-          ),
-        );
-      card.append(b4);
-    }
-    function upd() {
-      if (it.kind === 'dept') {
-        B.drawSlack(slack, s, it, pick);
-        dotEmoji(slack);
-        why3.textContent = t('推奨の理由：', 'Why: ') + dText(B.budgetWhy(it, B.coLive(s, A!.co)));
-      }
-      const v = B.moraleHint(it, pick);
-      hint.textContent = v ? t(`${B.heroNm(it.hero)}の士気の目標 ${v > 0 ? '+' : '−'}${Math.abs(Math.round(v))}（目標の重さ）`, `${B.heroNm(it.hero)}’s morale target ${v > 0 ? '+' : '−'}${Math.abs(Math.round(v))}`) : '';
-      hint.hidden = !v;
-    }
-    upd();
+      card.append(b3);
+    } else if (pick.budget !== it.rec.budget) pick.budget = it.rec.budget;
     dotEmoji(card);
     panel.append(card);
     const ok = uxKey(t('判を押す', 'Stamp it'), () => stamp(it, pick, card), { kind: 'main', big: true, ico: 'check', cls: 'uxd-bd-ok', strong: true });
-    footSlot.replaceChildren(uxpFoot(items.filter((x) => !x.done).length > 1 ? uxKey(t('残りを推奨で一括承認', 'Approve the rest as recommended'), () => bulk(), { kind: 'weak', cls: 'uxd-bd-bulk' }) : null, el('span.uxp-foot-main', ok)));
+    footSlot.replaceChildren(uxpFoot(queue.length > 1 ? uxKey(t('残りはこのまま', 'Leave the rest as is'), () => bulk(), { kind: 'weak', cls: 'uxd-bd-bulk' }) : null, el('span.uxp-foot-main', ok)));
     hooks.sfx('page');
   }
 
@@ -561,68 +456,7 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
     hooks.done();
   }
 
-  /** 来期の打ち手の札（何を・効き目・費用・部長の好み）と、承認・見送るの選択（今の leverEl と同じ中身） */
-  function leverEl(it: BoardItem, L: Lever, pick: BoardPick): HTMLElement {
-    const head = el(
-      'div.uxd-bd-lhead',
-      uxTape(el('b', L.k === 'budget' ? t('来期の打ち手（③ の増額）', 'Next move (raise in ③)') : t('来期の打ち手', 'Next move')), 'amber'),
-      ...B.styleTags(B.styleOfHero(it.hero)).map((x: string) => el('span.uxd-bd-style', dText(x))),
-    );
-    const box = el(`div.uxd-bd-lever.is-${L.k}`, head);
-    const big = el('div.uxd-bd-lbig');
-    if (L.k === 'panel') {
-      big.append(el('b.uxd-bd-lname', t(`『${L.nm}』${L.lv ? 'の強化' : ''}`, `“${L.nm}”${L.lv ? ' upgrade' : ''}`)));
-      if (L.save && L.units < B.unitsX(0.5))
-        big.append(
-          el(
-            'div.uxd-bd-lnum',
-            el('b', t(`税・経費 −${g(L.save.total)}/月`, `Tax & costs −${g(L.save.total)}/mo`)),
-            el(
-              'span',
-              [L.save.tax > 0 ? t(`税 −${g(L.save.tax)}`, `tax −${g(L.save.tax)}`) : '', L.save.cost > 0 ? t(`経費 −${g(L.save.cost)}（税引き後で合計）`, `costs −${g(L.save.cost)} (total after tax)`) : ''].filter(Boolean).join(t('・', ' · ')) +
-                t('（直近の決算と帳簿から）', ' (from recent quarters and books)'),
-            ),
-          ),
-        );
-      else
-        big.append(
-          el(
-            'div.uxd-bd-lnum',
-            el('b', t(`+${fmt1(L.units)} 個/月`, `+${fmt1(L.units)}/mo`)),
-            el(
-              'span',
-              t(
-                `${B.STAGE_JA[L.stage]()}（${L.now ? 'いまのボトルネック' : '次のボトルネック'}）・月 +${g(L.val)}${L.save ? `（税・経費 −${g(L.save.total)} を含む）` : ''}`,
-                `${B.STAGE_JA[L.stage]()} (${L.now ? 'bottleneck now' : 'next bottleneck'}) · +${g(L.val)}/mo${L.save ? ` (incl. tax & costs −${g(L.save.total)})` : ''}`,
-              ),
-            ),
-          ),
-        );
-      box.append(big);
-      if (L.pre.length) {
-        const preJa = L.pre.map((x: string) => t(`『${x}』`, `“${x}”`)).join(t('・', ', '));
-        box.append(el('p.uxd-bd-dim', t(`前提のパネル：${preJa} から順に開く`, `Opens ${preJa} first`)));
-      }
-    } else if (L.k === 'crew') {
-      big.append(el('b.uxd-bd-lname', t(`従業員の上限 ${L.cap} 人`, `Staff cap ${L.cap}`)), el('div.uxd-bd-lnum', el('b', t(`+${L.add} 人`, `+${L.add}`)), el('span', t(`足りない人手 ${L.lab} 人日を埋める`, `Covers ${L.lab} person-days`))));
-      box.append(big);
-    } else {
-      big.append(el('b.uxd-bd-lname', `「${L.nm}」`), el('div.uxd-bd-lnum', el('b', t(`月 ${g(L.amt)}`, `${g(L.amt)}/mo`)), el('span', L.val > 0 ? t(`見込み +${g(L.val)}`, `Worth +${g(L.val)}`) : t('打つのに要る予算', 'Budget to run it'))));
-      box.append(big);
-      return box;
-    }
-    const rec = it.rec.lever ?? 0;
-    box.append(
-      options(
-        B.leverOpts(L),
-        rec,
-        () => pick.lever ?? rec,
-        (v) => (pick.lever = v as 0 | 1),
-      ),
-      el('p.uxd-bd-recwhy', t('推奨の理由：', 'Why: ') + dText(B.leverWhy(s, L, rec))),
-    );
-    return box;
-  }
+
 
   if (k > 0) speaker();
   else intro();

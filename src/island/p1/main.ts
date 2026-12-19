@@ -202,6 +202,7 @@ import { version } from '../../../package.json';
 import { uxLegacy, uxSetVol, uxSfx, uxSound, uxSoundInit, uxVol, type UxScene } from '../uix/sound';
 import { boardDue, boardOf, boardQuarter, closeText } from './board';
 import { openBoard, type BoardHooks } from './boardui';
+import { selfDecideRows } from './headrun';
 import { KNOW_TALK, SLOT_TALK, slotNews, slotsOf, takePolNews } from './policy';
 import { FACTORY, POLICY_OF, SECTORS, unitsX } from './data';
 import { openPolicyView } from './policyui';
@@ -4085,6 +4086,7 @@ function openSettingsUx() {
                 done();
               },
             },
+            ...selfDecideRows(s, save),
           ],
         },
         {

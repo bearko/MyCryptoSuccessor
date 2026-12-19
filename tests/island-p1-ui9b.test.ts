@@ -20,14 +20,17 @@ import type { PropAct } from '../src/island/p1/deleg';
 import { REGISTERS, SUMMARY_MAX, numsOf, plen, registerOf, sentencesOf, speakCore, spokenText, styleOf, type SummaryCore } from '../src/island/p1/summary';
 import { loadVoice, voiceOf } from '../src/island/p1/voice';
 import voiceRaw from '../src/island/p1/heroes/voice.json';
-import { runOnce } from '../scripts/island/sim';
+import { routeOf, runOnce } from '../scripts/island/sim';
 import { openTier } from './l0util';
 
 const saves = new Map<number, string[]>();
 function months(seed: number): string[] {
   if (!saves.has(seed)) {
     const xs: string[] = [];
-    runOnce('normal', seed, { onlyFirst: seed !== 1, onMonth: (s, _sec, m) => void (myShops(s).length && m >= 2 && xs.push(serializeP1(s))) });
+    // 束 Q（W4C）：通しの道順が都まで伸びた（Epic の 2 町 → 都）。ここは提案のカードの文を調べるだけなので、前と同じ長さ（Epic の 1 町目まで）で止める
+    const route = routeOf('normal');
+    const upTo = route.slice(0, route.findIndex((id) => id.startsWith('e')) + 1);
+    runOnce('normal', seed, { onlyFirst: seed !== 1, route: seed === 1 ? upTo : undefined, onMonth: (s, _sec, m) => void (myShops(s).length && m >= 2 && xs.push(serializeP1(s))) });
     saves.set(seed, xs);
   }
   return saves.get(seed)!;

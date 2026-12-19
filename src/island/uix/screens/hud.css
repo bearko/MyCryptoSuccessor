@@ -1214,3 +1214,20 @@ html.is-uxc #isl-ui.uxm-on.uxm-rest .isl-mark-pin {
 html.is-uxc.is-calm #isl-ui.uxm-on .isl-tab.is-center .uxm-cap::after {
   display: none;
 }
+
+/* 束 Q（W2C・所見 R3-21）：減ったぶんの理由（「−2,400 素材」。2 行まで。読めるように長めに出す） */
+html.is-uxc #isl-ui.uxm-on .uxm-delta.has-why {
+  height: auto;
+  flex-wrap: wrap;
+  max-width: 11em;
+  justify-content: flex-end;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-delta-why {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: 1rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-delta.has-why.is-on { animation-duration: 1800ms; }
+html.is-uxc #isl-ui.uxm-on .uxm-delta.has-why.is-on-b { animation-duration: 1800ms; }

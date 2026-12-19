@@ -466,6 +466,8 @@ export function boardQuarter(s: P1State, q: number, m: number): BoardClose | nul
     // 上げた目標：届けば士気 +・届かなければ −（その場で。チュートリアルのあいだは動かない）
     const st = staffOf(s, g.hero);
     if (st && g.raise > 0 && growthOn(s)) st.morale = Math.max(0, Math.min(100, (st.morale ?? 70) + (ok ? BOARD.morale.hit : BOARD.morale.miss)));
+    // 束 Q（W2C）：賭け（上乗せした目標）に届いた部長は、かかわりが 1 つ増える（教えのきっかけ。lesson.ts の meetHero）
+    if (st && g.raise > 0 && ok) meetHero(s, g.hero);
   }
   B.last = res;
   B.goals = {};

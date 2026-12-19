@@ -36,6 +36,8 @@ export interface CapTask {
   hero?: number;
   due?: number;
   seen?: boolean;
+  /** 束 Q（W2C）：部長が実行した小さな提案で、「社長の手」の条件を満たした（その課題は部長の手柄にする。capitalDay が読んで消す。無くてよい項目） */
+  headMet?: boolean;
 }
 /** 王者の手 */
 export type MoveId = 'sale' | 'poach' | 'ads' | 'novelty';
@@ -298,6 +300,22 @@ export function selfMet(s: P1State, d: DeptId, b: CapBase): boolean {
       return [...corpOf(s)].sort().join() !== b.corp.join();
   }
 }
+/**
+ * 束 Q（W2C）：2 幕のあいだ、まだ済んでいない課題のうち「社長の手」の条件を満たしている部門（部長が小さな提案を実行する前後で比べる。card.ts の enqueue）。
+ * 都の 2 幕でなければ空
+ */
+export function capitalMet(s: P1State): DeptId[] {
+  const c = s.capital;
+  if (!c || !inCapital(s) || c.act !== 2 || !c.base) return [];
+  const b = c.base;
+  return DEPTS.map((d) => d.id).filter((d) => c.tasks[d]?.done == null && selfMet(s, d, b));
+}
+/** 束 Q（W2C）：部長の実行で新しく条件を満たした課題に印を付ける（before：実行の前の capitalMet）。次の capitalDay で、その部門の部長の手柄になる */
+export function capitalHeadMet(s: P1State, before: DeptId[]) {
+  const c = s.capital;
+  if (!c) return;
+  for (const d of capitalMet(s)) if (!before.includes(d)) (c.tasks[d] ??= {}).headMet = true;
+}
 /** 部長が解き終えるまでの日数（出来 0.7 → 長い・0.97 → 短い） */
 export function headDays(q: number): number {
   const [lo, hi] = CAPITAL.headDays;
@@ -457,9 +475,17 @@ export function capitalDay(s: P1State): CapDay | null {
       }
       if (selfMet(s, d.id, b)) {
         x.done = s.day;
-        x.by = 'self';
         delete x.due;
-        (out.self ??= []).push(d.id);
+        if (x.headMet && head) {
+          // 束 Q（W2C）：部長が自分の判断で実行した手（小さな提案）で満たした → 部長が解いた（3 行の報告が出る）
+          x.by = 'head';
+          x.hero = head.hero;
+          (out.heads ??= []).push(d.id);
+        } else {
+          x.by = 'self';
+          (out.self ??= []).push(d.id);
+        }
+        delete x.headMet;
       } else if (head && x.due != null && s.day >= x.due) {
         x.done = s.day;
         x.by = 'head';
