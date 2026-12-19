@@ -214,3 +214,19 @@ describe('R4-15：最初から は危ない操作の形', () => {
     expect(f).toMatch(/t\('最初から', 'Start over'\),[\s\S]*'is-danger',\s*\],\s*\]\);/);
   });
 });
+
+describe('R4-05：横に送れる列の端の印', () => {
+  it('edgeState：隠れた向きだけ', async () => {
+    const { edgeState } = await import('../src/island/uix/screens/hscroll');
+    expect(edgeState(0, 548, 342)).toEqual({ l: false, r: true });
+    expect(edgeState(100, 548, 342)).toEqual({ l: true, r: true });
+    expect(edgeState(206, 548, 342)).toEqual({ l: true, r: false });
+    expect(edgeState(0, 300, 342)).toEqual({ l: false, r: false });
+  });
+  it('部分の切り替え・建築の種類・決算書の四半期に付ける', () => {
+    const src = (f: string) => readFileSync(new URL(`../src/island/uix/screens/${f}`, import.meta.url), 'utf8');
+    expect(src('together.ts')).toContain('edgeHint(jump);');
+    expect(src('build.ts')).toContain('edgeHint(cats);');
+    expect(src('books.ts')).toContain('edgeHint(chips);');
+  });
+});
