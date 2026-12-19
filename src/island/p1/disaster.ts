@@ -11,6 +11,7 @@ import type { P1State, ResetRec } from './model';
 import type { Sfx } from './sfx';
 import { uxw } from '../uix/screens/w-slots';
 import { TIERS } from './data';
+import { lessonTotal } from './lessonms';
 import { FX_PAL, fxLevel, playFx } from '../fx/layer';
 
 /** 店の名前の幅（全角 2・半角 1。16 まで＝全角 8 文字・英語 16 文字） */
@@ -49,7 +50,7 @@ export function playDisaster(root: HTMLElement, s: P1State, rec: ResetRec, hooks
       grant: rec.grant,
       to: { name: sectorDef(rec.to).name, tierName: TIER_NAME[rec.tier] },
       nth: Math.max(1, (s.resets ?? []).indexOf(rec) + 1),
-      kept: { rp: Math.round(s.rp ?? 0), heroes: s.staff.length, panels: rec.kept?.length ?? 0, antiques: Object.values(rec.keep ?? {}).reduce((a, b) => a + b, 0) },
+      kept: { rp: Math.round(s.rp ?? 0), heroes: s.staff.length, panels: rec.kept?.length ?? 0, antiques: Object.values(rec.keep ?? {}).reduce((a, b) => a + b, 0), lessons: lessonTotal(s) },
       storeName: s.storeName || null,
       defaultName: defaultName(),
       fitName,

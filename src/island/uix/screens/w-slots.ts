@@ -126,7 +126,7 @@ export interface DisasterView {
   /** 何回めの災害か（協定書の「第 N 回」） */
   nth: number;
   /** 残ったもの：研究ポイント・ヒーローの数・引き継いだ研究パネルの数・運んだ骨董の数 */
-  kept: { rp: number; heroes: number; panels: number; antiques: number };
+  kept: { rp: number; heroes: number; panels: number; antiques: number; /** 束 Q（W4T）：受け継いだ教え（偉人の教え＋町の教え。会社のもので、災害でも残る） */ lessons?: number };
   /** 店の名前（まだ決めていなければ null：協定書のサインの前に入力する） */
   storeName: string | null;
   defaultName: string;

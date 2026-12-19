@@ -390,6 +390,7 @@ export function openDisasterUx(v: DisasterView) {
                 row('person', '#36e08b', t('ヒーロー', 'Heroes'), t(`${v.kept.heroes} 人`, `${v.kept.heroes}`)),
                 v.kept.panels ? row('star', '#36e08b', t('研究で開けたパネル', 'Research panels'), t(`${v.kept.panels} 枚`, `${v.kept.panels}`)) : null,
                 v.kept.antiques ? row('box', '#36e08b', t('運んだ骨董', 'Antiques moved'), t(`${v.kept.antiques} 個`, `${v.kept.antiques}`)) : null,
+                v.kept.lessons ? row('book', '#36e08b', t('受け継いだ教え', 'Lessons inherited'), t(`${v.kept.lessons} つ`, `${v.kept.lessons}`)) : null,
               ),
             ),
           ),
