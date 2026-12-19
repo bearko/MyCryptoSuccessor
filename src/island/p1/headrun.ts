@@ -6,7 +6,7 @@
  *   研究ポイントを使わない・払っても会社に残すお金を割らない）は、社長に聞かずに、締めの日に担当の部長が実行する。費用はその部門の予算から。
  * - 社長に上がる（カードになる）のは、引き換えのある提案だけ：big＝額が大きい（資金の 1% 以上・研究ポイントを使う）／budget＝予算を超える／
  *   policy＝全社方針に反する／split＝2 人の部長の意見が割れる（同じ課題に、別の部門が別の手を出した）。
- * - 部長がいない会社（Common・Uncommon。提案のカードが開く前）・チュートリアルのあいだ・設定「小さな提案も自分で決める」が入のときは、今のまま。
+ * - 部長がいない会社（Common・Uncommon。提案のカードが開く前）・設定「小さな提案も自分で決める」が入のときは、今のまま。
  * - 実行した手は AutoRec（by: 'head'）に残し、月次報告の「やっておきました」に 3 行まで（防いだ事故を、その人の声で）。
  */
 import { isEn, t } from '../../i18n';
@@ -29,9 +29,11 @@ export type UpWhy = 'big' | 'budget' | 'policy' | 'split';
 /** 部長が実行するか・社長に上げるか（null：この仕組みの外＝今のまま） */
 export type HeadCall = { run: true; dept: DeptId; hero: number; k: number; cost: number } | { run: false; why: UpWhy };
 
-const inTut = (s: Pick<P1State, 'tut'>) => typeof s.tut === 'number' && s.tut < 99;
-/** この会社で、部長が小さな提案を実行する仕組みが動いているか（Rare から・設定が切・チュートリアルの外） */
-export const headRunOn = (s: P1State) => propsOpen(s) && budgetOpen(s) && !inTut(s) && !s.flags.selfDecide;
+/**
+ * この会社で、部長が小さな提案を実行する仕組みが動いているか（Rare から・設定が切）。チュートリアルは最初の町だけなので、Rare からは見ない
+ * （自動プレイは手引きを通らず s.tut が 0 のまま。見ると計測で動かない）
+ */
+export const headRunOn = (s: P1State) => propsOpen(s) && budgetOpen(s) && !s.flags.selfDecide;
 
 /** 担当：その部門の部長。いなければ、その部門の業務を回しているチームリーダー（返事・採用の担当など）。どちらもいなければ null */
 export function runnerFor(s: P1State, d: DeptId): number | null {
