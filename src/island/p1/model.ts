@@ -313,6 +313,8 @@ export interface RivalState {
 
 /** 他社が真似（追随）でいま扱っている自社の商品の数（MARKET.copyPerRival と比べる。もとから扱う商品は数えない） */
 export const copiesOf = (r: RivalState): number => Object.keys(r.follow ?? {}).filter((k) => (r.sells[k] ?? 0) > 0).length;
+/** 真似を始める会社（候補のうち売上のいちばん小さい会社）が、上限に達していれば真似しない（R2-01） */
+const copyPick = (r: RivalState | undefined, cap: number): RivalState | undefined => (r && copiesOf(r) < cap ? r : undefined);
 
 /** 商圏の取り合い（Rare の町 ②）：他社の店 1 軒。share0＝開店のときの取り分（町のお客さんのうち）・share＝いまの取り分・weak＝取り分が quitAt を下回った月の続き */
 export interface AreaStore {
@@ -4882,7 +4884,7 @@ export function endMonth(s: P1State): Report {
     if (patentBlocks(s, p.key)) {
       if (p.relic && sold && n === 0 && s.recipes?.[p.key]?.sold != null) s.alone[p.key] = Math.max(entryAfter, s.alone[p.key] ?? 0);
       if ((s.alone[p.key] ?? 0) >= entryAfter) {
-        const next = s.rivals.filter((r) => !r.gone && !((r.sells[p.key] ?? 0) > 0) && !r.quit?.includes(p.key) && copiesOf(r) < copyCap).sort((a, b) => rivals[a.id] - rivals[b.id])[0];
+        const next = copyPick(s.rivals.filter((r) => !r.gone && !((r.sells[p.key] ?? 0) > 0) && !r.quit?.includes(p.key)).sort((a, b) => rivals[a.id] - rivals[b.id])[0], copyCap);
         patentStopped(s, p.key, next?.id ?? null);
       }
       s.alone[p.key] = Math.min(entryAfter - 1, s.alone[p.key] ?? 0);
@@ -4891,8 +4893,9 @@ export function endMonth(s: P1State): Report {
     // 独占が切れた月の締め（まだどこも真似していない）：独占の月数が ENTRY_AFTER より短くても、ここで 1 社目（v13：monopolyMonths 3）
     if (p.relic && sold && n === 0 && s.recipes?.[p.key]?.sold != null) s.alone[p.key] = Math.max(entryAfter, s.alone[p.key] ?? 0);
     if ((s.alone[p.key] ?? 0) >= entryAfter) {
-      // 他社 1 社が真似できるのは copyCap 品まで（R2-01。MARKET.copyPerRival）
-      const next = s.rivals.filter((r) => !r.gone && !((r.sells[p.key] ?? 0) > 0) && !r.quit?.includes(p.key) && copiesOf(r) < copyCap).sort((a, b) => rivals[a.id] - rivals[b.id])[0];
+      // 他社 1 社が真似できるのは copyCap 品まで（R2-01。MARKET.copyPerRival）。真似をするのは売上のいちばん小さい会社（追いつきたい会社）で、
+      // その会社が手一杯なら、その月はだれも真似しない（ほかの会社へ回さない。回すと全部の他社が 1 品ずつ持って、結局みんな膨らむ）
+      const next = copyPick(s.rivals.filter((r) => !r.gone && !((r.sells[p.key] ?? 0) > 0) && !r.quit?.includes(p.key)).sort((a, b) => rivals[a.id] - rivals[b.id])[0], copyCap);
       s.alone[p.key] = 0;
       if (next) {
         next.sells[p.key] = 0.8;
