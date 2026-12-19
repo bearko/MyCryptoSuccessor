@@ -56,7 +56,9 @@ html.is-uxc .uxe-art.is-in { animation: uxe-fade 420ms steps(6, end) both; }
 @keyframes uxe-fade { from { opacity: 0; } }
 html.is-uxc.is-calm .uxe-art.is-in { animation: none; }
 html.is-uxc .uxe-art-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
-html.is-uxc .uxe-art-p {
+html.is-uxc .uxe-art-p { display: none; }
+html.is-uxc .uxe-art.no-bg .uxe-art-p {
+  display: block;
   position: absolute;
   width: calc(64px * var(--s, 1));
   height: auto;

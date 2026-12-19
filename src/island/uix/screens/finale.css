@@ -73,11 +73,15 @@ html.is-uxc .uxf-dragon {
   height: 320px;
   margin-left: -160px;
   image-rendering: pixelated;
-  filter: brightness(0);
+  /* 紋の地（四角い色の面）を白に飛ばし、乗算で消す：竜の形だけが黒い影で残る */
+  filter: grayscale(1) contrast(6) brightness(1.6);
+  mix-blend-mode: multiply;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
   opacity: 0;
   transition: opacity 900ms steps(9, end);
 }
-html.is-uxc .uxf[data-sky='storm'] .uxf-dragon { opacity: 0.55; animation: uxf-dragon 11s steps(44, end) infinite alternate; }
+html.is-uxc .uxf[data-sky='storm'] .uxf-dragon { opacity: 0.38; animation: uxf-dragon 11s steps(44, end) infinite alternate; }
 @keyframes uxf-dragon {
   from { transform: translate3d(-60px, 8px, 0); }
   to { transform: translate3d(60px, -8px, 0); }
@@ -141,7 +145,7 @@ html.is-uxc #isl-ui .isl-modal.uxf > .uxf-box {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 10px;
   padding: calc(56px + var(--ux-safe-t)) 10px calc(16px + var(--ux-safe-b));
   overflow-y: auto;
@@ -301,6 +305,7 @@ html.is-uxc .uxf-seal {
   text-align: center;
   overflow: hidden;
   overflow-wrap: anywhere;
+  word-break: break-all;
 }
 html.is-uxc .uxf-seal.is-long { font-size: 16px; }
 html.is-uxc .uxf-seal.is-down {
@@ -318,9 +323,9 @@ html.is-uxc.is-calm .uxf-seal.is-down { animation: none; transform: rotate(-6deg
 html.is-uxc .uxf-more { margin: 0; text-align: center; color: #8a5a00; }
 html.is-uxc .uxf-more[hidden] { display: none; }
 html.is-uxc .uxf-big {
-  position: absolute;
-  right: 14px;
-  bottom: 14px;
+  position: relative;
+  justify-self: center;
+  margin-top: 4px;
   padding: 6px 10px;
   color: #c81e33;
   font-size: 32px;
@@ -373,7 +378,6 @@ html.is-uxc.is-calm .uxf-logo { animation: none; }
 
 /* PC：紙と机を少し大きく・手札を折り返す */
 @media (min-width: 900px) {
-  html.is-uxc .uxf-hand { flex-wrap: wrap; justify-content: center; overflow-x: visible; }
   html.is-uxc .uxf-paper,
   html.is-uxc .uxf-desk,
   html.is-uxc .uxf-saybox,
