@@ -306,7 +306,7 @@ export function offerChance(s: P1State, rid: string, level: OfferLevel, c: Claus
   v += M.panel * lvMul(s, 'e_ops_1');
   if (shareRatio(s, rid) < 0.8) v += M.weak;
   const rep = s.reports[s.reports.length - 1];
-  if (rep && rep.area[1] && !rep.area[1].me && rep.area[1].name === nameOf(rid)) v += M.second;
+  if (rep && rep.area[1] && !rep.area[1].me && (rep.area[1].id ? rep.area[1].id === rid : rep.area[1].name === nameOf(rid))) v += M.second;
   v += M.clause * ((c.split ? 1 : 0) + (c.noCompete ? 1 : 0)) + (c.staff ? M.staff : 0);
   return Math.max(0.05, Math.min(M.cap, v));
 }

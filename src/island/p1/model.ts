@@ -164,6 +164,7 @@ import { lessonMilestones } from './lessonms';
 import type { StoryState } from './story';
 import { capitalConquer, capitalDay, capitalMonth, capitalMoveMul, capitalPull, capitalWon, inCapital, type CapDay, type CapitalState, type DuelLog } from './capital';
 import { deptLevel } from './dept';
+import { repairTop, saveBroken } from './savefix';
 
 export type Ground = 'grass' | 'road';
 export type Owner = 'me' | 'town' | string;
@@ -358,7 +359,11 @@ export interface Rank {
   name: string;
   sales: number;
   me: boolean;
+  /** 他社の id（束 Q・R4-16：名前は締めたときの言葉で残るので、出すときは id から今の言葉で引く。古い記録には無い） */
+  id?: string;
 }
+/** 順位の行の名前（他社は id から今の言葉で。古い記録は残っている名前） */
+export const rankName = (r: Rank) => (r.id ? rivalDef(r.id)?.name : undefined) ?? r.name;
 
 export interface Report {
   month: number;
@@ -842,6 +847,11 @@ export interface P1State {
    * 無くてよい項目なのでセーブの版は上げない（都に着いたときに作る）
    */
   capital?: CapitalState;
+  /**
+   * 束 Q（W2D・cheer.ts）：節目のお祝いの札を何回見たか（鍵：'trophy'・'hire@<月>'・'top@<町>'・'dept@<部門>' ほか）。
+   * 会社のもの（SECTOR_KEYS に入れない）。無くてよい項目なのでセーブの版は上げない（古いセーブは何も見ていない）
+   */
+  seenCheer?: Record<string, number>;
 }
 
 /** ランクアップの災害 1 回の記録（演出・自動プレイの計測） */
@@ -4898,7 +4908,7 @@ function checkMissions(s: P1State, res: DayResult) {
 // ---------------------------------------------------------------- 月末
 
 export function areaRanking(s: P1State, mine: number, rivals: Record<string, number>): Rank[] {
-  const rows: Rank[] = s.rivals.filter((r) => !r.gone).map((r) => ({ name: rivalDef(r.id)?.name ?? r.id, sales: Math.round(rivals[r.id]), me: false }));
+  const rows: Rank[] = s.rivals.filter((r) => !r.gone).map((r) => ({ name: rivalDef(r.id)?.name ?? r.id, sales: Math.round(rivals[r.id]), me: false, id: r.id }));
   rows.push({ name: '', sales: Math.round(mine), me: true });
   return rows.sort((a, b) => b.sales - a.sales);
 }
@@ -5599,9 +5609,30 @@ export function serializeP1(s: P1State): string {
   return JSON.stringify(rest);
 }
 
-export function deserializeP1(json: string): P1State | null {
+/** 束 Q（R7-03）：型の上で必ずある項目（欠けた・壊れたセーブを、同じ町の新しいゲームの値で補うときに使う。savefix.ts） */
+const SAVE_REQ: ReadonlySet<string> = new Set<keyof P1State>(['seed', 'n', 'day', 'open', 'money', 'buildings', 'nextUid', 'mats', 'routes', 'staff', 'slots', 'stock', 'shops', 'trips', 'skills', 'skillLv', 'rivals', 'demand', 'monthSales', 'rivalSales', 'monthCost', 'alone', 'reports', 'hirePool', 'cleared', 'flags', 'dev', 'lab', 'ads', 'intel', 'rivalProd', 'rivalLast', 'missions', 'monthUnits', 'unitsU', 'ws', 'proc', 'matUsed', 'matUsedLast', 'util', 'utilLast', 'buyTrip', 'known', 'emblem', 'rp', 'research', 'tablets', 'letters', 'presented', 'dig', 'recipes']);
+/** null でよい項目 */
+const SAVE_NULL: ReadonlySet<string> = new Set<keyof P1State>(['open', 'lab', 'matUsedLast', 'utilLast', 'buyTrip', 'dig', 'training', 'comeback', 'area', 'digRun', 'dustShop']);
+/** 表か null の項目（型ちがいは null に） */
+const SAVE_OBJ: ReadonlySet<string> = new Set<keyof P1State>(['lab', 'matUsedLast', 'utilLast', 'buyTrip', 'dig', 'training', 'comeback', 'area', 'digRun']);
+/** はじめて使うときに作る項目（型ちがいは消して、使うときに作り直す） */
+const SAVE_LAZY: Readonly<Partial<Record<keyof P1State, 'object' | 'array'>>> = { deleg: 'object', cards: 'object', events: 'object', diplo: 'object', duo: 'object', hrMonth: 'object', acct: 'object', cs: 'object', legal: 'object', budget: 'object', board: 'object', pol: 'object', lessons: 'object', museum: 'object', land: 'object', loop: 'object', r2: 'object', flow: 'object', heroItems: 'object', itemMonth: 'object', rpSrc: 'object', yday: 'object', resCarry: 'object', digOld: 'object', adFrom: 'object', orders: 'array', quits: 'array', resets: 'array', dungeons: 'array', bridged: 'array', lvMonth: 'array' };
+/** 古いセーブに無いとき、移し替え（下の `??=`）が決まった値で埋める項目（補わずに任せる） */
+const SAVE_MIG: ReadonlySet<string> = new Set<keyof P1State>(['books', 'brand', 'brandLog', 'charisma', 'comeback', 'emblem', 'heroItems', 'hrMonth', 'itemMonth', 'letters', 'lvMonth', 'presented', 'rally', 'recipes', 'resCapPaid', 'research', 'rp', 'rpBuys', 'sector', 'skillLv', 'tablets', 'tier', 'topStreak', 'open']);
+
+export function deserializeP1(json: string, fix = true): P1State | null {
   try {
     const o = JSON.parse(json) as Omit<P1State, 'ground'>;
+    // 束 Q（R7-03）：欠けた・壊れた項目は、同じ町の新しいゲームの値で補う（移し替えの途中で止まらない）。日付・資金が壊れていたら読めない
+    let ref: P1State | null = null;
+    let lost: string[] = [];
+    if (fix && o && typeof o === 'object' && o.kind === 'p1') {
+      if (saveBroken(o as unknown as Record<string, unknown>)) return null;
+      const tier = typeof o.tier === 'string' && o.tier in TIERS ? o.tier : 'C';
+      const sector = typeof o.sector === 'string' && SECTORS.some((x) => x.id === o.sector) ? o.sector : 'c1';
+      ref = newP1(typeof o.seed === 'number' ? o.seed : 1, tier, sector);
+      lost = repairTop(o as unknown as Record<string, unknown>, ref as unknown as Record<string, unknown>, { required: SAVE_REQ, nullable: SAVE_NULL, migrated: SAVE_MIG, objOrNull: SAVE_OBJ, lazy: SAVE_LAZY });
+    }
     if ((o.v !== 1 && o.v !== 2 && o.v !== 3 && o.v !== 4 && o.v !== 5 && o.v !== 6 && o.v !== 7 && o.v !== 8 && o.v !== 9 && o.v !== 10 && o.v !== 11 && o.v !== 12 && o.v !== 13 && o.v !== 14 && o.v !== 15 && o.v !== 16 && o.v !== 17 && o.v !== 18 && o.v !== 19 && o.v !== 20 && o.v !== 21 && o.v !== 22 && o.v !== 23 && o.v !== 24 && o.v !== 25 && o.v !== 26 && o.v !== 27 && o.v !== 28) || o.kind !== 'p1') return null;
     const g = groundOf(o.n);
     const open = o.open ?? (o.buildings.some((b) => b.owner === 'me' && b.left <= 0 && P1B[b.id]?.kind === 'shop') ? o.day - (o.day % DAYS) : null);
@@ -5757,6 +5788,13 @@ export function deserializeP1(json: string): P1State | null {
     // 段 UI5b：事業部長を役職（heads）へ移す・兼任になっていたら 1 つだけ残す（外したヒーローは、マインちゃんの一言で知らせる：main.ts）
     const fixed = fixRoles(s);
     if (fixed.length) s.flags.roleFix = [...new Set([...(s.flags.roleFix ?? []), ...fixed])];
+    // 束 Q（R7-03）：移し替えのあとの型ちがい・null を、移し替えた新しいゲームと比べて補う（あとから足した項目の壊れも）
+    if (ref) {
+      const fresh = deserializeP1(serializeP1(ref), false);
+      if (fresh) lost.push(...repairTop(s as unknown as Record<string, unknown>, fresh as unknown as Record<string, unknown>, { required: SAVE_REQ, nullable: SAVE_NULL }));
+      // お店の札・作業台を補ったときは、建っている建物にそろえる
+      if (lost.includes('shops') || lost.includes('slots')) syncFacilities(s);
+    }
     return s;
   } catch {
     return null;

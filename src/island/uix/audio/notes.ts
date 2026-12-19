@@ -15,6 +15,7 @@ export const SCENE_NAME: Record<UxScene, string> = {
   dig: t('発掘', 'Dig'),
   board: t('経営会議', 'Board meeting'),
   title: t('タイトル', 'Title'),
+  disaster: t('災害', 'Disaster'),
 };
 
 export const LAYER_NAME: Record<Layer, string> = {
@@ -101,12 +102,12 @@ export const LEGACY_NOTE: Record<LegacySfx, { mean: string; to: string }> = {
   levelup: { mean: t('上がった・承認・解放', 'Level up / approved / unlocked'), to: 'stamp' },
   mission: { mean: t('依頼の達成', 'Request done'), to: 'rankup' },
   report: { mean: t('四半期の決算', 'Quarterly statements'), to: 'bell' },
-  win: { mean: t('エリア 1 位・発表・関所', '#1 / presentation / gate'), to: 'rankup' },
+  win: { mean: t('エリア 1 位・発表・関所', '#1 / presentation / gate'), to: t('rankup（小さい呼び出しは stamp）', 'rankup (soft calls: stamp)') },
   check: { mean: t('小さなチェック', 'Small check'), to: 'lamp' },
   clear: { mean: t('ミッションのクリア', 'Mission clear'), to: 'done' },
   drum: { mean: t('発表のドラムロール', 'Reveal drum roll'), to: 'roll' },
   dig: { mean: t('発掘のマスを打つ', 'Dig hit'), to: t('dig（奥ほど低い）', 'dig (deeper = lower)') },
-  treasure: { mean: t('エクステの出土', 'Treasure found'), to: 'stamp' },
+  treasure: { mean: t('エクステの出土', 'Treasure found'), to: 'deposit + clink' },
   mining: { mean: t('お題の出土・発表', 'Big find / presentation'), to: 'rankup' },
   katsun: { mean: t('つるはしが石に当たる', 'Pick on stone'), to: 'clink' },
   okay: { mean: t('会議の承認', 'Board approve'), to: 'confirm' },

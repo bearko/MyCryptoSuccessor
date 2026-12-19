@@ -12,7 +12,7 @@ import { el, type Kid } from '../dom';
 import { coinsPop, sparks } from '../fx';
 import { later } from '../loop';
 import { Odo, shake, uxKey, uxLamp, uxTape, vibrate } from '../parts';
-import { isCalm } from '../prefs';
+import { isCalm, prefs } from '../prefs';
 import { uxScene, uxSfx } from '../sound';
 import { bare } from './conquer';
 import { nameLines } from './land';
@@ -34,7 +34,7 @@ export type DsStep = (typeof DS_STEPS)[number] | 'stamp';
  * 演出の進み（DOM なし）：押す・時間で次の段へ。busy のあいだ（被害の札を打っている・サインを書いている・名前の入力）は、押しても進まない。
  * まとめ（grant）は、自動では終わらない（押して終える）。とばす：店の名前があればまとめへ、無ければ協定書（サイン）へ
  */
-export function disasterCore(ev: Record<'storm' | 'damage' | 'notice' | 'sign' | 'grant' | 'finish', () => void>, hasName: () => boolean) {
+export function disasterCore(ev: Record<'storm' | 'damage' | 'notice' | 'sign' | 'grant' | 'finish', () => void>, hasName: () => boolean, short = false) {
   let step: DsStep | 'none' | 'done' = 'none';
   let busy = false;
   const go = (to: 'storm' | 'damage' | 'notice' | 'sign' | 'grant') => {
@@ -51,7 +51,8 @@ export function disasterCore(ev: Record<'storm' | 'damage' | 'notice' | 'sign' |
     setBusy: (v: boolean) => (busy = v),
     /** ハンコを押した（サインのあと） */
     stamped: () => (step = 'stamp'),
-    start: () => go('storm'),
+    /** 束 Q（W2D・R5-08）：短い版（2 回目からの災害・設定の「演出の長さ：短く」）は ③ 通知から（①② は通知の上の 1 行のまとめ） */
+    start: () => go(short ? 'notice' : 'storm'),
     /** 時間が来た：その段からだけ進む */
     auto(from: DsStep) {
       if (step !== from) return;
@@ -83,6 +84,8 @@ export function disasterCore(ev: Record<'storm' | 'damage' | 'notice' | 'sign' |
     },
   };
 }
+/** 束 Q（W2D・R5-08）：短い版にするか（2 回目からの災害・設定の「演出の長さ：短く」は 1 回目から） */
+export const dsShort = (nth: number, len: 'normal' | 'short') => len === 'short' || nth > 1;
 /** 廃墟の合計 */
 export const ruinTotal = (towns: { ruins: number }[]) => towns.reduce((a, x) => a + x.ruins, 0);
 
@@ -140,7 +143,9 @@ export function openDisasterUx(v: DisasterView) {
     timer = later(ms, f);
   };
   let name = v.storeName;
-  const sceneOff = uxScene('sector');
+  // 束 Q（W2D）：災害の曲（イ短調・8 小節。uix/audio/songs.ts の disaster）
+  const sceneOff = uxScene('disaster');
+  const short = dsShort(v.nth, prefs.cut);
   const mine = { roads: [] as string[], show: null as (() => void) | null };
   active = mine;
 
@@ -255,7 +260,15 @@ export function openDisasterUx(v: DisasterView) {
         m.classList.remove('is-storm', 'is-fxrain');
         m.classList.add('is-after');
         const levy = new Odo({ digits: Math.max(1, String(Math.round(v.levy)).length), size: 'l', value: Math.round(v.levy) });
+        // 短い版：①② は 1 行のまとめ（言い伝えと見習いの 1 行は残す）
+        const brief = short && !m.dataset.briefed;
+        if (brief) {
+          m.dataset.briefed = '1';
+          uxSfx('error');
+          vibrate(40);
+        }
         show(
+          brief ? el('div.uxw-ds-brief', el('p.uxw-ds-sub', ico('warn', '#ff5964'), t(`ランドを大きな災害が襲った…（${v.towns.length} つの町・${ruinTotal(v.towns)} 軒が廃墟に）`, `A great disaster struck the land… (${v.towns.length} towns · ${ruinTotal(v.towns)} buildings ruined)`)), v.voice?.storm ? el('p.uxw-ds-lore', bare(v.voice.storm)) : null, voiceEl(v.voice?.damage)) : null,
           el(
             'section.uxw-ds-paper',
             el('div.uxw-ds-office', wIcon('office', { color: '#1a1c2e', hi: '#8a7f5c', lo: '#1a1c2e', scale: 3 }), el('b', t('ランド復興局からの通知', 'Notice from the Land Recovery Office'))),
@@ -430,6 +443,7 @@ export function openDisasterUx(v: DisasterView) {
       },
     },
     () => !!name,
+    short,
   );
   // 押すと次へ（名前の入力・キーの上では進まない）
   m.addEventListener('click', (e) => {

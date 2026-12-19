@@ -103,13 +103,18 @@ export function buildHud(host: UxmHost) {
   const gBrand = ghost(el('div.uxm-chip', el('span.uxm-face', { 'aria-hidden': 'true' }, mIcon('star', { color: '#ffb81f' }), brandNum, brandLamp)), statBrand);
 
   // ---- 日付・1 日の進み・月の進み（計画中は貼り札）
-  const dateTxt = el('span.uxm-date-txt');
+  // 束 Q（R4-19）：文字を大きくしたスマホでは、短い言い方（「5/1」「計画中」）に替える（速さのキーの下に潜らない。hud.css）
+  const dateLong = el('span.uxm-long');
+  const dateShort = el('span.uxm-short');
+  const dateTxt = el('span.uxm-date-txt', dateLong, dateShort);
   const heldIco = mIcon('pause', { color: '#5fe4ff', scale: 1, cls: 'uxm-held' });
   const dayBar = el('i');
   const monthBar = el('i');
   const dayMeter = el('div.ux-meter.ux-meter--cyan.uxm-day', dayBar);
   const monthMeter = el('div.uxm-month', monthBar);
-  const plan = el('span.ux-tape.ux-tape--amber.uxm-plan', { hidden: true });
+  const planLong = el('span.uxm-long');
+  const planShort = el('span.uxm-short', t('計画中', 'Planning'));
+  const plan = el('span.ux-tape.ux-tape--amber.uxm-plan', { hidden: true }, planLong, planShort);
   const gDate = el('div.uxm-date', el('span.uxm-date-row', heldIco, dateTxt), dayMeter, monthMeter, plan);
 
   // ---- 速さ（今のボタンに、ドットの絵を入れる。点いているキーは琥珀：その上では絵を濃い色に）
@@ -262,7 +267,8 @@ export function buildHud(host: UxmHost) {
     if (dt !== lastDate) {
       if (lastDate) flip(dateTxt);
       lastDate = dt;
-      dateTxt.textContent = dt;
+      dateLong.textContent = dt;
+      dateShort.textContent = day ? `${day.month}/${day.day}` : dt;
     }
     const planOn = !!s.monthPause && !s.digRun;
     if (plan.hidden === planOn) plan.hidden = !planOn;
@@ -270,7 +276,7 @@ export function buildHud(host: UxmHost) {
     if (planOn) {
       const d = day;
       const txt = d ? t(`計画中 ▶ ${d.month}月へ`, `Planning ▶ M${d.month}`) : t('計画中 ▶ 次の月へ', 'Planning ▶ next');
-      if (plan.textContent !== txt) plan.textContent = txt;
+      if (planLong.textContent !== txt) planLong.textContent = txt;
     }
     gDate.classList.toggle('is-held', statDate.classList.contains('is-held'));
     const left = api.daysToClose(s);
