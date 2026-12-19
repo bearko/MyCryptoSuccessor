@@ -29,27 +29,17 @@ describe('スキルツリーの本社', () => {
 });
 
 describe('チュートリアル：人材の募集は自分で開放する', () => {
-  it('人材の募集はもらえない。段「recruit」は本社と人材の募集を開放し、ツリーを閉じたら進む。開始時の 30 RP で開く（足りない古いセーブだけ足す）', async () => {
-    const { TUT } = await import('../src/island/p1/tut');
+  it('人材の募集はもらえない。2 か月目の「買う人を雇おう」（束 Q・W2A）で、開始時の 30 RP で研究 → 雇う → 置く', async () => {
     const { learn } = await import('../src/island/p1/model');
-    const st = TUT.find((x) => x.id === 'recruit')!;
+    const { learnPart } = await import('../src/island/p1/nextstep');
     const s = newP1(4);
     expect(s.skills).not.toContain('hire');
     expect(s.rp).toBe(30);
-    expect(st.rpTalk!(s)).toBe(0);
-    s.rp = 10;
-    expect(st.rpTalk!(s)).toBe(20);
-    s.rp = 30;
-    expect(st.done(s, new Set(['skills']))).toBe(false);
+    s.flags.learn = 'go';
+    expect(learnPart(s)).toBe('skill');
     openHQ(s);
     expect(learn(s, 'hire')).toBeNull();
-    expect(st.done(s, new Set())).toBe(false);
-    expect(st.done(s, new Set(['skills']))).toBe(true);
-    // 次の段「hire」は、人事を開いてアンロックを見るまでは人事タブを光らせる
-    const hire = TUT.find((x) => x.id === 'hire')!;
-    expect(typeof hire.hl === 'function' ? hire.hl(s) : hire.hl).toBe('hr');
-    s.flags.hireUnlocked = true;
-    expect(typeof hire.hl === 'function' ? hire.hl(s) : hire.hl).toBe('hr:hire');
+    expect(learnPart(s)).toBe('hire');
   });
 });
 

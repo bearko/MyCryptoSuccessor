@@ -59,9 +59,10 @@ describe('チュートリアル', () => {
     const old = deserializeP1(JSON.stringify(o))!;
     expect(tutOf(old)).toBe(TUT_DONE);
   });
-  it('段は「建てる → 作る → 素材 → お店 → 売る → 運ぶ」の順に、1 つずつ進む', () => {
+  it('段は「建てる → 作る → 素材 → お店 → 売る → 運ぶ → 見学 → 下見 → 締め」の順に、1 つずつ進む（束 Q・W2A。scm・recruit・hire は 2 か月目）', () => {
     const ids = TUT.map((x) => x.id);
-    for (const [a, b] of [['workshop', 'craft'], ['craft', 'mats'], ['mats', 'shop'], ['shop', 'sell'], ['sell', 'haul'], ['haul', 'firstSale'], ['firstSale', 'scm'], ['scm', 'recruit'], ['recruit', 'hire'], ['hire', 'month']]) expect(ids.indexOf(a)).toBeLessThan(ids.indexOf(b));
+    for (const [a, b] of [['workshop', 'craft'], ['craft', 'mats'], ['mats', 'shop'], ['shop', 'sell'], ['sell', 'haul'], ['haul', 'firstSale'], ['firstSale', 'digTry'], ['digTry', 'month'], ['month', 'ranking']]) expect(ids.indexOf(a)).toBeLessThan(ids.indexOf(b));
+    for (const x of ['scm', 'recruit', 'hire']) expect(ids).not.toContain(x);
     // 会話は 1 枚 2 文まで（「。」「！」「？」で数える）
     for (const st of TUT) for (const pg of st.intro?.pages ?? []) expect((pg.text.match(/[。！？]/g) ?? []).length).toBeLessThanOrEqual(2);
     const s = newP1(1);
@@ -73,10 +74,10 @@ describe('チュートリアル', () => {
     assign(s, 10003, 'craft', 0);
     s.slots[0].sku = 'Sensu:C';
     expect(at('craft')).toBe(true);
-    expect(at('mats', ['buy'])).toBe(false);
-    s.proc.bought = 10;
+    // 束 Q（W2A）：素材はマインちゃんが頼む（画面を開かなくてよい）
     expect(at('mats')).toBe(false);
-    expect(at('mats', ['buy'])).toBe(true);
+    s.proc.bought = 10;
+    expect(at('mats')).toBe(true);
     expect(at('sell')).toBe(false);
     setShelf(s, uid, 0, 'Sensu:C');
     assign(s, 10002, 'shop', uid);
@@ -84,7 +85,6 @@ describe('チュートリアル', () => {
     expect(at('haul')).toBe(false);
     assign(s, 10001, 'transport');
     expect(at('haul')).toBe(true);
-    expect(at('scm', ['scm'])).toBe(true);
   });
   it('段の並びが変わる前のセーブは、条件を見て今いるべき段に置き直す', () => {
     const s = newP1(1);
