@@ -87,7 +87,10 @@ function startPreload(): Plugin {
           const c = chunks.find((x) => x.facadeModuleId?.split(sep).join('/').endsWith(id));
           if (c) add(c.fileName);
         }
+        // 束 Q・W2G（R6-20）：最初の画面（題字の下のひと言・版・上の帯の数字）の書体のうち、どの画面でも使う英数字の 2 つを先に取りにいく（字の入れ替わりを減らす）
+        const fonts = Object.keys(bundle).filter((f) => /^assets\/(jersey-10|dotgothic16)-latin-400-normal-[^/]+\.woff2$/.test(f));
         return [
+          ...fonts.map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: true, href: `./${f}` }, injectTo: 'head' as const })),
           ...css.map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'style', crossorigin: true, href: `./${f}` }, injectTo: 'head' as const })),
           ...js.map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `./${f}` }, injectTo: 'head' as const })),
         ];

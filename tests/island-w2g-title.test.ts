@@ -44,6 +44,10 @@ describe('題の画面（uix/screens/title.ts）', () => {
     expect(read('src/island/uix/screens/s-boot.ts')).toContain('uxo.title = openTitleUx;');
     expect(MAIN).toContain('return uxo.title({ splash: document.getElementById(\'isl-splash\'), skip, cont: titleCont(), version, play: startPlay, restart: () => (restart(), startPlay()) });');
     expect(MAIN).toMatch(/\.catch\(\(\) => undefined\)\n {2}\.then\(bootReady\);/);
+    // 地図の絵と書体が届くのを少し待ってから出す（題の画面の中で町が描き足されたり、字が入れ替わったりしない。上限 2.5 秒）
+    expect(MAIN).toContain('if ((fontsOk && !loading()) || performance.now() - t0 > TITLE_WAIT_MS) return void showTitle(false);');
+    expect(MAIN).toContain('const TITLE_WAIT_MS = 2500;');
+    expect(read('vite.config.ts')).toContain("rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: true");
     // 画面の束は本体のモジュールを読まない
     for (const m of TITLE.matchAll(/^import (type )?[^;]*? from '([^']+)';/gms)) if (/^\.\.\/\.\.\//.test(m[2]) && !m[1]) expect(m[2]).toBe('../../../i18n');
   });

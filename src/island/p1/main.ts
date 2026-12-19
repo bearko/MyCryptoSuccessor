@@ -5605,8 +5605,24 @@ function showTitle(skip: boolean) {
   }
   return uxo.title({ splash: document.getElementById('isl-splash'), skip, cont: titleCont(), version, play: startPlay, restart: () => (restart(), startPlay()) });
 }
-/** 地図と上と下の帯がそろった：最初の絵を題の画面に替える（題の画面を出さないときは、最初の絵を外してすぐ始める） */
-const bootReady = () => void showTitle(titleSkip);
+/** 題の画面を出す前に待つ長さの上限（地図の絵と書体。届かなくても、この時間で出す） */
+const TITLE_WAIT_MS = 2500;
+/**
+ * 地図と上と下の帯がそろった：地図の絵と書体が届くのを少し待ってから（題の画面の中で町が描き足されたり、字が入れ替わったりしないように。R6-20）、
+ * 最初の絵を題の画面に替える（題の画面を出さないときは、最初の絵を外してすぐ始める）
+ */
+const bootReady = () => {
+  if (titleSkip) return void showTitle(true);
+  const t0 = performance.now();
+  const fonts = document.fonts?.ready ?? Promise.resolve();
+  let fontsOk = false;
+  void fonts.then(() => (fontsOk = true));
+  const wait = () => {
+    if ((fontsOk && !loading()) || performance.now() - t0 > TITLE_WAIT_MS) return void showTitle(false);
+    requestAnimationFrame(wait);
+  };
+  wait();
+};
 
 // 段 UIX2m：上と下の帯・建物の吹き出しを新しい画面（方向 C）に入れ替える
 void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf, activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }))
