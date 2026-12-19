@@ -5,6 +5,7 @@ import { MARKET, MISSIONS, TOP_STREAK } from '../src/island/p1/data';
 import { deserializeP1, endMonth, newP1, serializeP1, type P1State } from '../src/island/p1/model';
 import { autoAccept, lampItems, lampsOf, landslideOf, missionDot } from '../src/island/p1/goallamps';
 import { nextStep } from '../src/island/p1/nextstep';
+import type { Move } from '../src/island/p1/planmoves';
 
 const load = (): P1State => {
   const raw = JSON.parse(readFileSync(new URL('./fixtures/save-w2c-r1mid.json', import.meta.url), 'utf8')) as Record<string, string>;
@@ -76,6 +77,27 @@ describe('3 つの灯と次の一手', () => {
     const nx = nextStep(s, () => []);
     expect(nx?.title).toContain('あと お題 1 つ');
     expect(nx?.items.map((x) => x.st)).toEqual(['done', 'done', 'todo']);
+    // 打てる手が無いときは、荒れ地へ寄る（前は企業ランキングを開いた）
+    expect(nx?.go).toEqual({ k: 'meet' });
+  });
+  it('発表待ち：行の題は、する事そのもの（「◯◯を掘る（あと お題 N つ）」）。発表への手が無ければ、別の手へ飛ばさない。計画中は計画の手が先', () => {
+    const s = load();
+    s.topStreak = TOP_STREAK;
+    s.monthPause = false;
+    const dig = { id: 'dig', src: 'goal', stage: 'goal', title: '西の荒れ地を掘る', cost: { money: 0, rp: 0, monthly: 0 } } as unknown as Move;
+    const shop = { id: 'build:general_store', src: 'jam', stage: 'sell', title: '次のお店を建てる', cost: { money: 3000, rp: 0, monthly: 0 } } as unknown as Move;
+    // 月が進んでいるあいだ：「掘る」が行の題になる（押すと、その手）
+    const a = nextStep(s, () => [shop, dig])!;
+    expect(a.title).toBe('西の荒れ地を掘る（あと お題 1 つ）');
+    expect(a.go).toEqual({ k: 'move', move: dig });
+    // 発表への手が無いのに、いちばん上の別の手を「荒れ地へ」の題で出さない（前は「あと お題 1 つ：荒れ地へ」を押すとお店を建てる 1 枚が開いた）
+    const b = nextStep(s, () => [shop])!;
+    expect(b.title).not.toContain('荒れ地へ');
+    // 計画中：「掘る」は月が始まってから。計画の手が次の一手で、行の下に知らせる
+    s.monthPause = true;
+    const c = nextStep(s, () => [dig, shop])!;
+    expect(c.title).toBe('次のお店を建てる');
+    expect(c.items.map((x) => x.label)).toContain('月が始まったら、荒れ地を掘る（今月の発掘）');
   });
   it('灯の行：1 位を守るの進み', () => {
     const s = load();
