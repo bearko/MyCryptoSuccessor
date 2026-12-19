@@ -4,6 +4,7 @@
  * いま経営していないセクタは、セクタマネージャーが運営する（company.ts の runSector）。
  * docs/ISLAND_PHASE1.md「ランドマップとセクタ」。
  */
+import { shapeOf } from './template';
 import { t } from '../../i18n';
 import { csMove } from './cs';
 import { diploMoved } from './diplo';
@@ -140,6 +141,8 @@ export function moveTo(s: P1State, target: string, manager: number | null): Move
   }
 
   // ---- いまのセクタを離れる
+  // 束 Q（W3A）：前の町の型で開業のために、離れる町の最後の形を覚える（template.ts）
+  if (fresh) s.flags.tplShape = shapeOf(s) ?? s.flags.tplShape;
   const rec = recOf(s, cur);
   // 調達係の帰り道の素材は、そのまま届いたことに
   if (s.buyTrip) {

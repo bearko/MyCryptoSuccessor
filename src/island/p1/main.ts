@@ -175,6 +175,8 @@ import { pickHooks } from './heroui';
 import { openDigSummary, openMonthReport } from './report';
 import { bootUxs, loadUxs } from './uxs';
 import { uxw, type UxwAct } from '../uix/screens/w-slots';
+import { goalStat } from './goalui';
+import { autoAccept, missionDot } from './goallamps';
 import { cheerAreaTop, cheerDept, cheerFirstSale, cheerHire, cheerInit, cheerSfx, cheerTrophy, cheerTrophyTap, cutShortNow, townShow } from './cheerfx';
 import { openOrg } from './orgui';
 import { openSkills } from './tree';
@@ -762,8 +764,9 @@ let hudChip: { v: ReturnType<typeof chipOf> } | null = null;
 function renderJam() {
   const c = chipOf(s);
   hudChip = { v: c };
-  statJam.hidden = !c;
-  if (!c) return;
+  // 束 Q（W3A）：「制覇まで」は灯の札（goalChip）が言うので、課題の札では出さない
+  statJam.hidden = !c || (c.k === 'goal' && !goalChip.el.hidden);
+  if (!c || statJam.hidden) return;
   const key = c.k === 'jam' ? `jam:${c.stage}` : c.k;
   if (key === jamKey) return;
   jamKey = key;
@@ -810,7 +813,9 @@ const speedBtns = SPEEDS.map((v) =>
 );
 const speedBox = h('div', 'isl-speed');
 speedBox.append(...speedBtns);
-hud.append(statMoney, statBrand, statFlame, statSales, statRank, statSector, statDate, statJam, statEv, statInbox, h('div', 'isl-spacer'), speedBox);
+// 束 Q（W3A）：「制覇まで ●●○」の札（p1/goalui.ts）。押すと次の一手の行と同じ行き先
+const goalChip = goalStat(() => nextGo(nextNow()?.go ?? null));
+hud.append(statMoney, statBrand, statFlame, statSales, statRank, statSector, statDate, statJam, statEv, statInbox, goalChip.el, h('div', 'isl-spacer'), speedBox);
 
 /** 流れの案内：売れたけれど、店内のレジでまだ払っていない額（上の帯にはまだ出さない） */
 let tourUnpaid = 0;
@@ -938,6 +943,7 @@ function renderHud() {
   speedBtns.forEach((b, k) => b.classList.toggle('is-on', SPEEDS[k] === speed));
   // 見習い期間で時間を止めている段・月末ポーズのあいだは、速さのボタンを薄く（押しても進まない）
   speedBox.classList.toggle('is-off', tutHold() || !!s.monthPause);
+  goalChip.render(s);
   renderJam();
   renderEv();
   renderInbox();
@@ -2828,6 +2834,8 @@ function arrive(target: string, fresh: boolean, manager: number | null, reset: b
   if (a.ruin) s.flags.ruinTalk = true;
   // 束 Q（W2B）：物語のきっかけ（到着の案内のあとに出る：会話の列の後ろ）
   if (fresh) storyEmit(s, { k: 'arrive', sector: target, tier: sectorDef(target).tier });
+  // 束 Q（W3A）：町に着いたら、その町の依頼を自動で 1 つ受ける
+  autoAccept(s);
   moving = false;
   // 部門の紹介は、到着の案内の日には出さない（1 日に 1 つずつ。mine.ts の deptTalkNext）
   s.flags.talkDay = s.day;
@@ -3220,6 +3228,7 @@ function renderMissions() {
       plain: nx.plain,
       open: nextOpen,
       welcome: hello,
+      dot: missionDot(s),
       go: () => nextGo(nx.go),
       toggle: () => {
         nextOpen = !nextOpen;
@@ -6055,6 +6064,8 @@ function advance(days: number) {
       sfx.play('levelup');
     }
     for (const id of r.missions) news(t(`依頼「${MISSIONS.find((m) => m.id === id)?.title ?? ''}」を達成しました`, `Request done: ${MISSIONS.find((m) => m.id === id)?.title ?? ''}`));
+    // 束 Q（W3A）：依頼を済ませたら、次の依頼を自動で 1 つ受ける（p1/goallamps.ts）
+    for (const _ of r.missions) autoAccept(s);
     // 段 K：新しく選べるようになった経営方針
     for (const id of takePolNews(s)) {
       const p = POLICY_OF[id];

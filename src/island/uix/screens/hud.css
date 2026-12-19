@@ -427,6 +427,12 @@ html.is-uxc #isl-ui.uxm-on .uxm-tag--jam:not(.is-build) .uxm-tag-in {
   box-shadow: inset 0 -2px 0 var(--ux-amber-lo), 2px 2px 0 rgba(4, 6, 14, 0.5);
 }
 html.is-uxc #isl-ui.uxm-on .uxm-tag--jam:not(.is-build) small { color: #6b3a05; }
+/* 束 Q（W3A）：制覇まで の 3 つの灯（ランプの部品を 3 つ並べる。発表待ちは 3 つ目が点滅・圧勝と制覇は緑の面） */
+html.is-uxc #isl-ui.uxm-on .uxm-goal-lamps { display: inline-flex; gap: 3px; align-items: center; }
+html.is-uxc #isl-ui.uxm-on .uxm-goal-lamps .ux-lamp { position: static; }
+html.is-uxc #isl-ui.uxm-on .uxm-tag--goal.is-win .uxm-tag-in { box-shadow: inset 0 -2px 0 var(--ux-good), 2px 2px 0 rgba(4, 6, 14, 0.5); }
+html.is-uxc #isl-ui.uxm-on .uxm-tag--goal.is-wait .uxm-tag-in { background: var(--ux-amber); box-shadow: inset 0 -2px 0 var(--ux-amber-lo), 2px 2px 0 rgba(4, 6, 14, 0.5); }
+html.is-uxc #isl-ui.uxm-on .uxm-tag--goal.is-wait small { color: #6b3a05; }
 
 /* ==================================================================== ニュースのテロップ（点々の電光板） */
 html.is-uxc #isl-ui.uxm-on .isl-news.uxm-ticker {

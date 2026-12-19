@@ -167,6 +167,8 @@ import type { StoryState } from './story';
 import { capitalConquer, capitalDay, capitalMonth, capitalMoveMul, capitalPull, capitalWon, inCapital, type CapDay, type CapitalState, type DuelLog } from './capital';
 import type { FinaleState } from './finale';
 import { deptLevel } from './dept';
+import { landslideOf } from './goallamps';
+import { tplTick, type TownShape, type TplRun } from './template';
 import { repairTop, saveBroken } from './savefix';
 
 export type Ground = 'grass' | 'road';
@@ -398,6 +400,8 @@ export interface Report {
   stall?: Stall;
   /** 締めの時点で続けて 1 位の月の数（制覇の「いま 1 / 2」）。以前のセーブには無い */
   streak?: number;
+  /** 束 Q（W3A）：圧勝（1 位で、売上が 2 位の MARKET.landslide 倍以上）。2 位の何倍か。この月で「1 位を守る」を満たした */
+  landslide?: number;
   /** この月に他社の反撃が始まった（宣伝を始めた他社＝その月の 2 位・月数） */
   rally?: { by: string; months: number };
   /**
@@ -472,6 +476,12 @@ export interface Report {
 export interface Flags {
   /** 市場データを開いた */
   data: boolean;
+  /** 束 Q（W3A）：前の町の最後の形（land.ts の moveTo が町を離れる直前に。template.ts。無くてよい項目） */
+  tplShape?: TownShape;
+  /** 束 Q（W3A）：型で開業の予約（工事待ち・あとでの手。template.ts の tplTick が毎日打つ。無くてよい項目） */
+  tpl?: TplRun;
+  /** 束 Q（W3A）：型で開業した町（2 度出さない。無くてよい項目） */
+  tplDone?: string[];
   /** 束 Q（W2C）：設定「小さな提案も自分で決める」（入なら、部長は小さな提案を実行せずにカードで上げる。headrun.ts。無くてよい項目・既定は切） */
   selfDecide?: boolean;
   /** 最初の月の報告のあとのランキングの紹介を見た */
@@ -4438,6 +4448,8 @@ export function step(s: P1State): DayResult {
     }
   }
 
+  // 束 Q（W3A）：前の町の型で開業の予約（工事の終わった手・払えるようになった手）
+  if (s.flags.tpl) tplTick(s);
   // 段 FACTORY1a：工房の建て替え（そのあいだも前の形で作り続ける。終わった日に形と台の数が替わる）
   for (const b of s.buildings)
     if (b.owner === 'me' && b.up && b.left <= 0 && --b.up.left <= 0) {
@@ -5158,6 +5170,12 @@ export function endMonth(s: P1State): Report {
   const top = rank === 1 && revenue > 0;
   const wasTop = (s.topStreak ?? 0) > 0;
   s.topStreak = top ? (s.topStreak ?? 0) + 1 : 0;
+  // 束 Q（W3A・R1-09）：圧勝なら、その月で「1 位を守る」を満たす（2 か月目を待たない。都には当てない。p1/goallamps.ts）
+  const ls = top ? landslideOf(s, area) : null;
+  if (ls != null) {
+    s.topStreak = Math.max(s.topStreak, TOP_STREAK);
+    report.landslide = ls;
+  }
   report.streak = s.topStreak;
   s.rally = Math.max(0, (s.rally ?? 0) - 1);
   if (top && !wasTop) {

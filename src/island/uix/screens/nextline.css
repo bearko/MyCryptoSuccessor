@@ -64,3 +64,14 @@ html.is-calm .isl-nextline-hello { animation: none; }
 .isl-nextline-items li { display: grid; grid-template-columns: 18px 1fr; gap: 4px; }
 .isl-nextline-items li.is-done { color: #3d7a2a; }
 .isl-nextline-items li.is-booked { color: #7a3f06; }
+/* 束 Q（W3A）：受け取れる依頼の赤い点（▾ の右上。角丸なし＝四角の点） */
+.isl-nextline-fold { position: relative; }
+.isl-nextline-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 10px;
+  height: 10px;
+  background: #e8413a;
+  border: 2px solid #1a1c2e;
+}

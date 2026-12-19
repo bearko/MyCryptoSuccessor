@@ -70,6 +70,8 @@ export function buildHud(host: UxmHost) {
   const statJam = q('.isl-stat-jam')!;
   const statEv = q('.isl-stat-ev')!;
   const statInbox = q('.isl-stat-inbox')!;
+  // 束 Q（W3A）：「制覇まで ●●○」の札（p1/goalui.ts。無い本体でも動く）
+  const statGoal = q('.isl-stat-goal') ?? el('button', { hidden: true });
   const speedBox = q('.isl-speed')!;
   for (const e of [statMoney, statSales, statDate]) e.classList.add('uxm-legacy');
 
@@ -146,7 +148,8 @@ export function buildHud(host: UxmHost) {
   const tEv = tagOf(statEv, 'ev');
   const tInbox = tagOf(statInbox, 'inbox');
   const tFlame = tagOf(statFlame, 'flame');
-  const tags = el('div.uxm-tags', tSector.box, tJam.box, tFlame.box, tEv.box, tInbox.box);
+  const tGoal = tagOf(statGoal, 'goal');
+  const tags = el('div.uxm-tags', tSector.box, tGoal.box, tJam.box, tFlame.box, tEv.box, tInbox.box);
 
   const plate = el('div.uxm-hud.ux-plate.ux-root', el('div.ux-screws'), gFunds, gSales, gRank, gBrand, gDate, speedBox, tags);
   hud.prepend(plate);
@@ -175,7 +178,7 @@ export function buildHud(host: UxmHost) {
     return kids.some((x) => x.offsetTop > top + 4) || (!!name && name.scrollWidth > name.clientWidth + 1);
   };
   function fitTags() {
-    const key = [tSector, tJam, tEv, tInbox, tFlame].map((x) => (x.box.hidden ? '' : x.key)).join('~') + `|${innerWidth}|${document.documentElement.className}`;
+    const key = [tSector, tGoal, tJam, tEv, tInbox, tFlame].map((x) => (x.box.hidden ? '' : x.key)).join('~') + `|${innerWidth}|${document.documentElement.className}`;
     if (key === fitKey || fitRaf || tags.hidden) return;
     fitRaf = requestAnimationFrame(() => {
       fitRaf = 0;
@@ -314,6 +317,15 @@ export function buildHud(host: UxmHost) {
       tSector.box.style.setProperty('--tc', api.tierColor(d.tier));
       return [mIcon('pin', { color: '#1a1c2e', hi: '#f4ecd4', scale: 1, cls: 'uxm-pin' }), el('small.uxm-long', api.tierLabel(d.tier)), el('small.uxm-short', d.tier), el('b', d.name)];
     });
+    // 束 Q（W3A）：制覇まで の 3 つの灯（data-lamps「110」・data-tag）
+    paintTag(tGoal, `${statGoal.dataset.lamps ?? ''}|${statGoal.dataset.tag ?? ''}|${isEn}`, () => {
+      const on = (statGoal.dataset.lamps ?? '000').split('').map((x) => x === '1');
+      const tag = statGoal.dataset.tag ?? '';
+      const word = tag === 'done' ? t('制覇', 'Won') : tag === 'landslide' ? t('圧勝', 'Landslide') : tag === 'wait' ? t('発表待ち', 'Present') : '';
+      tGoal.box.classList.toggle('is-wait', tag === 'wait');
+      tGoal.box.classList.toggle('is-win', tag === 'done' || tag === 'landslide');
+      return [el('small.uxm-w', t('制覇まで', 'Goal')), el('span.uxm-goal-lamps', on.map((x, i) => uxLamp('good', x, tag === 'wait' && i === 2 && !isCalm()))), word ? el('b', word) : null];
+    });
     const c = api.chipOf(s);
     paintTag(tJam, c ? `${c.k}|${c.k === 'jam' ? c.stage : ''}|${isEn}` : '', () => {
       if (!c) return [];
@@ -334,7 +346,7 @@ export function buildHud(host: UxmHost) {
       const pct = statFlame.querySelector('b')?.textContent?.match(/\d+%/)?.[0] ?? '';
       return [uxLamp('bad', true, fire), mIcon(fire ? 'fire' : 'warn', { color: '#1a1c2e', lo: '#f4ecd4', scale: 1 }), el('b', t('炎上', isEnRisk(fire)), el('span.uxm-w', fire ? t('中', '') : t('のおそれ', ''))), pct ? el('b.ux-num', pct) : null];
     });
-    tags.hidden = [tSector, tJam, tEv, tInbox, tFlame].every((x) => x.box.hidden);
+    tags.hidden = [tSector, tGoal, tJam, tEv, tInbox, tFlame].every((x) => x.box.hidden);
     fitTags();
   }
 

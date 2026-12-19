@@ -13,6 +13,7 @@ import { TOP_STREAK, type Mat } from './data';
 import { clearGoal, has, myShops, recipeOf, type P1State } from './model';
 import { planMoves, type Move } from './planmoves';
 import { capitalLine } from './capital';
+import { lampItems, lampsOf } from './goallamps';
 
 export type NextState = 'done' | 'booked' | 'todo';
 export interface NextItem {
@@ -80,6 +81,9 @@ export function learnItems(s: P1State): NextItem[] {
 
 /** 町の制覇までの残り（R1-08）：1 位 N / 2 か月・発表の準備（お題）N / M */
 export function goalItems(s: P1State): NextItem[] {
+  // 束 Q（W3A）：手引きのあとは「3 つの灯」（1 位を取る・1 位を守る・研究成果を発表する）
+  const lp = lampsOf(s);
+  if (lp) return lampItems(lp);
   const g = clearGoal(s);
   const out: NextItem[] = [{ label: t(`エリア 1 位を ${TOP_STREAK} か月（いま ${Math.min(g.streak, TOP_STREAK)} / ${TOP_STREAK}）`, `#1 for ${TOP_STREAK} months (${Math.min(g.streak, TOP_STREAK)} / ${TOP_STREAK})`), st: g.top ? 'done' : 'todo' }];
   if (g.all > 0) out.push({ label: g.present ? t('研究成果を発表した', 'Findings presented') : t(`発表の準備：お題 ${g.got} / ${g.all}`, `Findings: targets ${g.got} / ${g.all}`), st: g.present ? 'done' : g.got >= g.all ? 'booked' : 'todo' });
@@ -102,6 +106,12 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   if (cap) {
     const items: NextItem[] = [{ label: cap.text, st: cap.act >= 4 ? ('done' as NextState) : ('todo' as NextState) }, ...ms.slice(0, 2).map((m) => ({ label: m.title, st: 'todo' as NextState }))];
     return { kind: 'goal', title: t(`都の総力戦：${cap.title}`, `Capital showdown: ${cap.title}`), items, go: { k: 'capital' } };
+  }
+  // 束 Q（W3A・R1-09）：1 位は守ったのに発表がまだ（発表待ち）：「あと お題 N つ：荒れ地へ」（案内の層の発表への手 stage 'goal' へ）
+  const lp = lampsOf(s);
+  if (lp?.wait && lp.left > 0 && !s.monthPause) {
+    const gm = ms.find((m) => m.stage === 'goal') ?? ms[0];
+    return { kind: 'goal', title: t(`あと お題 ${lp.left} つ：荒れ地へ`, `${lp.left} more targets: to the wasteland`), items: lampItems(lp), go: gm ? { k: 'move', move: gm } : { k: 'ranking' } };
   }
   if (ms.length) {
     const top = ms[0];

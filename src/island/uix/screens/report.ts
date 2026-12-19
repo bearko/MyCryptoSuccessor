@@ -637,6 +637,8 @@ function pageOne(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | n
   const gl = m.goal;
   const goalTxt = gl.done ? t('制覇！', 'Conquered!') : gl.all > 0 ? t(`制覇まで：1 位 ${gl.streak}/${gl.need}・発表の準備 ${gl.present ? '済' : `${gl.got}/${gl.all}`}`, `To conquer: #1 ${gl.streak}/${gl.need} · findings ${gl.present ? 'done' : `${gl.got}/${gl.all}`}`) : t(`制覇まで：1 位 ${gl.streak}/${gl.need}`, `To conquer: #1 ${gl.streak}/${gl.need}`);
   rows.push(el('div.ux-rl.uxs-one-goal', { 'data-one': 'goal' }, inkIcon('flag', 1), el('b', goalTxt), m.mile ? el('span.ux-t-ink2', t(`次の節目（${m.mile.what}）まで あと ${m.mile.months} か月`, `${m.mile.months} mo to ${m.mile.what}`)) : null));
+  // 束 Q（W3A）：足す行（圧勝・余っている資金・町の声。p1/monthsum.ts の monthNoteHooks）
+  for (const nt of m.notes) rows.push(el(`div.ux-rl.uxs-one-why.is-${nt.tone}`, { 'data-one': 'note' }, nt.tone !== 'even' ? inkIcon(nt.tone === 'good' ? 'up' : 'warn', 1) : null, el('b', nt.text), nt.key && latest ? pkey(nt.key.label, () => (D.closeSheet(), D.noteGo(ctx, nt.key!.go)), { ico: 'next', cls: 'uxs-one-whygo' }) : null));
   // ⑧ くわしく（いまの 4〜5 枚）
   rows.push(line(pkey(t('くわしく', 'Details'), () => api.go(1), { ico: 'list', cls: 'uxs-one-more' })));
   const page = el('div.ux-rp-page.uxs-rp-page.uxs-one', rows);
