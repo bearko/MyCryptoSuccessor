@@ -53,7 +53,7 @@ const loadScreen = () => import('../uix/screens/fieldwork').then((m) => (screen 
 export function fieldInit(h: FieldHost) {
   H = h;
   layer = document.createElement('div');
-  layer.className = 'uxf-marks';
+  layer.className = 'uxfw-marks';
   // 地図の押しを通す（#isl-ui の子は pointer-events: auto に戻される。印のボタンだけが押せる）
   layer.style.pointerEvents = 'none';
   h.root.append(layer);
@@ -79,18 +79,18 @@ function addMark(x: FieldSpot, fresh: boolean) {
   const s = H.s();
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = `uxf-mark uxf-mark--${x.kind}${fresh && !isCalm() ? ' is-new' : ''}`;
+  b.className = `uxfw-mark uxfw-mark--${x.kind}${fresh && !isCalm() ? ' is-new' : ''}`;
   b.dataset.kind = x.kind;
   b.dataset.id = String(x.id);
   const name = spotName(s, x.kind);
   b.setAttribute('aria-label', t(`${name}（押すと手伝う）`, `${name} (tap to help)`));
   b.title = name;
   const bob = document.createElement('span');
-  bob.className = 'uxf-bob';
+  bob.className = 'uxfw-bob';
   bob.append(uxIcon(FIELD_LOOK[x.kind].ico, { color: '#1a1c2e', hi: '#fffdf3', scale: 3 }));
   b.append(bob);
   const tag = document.createElement('span');
-  tag.className = 'uxf-mark-tag';
+  tag.className = 'uxfw-mark-tag';
   tag.textContent = isVisit(s) ? t('視察', 'Visit') : FIELD_LOOK[x.kind].name();
   b.append(tag);
   // 押した瞬間に沈む・音（100ms 以内の反応）
@@ -125,7 +125,7 @@ function floatAt(uid: number, text: string) {
   if (!c) return;
   const p = H.at(c.i, c.j);
   const f = document.createElement('b');
-  f.className = 'uxf-float';
+  f.className = 'uxfw-float';
   f.textContent = text;
   f.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y - Math.max(120 * H.zoom(), 60))}px) translate(-50%, -100%)`;
   layer.append(f);

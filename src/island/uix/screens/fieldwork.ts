@@ -50,7 +50,7 @@ export interface FieldView {
 }
 
 /** 窓が開いているか */
-export const FIELD_SEL = '.uxf-win';
+export const FIELD_SEL = '.uxfw-win';
 /** 呼び込みの輪の 1 拍（ms）と、ぴったりの幅（拍の割合） */
 export const BEAT_MS = 560;
 export const GREAT_W = 0.16;
@@ -61,7 +61,7 @@ export const ringOff = (k: number) => Math.abs(ringAt(k) - 1) / 1.8;
 
 export function openFieldUx(v: FieldView): { close: () => void; el: HTMLElement } {
   const calm = isCalm();
-  const win = el<HTMLElement>(`section.ux-root.uxf-win.uxf-win--${v.kind}`, { role: 'dialog', 'aria-label': v.title });
+  const win = el<HTMLElement>(`section.ux-root.uxfw-win.uxfw-win--${v.kind}`, { role: 'dialog', 'aria-label': v.title });
   let closed = false;
   let done = false;
   let raf = 0;
@@ -83,12 +83,12 @@ export function openFieldUx(v: FieldView): { close: () => void; el: HTMLElement 
   const quit = uxKey(t('やめる', 'Stop'), () => {
     uxSfx('close');
     close();
-  }, { kind: 'weak', cls: 'uxf-quit' });
-  const head = el('div.uxf-head', uxIcon(v.ico, { color: '#5fe4ff', scale: 3 }), el('div.uxf-tt', uxTape(v.tape, 'amber'), el('h2', v.title)), el('div.uxf-lamps', lamps), quit);
-  const verb = el('p.uxf-verb', calm ? t('キーを押すと、手伝いが終わります', 'Press the key to help') : v.verb);
-  const stage = el<HTMLElement>(`div.uxf-stage.uxf-stage--${v.kind}`, { tabindex: '0', role: 'button', 'aria-label': v.verb });
-  const foot = el('div.uxf-foot');
-  win.append(el('div.uxf-plate.ux-plate', el('div.ux-screws'), head, verb, stage, foot));
+  }, { kind: 'weak', cls: 'uxfw-quit' });
+  const head = el('div.uxfw-head', uxIcon(v.ico, { color: '#5fe4ff', scale: 3 }), el('div.uxfw-tt', uxTape(v.tape, 'amber'), el('h2', v.title)), el('div.uxfw-lamps', lamps), quit);
+  const verb = el('p.uxfw-verb', calm ? t('キーを押すと、手伝いが終わります', 'Press the key to help') : v.verb);
+  const stage = el<HTMLElement>(`div.uxfw-stage.uxfw-stage--${v.kind}`, { tabindex: '0', role: 'button', 'aria-label': v.verb });
+  const foot = el('div.uxfw-foot');
+  win.append(el('div.uxfw-plate.ux-plate', el('div.ux-screws'), head, verb, stage, foot));
   v.host.append(win);
   uxSfx('open');
   requestAnimationFrame(() => win.classList.add('is-in'));
@@ -109,7 +109,7 @@ export function openFieldUx(v: FieldView): { close: () => void; el: HTMLElement 
   };
   const pop = (txt: string) => {
     if (calm) return;
-    const p = el('b.uxf-pop', txt);
+    const p = el('b.uxfw-pop', txt);
     stage.append(p);
     later(620, () => p.remove());
   };
@@ -123,10 +123,10 @@ export function openFieldUx(v: FieldView): { close: () => void; el: HTMLElement 
     vibrate(14);
     win.classList.add('is-done');
     if (r.say) win.classList.add('has-say');
-    const line = el('p.uxf-result', uxIcon('check', { color: '#36e08b', scale: 2 }), el('span', r.line));
+    const line = el('p.uxfw-result', uxIcon('check', { color: '#36e08b', scale: 2 }), el('span', r.line));
     const kids: HTMLElement[] = [line];
-    if (r.say) kids.push(el('div.uxf-say', r.say.face ? el('div.uxf-face', r.say.face) : null, el('div.uxf-say-b', uxTape(r.say.name, ''), el('p', r.say.text))));
-    foot.replaceChildren(...kids, uxKey(t('閉じる', 'Close'), () => close(), { kind: 'main', cls: 'uxf-ok' }));
+    if (r.say) kids.push(el('div.uxfw-say', r.say.face ? el('div.uxfw-face', r.say.face) : null, el('div.uxfw-say-b', uxTape(r.say.name, ''), el('p', r.say.text))));
+    foot.replaceChildren(...kids, uxKey(t('閉じる', 'Close'), () => close(), { kind: 'main', cls: 'uxfw-ok' }));
     verb.textContent = '';
     // 部長のひと言がなければ、少し見せて自分から閉じる
     later(r.say ? 4200 : 2600, close);
@@ -140,7 +140,7 @@ export function openFieldUx(v: FieldView): { close: () => void; el: HTMLElement 
   if (calm) {
     stage.append(uxKey(t('手伝う', 'Help'), () => {
       while (hits < v.taps && !done) hit(false);
-    }, { kind: 'main', big: true, cls: 'uxf-calm' }));
+    }, { kind: 'main', big: true, cls: 'uxfw-calm' }));
     return { close, el: win };
   }
 
@@ -159,9 +159,9 @@ export function openFieldUx(v: FieldView): { close: () => void; el: HTMLElement 
 
   if (v.kind === 'call') {
     // 的（動かない輪）・縮む輪・鳴子
-    const ring = el('i.uxf-ring');
-    const target = el('i.uxf-target');
-    const clap = el('div.uxf-clap', uxIcon('horn', { color: '#ffb81f', scale: 4 }));
+    const ring = el('i.uxfw-ring');
+    const target = el('i.uxfw-target');
+    const clap = el('div.uxfw-clap', uxIcon('horn', { color: '#ffb81f', scale: 4 }));
     stage.append(target, ring, clap);
     let t0 = performance.now();
     const frame = (now: number) => {
@@ -192,9 +192,9 @@ export function openFieldUx(v: FieldView): { close: () => void; el: HTMLElement 
     key(strike);
   } else if (v.kind === 'stock') {
     // 棚（3 つの空き）と、下の箱。上へはじくか、押す
-    const slots = Array.from({ length: v.taps }, () => el('i.uxf-slot'));
-    const shelf = el('div.uxf-shelf', slots);
-    const box = el('div.uxf-box', uxIcon('box', { color: '#ffb81f', scale: 4 }));
+    const slots = Array.from({ length: v.taps }, () => el('i.uxfw-slot'));
+    const shelf = el('div.uxfw-shelf', slots);
+    const box = el('div.uxfw-box', uxIcon('box', { color: '#ffb81f', scale: 4 }));
     stage.append(shelf, box);
     let y0 = 0;
     let down = false;
@@ -241,9 +241,9 @@ export function openFieldUx(v: FieldView): { close: () => void; el: HTMLElement 
     key(flick);
   } else if (v.kind === 'load') {
     // 荷（左）を、線にそって荷車（右）まで。押すたびに 1/3 進むのでも届く
-    const track = el('div.uxf-track', el('i.uxf-line'));
-    const crate = el('div.uxf-crate', uxIcon('box', { color: '#ffb81f', scale: 3 }));
-    const cart = el('div.uxf-cart', uxIcon('truck', { color: '#5fe4ff', scale: 4 }));
+    const track = el('div.uxfw-track', el('i.uxfw-line'));
+    const crate = el('div.uxfw-crate', uxIcon('box', { color: '#ffb81f', scale: 3 }));
+    const cart = el('div.uxfw-cart', uxIcon('truck', { color: '#5fe4ff', scale: 4 }));
     track.append(crate, cart);
     stage.append(track);
     let p = 0;
@@ -299,10 +299,10 @@ export function openFieldUx(v: FieldView): { close: () => void; el: HTMLElement 
     key(() => set(p + 1 / 3));
   } else {
     // 仕上げの槌：連打。打つたびに音が上がり、ロットの光が満ちる
-    const anvil = el('div.uxf-anvil', el('i.uxf-glow'));
-    const ham = el('div.uxf-ham', uxIcon('hammer', { color: '#f4ecd4', scale: 4 }));
-    const fill = el('i.uxf-fill');
-    stage.append(el('div.uxf-meter', fill), anvil, ham);
+    const anvil = el('div.uxfw-anvil', el('i.uxfw-glow'));
+    const ham = el('div.uxfw-ham', uxIcon('hammer', { color: '#f4ecd4', scale: 4 }));
+    const fill = el('i.uxfw-fill');
+    stage.append(el('div.uxfw-meter', fill), anvil, ham);
     const strike = () => {
       if (done) return;
       ham.classList.remove('is-hit');
