@@ -48,3 +48,16 @@ describe('束 Q・W1E（R5-13・R5-10）：音の大きさと送る音', () => {
     }
   });
 });
+
+describe('束 Q・W1E（R5-20）：売れたら、お店から資金へ金貨が飛ぶ', () => {
+  const src = (f: string) => readFileSync(new URL(`../src/island/${f}`, import.meta.url), 'utf8');
+  it('4 枚・0.4 秒以内（最後の 1 枚は 3×0.045 秒おくれて出る）・0.9 秒に 1 回まで・動きを減らすときは飛ばさない', async () => {
+    const { COINS_IN_LIFE, COINS_IN_GAP_MS } = await import('../src/island/uix/legacy');
+    expect(3 * 0.045 + COINS_IN_LIFE).toBeLessThanOrEqual(0.4);
+    expect(COINS_IN_GAP_MS).toBe(900);
+    const lg = src('uix/legacy.ts');
+    expect(lg).toMatch(/if \(now - coinsInAt < COINS_IN_GAP_MS \|\| isCalm\(\)\) return;/);
+    expect(lg).toContain('coinsFly(from, { x: r.left + r.width * 0.75, y: r.top + r.height / 2 }, 4, undefined, COINS_IN_LIFE)');
+    expect(src('p1/main.ts')).toContain('ux.coinsIn?.({ x: sx, y: sy - 20 })');
+  });
+});

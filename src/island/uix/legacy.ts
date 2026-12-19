@@ -9,7 +9,7 @@
  */
 import { t } from '../../i18n';
 import { el } from './dom';
-import { lastPress, pressMark, pressOrigin, ripple, wipe } from './fx';
+import { coinsFly, lastPress, pressMark, pressOrigin, ripple, wipe } from './fx';
 import { ux } from './hooks';
 import { uxIcon } from './icons';
 import { KEY_ATTR, PRESS_MIN_MS, uxLever, vibrate } from './parts';
@@ -17,6 +17,9 @@ import { isCalm } from './prefs';
 import { renderUxSettings } from './settings';
 import { uxSfx } from './sound';
 
+/** 売れたときに資金へ飛ぶ金貨：1 枚の飛ぶ時間（秒）と、続けて出す間（ms）。4 枚目は 0.135 秒おくれて出るので、全部で 0.4 秒以内 */
+export const COINS_IN_LIFE = 0.26;
+export const COINS_IN_GAP_MS = 900;
 /** 札から札への切り替えとみなす間（ms）：closeSheet() のすぐあとに sheet() が呼ばれたとき */
 export const SWAP_MS = 80;
 /** 幕の上の行き先の札に出す名前（長い見出しは切る） */
@@ -192,5 +195,16 @@ export function installLegacy() {
   };
 
   ux.settings = renderUxSettings;
+  // お金が入る瞬間：売れたお店から資金の計器へ、金貨 4 枚（0.4 秒以内）。よく起きるので 0.9 秒に 1 回まで。動きを減らすときは出さない（数字は上の帯が回す）
+  let coinsInAt = -1e9;
+  ux.coinsIn = (from) => {
+    const now = performance.now();
+    if (now - coinsInAt < COINS_IN_GAP_MS || isCalm()) return;
+    const g = document.querySelector('#isl-ui .uxm-hud .uxm-gauge .ux-gauge-win');
+    const r = g?.getBoundingClientRect();
+    if (!r?.width) return;
+    coinsInAt = now;
+    coinsFly(from, { x: r.left + r.width * 0.75, y: r.top + r.height / 2 }, 4, undefined, COINS_IN_LIFE);
+  };
   ux.buzz = vibrate;
 }

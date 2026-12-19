@@ -4903,6 +4903,10 @@ function coinFx(uid: number) {
     seed: (uid * 31 + Math.floor(now)) >>> 0,
     anchor: () => (digOpen() ? null : { x: (wx - cam.x) * cam.zoom + W / 2, y: (wy - cam.y) * cam.zoom + H / 2 }),
   });
+  // お金が入る瞬間：見えているお店から、上の帯の資金へ金貨が飛ぶ（束 Q・W1E。所見 R5-20）
+  const sx = (wx - cam.x) * cam.zoom + W / 2;
+  const sy = (wy - cam.y) * cam.zoom + H / 2;
+  if (sx >= 0 && sx <= W && sy >= 0 && sy <= H) ux.coinsIn?.({ x: sx, y: sy - 20 });
 }
 // ---------------------------------------------------------------- 街の人通り（他社のお客さん・駅を行き交う人・散歩する人）
 
