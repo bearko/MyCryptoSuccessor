@@ -7,6 +7,7 @@
 import { t } from '../../i18n';
 import { L0, type Tier } from './data';
 import { topTierOf } from './company';
+import { seatWaitText, type SeatWait } from './unlock';
 
 export type HeroStage = 'C' | 'U' | 'R';
 const ORDER: HeroStage[] = ['C', 'U', 'R'];
@@ -29,11 +30,13 @@ export const propsOpen = (s: { tier?: Tier; land?: { mine: string[] } }) => stag
 /**
  * 置けるまでの残り（deleg.ts の leaderLeft・headLeft の返り値）：0 は置ける・正の数は理解度のあと・'U'／'R' はそのランクの町を開くまで・null は部門が無い
  */
-export type Left = number | HeroStage | null;
+export type Left = number | HeroStage | SeatWait | null;
 /** まだ置けない（理解度かランク） */
 export const isLocked = (x: Left) => x != null && x !== 0;
 /** ランクで止まっている */
-export const rankLocked = (x: Left): x is HeroStage => typeof x === 'string';
+export const rankLocked = (x: Left): x is HeroStage | SeatWait => typeof x === 'string';
 /** 「🔒 Rare の町を開くと」 */
-export const rankLockText = (r: HeroStage) => t(`🔒 ${NAME[r]} の町を開くと`, `🔒 Opens with a ${NAME[r]} town`);
+export const rankLockText = (r: HeroStage | SeatWait) => (r === 'q' || r === 'win' ? seatWaitText(r) : t(`🔒 ${NAME[r]} の町を開くと`, `🔒 Opens with a ${NAME[r]} town`));
+/** 帯の短い札（「🔒 R」・束 Q（W3C）の席待ちは「🔒 次の四半期」など） */
+export const lockShort = (r: HeroStage | SeatWait) => (r === 'q' ? t('次の四半期', 'Next qtr') : r === 'win' ? t('制覇で', 'On conquest') : r);
 export const stageName = (r: HeroStage) => NAME[r];

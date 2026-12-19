@@ -37,6 +37,9 @@ import { subCount, subDefs } from '../src/island/p1/menus';
 import { menuDepts } from '../src/island/p1/dept';
 import { runOnce } from '../scripts/island/sim';
 import { BUDGET_TALK, TALK_MAX, deptTalkNext, freeUi, talkLen } from '../src/island/p1/mine';
+import { RARE_OFF } from '../src/island/p1/unlock';
+// 束 Q（W3C）：この仕組みは、Rare に着いた日に全部開く形で確かめる（3 回に分ける開き方は tests/island-w3c-unlock.test.ts）
+RARE_OFF.on = true;
 
 /** 通常の自動プレイで、Rare の町に着いて 2 回目の締めのあとの写し（部長が予算で動いている） */
 let rare = '';

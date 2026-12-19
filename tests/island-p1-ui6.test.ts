@@ -185,7 +185,7 @@ describe('マインちゃんの一言（部長を置けるようになった・�
     const xs = [...HEAD_OPEN_TALK('hr'), ...HEAD_PICK_TALK()];
     all60(xs);
     expect(HEAD_OPEN_TALK('hr').join('')).toContain('操作の仕方が大きく変わる');
-    expect(HEAD_PICK_TALK().join('')).toContain('操作の仕方が大きく変わる');
+    expect(HEAD_PICK_TALK().join('')).toContain('確認したいことだけ'); // 束 Q（W3C）：1 枚に（部長が回し、社長は確かめるだけ＝操作の変わり方）
   });
 });
 

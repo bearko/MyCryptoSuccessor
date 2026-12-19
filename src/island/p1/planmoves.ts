@@ -18,6 +18,7 @@
  * 実行は runMove（plan.ts の applyPlan。知らせは実際に起きたことの文 did）。効き目・値段はいまの手のまま（数字は変えない）。
  * 仕様は docs/ISLAND_PHASE1.md「打ち手の層（束 Q・W1A）」。
  */
+import { firstDrops, firstMove } from './firsts';
 import { t } from '../../i18n';
 import { DEF } from '../defs';
 import { DELEG, INVEST, MATS, P1B, SHOP, SIDE, SKILL, aptitude, isResearch, rpCost, sku, skuParts, unitsX, type Mat, type Sku, type Task } from './data';
@@ -98,7 +99,7 @@ export interface Move {
   /** 同じ手かどうかを見る鍵（先月の一手と比べる。「stock:Scissors」「skill:host」「build:general_store」） */
   id: string;
   /** 出どころ：立ち上げ・止まり・発表への道・細い段・研究ポイントの余り */
-  src: 'setup' | 'stall' | 'goal' | 'jam' | 'rp';
+  src: 'setup' | 'stall' | 'goal' | 'jam' | 'rp' | 'first';
   /** どの段の手か（札・SCM・月次報告の「課題」。goal＝制覇の 2 つ目の条件） */
   stage: Stage | 'goal';
   /** 何を・どこで */
@@ -1270,6 +1271,7 @@ function keyOf(s: P1State): string {
     s.monthPause ? 'plan' : '',
     Math.min(3, s.flags.stops?.all ?? 0),
     Object.values(s.proc.qty).filter((q) => q && !q.auto).length,
+    s.flags.data ? 'd' : '',
   ].join('|');
 }
 
@@ -1347,11 +1349,13 @@ function decide(s: P1State): Move[] {
     const sk = jams.find((m) => m.id.startsWith('skill:') && m.cost.rp > 0 && !m.block) ?? (w && w.move.kind === 'skill' ? skillMove(s, w.move.id, 'rp', w.stage, why, w.units) : null);
     if (sk) rp.push({ ...sk, src: 'rp', why });
   }
-  // 並べる：発表への手（1 位を 2 か月）→ 止まりのいちばんの手 → 月に 1 回の発掘 → 止まりの残り → 細い段（研究ポイントの余りは 2 番目）→ 発表への手
+  // 並べる：発表への手（1 位を 2 か月）→ 止まりのいちばんの手 → 月に 1 回の発掘 → 止まりの残り → はじめての手 → 細い段（研究ポイントの余りは 2 番目）→ 発表への手
   // 束 Q（所見 W5Q1-04）：発表できるなら、1 位を守る前でも先頭に出す（お題がそろったら、先に発表しておける）。
   // 月に 1 回の発掘は、月が進んでいるあいだ・今月まだ掘っていなければ、止まりを直す手より先（15 秒で済み、済めば止まりの手が出る）。
   // はじめは「止まりを 1 つ直した次」に置いたが、閉まったお店などの止まりが毎月 1 つ残る人は、32 か月たっても「掘る」が先頭に来なかった（所見 W5Q1-04 の 2 回目）
-  const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...digRoutine(s, goals), ...stalls, ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)];
+  // 束 Q（W3C）：最初の町の「はじめての手」は、止まりを直す手のあと（firsts.ts。1 か月に 1 つ）
+  const fm = firstMove(s, [...stalls, ...jams]);
+  const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...digRoutine(s, goals), ...stalls, ...(fm ? [fm] : []), ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)].filter((m) => !firstDrops(fm).includes(m.id));
   const out: Move[] = [];
   const held: Move[] = [];
   for (const m of pool) {

@@ -11,6 +11,7 @@ import { DELEG, DEPTS, DEPT_DUTIES, type DeptId, type DutyId, type Task } from '
 import { deptLevel, menuDepts } from './dept';
 import { headLeft, headOf, leaderLeft, leaderOf, quality } from './deleg';
 import { rankLocked, type HeroStage, type Left } from './stage';
+import type { SeatWait } from './unlock';
 import { starOf } from './card';
 import { staffOf, type P1State, type Staff } from './model';
 import { amountOf, budgetOpen, deptBudget } from './budget';
@@ -25,7 +26,7 @@ export interface Seat {
   /** 空席で、いま置ける */
   open: boolean;
   /** 空席で、まだ置けない：この理解度で置ける（いまの理解度 now） */
-  lock?: { at: number; now: number; rank?: HeroStage };
+  lock?: { at: number; now: number; rank?: HeroStage | SeatWait };
   /** 読みの確かさ（★1〜3。その部門の出来と Lv） */
   star?: 1 | 2 | 3;
   morale?: number;
