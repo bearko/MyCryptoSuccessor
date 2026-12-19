@@ -86,6 +86,8 @@ export const SFX_NOTE: Record<SfxName, string> = {
   built: t('建物の完成', 'Building complete'),
   dig: t('発掘のマスを打つ', 'Dig hit'),
   clink: t('石に当たる', 'Pick on stone'),
+  naruko: t('呼び込みの鳴子（続くと上がる）', 'Shop clapper (climbs)'),
+  anvil: t('仕上げの槌（続くと上がる）', 'Finishing hammer (climbs)'),
 };
 
 /** 今の 24 種 → 新しい音（意味・付け替え先） */

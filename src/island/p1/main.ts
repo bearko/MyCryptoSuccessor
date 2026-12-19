@@ -5673,7 +5673,7 @@ uxSoundInit({
   ambient: () => (digOpen() || root.querySelector('.uxs-bench-stage') ? 'hammer' : uxSceneNow() === 'map' && !sheetOpen() ? 'waves' : null),
 });
 // 束 Q（W2D）：節目の祝い（p1/cheerfx.ts）
-cheerInit({ root, s: () => s, save, free: () => !arriveBusy && !storyPlaying && !storyCard && !talkQ.length && !moving && !placing && !menu && !pop && !sheetOpen() && !root.querySelector('.isl-modal, .isl-rp-reveal, .isl-talk'), openTrophies: () => openTrophies(ctx), openDept: (d) => goSub(d, subsOf(d)[0]?.key ?? ''), openRanking: () => openRanking(ctx), money: () => statMoney, camWide: (k) => ((cam.x = 0), (cam.y = (s.n - 1) * 55), (cam.zoom = homeZoom(DPR, innerWidth < 600) * k), (tween = null), (dirty = true)), camHome: (ms) => { const z1 = homeZoom(DPR, innerWidth < 600); const at = homeAt(z1) ?? { x: 0, y: (s.n - 1) * 55 }; tween = { x0: cam.x, y0: cam.y, x1: at.x, y1: at.y, z0: cam.zoom, z1, t0: performance.now(), dur: ms }; } });
+cheerInit({ root, s: () => s, save, free: () => !arriveBusy && !storyPlaying && !storyCard && !talkQ.length && !moving && !placing && !menu && !pop && !sheetOpen() && !root.querySelector('.isl-modal, .isl-rp-reveal, .isl-talk, .uxf-win'), openTrophies: () => openTrophies(ctx), openDept: (d) => goSub(d, subsOf(d)[0]?.key ?? ''), openRanking: () => openRanking(ctx), money: () => statMoney, camWide: (k) => ((cam.x = 0), (cam.y = (s.n - 1) * 55), (cam.zoom = homeZoom(DPR, innerWidth < 600) * k), (tween = null), (dirty = true)), camHome: (ms) => { const z1 = homeZoom(DPR, innerWidth < 600); const at = homeAt(z1) ?? { x: 0, y: (s.n - 1) * 55 }; tween = { x0: cam.x, y0: cam.y, x1: at.x, y1: at.y, z0: cam.zoom, z1, t0: performance.now(), dur: ms }; } });
 
 // ---------------------------------------------------------------- 時間
 
@@ -6616,6 +6616,8 @@ void import('./scenes').then((m) => {
   storyLoaded(s, m.SCENES);
   renderAll();
 });
+// 束 Q（W3F）：現場の時間（地図の上の現場の印と、2〜3 秒の手伝い。p1/fieldworkui.ts）
+void import('./fieldworkui').then((m) => m.fieldInit({ root, s: () => s, save, at: toScreen, zoom: () => cam.zoom, focus: (i, j, sx, sy) => (tween = { x0: cam.x, y0: cam.y, x1: (i - j) * 100 - (sx - W / 2) / cam.zoom, y1: (i + j) * 55 - (sy - H / 2) / cam.zoom, t0: performance.now(), dur: 360 }), speed: (v?: number) => (v != null ? ((speed = v), renderHud(), v) : speed), busy: () => titleUp || !!placing || !!tour || overviewOn() || digOpen() || !!s.digRun || sheetOpen() || !!menu || !!pop || !!root.querySelector('.isl-modal, .isl-talk'), news: (x) => news(x), walkIn: (uid, n) => { const k0 = anim.walkers.length; spawnCustomers(Array.from({ length: n }, () => ({ uid, yen: 0 }))); for (const w of anim.walkers.slice(k0)) w.yen = undefined; }, coin: (uid, yen) => addCoin(uid, yen, anim.clock), plus: (uid, n) => anim.plus.push({ uid, n, t: anim.clock }), money: () => statMoney }));
 void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, next: () => nextMini.click(), api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf: (st) => (hudChip && st === s ? hudChip.v : chipOf(st)), activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }))
   .then(() => homeCam())
   .catch(() => undefined)
