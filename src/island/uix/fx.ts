@@ -28,8 +28,17 @@ let off: (() => void) | null = null;
 const parts: Part[] = [];
 /** 幕（いま動いているもの。1 つだけ） */
 let wipeDraw: ((c: CanvasRenderingContext2D, dt: number) => boolean) | null = null;
-const vw = () => Math.round(window.visualViewport?.width ?? innerWidth);
-const vh = () => Math.round(window.visualViewport?.height ?? innerHeight);
+// 束 Q（W1C）：画面の大きさは覚えておき、大きさが変わったときだけ読み直す（毎コマ読むと、そのたびにスタイルとレイアウトをその場でやり直させる。
+// 画面を開いた直後は 1 コマ 10ms 前後）
+let VW = 0;
+let VH = 0;
+const vw = () => VW || (VW = Math.round(window.visualViewport?.width ?? innerWidth));
+const vh = () => VH || (VH = Math.round(window.visualViewport?.height ?? innerHeight));
+const forget = () => (VW = VH = 0);
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('resize', forget);
+  window.visualViewport?.addEventListener('resize', forget);
+}
 
 function size() {
   if (!cv) return;

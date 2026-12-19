@@ -475,7 +475,8 @@ describe('部門のパネルへ寄る・輸入の箱', () => {
   it('「この部門のパネルを見る」：寄る先（部門）を新しい木へ渡す。いちばん上のパネルが下半分なら見出しのすぐ下まで送り、見出しがまたたく（1 回だけ）', () => {
     expect(TREE).toContain('return uxk.tree(ctx, { lift, focus });');
     expect(TR).toContain('inst = build(ctx, body, key, lift, arrive);');
-    expect(TR).toContain('if (arriveOnce && vp.clientHeight > 0) arriveDept(arriveOnce);');
+    // 束 Q（W1C）：見える範囲の高さは measure で覚えた値（vph()）
+    expect(TR).toContain('if (arriveOnce && vph() > 0) arriveDept(arriveOnce);');
     expect(TR).toContain("uxpReplay(h.el, 'is-arrive');");
     expect(arriveTop([5, 3.2, 9])).toBe(3.2);
     expect(src('uix/screens/tree.css')).toMatch(/\.uxk-head\.is-arrive \{\s*animation: uxk-arrive/);

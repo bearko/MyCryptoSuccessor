@@ -2313,9 +2313,11 @@ export function fullUse(s: P1State, withRest = false): Partial<Record<Mat, numbe
 }
 
 /** 素材の月の量（指定が無ければ、先月の消費と、いつもの体制（職人の休みも入れる）での消費の多いほう） */
-export function procQty(s: P1State, m: Mat): number {
+export function procQty(s: P1State, m: Mat, fu?: () => Partial<Record<Mat, number>>): number {
   const q = s.proc.qty[m];
   if (q && !q.auto) return q.n;
+  // 束 Q（W1C）：fu：同じ状態で素材ごとに続けて呼ぶとき、fullUse(s, true) を 1 回だけ数える入れ物（stageCaps）。答えは同じ
+  if (fu) return has(s, 'abc') ? (fu()[m] ?? 0) : Math.max(s.matUsedLast?.[m] ?? 0, fu()[m] ?? 0);
   // 自動：先月の消費と、工房がいつもの体制で動いたときの量の多いほう
   // （先月が素材不足で少なかったときに、買う量まで減って抜け出せなくなるのを防ぐ）
   const last = s.matUsedLast?.[m] ?? 0;
@@ -6214,14 +6216,18 @@ export function stageCaps(s: P1State, exact = false, noSell = false): Record<Sta
   const buyer = s.staff.find((x) => x.task === 'buy') ?? null;
   let ratio = Infinity;
   let f = 1;
+  // 束 Q（W1C）：素材ごとの月の量は、いつもの体制の消費（fullUse）を 1 回だけ数えて使い回す。手で決めた量・ルートの判定も 1 回
+  let fu0: Partial<Record<Mat, number>> | null = null;
+  const fu = () => (fu0 ??= fullUse(s, true));
+  const pm = buyer ? procMats(s) : [];
   if (buyer) {
-    const total = procMats(s).reduce((a, o) => a + procQty(s, o.m), 0);
+    const total = pm.reduce((a, o) => a + procQty(s, o.m, fu), 0);
     // 休んだ日のぶんは次の買い付けで取り戻すので、稼働率は 1 往復で運べる量（buyTripMonth）の回数にだけ効く。
     // 段 UI5a：交代要員（2 人目の調達係）がいれば、1 人目が休む日も出られる（稼働率は合わせて 1 まで）
     if (total > 0) f = Math.min(1, procCap(s) / total, buyMonthAll(s) / total);
   }
   for (const [m, q] of Object.entries(plan.need)) {
-    const have = buyer ? (hasRoute(s, m as Mat) && procMats(s).some((o) => o.m === m) ? procQty(s, m as Mat) * f : 0) : s.mats[m as Mat] ?? 0;
+    const have = buyer ? (hasRoute(s, m as Mat) && pm.some((o) => o.m === m) ? procQty(s, m as Mat, fu) * f : 0) : s.mats[m as Mat] ?? 0;
     ratio = Math.min(ratio, (q ?? 0) > 0 ? have / (q ?? 1) : Infinity);
   }
   if (!Number.isFinite(ratio)) ratio = plan.units > 0 ? 1 : 0;
