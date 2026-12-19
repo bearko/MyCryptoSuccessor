@@ -292,6 +292,7 @@
 | 分け合いの帳面 | `public/island/story/ledger_0.png`（閉じた）・`ledger_1.png`（開いた） | 96×96・2 枚 | 真ん中に置く 1 枚絵。緑の布の表紙・赤いしおり・ライムの葉の金の封蝋 | `generate-image-v2`（4 案から。開いた版は閉じた版を画風の手本に） |
 | 空いた席（＋看板の掛かった版） | `public/island/story/throne_0.png`・`throne_1.png` | 320×200・2 枚（背景つきの 1 枚絵・32 色） | 画面いっぱいの 1 枚絵（整数倍で）。1 は 0 の椅子の背に `sign_0` を (194,54) に重ねたもの。名前を書くなら板は x 213〜244・y 73〜89 | `generate-image-v2` 1 回（背景あり）。看板は PIL で重ねた |
 | 題字「My Crypto Successor」 | `public/island/story/logo.png`（240×64）・`logo@2x.png`（480×128） | 1 ドット＝2px（@2x は 4px） | 真ん中に置く（字は x 46〜194・y 0〜56）。2 行（My Crypto＋葉／Successor）。琥珀の字・濃紺の縁・右下に 1 ドットの影。暗い地・明るい地・草の緑で読めることを確かめた | PixelLab は使わず、Jersey 10（`public/uixlab/c/fonts/Jersey10-sub.woff2`）を 1 ドットの升目に起こして PIL で組んだ（`/tmp/claude-0/w2f/logo.py`）。葉は手で打った |
+| 石板（大）3 色 | `public/island/story/tablet_0.png`（砂岩）・`tablet_1.png`（ひびの入った黒い石）・`tablet_2.png`（金の象嵌の白大理石） | 160×120・3 枚 | 真ん中に置く 1 枚絵。刻んだ字は読めない記号 | `generate-image-v2` 1 回（4 案）。黒い石と白大理石は別の案を PIL で塗り替えた（白大理石は溝とひびを金に） |
 
 ### 段 ART1 で作らなかったもの（理由）
 
