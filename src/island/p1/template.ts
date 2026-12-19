@@ -71,6 +71,8 @@ export interface TplRun {
 export const TPL = {
   /** あとでの手を待つ日数（これをこえたら一覧から外す） */
   keepDays: 90,
+  /** あとでの手を払うとき、手元に残す月数（給料と維持費）。2 軒目からのお店はこの 2 倍を残す */
+  keepMonths: 2,
   /** 素材の最初の注文（ロット。作業台ごと） */
   lots: 2,
   /** 型で建てるお店の数の上限（1 軒目を含む。町のランクごと：Common の町は小さいので 2 軒まで） */
@@ -241,10 +243,13 @@ export function tplCost(s: P1State, steps: TplStep[]): { total: number; monthly:
   let left = s.money;
   const later: TplStep[] = [];
   let total = 0;
+  // 建てる 2 つは資金の内なら払う。ほかの手は、手元に keepOf（2 か月ぶんの給料と維持費）を残せる分だけ（実行の tplTick と同じ）
+  const keep = keepOf(s);
   for (const x of steps) {
     const c = 'cost' in x ? x.cost : 0;
     if (!c) continue;
-    if (c > left) {
+    const need = x.k === 'build' ? c : x.k === 'shop2' ? c + keep * 2 : c + keep;
+    if (need > left) {
       later.push(x);
       continue;
     }
@@ -294,11 +299,11 @@ function freeFor(s: P1State, task: Task): number | null {
   xs.sort((a, b) => aptitude(b.stats, task) - aptitude(a.stats, task));
   return xs[0]?.hero ?? null;
 }
-/** 手元に残すお金（ひと月の給料と維持費。あとでの手は、これを割らない分だけ払う：資金をマイナスにしない） */
+/** 手元に残すお金（2 か月ぶんの給料と維持費。あとでの手は、これを割らない分だけ払う：支度金の町でも資金をマイナスにしない） */
 function keepOf(s: P1State): number {
   const wages = sum(s.staff.map((x) => x.wage));
   const upkeep = sum(s.buildings.filter((b) => b.owner === 'me').map((b) => P1B[b.id]?.upkeep ?? 0));
-  return wages + upkeep;
+  return (wages + upkeep) * TPL.keepMonths;
 }
 
 /** 1 つの手を打つ。'wait'＝工事待ち・'money'＝払えない・'skip'＝打てない（外す）・null＝打った */
@@ -357,7 +362,7 @@ function stepRun(s: P1State, run: TplRun, x: TplStep, keep: number): 'wait' | 'm
     case 'shop2': {
       // 工房とお店の 1 軒目が建ってから（置き場所を見込みで選ぶので）
       if (!ws || !shop) return 'wait';
-      if (!pay(x.cost)) return 'money';
+      if (!pay(x.cost + keep)) return 'money';
       const at = spotsFor(s, x.id, 1)[0];
       if (!at) return 'skip';
       const b = build(s, x.id, at.at[0], at.at[1], at.at[2]);
