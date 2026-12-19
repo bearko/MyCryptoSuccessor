@@ -40,8 +40,10 @@ export interface UxbScreens {
   trade?: (ctx: Ctx, hooks: { areaView: () => void; panels: () => void }) => void;
   /** となり町の取り寄せの比べ（関税）の札 */
   tradeCmp?: (c: TradeCmp) => HTMLElement;
-  /** まとめた画面の器（中身を並べたあと）：見出しの貼り札・区切り・開いた所へ送る動き。focus：はじめに送る部分の番号 */
+  /** まとめた画面の器（中身を描いたあと）：部分の切り替えの行（いまの部分が沈む）。focus：いま見せている部分の番号 */
   together?: (body: HTMLElement, focus: number) => void;
+  /** 束 Q（W2I）：長い画面をたたむ（uix/screens/fold.ts）。描くたびに呼ぶ。id：画面（p1/menus.ts の ScreenId） */
+  fold?: (ctx: Ctx, host: HTMLElement, id: string) => void;
   /** 在庫を優先して売りさばく（お店の方針の段を選ぶ引き出し） */
   clear?: (ctx: Ctx, uid: number, hero: number | null, done: () => void) => void;
   /** 棚が 1 段のお店の 3 択 */
