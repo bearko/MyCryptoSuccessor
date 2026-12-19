@@ -438,5 +438,5 @@
 
 | 何 | どこで | いまの状態 | PixelLab への指示 |
 |---|---|---|---|
-| ホーム画面のアイコン | `public/icons/icon-192.png`・`icon-512.png`・`icon-512-maskable.png`（`manifest.webmanifest`・`index.html` の apple-touch-icon） | 工房の絵（`island/b/workshop/rd.png`）を流用：512 は 2 倍・192 は等倍（土台の外の角を少し切る）。板の色 `#0b0d17` の地に琥珀の縁（maskable は縁なし）。縮める・引き伸ばすはしていない | 64×64 のドット絵を 8 倍（512）・3 倍（192）で：工房の屋根から葉（題字の葉と同じ黄緑）が 1 枚伸びる。暗い地・琥珀の 1 ドットの縁。丸く切られても絵が欠けない大きさ（真ん中 80%） |
+| ホーム画面のアイコン | `public/icons/icon-192.png`・`icon-512.png`・`icon-512-maskable.png`（`manifest.webmanifest`・`index.html` の apple-touch-icon） | `npm run prebuild`（`scripts/sync-assets.mjs` の app icons。`public/icons/` は .gitignore）が毎回作る。工房の絵（`island/b/workshop/rd.png`）を流用：512 は 2 倍・192 は等倍（土台の外の角を少し切る）。板の色 `#0b0d17` の地に琥珀の縁（maskable は縁なし）。縮める・引き伸ばすはしていない | 64×64 のドット絵を 8 倍（512）・3 倍（192）で：工房の屋根から葉（題字の葉と同じ黄緑）が 1 枚伸びる。暗い地・琥珀の 1 ドットの縁。丸く切られても絵が欠けない大きさ（真ん中 80%） |
 | リンクの絵（OGP） | `public/og-image.jpg`（1200×630） | 題の画面の撮影（最初の町・題字・ひと言。帯とキーは隠した）。題字は W2F の `logo@2x.png` | いまの形でよい。町が育ったセーブで撮り直すなら、上の帯なしで同じ構図に |

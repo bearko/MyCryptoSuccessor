@@ -18,7 +18,8 @@ describe('くっきりの段（crisp.ts）', () => {
   });
   it('既定の拡大率：スマホは 1 ドット＝1 画素・PC は以前と同じ 0.5', () => {
     expect(homeZoom(3, true) * 3).toBeCloseTo(1);
-    expect(homeZoom(2, true) * 2).toBeCloseTo(1);
+    // dpr 2 のスマホは、見わたせる広さを先に取る（1 ドット＝1/2 画素。2×2 の平均でにじまない段）
+    expect(homeZoom(2, true) * 2).toBeCloseTo(0.5);
     expect(homeZoom(1, false)).toBe(0.5);
     expect(homeZoom(2, false)).toBe(0.5);
     for (const d of [1, 2, 3]) for (const n of [true, false]) expect(onStep(homeZoom(d, n), d)).toBe(true);

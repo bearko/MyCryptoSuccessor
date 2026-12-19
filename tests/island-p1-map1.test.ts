@@ -183,7 +183,8 @@ describe('4. ポップアップと会話', () => {
     const m = readFileSync(new URL('../src/island/uix/screens/talk.ts', import.meta.url), 'utf8');
     const i = m.indexOf("m.addEventListener('click', (e) => {");
     expect(i).toBeGreaterThan(0);
-    expect(m.slice(i, m.indexOf('});', i))).toContain('tap(false);');
+    // 中に `uxSfx('page', { step: 3 });` のような `});` を含む行があるので、関数の閉じ（2 字下げの `});`）まで見る
+    expect(m.slice(i, m.indexOf('\n  });', i))).toContain('tap(false);');
     expect(m).toContain("if (o.k < o.n - 1) return 'next';");
     expect(m).toContain("return o.button ? 'stay' : 'done';");
     expect(m).toContain("t('つぎへ', 'Next')");

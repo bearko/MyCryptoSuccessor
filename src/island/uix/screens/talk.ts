@@ -219,7 +219,7 @@ export function showTalkUx(o: TalkCall) {
     const at = k;
     const id = setTimeout(() => {
       if (!dead && auto && k === at && !logEl) {
-        uxSfx('page');
+        uxSfx('page', { step: 3 });
         next();
       }
     }, autoWait(pg.text, prefs.talk));
@@ -228,7 +228,7 @@ export function showTalkUx(o: TalkCall) {
   // ---- とばす：次の大事な枚か、最後の枚へ（そこで止まる。最後のキーは人が押す）
   function skip() {
     if (k >= pages.length - 1) return bubble.skip();
-    uxSfx('page');
+    uxSfx('page', { step: 3 });
     const to = skipTo(pages, k);
     // 飛ばした枚も、読み返せるように記録へ
     for (let i = k + 1; i < to; i++) conv.push(lineOf(pages[i]));

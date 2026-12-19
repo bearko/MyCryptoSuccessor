@@ -40,11 +40,13 @@ export function snapZoom(zoom: number, dpr: number): number {
 export const onStep = (zoom: number, dpr: number) => crispSteps(dpr).some((z) => Math.abs(z - zoom) < 1e-6);
 
 /**
- * 開いたときの拡大率。スマホ（幅 600 未満）は 1 ドット＝端末の 1 画素（dpr 3 は 1/3 倍で、見える広さは以前の 0.3 とほぼ同じ。
- * dpr 2 は 0.5 倍で、見える広さは横 6.5 マス → 3.9 マス）。PC は dpr 1 で 1/2 画素・dpr 2 で 1 画素（以前と同じ 0.5）。
- * dpr 2 のスマホを以前の広さに戻すときは PHONE_Z の 2 を 0.5 に（1/2 画素：2×2 の平均。にじみは以前より少し減るだけ）
+ * 開いたときの拡大率。スマホ（幅 600 未満）：
+ * - dpr 3 は 1 ドット＝端末の 1 画素（1/3 倍。見える広さは以前の 0.3 とほぼ同じ・くっきり）。
+ * - dpr 2 は 1 ドット＝端末の 1/2 画素（0.25 倍＝2×2 の平均。見える広さは横 7.8 マス）。1 画素（0.5 倍）にすると横 3.9 マスしか見えず、
+ *   自社のお店と他社を見わたせない。経営の遊びは見わたせることを先に取り、くっきりの段へは ＋ か つまむ操作 1 回で寄れるようにした（まとめ役の決め）。
+ * PC は dpr 1 で 1/2 画素・dpr 2 で 1 画素（以前と同じ 0.5）。
  */
-export const PHONE_Z: Record<number, number> = { 1: 0.5, 2: 1, 3: 1 };
+export const PHONE_Z: Record<number, number> = { 1: 0.5, 2: 0.5, 3: 1 };
 export function homeZoom(dpr: number, narrow: boolean): number {
   if (narrow) return snapZoom((PHONE_Z[Math.round(dpr)] ?? 0.5) / dpr, dpr);
   return snapZoom(0.5, dpr);
