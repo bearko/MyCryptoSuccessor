@@ -147,7 +147,8 @@ describe('サービスワーカーと起動で読む束', () => {
     expect(V).toContain("const START = ['src/island/uix/boot.ts', 'src/island/uix/screens/s-boot.ts', 'src/island/p1/main.ts', 'src/island/uix/screens/mapui.ts'];");
     expect(V).toContain("rel: 'modulepreload'");
     expect(V).toContain("rel: 'preload', as: 'style'");
-    expect(V).toMatch(/plugins: \[uxFonts\(\), pwa\(\), siteUrl\(\), startPreload\(\)\]/);
+    // 束 Q・W2E：あとから足す地図の絵の一覧（islandArt）を末尾に足した
+    expect(V).toMatch(/plugins: \[uxFonts\(\), pwa\(\), siteUrl\(\), startPreload\(\), islandArt\(\)\]/);
   });
   it('本体の CSS の中のファイルの並び（当たる順）は、古い描き方を消す前と同じ（p1/main.ts の頭で決める・基準 bodyOrder で守る）', () => {
     const main = read(`${P1}/main.ts`);

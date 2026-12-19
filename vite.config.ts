@@ -38,6 +38,30 @@ function pwa(): Plugin {
 }
 
 /**
+ * 束 Q・W2E：あとから足す地図の絵（public/island/props/*.png・b/<id>/rd.png）の一覧を、組み立てのときに作る（virtual:island-art）。
+ * 絵がまだ無いときに読みにいかない（404 を出さない）ため。絵が届いたら、組み立て直すだけで使われる
+ */
+function islandArt(): Plugin {
+  const id = 'virtual:island-art';
+  return {
+    name: 'mcs-island-art',
+    resolveId: (x) => (x === id ? `\0${id}` : null),
+    load(x) {
+      if (x !== `\0${id}`) return null;
+      const root = 'public/island';
+      const list: string[] = [];
+      try {
+        for (const f of readdirSync(join(root, 'props'))) if (f.endsWith('.png')) list.push(`props/${f}`);
+        for (const d of readdirSync(join(root, 'b'))) for (const f of readdirSync(join(root, 'b', d))) if (f.endsWith('.png')) list.push(`b/${d}/${f}`);
+      } catch {
+        /* 絵のフォルダが無い（テストの一部）ときは空 */
+      }
+      return `export default new Set(${JSON.stringify(list.sort())});`;
+    },
+  };
+}
+
+/**
  * 段 UIX1a：新しい画面（方向 C「管制卓」）の書体（@fontsource/dotgothic16・@fontsource/jersey-10。SIL Open Font License。文は public/fonts/）。
  * unicode-range で分かれた woff2 を自前で配る（外部の CDN からは読まない）。古いブラウザ向けの woff は配らない：CSS から外す。
  * 書体は src/island/uix/boot.ts が読む。ブラウザは、画面に出た字を含むファイルだけを取りに行く（サービスワーカーは全部を事前に保存する）。
@@ -114,7 +138,7 @@ export default defineConfig({
   build: {
     assetsInlineLimit: 0,
   },
-  plugins: [uxFonts(), pwa(), siteUrl(), startPreload()],
+  plugins: [uxFonts(), pwa(), siteUrl(), startPreload(), islandArt()],
   test: {
     // CI の機械は手元より遅く、町を何年ぶんも回すテストが既定の 5 秒を超えることがある
     // CI は 2 CPU で並列に回すので、性質のテスト（何か月も回す）が 60 秒を超えることがある
