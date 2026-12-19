@@ -1,0 +1,165 @@
+/**
+ * 束 Q（W2C）：月次報告の 1 枚（DOM なし：uix/screens/reportone.ts・テストが使う）。docs/ISLAND_PHASE1.md「月次報告（1 枚）」。
+ * 開いた 1 枚で全部：① 順位の札（動かない月は「差が縮んだ」を主役に）② 売上と利益（最初の月は開業の費用を分ける）③ 評価と理由の 1 行
+ * ④ 流れの 4 段（能力の棒と実績の水位。単位は商品の数）⑤ やっておきました ⑥ 次の一手（画面の側で planMoves）⑦ 制覇まで・次の節目。
+ * くわしい 4〜5 枚（売上・順位・推移・SCM・各部）は「くわしく」の奥に、今のまま残す。
+ */
+import { t } from '../../i18n';
+import { TOP_STREAK } from './data';
+import { stageCaps, type P1State, type Report, type Stage } from './model';
+import { boughtAsGoods, monthNote, type MoveGo } from './planmoves';
+import { didCount, didLines } from './headrun';
+import { budgetOpen } from './budget';
+import { quarterNow } from './acct';
+
+export const STAGES: Stage[] = ['buy', 'craft', 'haul', 'sell'];
+export type Tone = 'good' | 'bad' | 'even';
+export interface RankSum {
+  now: number;
+  prev: number | null;
+  /** 1 位の売上が自社の何倍か（先月・今月。自社が 1 位なら null） */
+  topX: { from: number | null; to: number } | null;
+  /** 1 つ上の順位まで、あと何 G（1 位なら null） */
+  next: { rank: number; gap: number } | null;
+  /** 1 位のとき：2 位との差 */
+  lead: number | null;
+  /** 札の主役の 1 行 */
+  head: string;
+  tone: Tone;
+}
+export interface FlowSum {
+  stage: Stage;
+  /** 能力（商品の数／月。いちばん新しい報告だけ。古い報告は null） */
+  cap: number | null;
+  /** 実績（商品の数） */
+  got: number;
+}
+export interface MonthSum {
+  first: boolean;
+  rank: RankSum;
+  sales: { now: number; prev: number | null; profit: number; preopen: number; profitEx: number };
+  why: { text: string; tone: Tone; go?: MoveGo };
+  flow: FlowSum[];
+  /** 課題の段（赤く・数字を大きく） */
+  jam: Stage;
+  did: string[];
+  didMore: number;
+  goal: { streak: number; need: number; got: number; all: number; present: boolean; done: boolean };
+  /** 次の節目（制覇・経営会議）まであと何か月と、その名前 */
+  mile: { months: number; what: string } | null;
+}
+
+const g = (v: number) => `${Math.round(v).toLocaleString('en-US')} G`;
+const x1 = (v: number) => (v >= 10 ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
+
+/** ① 順位の札 */
+export function rankSum(r: Pick<Report, 'rank' | 'area' | 'revenue'>, prev: Pick<Report, 'rank' | 'area' | 'revenue'> | null): RankSum {
+  const meK = r.area.findIndex((x) => x.me);
+  const mine = meK >= 0 ? r.area[meK].sales : r.revenue;
+  const topOf = (a: Pick<Report, 'area' | 'revenue'>) => {
+    const k = a.area.findIndex((x) => x.me);
+    const me = k >= 0 ? a.area[k].sales : a.revenue;
+    const top = Math.max(0, ...a.area.filter((x) => !x.me).map((x) => x.sales));
+    return k === 0 || me <= 0 ? null : top / me;
+  };
+  const to = topOf(r);
+  const from = prev ? topOf(prev) : null;
+  const topX = to != null ? { from, to } : null;
+  const next = meK > 0 ? { rank: meK, gap: Math.max(0, r.area[meK - 1].sales - mine) } : null;
+  const lead = meK === 0 && r.area.length > 1 ? Math.max(0, mine - r.area[1].sales) : null;
+  const pv = prev?.rank ?? null;
+  let head: string;
+  let tone: Tone = 'even';
+  if (pv != null && r.rank < pv) {
+    head = t(`${pv} 位 → ${r.rank} 位に上がった！`, `Up from #${pv} to #${r.rank}!`);
+    tone = 'good';
+  } else if (pv != null && r.rank > pv) {
+    head = t(`${pv} 位 → ${r.rank} 位に下がった`, `Down from #${pv} to #${r.rank}`);
+    tone = 'bad';
+  } else if (r.rank === 1) {
+    head = lead != null ? t(`1 位を守った（2 位に ${g(lead)} の差）`, `Held #1 (${g(lead)} ahead of #2)`) : t('1 位', '#1');
+    tone = 'good';
+  } else if (topX && topX.from != null && topX.to < topX.from - 0.05) {
+    // 順位が動かない月は、差が縮んだことを主役に
+    head = t(`差が縮んだ：1 位まで ${x1(topX.from)} 倍 → ${x1(topX.to)} 倍`, `Gap closing: #1 is ${x1(topX.from)}× → ${x1(topX.to)}× you`);
+    tone = 'good';
+  } else if (topX && topX.from != null && topX.to > topX.from + 0.05) {
+    head = t(`差が開いた：1 位まで ${x1(topX.from)} 倍 → ${x1(topX.to)} 倍`, `Gap widening: #1 is ${x1(topX.from)}× → ${x1(topX.to)}× you`);
+    tone = 'bad';
+  } else head = pv == null ? t(`はじめての順位は ${r.rank} 位`, `First ranking: #${r.rank}`) : t(`${r.rank} 位をキープ`, `Held #${r.rank}`);
+  return { now: r.rank, prev: pv, topX, next, lead, head, tone };
+}
+
+/** ③ 評価と理由の 1 行（上がった・下がったわけを 1 つ。最初の月は開業の費用を除いた評価） */
+export function whyLine(s: P1State, r: Report, prev: Report | null): MonthSum['why'] {
+  const pre = Math.round(r.cash?.preopen ?? 0);
+  if (!prev) {
+    const ex = r.profit + pre;
+    if (pre > 0) return { text: ex >= 0 ? t(`上々のすべり出し！ 開業の費用 ${g(pre)} を除けば +${g(ex)}`, `A good start! Excluding ${g(pre)} of opening costs: +${g(ex)}`) : t(`開業の費用 ${g(pre)} を除いても ${g(ex)}。売り場を増やそう`, `Even excluding ${g(pre)} of opening costs: ${g(ex)}. Add more selling space`), tone: ex >= 0 ? 'good' : 'bad' };
+    return { text: r.profit >= 0 ? t('はじめての月で黒字です！', 'In the black in your first month!') : t('はじめての月は赤字。売り場を増やそう', 'A loss in the first month. Add more selling space'), tone: r.profit >= 0 ? 'good' : 'bad' };
+  }
+  const note = monthNote(s, r);
+  if (note.why) return { text: note.why.text, tone: 'bad', go: note.why.go };
+  const d = r.revenue - prev.revenue;
+  const f = r.flow;
+  const pf = prev.flow;
+  if (d > prev.revenue * 0.03) {
+    if (note.last && note.last.tone === 'good') return { text: note.last.text, tone: 'good' };
+    if (f && pf && f.sold > pf.sold) return { text: t(`売れた数が ${pf.sold} → ${f.sold} 個に増えました`, `Units sold rose from ${pf.sold} to ${f.sold}`), tone: 'good' };
+    return { text: t(`売上が ${g(d)} 増えました`, `Sales up ${g(d)}`), tone: 'good' };
+  }
+  if (d < -prev.revenue * 0.03) {
+    if (f && pf && f.sold < pf.sold) return { text: t(`売れた数が ${pf.sold} → ${f.sold} 個に減りました`, `Units sold fell from ${pf.sold} to ${f.sold}`), tone: 'bad' };
+    return { text: t(`売上が ${g(-d)} 減りました`, `Sales down ${g(-d)}`), tone: 'bad' };
+  }
+  return { text: note.last?.text ?? t('先月とほぼ同じ売上でした', 'Sales about the same as last month'), tone: 'even' };
+}
+
+/** ④ 流れの 4 段（単位は商品の数。能力はいちばん新しい報告だけ） */
+export function flowSum(s: P1State, r: Report, latest: boolean): FlowSum[] {
+  const f = r.flow ?? { bought: 0, made: 0, hauled: 0, sold: 0 };
+  const got: Record<Stage, number> = { buy: boughtAsGoods(s, f.bought), craft: f.made, haul: f.hauled, sell: f.sold };
+  let caps: Record<Stage, number> | null = null;
+  if (latest) {
+    try {
+      const c = stageCaps(s);
+      caps = { buy: c.buy.perMonth, craft: c.craft.perMonth, haul: c.haul.perMonth, sell: c.sell.perMonth };
+    } catch {
+      caps = null;
+    }
+  }
+  return STAGES.map((st) => ({ stage: st, got: Math.round(got[st]), cap: caps && Number.isFinite(caps[st]) ? Math.max(Math.round(caps[st]), Math.round(got[st])) : null }));
+}
+
+/** ⑦ 次の節目 */
+function mileOf(s: P1State, streak: number, done: boolean, present: boolean): MonthSum['mile'] {
+  if (!done && streak > 0 && streak < TOP_STREAK) return { months: TOP_STREAK - streak, what: present ? t('制覇', 'conquest') : t('1 位を守り切る', 'holding #1') };
+  if (budgetOpen(s)) {
+    const q = quarterNow(s);
+    const left = 3 - q.inQ + 1;
+    return { months: left, what: t('経営会議', 'the board meeting') };
+  }
+  return null;
+}
+
+/** 月次報告の 1 枚の中身。jam：課題の段（案内の層と同じ。呼ぶ側が決める） */
+export function monthSum(s: P1State, r: Report, prev: Report | null, jam: Stage): MonthSum {
+  const latest = r === s.reports[s.reports.length - 1];
+  const pre = Math.round(r.cash?.preopen ?? 0);
+  const streak = r.streak ?? (r.rank === 1 ? 1 : 0);
+  const gl = r.goal;
+  const present = !gl || gl.present;
+  const done = streak >= TOP_STREAK && present;
+  return {
+    first: !prev,
+    rank: rankSum(r, prev),
+    sales: { now: r.revenue, prev: prev?.revenue ?? null, profit: r.profit, preopen: pre, profitEx: r.profit + pre },
+    why: whyLine(s, r, prev),
+    flow: flowSum(s, r, latest),
+    jam,
+    did: didLines(s, r, 3),
+    didMore: Math.max(0, didCount(r) - 3),
+    goal: { streak: Math.min(streak, TOP_STREAK), need: TOP_STREAK, got: gl?.got ?? 0, all: gl?.all ?? 0, present, done },
+    mile: latest ? mileOf(s, streak, done, present) : null,
+  };
+}

@@ -9,7 +9,7 @@
  */
 import { isEn, t } from '../../../i18n';
 import { el, type Kid } from '../dom';
-import { coinsPop, sparks } from '../fx';
+import { coinsFly, coinsPop, sparks } from '../fx';
 import { later as laterOn } from '../loop';
 import { Odo, press, shake, uxKey, uxLamp, uxPlate, uxTape, vibrate } from '../parts';
 import { isCalm } from '../prefs';
@@ -311,6 +311,8 @@ interface PageApi {
   instant: () => boolean;
   /** 報告を閉じる（幕で地図へ） */
   close: () => void;
+  /** k ページ目へ（束 Q・W2C：1 枚の報告の「くわしく」） */
+  go: (k: number) => void;
 }
 interface Page {
   el: HTMLElement;
@@ -346,6 +348,8 @@ interface PaperOpts {
   then?: () => void;
   /** 最後のページの主のキー（既定「地図へもどる」） */
   last?: string;
+  /** 束 Q（W2C）：1 ページ目の主のキー。あれば 1 ページ目で押すと閉じる（2 ページ目からは「くわしく」で） */
+  firstMain?: string;
 }
 /** 紙テープの報告を開く（今の札の器 open() の中に、印字機と紙を組む）。返り値：閉じる */
 function openPaper(ctx: Ctx, o: PaperOpts): void {
@@ -437,6 +441,10 @@ function openPaper(ctx: Ctx, o: PaperOpts): void {
       skip: setSkip,
       instant: () => core.instant(),
       close,
+      go: (k) => {
+        if (core.busy) endFeed?.();
+        core.show(k, k > core.page ? 1 : -1);
+      },
     };
     /** 紙に続きがあるとき、下に小さな印を出す */
     const syncMore = () => {
@@ -461,8 +469,9 @@ function openPaper(ctx: Ctx, o: PaperOpts): void {
           lamps.forEach((l, i) => l.classList.toggle('is-on', i <= k));
           pageNo.textContent = `${k + 1}/${n}`;
           const b = nextKey.querySelector('b');
-          if (b) b.textContent = k === n - 1 ? (o.last ?? t('地図へもどる', 'Back to map')) : t('つぎへ', 'Next');
+          if (b) b.textContent = k === 0 && o.firstMain ? o.firstMain : k === n - 1 ? (o.last ?? t('地図へもどる', 'Back to map')) : t('つぎへ', 'Next');
           backKey.hidden = k === 0;
+          nextKey.classList.toggle('is-plan', k === 0 && !!o.firstMain);
           const old = cur;
           cur = pg.el;
           pg.el.addEventListener('scroll', syncMore, { passive: true });
@@ -500,7 +509,8 @@ function openPaper(ctx: Ctx, o: PaperOpts): void {
       isCalm,
       o.again,
     );
-    const go = (d: 1 | -1) => core.go(d);
+    // 束 Q（W2C）：1 枚の報告の主のキーは閉じる（くわしい枚は「くわしく」から）
+    const go = (d: 1 | -1) => (d > 0 && o.firstMain && core.page === 0 && !core.busy ? close() : core.go(d));
     core.show(0, 1);
   }
 }
@@ -520,7 +530,11 @@ export function openMonthReportUx(ctx: Ctx, r: Report, hooks: ReportHooks, then:
   const bn = ps === 'goal' ? D.reportJam(s, r) : ps;
   const dept = deptLines(s, r, hooks);
   const kinds = reportPages(dept.length > 0);
-  const build: Record<RpPage, (api: PageApi) => Page> = {
+  // 束 Q（W2C）：開いた 1 枚で全部（pageOne）。いまの 4〜5 枚は「くわしく」の奥に、そのまま
+  const latest = r === s.reports[s.reports.length - 1];
+  const nm = D.ymOfMonth(r.month + 1).m;
+  const build: Record<RpPage | 'one', (api: PageApi) => Page> = {
+    one: (api) => pageOne(api, ctx, s, r, prev, bn, latest),
     sales: (api) => pageSales(api, ctx, s, r, prev, hooks, bn),
     rank: (api) => pageRank(api, r, prev, hooks),
     trend: (api) => pageTrend(api, s, r, upto, idx),
@@ -531,14 +545,138 @@ export function openMonthReportUx(ctx: Ctx, r: Report, hooks: ReportHooks, then:
     title: D.reportTitle(r.month),
     head: t('月次報告', 'Monthly report'),
     tape: t(`${d.y}年目 ${d.m}月`, `Y${d.y} M${d.m}`),
-    pages: kinds.map((k) => build[k]),
+    pages: (['one', ...kinds] as const).map((k) => build[k]),
     again,
     then,
+    firstMain: latest ? t(`${nm}月の計画へ`, `Plan month ${nm}`) : t('閉じる', 'Close'),
   });
 }
 
 /** 見出しの行：墨の札の題と、右に種別（KPI ①・KGI…） */
 const title = (name: string, tag: string, extra?: Kid) => line(el('span.ux-rl-k', name), extra, el('span.uxs-rp-tag', tag));
+
+// ---- 束 Q（W2C）：1 枚の報告（docs/ISLAND_UIX.md「画面：月次報告（1 枚）」）
+/** 数え上げの長さ：はじめの 2 か月は 1.9 秒、3 か月目から 0.8 秒（所見 R5-08。押せばすぐ） */
+export const countMs = (n: number) => (n >= 3 ? 800 : COUNT_MS);
+function pageOne(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | null, bn: Stage, latest: boolean): Page {
+  const m = D.monthSum(s, r, prev, bn);
+  const rows: HTMLElement[] = [];
+  // ① 順位の札
+  const rk = m.rank;
+  const sub = rk.next ? t(`${rk.next.rank} 位まで あと ${D.money(rk.next.gap)}`, `${D.money(rk.next.gap)} to #${rk.next.rank}`) : rk.lead != null && rk.prev !== 1 ? t(`2 位に ${D.money(rk.lead)} の差`, `${D.money(rk.lead)} ahead of #2`) : '';
+  rows.push(
+    el(
+      `div.ux-rl.uxs-one-rank.is-${rk.tone}`,
+      { 'data-one': 'rank' },
+      el('span.uxs-one-rk', el('span', t('エリア', 'Area')), num(String(rk.now), 'uxs-one-rkn'), el('span', t('位', ''))),
+      el('span.uxs-one-rkt', el('b', rk.head), sub ? el('span.ux-t-ink2', sub) : null),
+    ),
+  );
+  // ② 売上と利益（先月との 2 本の棒。最初の月は開業の費用を分ける）
+  const digits = Math.max(7, String(Math.round(Math.max(0, r.revenue))).length);
+  const odo = new Odo({ digits, size: '', value: api.instant() ? r.revenue : 0, cls: 'ux-odo--paper' });
+  const pf = m.sales.preopen > 0 && m.first;
+  const money = el(
+    'div.uxs-one-money',
+    el('span.uxs-one-k', t('売上', 'Sales')),
+    el('span.uxs-rp-total', odo.el, num('G', 'uxs-rp-g')),
+    el('span.uxs-one-k', t('利益', 'Profit')),
+    el(`span.uxs-one-pf.${tone(r.profit)}`, num(D.signed(r.profit, D.money)), pf ? el('span.ux-t-ink2', t(`（開業の費用 ${D.money(m.sales.preopen)} を含む）`, ` (incl. ${D.money(m.sales.preopen)} opening costs)`)) : null),
+  );
+  let mini: HTMLElement | null = null;
+  if (prev) {
+    const top = Math.max(1, r.revenue, prev.revenue);
+    mini = el(
+      'div.uxs-mini.uxs-one-mini',
+      { role: 'img', 'aria-label': t(`先月 ${D.money(prev.revenue)}・今月 ${D.money(r.revenue)}`, `Last ${D.money(prev.revenue)}, now ${D.money(r.revenue)}`) },
+      [
+        { label: t('先月', 'Last'), v: prev.revenue, main: false },
+        { label: t('今月', 'Now'), v: r.revenue, main: true },
+      ].map((b) => {
+        const fill = el(`i${b.main ? '.is-main' : ''}`);
+        fill.style.setProperty('--h', `${Math.max(2, Math.round((b.v / top) * 100))}%`);
+        return el('div.uxs-mini-col', man(b.v), el('div.uxs-mini-bar', fill), el('span', b.label));
+      }),
+    );
+  }
+  rows.push(el('div.ux-rl.uxs-one-sales', { 'data-one': 'sales' }, money, mini));
+  // ③ 評価と理由の 1 行
+  const why = m.why;
+  rows.push(
+    el(
+      `div.ux-rl.uxs-one-why.is-${why.tone}`,
+      { 'data-one': 'why' },
+      why.tone !== 'even' ? inkIcon(why.tone === 'good' ? 'up' : 'warn', 1) : null,
+      el('b', why.text),
+      why.go && latest ? pkey(t('理由の所を見る', 'See where'), () => (D.closeSheet(), D.moveGo(ctx, why.go!)), { ico: 'next', cls: 'uxs-one-whygo' }) : null,
+    ),
+  );
+  // ④ 流れの 4 段：能力（棒の枠）と実績（棒の中の水位）。単位は商品の数。数字は課題の段だけ大きく・赤く
+  const capMax = Math.max(1, ...m.flow.map((f) => Math.max(f.cap ?? 0, f.got)));
+  const flow = el(
+    'div.uxs-one-flow',
+    { role: 'img', 'aria-label': m.flow.map((f) => `${noEmoji(D.STAGE_NAME[f.stage])} ${f.got}${f.cap != null ? ' / ' + f.cap : ''}`).join(t('、', ', ')) },
+    m.flow.map((f) => {
+      const cap = el('i.uxs-one-cap');
+      cap.style.setProperty('--h', `${Math.max(6, Math.round(((f.cap ?? f.got) / capMax) * 100))}%`);
+      const lvl = el('i.uxs-one-lvl');
+      lvl.style.setProperty('--h', `${Math.max(2, Math.round((f.got / capMax) * 100))}%`);
+      const jam = f.stage === m.jam;
+      return el(`div.uxs-one-col${jam ? '.is-jam' : ''}`, el('span.uxs-one-nbox', jam ? num(String(f.got), 'uxs-one-n') : null), el('div.uxs-one-bar', cap, lvl), el('span.uxs-one-sn', noEmoji(D.STAGE_NAME[f.stage])));
+    }),
+  );
+  rows.push(el('div.ux-rl.uxs-one-flowrow', { 'data-one': 'flow' }, el('span.uxs-one-h', t('流れ（商品の数／月・枠が能力）', 'Flow (goods/month; frame = capacity)')), flow));
+  // ⑤ やっておきました（部長が実行した小さな提案。その人の声で 3 行まで）
+  if (m.did.length)
+    rows.push(el('div.ux-rl.uxs-one-did', { 'data-one': 'did' }, el('span.uxs-one-h', t('やっておきました', 'Taken care of')), m.did.map((x) => el('p', x)), m.didMore ? el('p.ux-t-ink2', t(`ほか ${m.didMore} 件`, `${m.didMore} more`)) : null));
+  // ⑥ 次の一手（案内の層。地図の次の一手と同じ物）
+  const tut = typeof s.tut === 'number' && s.tut < 99;
+  const mv = latest && !tut ? D.planMoves(s, 1)[0] : undefined;
+  if (mv) rows.push(el('div.ux-rl.uxs-one-next', { 'data-one': 'next' }, el('span.uxs-one-h', t('次の一手', 'Next move')), el('span.uxs-one-nt', el('b', mv.title), el('span.ux-t-ink2', D.moveSub(s, mv))), pkey(t('この手を見る', 'See this move'), () => (D.closeSheet(), D.openMove(ctx, mv)), { ico: 'next', cls: 'uxs-one-nextgo' })));
+  // ⑦ 制覇まで・次の節目
+  const gl = m.goal;
+  const goalTxt = gl.done ? t('制覇！', 'Conquered!') : gl.all > 0 ? t(`制覇まで：1 位 ${gl.streak}/${gl.need}・発表の準備 ${gl.present ? '済' : `${gl.got}/${gl.all}`}`, `To conquer: #1 ${gl.streak}/${gl.need} · findings ${gl.present ? 'done' : `${gl.got}/${gl.all}`}`) : t(`制覇まで：1 位 ${gl.streak}/${gl.need}`, `To conquer: #1 ${gl.streak}/${gl.need}`);
+  rows.push(el('div.ux-rl.uxs-one-goal', { 'data-one': 'goal' }, inkIcon('flag', 1), el('b', goalTxt), m.mile ? el('span.ux-t-ink2', t(`次の節目（${m.mile.what}）まで あと ${m.mile.months} か月`, `${m.mile.months} mo to ${m.mile.what}`)) : null));
+  // ⑧ くわしく（いまの 4〜5 枚）
+  rows.push(line(pkey(t('くわしく', 'Details'), () => api.go(1), { ico: 'list', cls: 'uxs-one-more' })));
+  const page = el('div.ux-rp-page.uxs-rp-page.uxs-one', rows);
+  const run = () => {
+    const ls = [...page.querySelectorAll<HTMLElement>('.ux-rl')];
+    const finish = () => {
+      api.clear();
+      odo.set(r.revenue, { dur: 0 });
+      showAll(page);
+      page.classList.add('is-grown');
+      api.skip(null);
+    };
+    if (api.instant() || r.revenue <= 0) return finish();
+    ls[0]?.classList.add('is-on');
+    ls[1]?.classList.add('is-on');
+    let done = false;
+    const end = () => {
+      if (done) return;
+      done = true;
+      odo.finish();
+      odo.el.classList.add('is-done');
+      // 月の締めの入金：資金の計器へ金貨が飛ぶ（0.4 秒以内。動きを減らすときは数字だけ）
+      uxSfx('deposit');
+      vibrate(10);
+      const b = odo.el.getBoundingClientRect();
+      const to = document.querySelector('.uxm-delta')?.parentElement?.getBoundingClientRect();
+      if (to && to.width > 0 && !isCalm()) coinsFly({ x: b.left + b.width / 2, y: b.top }, { x: to.left + to.width / 2, y: to.top + to.height / 2 }, Math.min(10, 4 + Math.floor(r.revenue / 5000)), undefined, 0.38);
+      printLines(api, page, 2, 90, 0, () => {
+        page.classList.add('is-grown');
+        api.skip(null);
+      });
+    };
+    odo.set(r.revenue, { dur: countMs(s.reports.length), ease: (x) => 1 - Math.pow(1 - x, 2.2), onTick: (k) => uxSfx('coin', { step: k * 11.99 }), onDone: end });
+    api.skip(() => {
+      done = true;
+      finish();
+    });
+  };
+  return { el: page, run };
+}
 
 // ---- ① 売上（KPI ①）
 function pageSales(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | null, hooks: ReportHooks, bn: Stage): Page {

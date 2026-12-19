@@ -2,6 +2,7 @@
  * フェーズ 1 の中身（画面に依存しない。tests/island-p1.test.ts）。
  * 1 日ごとに：工事 → 従業員（休む・働く）→ クラフト → 運搬 → 陳列と販売。月末に報告とランキング。
  */
+import { slimReports } from './reportslim';
 import { t } from '../../i18n';
 import { allSeries, heroById } from '../../game/catalog';
 import { DEF, type Def } from '../defs';
@@ -5133,6 +5134,7 @@ export function endMonth(s: P1State): Report {
     s.dig.month = { found: 0, lv: 0, rp: 0 };
   }
   s.reports.push(report);
+  slimReports(s);
   s.monthSales = {};
   s.monthUnits = {};
   s.matUsedLast = { ...s.matUsed };
@@ -5733,6 +5735,8 @@ export function deserializeP1(json: string): P1State | null {
     // 段 UI5b：事業部長を役職（heads）へ移す・兼任になっていたら 1 つだけ残す（外したヒーローは、マインちゃんの一言で知らせる：main.ts）
     const fixed = fixRoles(s);
     if (fixed.length) s.flags.roleFix = [...new Set([...(s.flags.roleFix ?? []), ...fixed])];
+    // 束 Q（W2C・R6-17）：古い月次報告は見出しの数字だけに（直近 12 か月は全部）
+    slimReports(s);
     return s;
   } catch {
     return null;
