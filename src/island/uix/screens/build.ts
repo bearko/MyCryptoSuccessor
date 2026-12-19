@@ -11,6 +11,7 @@ import { uxpGap, uxpPrice } from '../sparts';
 import { isCalm } from '../prefs';
 import { hIcon } from './h-kit';
 import { rLine } from './sector';
+import { edgeHint } from './hscroll';
 
 /** 種類の絵（今の絵文字の代わり。土台・ほかの段の絵の流用：docs/ISLAND_ART_TODO.md） */
 export const CAT_ICO: Record<string, string> = { base: 'office', shop: 'shop', logi: 'box', food: 'cup', fun: 'star', big: 'crane', relic: 'pillar' };
@@ -60,6 +61,8 @@ export function buildUx(body: HTMLElement, v: BuildView) {
   if (v.lotNote) root.append(rLine('pin', v.lotNote, 'gold'));
   const cats = el('div.uxr-bcats', { role: 'group', 'aria-label': t('建物の種類', 'Building types') }, v.cats.map(catKey));
   root.append(cats);
+  // 束 Q（R4-05）：種類のキーが横に隠れているときの印（端のぼかしと矢印）
+  edgeHint(cats);
   // せまい画面で 1 行に送るとき：開いている種類が見える所まで
   requestAnimationFrame(() => {
     const on = cats.querySelector<HTMLElement>('[aria-pressed="true"]');

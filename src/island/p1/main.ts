@@ -175,7 +175,9 @@ import { openOrg } from './orgui';
 import { openSkills } from './tree';
 import { goalSeen, goalStep } from './goal';
 import { openSide } from './side';
-import { loadKeep } from './savekeep';
+import { loadKeep, saveMark, type SaveStopKind } from './savekeep';
+import { saveNewer } from './savefix';
+import { rotateHeld } from './rotateq';
 import { openRescue } from './rescueui';
 import { rescueDue } from './rescue';
 import { opensFirst, resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
@@ -237,11 +239,14 @@ const GUIDE = GUIDE_KEY;
 
 /** 読めなかったセーブの控えのキー（読めたとき・無いときは null） */
 let brokenSave: string | null = null;
+/** 束 Q（R7-03・R7-05・R7-07）：保存を止めている理由（新しい版のセーブ・別の画面で遊ばれた・問題が起きた）。止めているあいだは書かない */
+let saveStop: SaveStopKind | null = null;
 function load(): P1State {
   try {
-    // 読めないセーブは控えへ写してから新しく始める（すぐあとの save() で上書きして消さない。束 Q：R7-03）
-    const r = loadKeep(localStorage, SAVE, deserializeP1, Date.now());
+    // 読めないセーブは控えへ写してから新しく始める（すぐあとの save() で上書きして消さない。束 Q：R7-03）。版が新しいセーブは読まずに止める
+    const r = loadKeep(localStorage, SAVE, deserializeP1, Date.now(), saveNewer);
     brokenSave = r.broken;
+    if (r.newer != null) saveStop = 'newer';
     if (r.state) return r.state;
   } catch {
     // 保存先が使えないときは新しく始める
@@ -270,13 +275,51 @@ const titleSkip = (() => {
 })();
 // チュートリアルの段の並びが変わっていたら、今いるべき段に置き直す
 tutFix(s);
+/** 束 Q（R7-07）：ほかの画面（タブ・アプリ）が新しく書いたかを見る印 */
+const mark = (() => {
+  try {
+    return saveMark(localStorage, SAVE, Math.random().toString(36).slice(2, 10));
+  } catch {
+    return null;
+  }
+})();
 function save() {
+  if (saveStop) return;
+  // ほかの画面があとから書いていたら、古い状態で上書きしない（止めて知らせる）
+  if (mark?.stale()) return stopSave('other');
   try {
     localStorage.setItem(SAVE, serializeP1(s));
+    mark?.wrote();
+    saveFailed = 0;
   } catch {
-    // 保存できなくても遊べる
+    // 保存できなくても遊べる。失敗しているあいだは 30 秒に 1 回まで知らせる（束 Q：R7 の付録・保存先がいっぱい／使えない）
+    // 起動のとちゅう（お知らせの箱を作る前）でも落ちないように、次の番で出す
+    const now = Date.now();
+    if (now - saveFailed > 30000) setTimeout(() => toast(t('保存できませんでした（端末の保存先がいっぱいか、使えない設定です）。このまま遊ぶと、閉じたときに進んだ分が消えます', 'Could not save (device storage is full or blocked). Progress may be lost when you close the game')));
+    if (now - saveFailed > 30000) saveFailed = now;
   }
 }
+/** 保存の失敗を最後に知らせた時刻（0＝失敗していない） */
+let saveFailed = 0;
+// 保存先が使えない設定（読み書きで例外）なら、起動のときに 1 回知らせる（最初の保存を待たない）
+setTimeout(() => {
+  try {
+    localStorage.setItem(`${SAVE}.probe`, '1');
+    localStorage.removeItem(`${SAVE}.probe`);
+  } catch {
+    if (!saveStop) save();
+  }
+}, 1500);
+/** 保存を止めて、時間も止め、理由の札を出す（読み直すまで） */
+function stopSave(kind: SaveStopKind) {
+  saveStop ??= kind;
+  speed = 0;
+  void import('../uix/screens/savestop').then((m) => m.openSaveStop(saveStop ?? kind, () => location.reload()));
+}
+// ほかの画面がセーブを書いたら、すぐに止める（こちらの古い状態で上書きしない）
+addEventListener('storage', (e) => {
+  if (e.key === SAVE && e.newValue != null && mark?.stale()) stopSave('other');
+});
 let guideOn = true;
 try {
   guideOn = localStorage.getItem(GUIDE) !== 'off';
@@ -405,7 +448,16 @@ function toast(text: string, img?: string): HTMLElement | null {
     prev.textContent = `${text} ×${n}`;
     return prev;
   }
-  const e = h('div', `isl-toast ${img ? 'has-icon' : ''}`, text);
+  // 束 Q（R4-20）：札・窓を開いているあいだは、お知らせは 1 枚だけ（中身の見出しと会話を覆わない）。前の分は「ほか N 件」の数で残す
+  const crowded = sheetOpen() || !!root.querySelector('.isl-modal');
+  let more = 0;
+  if (crowded)
+    for (const old of [...toasts.children] as HTMLElement[]) {
+      more += 1 + Number(old.dataset.more ?? 0);
+      old.remove();
+    }
+  const e = h('div', `isl-toast ${img ? 'has-icon' : ''}`, more ? `${text}${t(`（ほか ${more} 件）`, ` (+${more} more)`)}` : text);
+  if (more) e.dataset.more = String(more);
   if (img) {
     const im = h('img', 'isl-toast-icon');
     im.src = assetUrl(img);
@@ -1310,7 +1362,12 @@ function renderBand(m: Menu) {
       nm.append(...two(`${d.icon} ${d.name}`, `${d.icon} ${d.short}`));
       return nm;
     })(),
-    h('span', 'isl-dband-lv', t(`理解度 ${lv}`, `Understanding ${lv}`)),
+    (() => {
+      // 束 Q（R4-16）：英語の短い言い方（「Understanding 12」で「Panels ›」が画面の外へ押し出されていた）
+      const e = h('span', 'isl-dband-lv');
+      e.append(...two(t(`理解度 ${lv}`, `Understanding ${lv}`), t(`理解度 ${lv}`, `Lv ${lv}`)));
+      return e;
+    })(),
     next,
     lead,
     go,
@@ -2719,8 +2776,20 @@ function sectorChecks() {
   // 束 Q（W4S）：物語の場面のあいだ（災害の前後の場面も）は、到着の案内を出さない（場面のあとに arrive が出す）
   if (storyPlaying || storyCard) return;
   if (moving || placing || pop || tour || sheetOpen() || root.querySelector('.isl-modal, .isl-rp-reveal, .isl-picker')) return;
+  // 束 Q（R7-06）：ランクアップの災害の演出の途中で閉じた（読み直した）：演出を出し直してから、到着の案内へ（部門の紹介・店の名前が抜けない）
+  const rs = pendingReset(s);
+  if (rs) {
+    const target = s.sector ?? 'c1';
+    moving = true;
+    playDisaster(root, s, rs, { sfx: (k, g, r) => sfx.play(k, g, r), toast: (x) => toast(x), save }, () => {
+      moving = false;
+      arrive(target, !(s.flags.sectorIntro ?? []).includes(target), null, true);
+    });
+    return;
+  }
   if (needsIntro(s)) {
-    showIntro(introPages(s));
+    // 到着の案内がもう待っている（災害の演出のあとの arrive が入れた）ときは、重ねて出さない（束 Q：R7-06）
+    if (!talkQ.length) showIntro(introPages(s));
     return;
   }
   const lands: [Tier, 'landCommon' | 'landUncommon' | 'landRare' | 'landEpic', string, string][] = [
@@ -4003,6 +4072,8 @@ function openSaveMenu() {
           [t('やり直す', 'Start over'), () => restart(), 'is-danger'],
           [t('やめる', 'Cancel'), () => undefined],
         ]),
+      // 束 Q（R4-15）：会社が消える操作は、危ない操作の見た目（赤・ほかのキーから離す。c-skin.css）
+      'is-danger',
     ],
   ]);
 }
@@ -4883,6 +4954,8 @@ function renderAreaPill() {
 root.append(worldUi, issueEl, meetEl, chiefEl, hud, ticker.el, sectorPill, areaPill, zoomBox, pointEl, missionBox, tourEl, toasts, advisor, nextBtn, placeBox, popEl, foot, selBox, ghostUi);
 resize();
 renderAll();
+// 束 Q（R7-08）：高さの低い横長では「縦にして遊んでね」の札（出し入れは CSS・出ているあいだは時間を止める）
+void import('../uix/screens/rotate').then((m) => m.installRotate());
 // 始めたばかりの一覧は、題の画面のあと（startPlay）で開く
 
 // ---------------------------------------------------------------- 地図の操作
@@ -5762,7 +5835,7 @@ function tutHold(): boolean {
 /** 発掘作業のあいだは止めない（研究ノートを開いていても流れる。憲章 1-2 の例外） */
 /** 束 Q（W2B・R8-06）：石板を読んでいる（発掘の作業中でも、ゲームの時間と発掘の残り時間を止める） */
 const tabletOpen = () => !!root.querySelector('.uxs-tab');
-const uiHold = () => titleUp || tabletOpen() || (!s.digRun && (!!placing || !!menu || !!pop || sheetOpen() || !!root.querySelector('.isl-modal') || tutHold() || !!s.monthPause || meetPing));
+const uiHold = () => titleUp || tabletOpen() || (!s.digRun && (rotateHeld() || !!placing || !!menu || !!pop || sheetOpen() || !!root.querySelector('.isl-modal') || tutHold() || !!s.monthPause || meetPing));
 let lastHeld = false;
 
 /**
@@ -5788,7 +5861,18 @@ function mapCovered(now: number): boolean {
   return covered;
 }
 
+/** 束 Q（R7-05）：毎コマの処理で例外が出ても、次のコマは必ず呼ぶ。出たら保存と時間を止めて知らせる（壊れたかもしれない状態でセーブを上書きしない） */
 function frame(now: number) {
+  try {
+    if (saveStop !== 'error') frameBody(now);
+  } catch (e) {
+    console.error(e);
+    stopSave('error');
+  } finally {
+    requestAnimationFrame(frame);
+  }
+}
+function frameBody(now: number) {
   const dt = Math.min(250, now - last);
   last = now;
   // 建てているとき・メニューや画面・吹き出しを開いているときは、ゲームの時間を止める
@@ -5889,8 +5973,9 @@ function frame(now: number) {
     placeWorldUi();
     placeGhostUi();
   }
-  requestAnimationFrame(frame);
 }
+// 版が新しいセーブで始まったときは、最初のコマの前に止める札を出す（束 Q：R7-03）
+if (saveStop) stopSave(saveStop);
 requestAnimationFrame(frame);
 
 // ---------------------------------------------------------------- 束 Q・W2G：題の画面と始まり方

@@ -111,7 +111,7 @@ describe('R7-03：読めないセーブは控えに残してから新しく始�
   });
   it('本体は loadKeep で読み、読めなかったら知らせる', () => {
     const M = src('p1/main.ts');
-    expect(M).toContain('const r = loadKeep(localStorage, SAVE, deserializeP1, Date.now());');
+    expect(M).toContain('const r = loadKeep(localStorage, SAVE, deserializeP1, Date.now(), saveNewer);');
     expect(M).toContain('if (brokenSave) setTimeout(() => toast(');
   });
 });

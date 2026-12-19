@@ -352,7 +352,7 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
     const free = s.staff.filter((x) => x.task == null).length;
     // ---- 待機中の人を配置する（今の目印：.isl-btn.is-on。チュートリアルの段では is-guide）
     if (free) {
-      const go = el<HTMLButtonElement>(`button.isl-btn.is-on.uxh-go${ctx.step?.() === 'hire' ? '.is-guide' : ''}`, { type: 'button' }, t(`待機中のヒーロー ${free} 人を配置する`, `Assign ${free} free hero(es)`));
+      const go = el<HTMLButtonElement>(`button.isl-btn.is-on.uxh-go${ctx.step?.() === 'hire' ? '.is-guide' : ''}`, { type: 'button' }, t(`待機中の ${free} 人を配置する`, `Assign ${free} free hero(es)`));
       go.addEventListener('click', () => openStaffUx(ctx));
       out.push(el('div.uxh-gorow', go));
     }
