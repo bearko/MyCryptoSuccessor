@@ -2,8 +2,12 @@
  * 束 Q（QA キット）：確かめ用の道具（src/island/p1/qa.ts の settle・pending・storageOf）と、main.ts の islandDebug のつなぎ（docs/QA_KIT.md）。
  * ゲームの動きを変えていないこと：settle が書き換えるのは「見た」の印だけ（資金・建物・人・在庫・日付はそのまま）。
  */
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+// @ts-expect-error 型の無い .mjs（scripts/qa）
+import { LANG_KEY, SAVE_KEY as LIB_SAVE_KEY, parseArgs, readSave } from '../scripts/qa/lib.mjs';
 import { runOnce } from '../scripts/island/sim';
 import { collect, select } from '../scripts/qa/saves';
 import { needsIntro } from '../src/island/p1/mine';
@@ -197,5 +201,38 @@ describe('QA キット：islandDebug のつなぎ・セーブを作る道具', (
     // 取れなかった節目には理由が付く
     expect(r.missing.map((x) => x.name)).toEqual(['c2_start', 'c_mid', 'u1_start', 'u1_mid', 'r1_start', 'r1_mid', 'e1_start', 'e1_mid', 'e_clear']);
     for (const x of r.missing) expect(x.why.length).toBeGreaterThan(0);
+  });
+});
+
+describe('QA キット：道具の共通の部品（scripts/qa/lib.mjs）', () => {
+  it('引数を読む：値つき・= つき・値の無い旗・同じ名前を 2 回・残り', () => {
+    const a = parseArgs(['--save', 'r1_mid', '--do', 'a()', '--do', 'b()', '--canvas-only', '--w=1280', '--tap-sel', '.x', 'rest'], ['canvasOnly']);
+    expect(a).toEqual({ _: ['rest'], save: 'r1_mid', do: ['a()', 'b()'], canvasOnly: true, w: '1280', tapSel: '.x' });
+  });
+
+  it('セーブを localStorage の値の組にする：本体だけ・となりの .ls.json・名前だけ・値の組のファイル', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'qa-kit-'));
+    const body = serializeP1(newP1(5));
+    writeFileSync(join(dir, 'a.json'), body);
+    // 本体だけ：セーブのキーだけを入れる
+    const a = readSave(join(dir, 'a.json'));
+    expect(a.full).toBe(false);
+    expect(a.ls).toEqual({ [SAVE_KEY]: body });
+    // となりに <名前>.ls.json があれば、そちら（セーブの外の印つき）
+    writeFileSync(join(dir, 'a.ls.json'), JSON.stringify({ [SAVE_KEY]: body, 'successor.trophies': '{}' }));
+    const b = readSave(join(dir, 'a.json'));
+    expect(b.full).toBe(true);
+    expect(Object.keys(b.ls)).toEqual([SAVE_KEY, 'successor.trophies']);
+    // 名前だけ：フォルダの中を探す
+    expect(readSave('a', dir).ls[SAVE_KEY]).toBe(body);
+    // 値の組のファイルをそのまま渡してもよい
+    writeFileSync(join(dir, 'c.json'), JSON.stringify({ [SAVE_KEY]: body }));
+    expect(readSave(join(dir, 'c.json')).full).toBe(true);
+    expect(() => readSave('nai', dir)).toThrow();
+  });
+
+  it('キーの名前は本体と同じ（セーブ・言語）', () => {
+    expect(LIB_SAVE_KEY).toBe(SAVE_KEY);
+    expect(readFileSync('src/i18n.ts', 'utf8')).toContain(`const KEY = '${LANG_KEY}';`);
   });
 });
