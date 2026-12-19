@@ -249,6 +249,8 @@ let s = load();
  * URL の ?title=0 と、同じタブで 1 度通ったあとの読み直し（言語の切り替えなど）は、題の画面を出さない（?title=1 でいつも出す）
  */
 let titleUp = true;
+// 最初の絵の読み込みの印：本体が動いた（4。index.html の #isl-splash）
+document.getElementById('isl-splash')?.setAttribute('data-n', '4');
 const TITLE_PASSED = 'mcs.title';
 const titleSkip = (() => {
   const v = q.get('title');
@@ -5497,7 +5499,6 @@ function frame(now: number) {
       renderHud();
     }
   }
-  if (titleUp && titleShown) titleDrift(now);
   if (tween) {
     const k = Math.min(1, (now - tween.t0) / (tween.dur ?? 320));
     const e = 1 - (1 - k) ** 3;
@@ -5549,14 +5550,17 @@ requestAnimationFrame(frame);
 const calmNow = () => document.documentElement.classList.contains('is-calm');
 /** いつもの寄り（起動・読み替えと同じ値） */
 const homeZoom = () => (innerWidth < 600 ? 0.3 : 0.5);
-/** 題の画面のうしろの町：真ん中から少し引いて、ゆっくり左右に流す（15 コマ/秒で描き直す。動きを減らすときは止める） */
+/**
+ * 題の画面のうしろの町：真ん中から少し引いた絵を 1 回だけ描く。ゆっくり流れるのは canvas の CSS の動き（title.css。地図は描き直さない＝軽い。
+ * 動きを減らすときは止まる）
+ */
 const TITLE_ZOOM = () => (innerWidth < 600 ? 0.2 : 0.3);
-function titleDrift(now: number) {
-  const k = calmNow() ? 0 : now / 1000;
+function titleCam() {
+  tween = null;
   cam.zoom = TITLE_ZOOM();
-  cam.x = Math.round(Math.sin(k * 0.11) * 180);
-  cam.y = Math.round((s.n - 1) * 55 + Math.sin(k * 0.07) * 40);
-  if (!calmNow() && now - lastDraw > 66) dirty = true;
+  cam.x = 0;
+  cam.y = (s.n - 1) * 55;
+  dirty = true;
 }
 /**
  * 始めたばかりのとき：手引きの最初の段（工房）は、町の全景の上で最初の会話を出し、その最後のキー（建てる場所を選ぶ）で建築を開く（tut.ts の workshop の act）。
@@ -5579,6 +5583,8 @@ function startPlay() {
   if (brokenSave) toast(t('前のセーブを読めなかったので、新しく始めました（前のセーブは控えに残してあります）', 'Could not read your previous save, so a new game started (a backup of it was kept)'));
   renderAll();
   firstOpen();
+  // 遊び始めた：オフラインの保存を始めてよい（src/island/swclient.ts）
+  window.dispatchEvent(new Event('mcs:play'));
 }
 /** 題の画面に渡す「つづき」（セーブが無い＝手引きの最初で建物も無いときは null） */
 function titleCont(): TitleCont | null {
@@ -5592,6 +5598,7 @@ let titleShown = false;
 function showTitle(skip: boolean) {
   titleUp = true;
   titleShown = !skip;
+  if (titleShown) titleCam();
   if (!uxo.title) {
     document.getElementById('isl-splash')?.remove();
     return startPlay();

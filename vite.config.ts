@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
+import { splitPrecache } from './scripts/precache';
 
-/** Files the service worker caches at install: the app shell. The rest is cached on first use. */
-const SHELL = [/^index\.html$/, /^assets\//, /^mch-atlas\//, /^icons\//, /^manifest\.webmanifest$/, /^mch\/Image\/(Icons|Characters|LandSectors)\//];
-
-/** Writes dist/sw.js from scripts/sw-template.js with the precache list and a content hash. */
+/** Files the service worker keeps for offline play (core at install, the rest a little at a time while playing). Other files are cached on first use. */
+const SHELL = [/^index\.html$/, /^assets\//, /^mch-atlas\//, /^icons\//, /^manifest\.webmanifest$/, /^mch\/Image\/(Icons|Characters|LandSectors)\//, /^island\//];
+/** Writes dist/sw.js from scripts/sw-template.js with the precache lists and a content hash. */
 function pwa(): Plugin {
   let outDir = 'dist';
   return {
@@ -22,16 +22,19 @@ function pwa(): Plugin {
         .map((f) => relative(outDir, f).split(sep).join('/'))
         .filter((f) => f !== 'sw.js')
         .sort();
-      // 段 UIX5a：新しい画面が既定になったので、その束（boot・s-boot・sparts・micons ほか）と分かれた書体のファイル（125 個・合わせて約 0.8MB。
-      // 事前に保存する分の約 7%）も事前に保存する（はじめて開いたあと、通信が無くても同じ見た目で遊べるように）。
+      // 段 UIX5a：新しい画面の束と分かれた書体のファイルも保存する（はじめて開いたあと、通信が無くても同じ見た目で遊べるように）。
       // 見本帳の kit（src/island/uix/kit.ts のチャンク）だけは、使ったときに覚える（sw-template.js の「初めて使ったときに保存」）
       const shell = files.filter((f) => SHELL.some((re) => re.test(f)) && !/^assets\/kit-/.test(f));
       const hash = createHash('sha256');
       for (const f of shell) hash.update(f).update(readFileSync(join(outDir, f)));
-      const precache = ['./', ...shell.filter((f) => f !== 'index.html')];
+      const { core, later } = splitPrecache(
+        shell.map((f) => ({ f, size: statSync(join(outDir, f)).size })),
+        readFileSync(join(outDir, 'index.html'), 'utf8'),
+      );
       const sw = readFileSync('scripts/sw-template.js', 'utf8')
         .replace('__VERSION__', hash.digest('hex').slice(0, 12))
-        .replace('__PRECACHE__', JSON.stringify(precache));
+        .replace('__CORE__', JSON.stringify(core))
+        .replace('__LATER__', JSON.stringify(later));
       writeFileSync(join(outDir, 'sw.js'), sw);
     },
   };

@@ -29,12 +29,12 @@ describe('最初の絵（index.html）', () => {
     expect(head).toContain('@media (prefers-reduced-motion:reduce){#isl-splash .sp-bar i{animation:none!important}}');
     expect(head).toContain('<meta name="theme-color" content="#0b0d17" />');
   });
-  it('読み込みの印は、束が届くたびに進む（2：土台 → 3：画面の束 → 4：本体）', () => {
-    expect(ENTRY).toContain(".then(() => step(2))");
-    expect(ENTRY).toContain(".then(() => step(3))");
-    expect(ENTRY).toContain('loadUxRetry().then(start).then(started).catch(fail);');
-    // 入口の動的な import の形は変えない（scripts/qa/start-bundle.mjs が本体の CSS を見つけられるように）
-    expect(ENTRY).toContain("const start = () => (free ? import('./free') : import('./p1/main'));");
+  it('読み込みの印は進む（2：入口が動いた → 4：本体が動いた → 題の画面）。入口の import の形は前のまま', () => {
+    expect(ENTRY).toContain('step(2);');
+    expect(MAIN).toContain("document.getElementById('isl-splash')?.setAttribute('data-n', '4');");
+    expect(ENTRY).toContain("const start = () => (q.get('test') === '2' && q.get('mode') === 'free' ? import('./free') : import('./p1/main'));");
+    expect(ENTRY).toContain("const loadUx = () => import('./uix/boot').then(() => import('./uix/screens/s-boot'));");
+    expect(ENTRY).toContain('else loadUxRetry().then(start).catch(fail);');
   });
 });
 

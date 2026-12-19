@@ -4,23 +4,21 @@
  */
 import { t } from '../i18n';
 import { initUx } from './uix/flag';
+import { startSw } from './swclient';
 
 const q = new URLSearchParams(location.search);
 // 段 UIX5a：新しい画面（方向 C「管制卓」）が既定。<html class="is-uxc"> をいつも付ける（docs/ISLAND_UIX.md）
 const uxc = initUx(location.search);
-const free = q.get('test') === '2' && q.get('mode') === 'free';
-const start = () => (free ? import('./free') : import('./p1/main'));
-/** 本体を読んだ：読み込みの印を 4 へ（自由建築には題の画面が無いので、最初の絵を外す） */
-const started = () => (free ? document.getElementById('isl-splash')?.remove() : step(4));
+const start = () => (q.get('test') === '2' && q.get('mode') === 'free' ? import('./free') : import('./p1/main'));
 
-/** 束 Q・W2G：最初の絵（index.html の #isl-splash）の読み込みの印を進める（1：HTML → 2：見た目の土台 → 3：画面の束 → 4：本体 → 5：地図と帯。5 は本体が入れる） */
+/**
+ * 束 Q・W2G：最初の絵（index.html の #isl-splash）の読み込みの印を進める（1：HTML → 2：入口が動いた → 4：本体が動いた（p1/main.ts）→ 題の画面）。
+ * 入口の import の形は変えない（scripts/qa/start-bundle.mjs が、本体を読むときに連れてくる CSS をこの形で見つける）
+ */
 const step = (n: number) => document.getElementById('isl-splash')?.setAttribute('data-n', String(n));
+step(2);
 /** 新しい画面の値・部品・書体（boot）と画面の束（s-boot）を、本体より先に読む（起動のすぐあとの最初の会話から、新しい画面で出すため） */
-const loadUx = () =>
-  import('./uix/boot')
-    .then(() => step(2))
-    .then(() => import('./uix/screens/s-boot'))
-    .then(() => step(3));
+const loadUx = () => import('./uix/boot').then(() => import('./uix/screens/s-boot'));
 /** 読めなかったら、少し待ってもう 1 回だけ読みにいく（通信が一瞬切れただけのとき） */
 const loadUxRetry = () => loadUx().catch(() => new Promise((r) => setTimeout(r, 800)).then(loadUx));
 
@@ -50,15 +48,14 @@ function fail(err: unknown) {
   document.body.append(box);
 }
 
-// 見本帳には最初の絵は要らない
-if (q.get('uix') === 'sound' || uxc.kit) document.getElementById('isl-splash')?.remove();
+// 見本帳・自由建築には最初の絵は要らない（題の画面が無い）
+if (q.get('uix') === 'sound' || uxc.kit || (q.get('test') === '2' && q.get('mode') === 'free')) document.getElementById('isl-splash')?.remove();
 if (q.get('uix') === 'sound')
   // 段 UIX1s：音の見本帳（SE と BGM を押して確かめる頁。ゲームの本体は読み込まない）
   void import('./uix/audio/book');
 else if (uxc.kit) import('./uix/boot').then(() => import('./uix/kit')).catch(fail);
-else loadUxRetry().then(start).then(started).catch(fail);
+else loadUxRetry().then(start).catch(fail);
 
-// オフラインで遊べるように（本番のビルドだけ。dist/sw.js は vite.config.ts の pwa() が作る）
-if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register('./sw.js').catch(() => undefined);
-}
+// オフラインで遊べるように（本番のビルドだけ。dist/sw.js は vite.config.ts の pwa() が作る）。
+// 束 Q・W2G：登録は遊び始めてから、保存は少しずつ（src/island/swclient.ts）
+if (import.meta.env.PROD) startSw();

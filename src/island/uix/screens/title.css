@@ -38,6 +38,22 @@ html.is-uxc #isl-splash.uxo-title.is-in::before {
     opacity: 0;
   }
 }
+/* うしろの町：地図は 1 回だけ描き、canvas をゆっくり左右に流す（描き直さない。合成だけの動き）。少し大きくして端を見せない */
+html.is-uxc body.is-title #isl-map {
+  transform: scale(1.12);
+  animation: uxo-pan 28s linear infinite alternate;
+}
+html.is-uxc.is-calm body.is-title #isl-map {
+  animation: none;
+}
+@keyframes uxo-pan {
+  from {
+    transform: scale(1.12) translateX(-4%);
+  }
+  to {
+    transform: scale(1.12) translateX(4%);
+  }
+}
 /* 題の画面のあいだ、本体の帯・会話は隠す（地図だけを見せる） */
 html.is-uxc body.is-title #isl-ui {
   visibility: hidden;
