@@ -173,3 +173,15 @@ describe('R7 の付録：保存できないときは知らせる', () => {
     expect(f).toMatch(/catch \{[\s\S]*if \(now - saveFailed > 30000\) setTimeout\(\(\) => toast\(t\('保存できませんでした/);
   });
 });
+
+describe('R4-07・R4-08：読める数字', () => {
+  const css = (f: string) => readFileSync(new URL(`../src/island/uix/${f}`, import.meta.url), 'utf8');
+  it('紙の上の良い知らせは濃い緑（広い #isl-ui .is-good より強い決まり）', () => {
+    expect(css('screens/report.css')).toMatch(/#isl-ui :is\(\.uxs-rp-page, \.uxp-paper\) \.is-good \{\s*color: #0f6e40;/);
+  });
+  it('桁の窓：頭の 0 は出さず、区切りは数字と同じ明るさ', () => {
+    const p = css('parts.css');
+    expect(p).toMatch(/\.ux-odo-d\.is-lead > span \{ visibility: hidden; \}/);
+    expect(p).toMatch(/\.ux-odo-sep \{[^}]*color: var\(--ux-paper\);/);
+  });
+});

@@ -218,6 +218,14 @@ html.is-uxc.is-cvd .uxs-rp-page .is-good {
 html.is-uxc.is-cvd .uxs-rp-page .is-bad {
   color: #8a4408;
 }
+/* 束 Q（R4-07）：人の画面の広い決まり（h-screens.css の #isl-ui .is-good＝暗い板の上の明るい緑）が紙の上にも当たり、
+   良い知らせが 1.46:1 で読めなかった。紙の上（報告・紙のページ）は濃い緑（紙との比 約 5.9:1）に戻す */
+html.is-uxc #isl-ui :is(.uxs-rp-page, .uxp-paper) .is-good {
+  color: #0f6e40;
+}
+html.is-uxc.is-cvd #isl-ui :is(.uxs-rp-page, .uxp-paper) .is-good {
+  color: #14568a;
+}
 html.is-uxc .uxs-rcp.is-good > b,
 html.is-uxc .uxs-rcp.is-bad > b {
   text-shadow: 1px 0 currentColor;
