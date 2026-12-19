@@ -56,6 +56,7 @@ import { budgetOpen, budgetRetry, laborNeed, budgetDepts, deptBudget, nextUp, se
 import { propsOpen } from './stage';
 import { noteMarks } from './mapmarks';
 import { BUDGET } from './data';
+import { chargeHead, fixOf, headCall, splitDrafts, type UpWhy } from './headrun';
 
 // ---------------------------------------------------------------- 型
 
@@ -176,6 +177,8 @@ export interface Card {
    * この数字を主に出し、いま計算し直した数字は小さく添える（無くてよい項目：古いセーブは次に開いたとき）
    */
   snap?: { day: number; short: number; long: number };
+  /** 束 Q（W2C）：社長に上がった理由（部長が実行しなかった提案。headrun.ts の headCall。無くてよい項目） */
+  up?: UpWhy;
 }
 /** 段 UI7h：取り下げの理由（資金が減った・方針を替えた・課題がほかの手で解けた・見込みが下がった） */
 export type GoneWhy = 'money' | 'policy' | 'solved' | 'loss';
@@ -197,6 +200,12 @@ export interface AutoRec {
   est: number;
   units?: number;
   day: number;
+  /** 束 Q（W2C）：部長が小さな提案として実行した（headrun.ts）・その部門・課題の種類（「やっておきました」の言い分け）・手の名前・払った額（無くてよい項目） */
+  by?: 'head';
+  dept?: DeptId;
+  fix?: Stage | 'store' | 'staff' | 'cs' | 'flame' | 'rally';
+  what?: string;
+  cost?: number;
 }
 export interface CardStat {
   /** ランクごと：出た数・時間を止めて出した数・上限で受け箱に回った数・任せて実行した数・その締めの回数 */
@@ -207,6 +216,9 @@ export interface CardStat {
   months: Record<string, number>;
   /** 出どころごと：出た数・受けた（いまの手を打った）数 */
   src: Partial<Record<CardSrc, { made: number; taken: number }>>;
+  /** 束 Q（W2C）：ランクごと：部長が実行した小さな提案の数・社長に上がった提案の数（無くてよい項目） */
+  head?: Record<string, number>;
+  up?: Record<string, number>;
 }
 export interface CardState {
   seq: number;
@@ -814,11 +826,34 @@ function srcStat(s: P1State, src: CardSrc) {
   const st = cardsOf(s).stat;
   return (st.src[src] ??= { made: 0, taken: 0 });
 }
-/** 下書きをカードにして受け箱へ（任せた提案は実行して記録）。出したカード */
-export function enqueue(s: P1State, d: Draft, rep?: CardReport): Card | null {
+/** 下書きをカードにして受け箱へ（任せた提案は実行して記録）。出したカード。split：意見が割れている提案（束 Q・W2C） */
+export function enqueue(s: P1State, d: Draft, rep?: CardReport, split = false): Card | null {
   const C = cardsOf(s);
   const T = tierOf(s);
   const { pri: _p, force, ...rest } = d;
+  // 束 Q（W2C）：小さな提案は、担当の部長がその日に実行して「やっておきました」（headrun.ts）。引き換えのある提案だけ社長へ（理由を付けて）
+  const call = trusted(s, d) ? null : headCall(s, d, split);
+  if (call?.run) {
+    const card: Card = { ...rest, id: ++C.seq, mk: C.mk, sector: here(s), day: s.day, pop: false };
+    C.inbox.push(card);
+    const ch = d.choices[call.k];
+    const what = ch.act.k === 'do' ? actName(s, ch.act.a) : choiceText(s, card, ch).label.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '');
+    const res = chooseCard(s, card.id, call.k);
+    if (res.ok) {
+      chargeHead(s, call.dept, call.cost);
+      const a: PropAct = ch.act.k === 'do' ? ch.act.a : { k: 'skill', id: '' };
+      const log: AutoRec = { hero: call.hero, src: d.src, act: a, est: ch.est ?? 0, units: ch.units, day: s.day, by: 'head', dept: call.dept, fix: fixOf(d), what, cost: call.cost };
+      rep?.auto.push(log);
+      bump((C.stat.head ??= {}), T);
+      srcStat(s, d.src).made++;
+      bump(C.stat.made, T);
+      return null;
+    }
+    C.inbox = C.inbox.filter((x) => x.id !== card.id);
+  } else if (call) {
+    (rest as Card).up = call.why;
+    bump((C.stat.up ??= {}), T);
+  }
   // 任せた提案：おすすめの手を、手元に残すお金を残せるなら実行して報告（承認と同じ守り）
   if (d.hero != null && PROPOSAL_SRC.includes(d.src) && trusted(s, d)) {
     const rec = d.choices.find((c) => c.rec && (c.act.k === 'do' || c.act.k === 'approve'));
@@ -922,7 +957,8 @@ export function cardsMonth(s: P1State, r: Report) {
   // 段 K：その年の経営方針の推す種類の提案は出やすく（優先 × (1 + POL.tilt)。policy.ts の tiltOf）
   const pri = new Map(drafts.map((d) => [d, d.pri * draftTilt(s, d)]));
   drafts.sort((a, b) => pri.get(b)! - pri.get(a)!);
-  for (const d of drafts) enqueue(s, d, rep);
+  const split = splitDrafts(drafts);
+  for (const d of drafts) enqueue(s, d, rep, split.has(d));
   // 段 UI5c：倉庫が埋まりそうな月（ほかの提案のあと。受け箱の枚数に数えないので、ほかのカードを押し出さない）
   // 段 UI7h：推奨が承認になる手だけ（gateDraft。置き換えられなければ出さない）
   const st0 = stockDraft(s);

@@ -459,6 +459,8 @@ export interface Report {
 export interface Flags {
   /** 市場データを開いた */
   data: boolean;
+  /** 束 Q（W2C）：設定「小さな提案も自分で決める」（入なら、部長は小さな提案を実行せずにカードで上げる。headrun.ts。無くてよい項目・既定は切） */
+  selfDecide?: boolean;
   /** 最初の月の報告のあとのランキングの紹介を見た */
   ranking: boolean;
   /** クリアのお祝いを見た */
