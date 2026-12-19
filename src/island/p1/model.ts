@@ -3484,6 +3484,12 @@ export function capture(s: P1State, key: string, offers: Offer[]): number[] {
   // 段 SALES1：自社のお店どうしの商圏の重なりは、引きを overlap だけ足し合わせる（同じお店の棚は 1 軒ぶん）・通りがかりの客（walk）は取り合わない
   const ov = overlapOf(s);
   const walk = SALES1.walk;
+  // 束 Q（W1C）：同じ入力（お客さんの住む場所・需要・倍率・お店の位置と強さ）なら同じ答え。覚えておく（上の帯の札・任せた担当・
+  // 打ち手の見込みが、同じ日に同じ取り合いを何度も計算していた）。キーはループが読む値を全部並べた物なので、答えはまったく同じ
+  const memo = CAP_MEMO.on ? capMemoOf(list) : null;
+  const mk = memo ? `${demand}|${total}|${+ec}|${ecFloor}|${meMul}|${ov}|${walk}|${MARKET.d0}|${MARKET.outside}|${offerKey(offers)}` : '';
+  const hit = memo?.get(mk);
+  if (hit) return hit.slice();
   const ml = meLocs(offers);
   const H = homeBuf(offers.length, ml.n);
   for (const k of list) {
@@ -3498,8 +3504,26 @@ export function capture(s: P1State, key: string, offers: Offer[]): number[] {
       if (H.frac[n] > 0) out[n] += dk * H.frac[n] * (o.g === 'me' ? meMul : 1);
     });
   }
+  if (memo) {
+    if (memo.size >= 2048) memo.clear();
+    memo.set(mk, out.slice());
+  }
   return out;
 }
+/** 束 Q（W1C）：capture の覚え（止めると毎回計算する。テストで「覚えても答えが同じ」を確かめる） */
+export const CAP_MEMO = { on: true };
+const capMemo = new WeakMap<Source[], Map<string, number[]>>();
+function capMemoOf(list: Source[]): Map<string, number[]> {
+  let m = capMemo.get(list);
+  if (!m) capMemo.set(list, (m = new Map()));
+  return m;
+}
+/** offers の覚えのキー（位置・強さ・会社。順番も含める） */
+const offerKey = (offers: Offer[]) => {
+  let k = '';
+  for (const o of offers) k += `${o.i},${o.j},${o.w},${o.g};`;
+  return k;
+};
 
 /**
  * 段 SALES1：自社のお店どうしの商圏の重なりで、引きをどれだけ足し合わせるか（0＝いちばん来やすい 1 軒ぶんだけ＝前の取り合い・1＝全部足す）。
