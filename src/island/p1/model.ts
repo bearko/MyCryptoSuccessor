@@ -157,6 +157,7 @@ import { noteRp, r2Month, type RpSrc, type StudyKind } from './r2';
 import { boardQuarter, sectorPush, type BoardClose, type BoardState } from './board';
 import { migratePol, migrateSlots, polFx, polSync, type PolState } from './policy';
 import { lessonFx, lessonMonth, type LessonState } from './lesson';
+import { lessonMilestones } from './lessonms';
 import type { StoryState } from './story';
 import { deptLevel } from './dept';
 
@@ -4852,6 +4853,8 @@ export function step(s: P1State): DayResult {
   }
   // 段 K：新しく開いた経営方針（石板を読んだ・パネルを取った）を、開いた順に残す
   polSync(s);
+  // 束 Q（W4T）：節目の教え（はじめての制覇・リーダー・部長・経営会議・使者との約束。lessonms.ts。画面は s.lessons.fresh を 1 回だけ知らせる）
+  lessonMilestones(s);
   return res;
 }
 

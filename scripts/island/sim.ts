@@ -44,6 +44,7 @@ import { DUO, HERO_FIT } from '../../src/island/p1/data';
 import { P2_OFF } from '../../src/island/p1/voice';
 import { DUOS, type DuoOptId } from '../../src/island/p1/duo';
 import { lessonCounts, LESSON_TYPES } from '../../src/island/p1/lesson';
+import { townLessons } from '../../src/island/p1/lessonms';
 /** v25：通常の方針が受けるカードの手の名前（表 19） */
 const TAKE_NAME: Record<string, string> = { shelf: '棚 +1 と商品', goods: '品ぞろえの入れ替え', invest: '設備投資', part: 'アルバイト', famous: '名物店主', permit: '発掘許可', ad: '宣伝' };
 /** v25：カードの出どころの名前（表 19） */
@@ -388,7 +389,7 @@ export interface RunResult {
   /** v33（段 K：経営方針）：発表会の数・部長の発表を替えた数・終わりの枠と方針の数・開いた方針・取った方針のパネル・受け取った枠（v34 から。段 K2 のランクアップの特別なパネル） */
   v33?: { held: number; changed: number; slots: number; corp: number; dept: number; open: number; panels: number; slotLv: number };
   /** v37（段 S1：教え）：受け継いだ教えの数（型ごと）・提案の結果で残った数 */
-  v37?: { n: number; prop: number; by: Record<string, number> };
+  v37?: { n: number; prop: number; by: Record<string, number>; ms?: number; town?: number };
   /**
    * v48（段 TRADE1a：となり町の取り寄せ）：ランクごとの取り寄せた数・届いた回数・払った関税・ここで買うのとの差（浮いたぶん）・
    * その町の月の締めの素材代（素材 ＋ 関税）・仕入れ先をとなり町にした数
@@ -3041,7 +3042,7 @@ export function runOnce(p: PolicyId, seed: number, o: RunOpts = {}): RunResult {
   polLog.panels = 0;
   polLog.slots = 0;
   // v37（段 S1）：教え（会社のもの）
-  res.v37 = { n: s.lessons?.n ?? 0, prop: Object.values(s.lessons?.got ?? {}).filter((g) => g.via === 'prop').length, by: { ...lessonCounts(s) } };
+  res.v37 = { n: s.lessons?.n ?? 0, prop: Object.values(s.lessons?.got ?? {}).filter((g) => g.via === 'prop').length, by: { ...lessonCounts(s) }, ms: Object.values(s.lessons?.got ?? {}).filter((g) => g.via === 'ms').length, town: townLessons(s).length };
   if (s.diplo) {
     res.v26.dip = { ...s.diplo.stat };
     res.v26.rel = Object.fromEntries(s.diplo.lands.map((x) => [x.id, Math.round(x.rel)]));
@@ -3356,15 +3357,15 @@ export function tables(rep: Report2): string {
   if (rep.runs.some((r) => r.v37)) {
     out.push('### 表 27：教え（v37。段 S1）');
     out.push('');
-    out.push(`シード ${seeds.join('・')} の平均（終わりの時点）。ヒーローの提案を承認して翌月に見込みの向きに動いた・${LESSON.need} 回かかわった（違う日のカード・部長の提案の承認／却下・組み合わせ・経営会議）ヒーローから、月の締めで ${LESSON.perMonth} つまで。型ごとに ${LESSON.cap} つまで効く。`);
+    out.push(`シード ${seeds.join('・')} の平均（終わりの時点）。ヒーローの提案を承認して翌月に見込みの向きに動いた・${LESSON.need} 回かかわった（違う日のカード・部長の提案の承認／却下・組み合わせ・経営会議）ヒーローから、月の締めで ${LESSON.perMonth} つまで。型ごとに ${LESSON.cap} つまで効く。束 Q（W4T）から、節目（はじめての制覇・リーダー・部長・経営会議・使者との約束）でも 1 つずつ（「うち節目」）。町の教え＝読んだ石板のノウハウ（効き目には数えない）。`);
     out.push('');
-    out.push(`| 方針 | 教え | うち提案の結果 | ${LESSON_TYPES.join(' | ')} |`);
-    out.push(`|---|---|---|${LESSON_TYPES.map(() => '---').join('|')}|`);
+    out.push(`| 方針 | 教え | うち提案の結果 | うち節目 | 町の教え | ${LESSON_TYPES.join(' | ')} |`);
+    out.push(`|---|---|---|---|---|${LESSON_TYPES.map(() => '---').join('|')}|`);
     for (const p of pols) {
       const runs = rep.runs.filter((r) => r.policy === p);
       if (!runs.length) continue;
       const v = (f: (x: NonNullable<RunResult['v37']>) => number) => mean(runs.map((r) => (r.v37 ? f(r.v37) : 0))).toFixed(1);
-      out.push(`| ${POLICY_NAME[p]} | ${v((x) => x.n)} | ${v((x) => x.prop)} | ${LESSON_TYPES.map((k) => v((x) => x.by[k] ?? 0)).join(' | ')} |`);
+      out.push(`| ${POLICY_NAME[p]} | ${v((x) => x.n)} | ${v((x) => x.prop)} | ${v((x) => x.ms ?? 0)} | ${v((x) => x.town ?? 0)} | ${LESSON_TYPES.map((k) => v((x) => x.by[k] ?? 0)).join(' | ')} |`);
     }
     out.push('');
   }

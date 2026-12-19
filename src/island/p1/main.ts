@@ -30,8 +30,11 @@ import { headHooks, openDeleg, openProps } from './delegui';
 import { openHeadTalk } from './headtalkui';
 import { HEAD_OPEN_TALK, HEAD_PICK_TALK, headTalkDue, talkMode } from './headtalk';
 import { openTrophies, resetTrophyBook, syncTrophies, trophyEl, trophyTick } from './trophyui';
-import { lessonPopEl, openLessons } from './lessonui';
-import { takeFresh } from './lesson';
+import { callPopEl, hasLessonPage, lessonPageEl, lessonPopEl, openLessons } from './lessonui';
+import { loadLessons, lessonsLoaded, takeFresh } from './lesson';
+import { loadVoice, voiceReady } from './voice';
+import { judgeHit, lessonBig, lessonOk, lessonPageNo, lessonScene } from './lessonsay';
+import { lessonMilestones } from './lessonms';
 import { craftedText, makeTicker, type NewsOpt } from './ticker';
 import { openBudget } from './budgetui';
 import { budgetOpen } from './budget';
@@ -4507,14 +4510,37 @@ function trophyFlush() {
  * 段 S1：受け継いだ教えのお知らせ（画面の中の大事な知らせ。1 つの教えで 1 回）。月の締めで s.lessons.fresh に入ったものを取り出し、
  * トロフィーと同じく、そのときのトースト・カード・会話・発掘画面が消えてから 1 つずつ（押すと教えの図鑑）
  */
-const lessonQ: number[] = [];
+type LessonItem = { k: 'lesson'; hero: number } | { k: 'call'; hero: number; win: string | null; call: string };
+const lessonQ: LessonItem[] = [];
 let lessonWait = 0;
+let lessonMsDay = -1;
+let lessonTextTried = false;
+let lessonLateShown = false;
+/** 束 Q（W4T。R8-14）：月の締めを見分ける鍵（町と報告の数。開いた直後は知らせない） */
+let lessonCallKey = '';
 function lessonCheck() {
-  if (!s.lessons?.fresh.length) return;
-  lessonQ.push(...takeFresh(s));
-  save();
+  // 束 Q（W4T）：節目の教え（ふだんは model.ts の step が毎日渡す。古いセーブを開いたときは、ここで、もう過ぎた節目のぶんを渡す）
+  if (lessonMsDay !== s.day) {
+    lessonMilestones(s, lessonMsDay === -1);
+    lessonMsDay = s.day;
+  }
+  const fresh = s.lessons?.fresh.length ? takeFresh(s) : [];
+  lessonQ.push(...fresh.map((hero) => ({ k: 'lesson' as const, hero })));
+  // 束 Q（W4T。R8-14）：承認した提案が当たった月は、いちばん当たった 1 人が社長の判断にふれて 1 行（その月に教えを受け取った人は場面で言うので外す）
+  const ck = `${s.sector ?? ''}|${s.reports.length}`;
+  if (ck !== lessonCallKey) {
+    const hit = lessonCallKey ? judgeHit(s, s.reports[s.reports.length - 1], fresh) : null;
+    lessonCallKey = ck;
+    if (hit) lessonQ.push({ k: 'call', ...hit });
+  }
+  if (!fresh.length && !lessonQ.length) return;
+  if (fresh.length) save();
   lessonFlush();
 }
+/**
+ * 教えのお知らせを 1 つずつ。はじめの 3 つ（lessonsay.ts の BIG_N）は、時間を止めて受け取る場面（偉人の一言 → その人の言葉 → マインちゃんが書き写し、図鑑の頁がめくれる）。
+ * 4 つ目からは今までどおりの軽いお知らせ（押すと図鑑）
+ */
 function lessonFlush() {
   if (!lessonQ.length || lessonWait) return;
   if (toasts.querySelector('.isl-toast') || holdToasts() || digOpen() || root.querySelector('.isl-modal, .isl-rp-reveal')) {
@@ -4524,15 +4550,51 @@ function lessonFlush() {
     }, 400);
     return;
   }
-  const hero = lessonQ.shift()!;
-  const e = lessonPopEl(hero, () => {
-    e.remove();
-    openLessons(ctx);
-  });
-  e.dataset.text = `lesson:${hero}`;
+  // 人ごとの文と声を読み込んでから出す（読み込む前は型の文になってしまう。読めなかったら、型の文のまま出す）
+  if (!lessonTextTried && (!lessonsLoaded() || (!isEn && !voiceReady()))) {
+    lessonWait = -1;
+    void Promise.all([loadLessons(), loadVoice()])
+      .catch(() => undefined)
+      .then(() => {
+        lessonTextTried = true;
+        lessonWait = 0;
+        lessonFlush();
+      });
+    return;
+  }
+  const it = lessonQ.shift()!;
+  const hero = it.hero;
+  // 古いセーブを開いて前の節目のぶんをまとめて受け取ったときは、大きく見せるのは 1 つだけ（続けて時間を止めない）
+  const late = it.k === 'lesson' && !!Object.values(s.lessons?.got ?? {}).find((g) => g.hero === hero)?.late;
+  if (it.k === 'lesson' && lessonBig(s) && hasLessonPage() && !(late && lessonLateShown)) {
+    if (late) lessonLateShown = true;
+    // 受け取る場面：声と教えの文を読んでから会話の器へ（会話が閉じるまで、次のお知らせは待つ）
+    s.lessons!.big = (s.lessons!.big ?? 0) + 1;
+    save();
+    lessonWait = -1;
+    void Promise.resolve().then(() => {
+        const pg = lessonScene(s, hero);
+        const n = lessonPageNo(s, hero);
+        if (pg[2]) pg[2] = { ...pg[2], el: () => lessonPageEl(hero, n) ?? h('div') };
+        sfx.play('levelup');
+        talk(pg, lessonOk(), () => {
+          lessonWait = 0;
+          lessonFlush();
+        });
+      });
+    return;
+  }
+  const e =
+    it.k === 'call'
+      ? callPopEl(hero, it.win, it.call)
+      : lessonPopEl(hero, () => {
+          e.remove();
+          openLessons(ctx);
+        });
+  e.dataset.text = `${it.k}:${hero}`;
   toasts.append(e);
   placeToasts();
-  sfx.play('levelup');
+  sfx.play(it.k === 'call' ? 'check' : 'levelup');
   lessonWait = window.setTimeout(() => {
     e.remove();
     lessonWait = 0;
@@ -5920,6 +5982,10 @@ function qaCalm() {
   talkQ.length = 0;
   trophyQ.length = 0;
   lessonQ.length = 0;
+  lessonMsDay = -1;
+  lessonCallKey = '';
+  if (lessonWait > 0) clearTimeout(lessonWait);
+  lessonWait = 0;
   cardToasts.length = 0;
   heldToasts = [];
   heldNews = [];
