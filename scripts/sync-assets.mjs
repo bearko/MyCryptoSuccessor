@@ -301,6 +301,8 @@ const FILES = [
   'Image/Icons/gum.png',
   'Image/Icons/emblem.webp',
   ...['1_Common', '2_Uncommon', '3_Rare', '4_Epic', '5_Legendary'].map((r) => `Image/LandSectors/04_Lime_${r}.png`),
+  // The world map at the end of the story (src/island/p1/finaleui.ts WORLD): the crest of each of the 9 lands
+  ...['01_Ocean', '02_Strawberry', '03_Tangerine', '05_Graphite', '06_Grape', '07_Sage', '08_Blueberry', '09_Ruby'].map((l) => `Image/LandSectors/${l}_1_Common.png`),
   // src/island/p1/sfx.ts
   'Audio/SE/Actions/open_treasure.mp3',
   'Audio/SE/Actions/cp-mining-complete.mp3',

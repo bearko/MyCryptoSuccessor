@@ -12,6 +12,8 @@ const MAIN = read('src/island/p1/main.ts');
 const ENTRY = read('src/island/main.ts');
 const HTML = read('index.html');
 const TITLE = read('src/island/uix/screens/title.ts');
+// 束 Q（W4D）：クレジットの中身は creditLines（エンディングのスタッフロールと同じ物）
+const CREDITS = TITLE;
 const CSS = read('src/island/uix/screens/title.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
 describe('最初の絵（index.html）', () => {
@@ -63,7 +65,8 @@ describe('題の画面（uix/screens/title.ts）', () => {
   it('ひと言・クレジット・版・言語・音・曲', () => {
     expect(TITLE).toContain("t('偉人たちと会社を育てる。最後に経営を託されるのは、あなた。'");
     expect(read('docs/PLATFORM.md')).toContain('最後に経営を託されるのは、あなた。');
-    for (const k of ['My Crypto Heroes（© MCH Co.,Ltd.）', 'こじもこ', 'SIL Open Font License 1.1', '非公式の二次創作']) expect(TITLE).toContain(k);
+    for (const k of ['My Crypto Heroes（© MCH Co.,Ltd.）', 'こじもこ', 'SIL Open Font License 1.1', '非公式の二次創作']) expect(CREDITS).toContain(k);
+    expect(TITLE).toContain('creditLines()');
     expect(TITLE).toContain("uxScene('title')");
     expect(TITLE).toContain('setLang(isEn ? ');
     expect(TITLE).toContain('uxSetVol({ mute: !on })');

@@ -1,0 +1,385 @@
+/* 束 Q（W4D）：終章「Successor」（finale.ts・docs/STORY.md「終章とエンディング」）。class は uxf-。
+   セレクタはすべて html.is-uxc の内側。角は丸めない・字は 16px から・押せる物は 44px から。
+   動かすのは transform と opacity。「動きを減らす」（html.is-calm）では揺らさない・流さない・落とさない。 */
+
+/* ---------- 幕（全面・時間が止まる .isl-modal）。会話（.uxc-talk。z 7）はこの上に重なる */
+html.is-uxc #isl-ui .isl-modal.uxf {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: #0b0d17;
+  color: var(--ux-paper);
+  cursor: default;
+}
+html.is-uxc #isl-ui .isl-modal.uxf > * {
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+/* 会話は幕の絵を隠さない（暗幕なし）。下の帯は幕の下にあるので、余白は安全域だけ */
+html.is-uxc #isl-ui.is-fin .isl-modal.uxc-talk,
+html.is-uxc #isl-ui.is-fin .isl-modal.uxc-talk.is-light {
+  background: linear-gradient(180deg, rgba(5, 7, 15, 0) 40%, rgba(5, 7, 15, 0.72) 100%);
+  padding-bottom: calc(16px + var(--ux-safe-b));
+}
+
+/* ---------- 空：地の絵・雲・竜の影・霧 */
+html.is-uxc .uxf-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+html.is-uxc .uxf-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  opacity: 0.55;
+  filter: saturate(0.7);
+  transition: opacity 600ms steps(6, end), filter 600ms steps(6, end);
+}
+html.is-uxc .uxf[data-sky='storm'] .uxf-bg { opacity: 0.5; filter: saturate(0.15) brightness(1.15); }
+html.is-uxc .uxf[data-sky='clear'] .uxf-bg { opacity: 0.8; filter: none; }
+html.is-uxc .uxf[data-sky='night'] .uxf-bg { opacity: 0.18; filter: saturate(0.2); }
+html.is-uxc .uxf-cloud {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  height: 34%;
+  background:
+    radial-gradient(closest-side, rgba(200, 206, 226, 0.22), transparent) 0 0 / 180px 90px,
+    radial-gradient(closest-side, rgba(160, 168, 196, 0.18), transparent) 90px 30px / 220px 110px;
+  opacity: 0;
+  transition: opacity 600ms steps(6, end);
+}
+html.is-uxc .uxf-cloud.is-a { top: 2%; }
+html.is-uxc .uxf-cloud.is-b { top: 18%; }
+html.is-uxc .uxf[data-sky='storm'] .uxf-cloud { opacity: 1; animation: uxf-drift 14s linear infinite; }
+html.is-uxc .uxf[data-sky='storm'] .uxf-cloud.is-b { animation-duration: 9s; animation-direction: reverse; }
+@keyframes uxf-drift { to { transform: translate3d(180px, 0, 0); } }
+/* 言い伝えの竜：Lime のランドの絵を黒い影にして、雲のあいだをゆっくり動かす（いると言い切らない：うすく・半分は雲の後ろ） */
+html.is-uxc .uxf-dragon {
+  position: absolute;
+  left: 50%;
+  top: 6%;
+  width: 320px;
+  height: 320px;
+  margin-left: -160px;
+  image-rendering: pixelated;
+  /* 紋の地（四角い色の面）を白に飛ばし、乗算で消す：竜の形だけが黒い影で残る */
+  filter: grayscale(1) contrast(6) brightness(1.6);
+  mix-blend-mode: multiply;
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  opacity: 0;
+  transition: opacity 900ms steps(9, end);
+}
+html.is-uxc .uxf[data-sky='storm'] .uxf-dragon { opacity: 0.38; animation: uxf-dragon 11s steps(44, end) infinite alternate; }
+@keyframes uxf-dragon {
+  from { transform: translate3d(-60px, 8px, 0); }
+  to { transform: translate3d(60px, -8px, 0); }
+}
+html.is-uxc .uxf-mist {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(216, 222, 236, 0.32), rgba(216, 222, 236, 0) 55%);
+  opacity: 1;
+  transition: opacity 1200ms steps(8, end);
+}
+html.is-uxc .uxf[data-sky='clear'] .uxf-mist,
+html.is-uxc .uxf[data-sky='night'] .uxf-mist { opacity: 0; }
+html.is-uxc.is-calm .uxf-cloud,
+html.is-uxc.is-calm .uxf-dragon { animation: none !important; }
+
+/* ---------- 揺れ（段 3 → 0）。動きを減らすときは揺らさない */
+html.is-uxc .uxf[data-quake='3'] .uxf-box,
+html.is-uxc .uxf[data-quake='3'] .uxf-sky { animation: uxf-quake 180ms steps(2, end) infinite; --q: 4px; }
+html.is-uxc .uxf[data-quake='2'] .uxf-box,
+html.is-uxc .uxf[data-quake='2'] .uxf-sky { animation: uxf-quake 220ms steps(2, end) infinite; --q: 2px; }
+html.is-uxc .uxf[data-quake='1'] .uxf-sky { animation: uxf-quake 300ms steps(2, end) infinite; --q: 1px; }
+@keyframes uxf-quake {
+  0% { transform: translate3d(var(--q), 0, 0); }
+  50% { transform: translate3d(calc(var(--q) * -1), calc(var(--q) * 0.5), 0); }
+}
+html.is-uxc.is-calm .uxf .uxf-box,
+html.is-uxc.is-calm .uxf .uxf-sky { animation: none !important; }
+
+/* ---------- 警報の帯 */
+html.is-uxc #isl-ui .isl-modal.uxf > .uxf-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--ux-safe-t);
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  background: rgba(40, 6, 12, 0.85);
+  text-align: center;
+}
+html.is-uxc .uxf-band[hidden] { display: none !important; }
+html.is-uxc .uxf-band > b { font-size: 16px; font-weight: 400; color: #ff8a92; padding: 4px 150px 4px 12px; text-align: left; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; }
+html.is-uxc .uxf-haz {
+  display: block;
+  height: 6px;
+  margin-left: -48px;
+  background: repeating-linear-gradient(90deg, var(--ux-bad) 0 12px, var(--ux-k0) 12px 24px);
+  animation: uxf-haz 1.2s steps(6, end) infinite;
+}
+html.is-uxc .uxf-haz.is-b { animation-direction: reverse; }
+@keyframes uxf-haz { to { transform: translate3d(24px, 0, 0); } }
+html.is-uxc.is-calm .uxf-haz { animation: none; }
+
+/* ---------- 場面の器・とばすキー */
+html.is-uxc #isl-ui .isl-modal.uxf > .uxf-box {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 10px;
+  padding: calc(56px + var(--ux-safe-t)) 10px calc(16px + var(--ux-safe-b));
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+html.is-uxc #isl-ui .isl-modal.uxf > .uxf-skip {
+  position: absolute;
+  top: calc(8px + var(--ux-safe-t));
+  right: 8px;
+  z-index: 3;
+  min-height: 44px;
+}
+html.is-uxc .uxf-skip[hidden] { display: none !important; }
+html.is-uxc .uxf .ux-key[hidden] { display: none !important; }
+html.is-uxc .uxf-ok { min-width: 220px; }
+html.is-uxc .uxf-hint { margin: 0; font-size: 16px; color: var(--ux-paper2, #d8cfb4); text-align: center; }
+html.is-uxc .uxf-em { color: var(--ux-amber); font-weight: 400; }
+
+/* ---------- F2：震える資金 */
+html.is-uxc .uxf-money {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 14px;
+  background: rgba(9, 11, 24, 0.85);
+  box-shadow: inset 0 0 0 2px var(--ux-bad);
+  margin-bottom: 46vh;
+}
+html.is-uxc .uxf-money > span { font-size: 16px; }
+html.is-uxc .uxf-money > b { font-size: 28px; color: var(--ux-amber); animation: uxf-jit 90ms steps(2, end) infinite; }
+@keyframes uxf-jit {
+  0% { transform: translate3d(1px, -1px, 0); }
+  50% { transform: translate3d(-2px, 1px, 0); }
+}
+html.is-uxc.is-calm .uxf-money > b { animation: none; }
+
+/* ---------- 話す人の板（画面の中） */
+html.is-uxc .uxf-saybox { width: min(560px, 100%); min-height: 84px; }
+html.is-uxc .uxf-saybox.is-in { animation: uxf-in 220ms steps(4, end) both; }
+@keyframes uxf-in { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
+html.is-uxc.is-calm .uxf-saybox.is-in { animation: none; }
+html.is-uxc .uxf-say {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  background: var(--ux-paper);
+  color: var(--ux-ink);
+  clip-path: var(--ux-notch4);
+  box-shadow: inset 0 0 0 2px var(--ux-ink);
+}
+html.is-uxc .uxf-say-face { width: 64px; height: 64px; display: grid; place-items: center; overflow: hidden; }
+html.is-uxc .uxf-say-face img { image-rendering: pixelated; max-width: 64px; max-height: 64px; }
+html.is-uxc .uxf-mine { width: 64px; height: auto; object-fit: cover; object-position: top; }
+html.is-uxc .uxf-say-txt b { display: block; font-size: 16px; font-weight: 400; color: #8a5a00; }
+html.is-uxc .uxf-say-txt p { margin: 2px 0 0; font-size: 16px; line-height: 1.45; }
+html.is-uxc .uxf-clear { margin: 6px 0 0; padding: 4px 8px; font-size: 16px; color: var(--ux-good); text-align: center; background: rgba(9, 11, 24, 0.82); }
+html.is-uxc .uxf-keep { margin: 0; padding: 4px 8px; font-size: 16px; color: var(--ux-paper); text-align: center; background: rgba(9, 11, 24, 0.82); }
+html.is-uxc .uxf-keep[hidden] { display: none; }
+
+/* ---------- 紙（提案書・協定書） */
+html.is-uxc .uxf-paper {
+  position: relative;
+  width: min(560px, 100%);
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px 14px;
+  background: var(--ux-paper);
+  color: var(--ux-ink);
+  clip-path: var(--ux-notch4);
+  box-shadow: inset 0 0 0 2px var(--ux-ink), inset 0 -6px 0 0 var(--ux-paper2);
+}
+html.is-uxc .uxf-paper p { margin: 0; font-size: 16px; line-height: 1.5; }
+html.is-uxc .uxf-paper h3 { margin: 0; font-size: 18px; font-weight: 400; text-align: center; letter-spacing: 0.08em; border-bottom: 2px solid var(--ux-ink); padding-bottom: 4px; }
+html.is-uxc .uxf-phead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 16px; }
+html.is-uxc .uxf-phead b { font-size: 20px; font-weight: 400; letter-spacing: 0.3em; }
+html.is-uxc .uxf-ptitle { min-height: 1.6em; }
+html.is-uxc .uxf-paper.is-blank .uxf-ptitle { color: var(--ux-paper3); }
+html.is-uxc .uxf-prows { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; min-height: 4.4em; font-size: 16px; }
+html.is-uxc .uxf-prows li { animation: uxf-in 220ms steps(4, end) both; }
+html.is-uxc.is-calm .uxf-prows li { animation: none; }
+
+/* ---------- F3：机と手札 */
+html.is-uxc .uxf-desk {
+  width: min(560px, 100%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 6px 10px;
+  border: 3px solid #1d1410;
+  background: repeating-linear-gradient(0deg, #7a4c2b 0 9px, #84532f 9px 11px, #74482a 11px 22px), #7a4c2b;
+  box-shadow: inset 0 4px 0 #a06a3c, 0 4px 0 #1d1410;
+}
+html.is-uxc .uxf-slot {
+  min-height: 84px;
+  display: grid;
+  place-items: stretch;
+  border: 2px dashed #f2c86a;
+  background: #5b3820;
+}
+html.is-uxc .uxf-slot.is-filled { border-style: solid; border-color: #1d1410; background: #3d261b; }
+html.is-uxc .uxf-slot-no { place-self: center; color: #f2c86a; font-size: 20px; }
+html.is-uxc .uxf-hand {
+  width: min(560px, 100%);
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px 10px;
+  scroll-snap-type: x proximity;
+}
+html.is-uxc .uxf-card {
+  --lc: #8f9bb8;
+  position: relative;
+  flex: none;
+  width: 150px;
+  min-height: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px 8px 12px;
+  border: 0;
+  background: #fbf3e0;
+  color: #1d1a24;
+  font: inherit;
+  text-align: left;
+  box-shadow: inset 6px 0 0 var(--lc), inset 0 0 0 2px #1d1410, 0 4px 0 #1d1410;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+html.is-uxc .uxf-card:active { transform: translate3d(0, 2px, 0); }
+html.is-uxc .uxf-card.is-town { background: #f3e2bd; --lc: #b5793a; }
+html.is-uxc .uxf-card.is-crew { --lc: #6a7480; }
+html.is-uxc .uxf-card.is-on { width: auto; min-height: 80px; padding: 4px 4px 4px 10px; box-shadow: inset 5px 0 0 var(--lc), inset 0 0 0 2px #1d1410; }
+html.is-uxc .uxf-card-type { align-self: flex-start; padding: 0 4px; background: var(--lc); color: #1d1a24; font-size: 16px; line-height: 1.5; }
+html.is-uxc .uxf-card-name { font-size: 16px; font-weight: 400; line-height: 1.3; text-shadow: 1px 0 0 currentColor; }
+html.is-uxc .uxf-card.is-on .uxf-card-name { font-size: 16px; overflow-wrap: anywhere; }
+html.is-uxc .uxf-card-body { font-size: 16px; line-height: 1.4; color: #3b3446; }
+html.is-uxc .uxf-card-from { margin-top: auto; display: flex; align-items: center; gap: 4px; }
+html.is-uxc .uxf-card-from img { width: 32px; height: 32px; image-rendering: pixelated; }
+html.is-uxc .uxf-card-from small { font-size: 16px; color: #5a5266; }
+html.is-uxc .uxf-card.is-on .uxf-card-from { display: none; }
+
+/* ---------- F4：判の列・承認の大きな印 */
+html.is-uxc .uxf-seals { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding-top: 6px; border-top: 2px dotted var(--ux-paper3); }
+html.is-uxc .uxf-seal {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  box-shadow: inset 0 0 0 2px var(--ux-paper3);
+  color: transparent;
+  font-size: 16px;
+  line-height: 1.05;
+  text-align: center;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+html.is-uxc .uxf-seal.is-long { font-size: 16px; }
+html.is-uxc .uxf-seal.is-down {
+  color: #c81e33;
+  background: rgba(255, 89, 100, 0.12);
+  box-shadow: inset 0 0 0 2px #c81e33, inset 0 0 0 4px var(--ux-paper), inset 0 0 0 6px #c81e33;
+  animation: uxf-drop 180ms steps(4, end) both;
+}
+html.is-uxc .uxf-seal.is-mine { width: 52px; height: 52px; }
+@keyframes uxf-drop {
+  from { transform: rotate(-8deg) scale(2.2); opacity: 0; }
+  to { transform: rotate(-6deg) scale(1); opacity: 1; }
+}
+html.is-uxc.is-calm .uxf-seal.is-down { animation: none; transform: rotate(-6deg); }
+html.is-uxc .uxf-more { margin: 0; text-align: center; color: #8a5a00; }
+html.is-uxc .uxf-more[hidden] { display: none; }
+html.is-uxc .uxf-big {
+  position: relative;
+  justify-self: center;
+  margin-top: 4px;
+  padding: 6px 10px;
+  color: #c81e33;
+  font-size: 32px;
+  letter-spacing: 0.2em;
+  box-shadow: inset 0 0 0 3px #c81e33, inset 0 0 0 6px var(--ux-paper), inset 0 0 0 9px #c81e33;
+  transform: rotate(-12deg) scale(2.6);
+  opacity: 0;
+  pointer-events: none;
+}
+html.is-uxc .uxf-big.is-down { opacity: 0.92; transform: rotate(-12deg) scale(1); transition: transform 260ms steps(5, end), opacity 80ms steps(2, end); }
+html.is-uxc.is-calm .uxf-big.is-down { transition: none; }
+
+/* ---------- F6：協定書（サイン・印・預け先） */
+html.is-uxc .uxf-heirs { display: grid; gap: 4px; font-size: 16px; }
+html.is-uxc .uxf-heirs > div { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+html.is-uxc .uxf-heir { display: inline-flex; align-items: center; gap: 2px; }
+html.is-uxc .uxf-heir img { width: 32px; height: 32px; image-rendering: pixelated; }
+html.is-uxc .uxf-heir small { font-size: 16px; }
+html.is-uxc .uxf-line { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 8px; min-height: 64px; padding-top: 6px; border-top: 2px dotted var(--ux-paper3); font-size: 16px; }
+html.is-uxc .uxf-sig { min-height: 2.25rem; border-bottom: 2px solid var(--ux-ink); font-size: 20px; line-height: 2.25rem; overflow-wrap: anywhere; }
+html.is-uxc .uxf-sig > i { display: inline-block; font-style: normal; opacity: 0; }
+html.is-uxc .uxf-sig > i.is-on { opacity: 1; }
+html.is-uxc .uxf-stampat { position: relative; display: grid; place-items: center; width: 64px; height: 64px; color: var(--ux-paper3); box-shadow: inset 0 0 0 2px var(--ux-paper3); }
+html.is-uxc .uxf-stamp {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  overflow: hidden;
+  background: rgba(255, 89, 100, 0.12);
+  color: #c81e33;
+  box-shadow: inset 0 0 0 2px #c81e33, inset 0 0 0 4px var(--ux-paper), inset 0 0 0 6px #c81e33;
+  line-height: 1.05;
+  text-align: center;
+  overflow-wrap: anywhere;
+  transform: rotate(-8deg) scale(2.4);
+  opacity: 0;
+}
+html.is-uxc .uxf-stamp.is-long { font-size: 16px; }
+html.is-uxc .uxf-stamp.is-down { opacity: 1; transform: rotate(-8deg) scale(1); transition: transform 240ms steps(4, end), opacity 80ms steps(2, end); }
+html.is-uxc.is-calm .uxf-stamp.is-down { transition: none; }
+
+/* ---------- F8：題 */
+html.is-uxc .uxf-logo { display: grid; justify-items: center; gap: 14px; text-align: center; cursor: pointer; animation: uxf-in 600ms steps(6, end) both; }
+html.is-uxc .uxf-logo img { width: min(480px, 86vw); height: auto; image-rendering: pixelated; }
+html.is-uxc .uxf-logo p { margin: 0; font-size: 20px; color: var(--ux-paper); letter-spacing: 0.1em; }
+html.is-uxc .uxf-logo small { font-size: 16px; color: var(--ux-paper3); }
+html.is-uxc.is-calm .uxf-logo { animation: none; }
+
+/* PC：紙と机を少し大きく・手札を折り返す */
+@media (min-width: 900px) {
+  html.is-uxc .uxf-paper,
+  html.is-uxc .uxf-desk,
+  html.is-uxc .uxf-saybox,
+  html.is-uxc .uxf-hand { width: min(720px, 100%); }
+}

@@ -6,6 +6,7 @@
  */
 import type { drawer, pickExt, pickHero } from '../../p1/heroui';
 import type { TutPage } from '../../p1/tut';
+import type { FinCall } from './finale';
 
 /** マインちゃんの会話（p1/main.ts の showTalk と同じ中身。本体の中だけにある道具は、ここで渡す） */
 export interface TalkCall {
@@ -59,6 +60,8 @@ export interface UxcScreens {
   title?: (o: TitleCall) => void;
   tablet?: (o: TabletCall) => void;
   ayumi?: (o: AyumiCall) => void;
+  /** 束 Q（W4D）：終章とエンディング（中身は finale.ts・ending.ts。はじめて開くときに読む） */
+  finale?: (o: FinCall) => void;
   /** マインちゃんの会話 */
   talk?: (o: TalkCall) => void;
   /** 引き出しの器（p1/heroui.ts の drawer と同じ。中身は呼ぶ側が入れる）。閉じる関数を返す */

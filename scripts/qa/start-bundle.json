@@ -31,11 +31,15 @@
   ],
   "lazy": [
     "duotalk.js",
+    "finale.js",
+    "finalelines.js",
+    "finsfx.js",
     "lesson.js",
     "lessonfix.js",
     "plan.js",
     "rotate.js",
     "savestop.js",
+    "scenes-fin.js",
     "scenes.js",
     "story.js",
     "voice.js"

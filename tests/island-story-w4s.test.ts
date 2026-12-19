@@ -35,7 +35,10 @@ describe('第 1 章〜第 4 章の場面', () => {
 
   it('マインちゃんは「社長」と呼ばない（終章の最後の 1 行まで取っておく）', () => {
     const s = newP1(1);
-    for (const x of SCENES) for (const pg of x.pages(s)) if (pg.who == null && !pg.npc && !pg.chief) expect(pg.text, x.id).not.toContain('社長');
+    const hits: string[] = [];
+    for (const x of SCENES) for (const pg of x.pages(s)) if (pg.who == null && !pg.npc && !pg.chief && pg.text.includes('社長')) hits.push(`${x.id}:${pg.text}`);
+    // 束 Q（W4D）：取っておいた 1 行は、終章の F7 の最後（あゆみの見直しの口 fin・fin-end が同じ 1 行を持つ）。ほかには無い
+    expect(hits).toEqual(['fin:行こう。——社長。', 'fin-end:行こう。——社長。']);
   });
 
   it('災害のあと：章の終わり → 次の章の題のカードの順に、到着の案内の前に続けて出る（storyBefore を順に）', () => {

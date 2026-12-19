@@ -164,6 +164,7 @@ import { lessonFx, lessonMonth, type LessonState } from './lesson';
 import { lessonMilestones } from './lessonms';
 import type { StoryState } from './story';
 import { capitalConquer, capitalDay, capitalMonth, capitalMoveMul, capitalPull, capitalWon, inCapital, type CapDay, type CapitalState, type DuelLog } from './capital';
+import type { FinaleState } from './finale';
 import { deptLevel } from './dept';
 import { repairTop, saveBroken } from './savefix';
 
@@ -855,6 +856,11 @@ export interface P1State {
    * 会社のもの（SECTOR_KEYS に入れない）。無くてよい項目なのでセーブの版は上げない（古いセーブは何も見ていない）
    */
   seenCheer?: Record<string, number>;
+  /**
+   * 束 Q（W4D・finale.ts）：終章「Successor」とエンディングの進み（次に出す場面・机に置いた教え・クリアしたか）。会社のもの。
+   * 無くてよい項目なのでセーブの版は上げない（古いセーブは終章の前から）
+   */
+  finale?: FinaleState;
 }
 
 /** ランクアップの災害 1 回の記録（演出・自動プレイの計測） */
