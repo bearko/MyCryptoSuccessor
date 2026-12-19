@@ -219,7 +219,7 @@ import { CAPITAL_ID, TASK_OF, buildFlagship, aidTowns, capitalCleared, capitalLi
 import { openCapital, openCapitalQuake } from './capitalui';
 import { playDisaster } from './disaster';
 import { markSeen as storyMark, seenList, storyBefore, storyClear, storyDue, storyEmit, storyHooks, storyLoaded, storyNext, storyTaken, chapterName, sceneOf, allScenes, storySeen, type StoryEvent, type StoryPage, type StoryScene } from './story';
-import { finaleDebug, finaleInit, finaleReplay, isFinScene } from './finaleui';
+import { finaleDebug, finaleInit, finaleReplay, isFinScene, startFinale } from './finaleui';
 import { brandAdd, sectorDef, sectorState, tierLabel, TIER_NAME } from './company';
 import { advanceGo, advanceOf, camCell, camShift, edgeNear, enteredSector, gridDelta, layerOf, needLine, sectorBadges, sectorFacts, switchSector, type SectorBadge } from './world';
 import type { Sku as SkuT } from './data';
@@ -2898,10 +2898,26 @@ function onCapitalClear() {
   brandAdd(s, BRAND.landClear, t('Legendary の都を制覇', 'Conquered the Legendary capital'));
   save();
   // 終章（F1「最後の発表」）がすぐ続くので、祝いは短く：発表の札（制覇のカットイン）で制覇したときは札を足さない。月の締めで制覇したときだけ 1 枚
-  if (s.capital?.via === 'present') return renderAll();
-  sfx.play('win');
-  const acts: UxwAct[] = [[t('ランドマップを見る', 'Open land map'), () => openLand(ctx), 'is-on'], [t('続ける', 'Keep going'), () => renderAll()]];
-  uxw.cheer!({ host: root, kind: 'land', title: t('Legendary の都を制覇！', 'The Legendary capital is yours!'), say: LAND_CLEAR_LINE('L', 1), bonus: { label: t('ブランド力', 'Brand'), n: BRAND.landClear }, actions: acts });
+  if (s.capital?.via !== 'present') {
+    sfx.play('win');
+    const acts: UxwAct[] = [[t('最後の発表へ', 'To the final presentation'), () => renderAll(), 'is-on']];
+    uxw.cheer!({ host: root, kind: 'land', title: t('Legendary の都を制覇！', 'The Legendary capital is yours!'), say: LAND_CLEAR_LINE('L', 1), bonus: { label: t('ブランド力', 'Brand'), n: BRAND.landClear }, actions: acts });
+  } else renderAll();
+  // 束 Q（W4D）：終章「Successor」へ。町の長の祝いのひと言・お祝いの札・教えの場面が済んでから始める
+  finaleWhenClear();
+}
+/** 終章の入口：待っている会話・場面・札が全部済んでから（終章の幕の上や、エンディングのあとに割りこませない） */
+function finaleWhenClear() {
+  const busy = () => arriveBusy || storyPlaying || storyCard || !!talkQ.length || storyWaiting() || !!lessonQ.length || !!lessonWait || !!trophyQ.length || trophyWait !== 0 || !!root.querySelector('.isl-modal, .isl-rp-reveal, .isl-talk');
+  let calm = 0;
+  let n = 0;
+  const tick = () => {
+    // 続けて 2 回（0.6 秒）空いていたら始める（場面と場面のすきまで始めない）。1 分待っても空かなければ始める（終章の側でも、ほかの窓が閉じるのを待つ）
+    calm = busy() ? 0 : calm + 1;
+    if (calm >= 2 || ++n > 200) return startFinale();
+    window.setTimeout(tick, 300);
+  };
+  window.setTimeout(tick, 600);
 }
 
 /** 関所のマスを開く（カメラも寄せる） */
@@ -3105,7 +3121,7 @@ function renderMissions() {
   const active = activeMissions(s);
   // 束 Q・W4C：都の総力戦の札（いまの幕と進み。押すと札を開く）
   const cap = capitalLine(s);
-  const items: unknown[] = [cap, missionFold, pendingClear, showCleared ? cleared : null, st && !showCleared ? [st.id, st.goal(s), (st.checks ?? []).map(([l, ok]) => [l, ok(s, seenNow())])] : null, active.map((m) => [m.id, s.missions[m.id], missionProgress(s, m.id)]), [...justChecked]];
+  const items: unknown[] = [cap, !!s.finale?.done, missionFold, pendingClear, showCleared ? cleared : null, st && !showCleared ? [st.id, st.goal(s), (st.checks ?? []).map(([l, ok]) => [l, ok(s, seenNow())])] : null, active.map((m) => [m.id, s.missions[m.id], missionProgress(s, m.id)]), [...justChecked]];
   const key = JSON.stringify(items);
   missionBox.hidden = !!placing || (!st && !showCleared && !active.length && !cap);
   if (key === missionKey) return;
@@ -3151,6 +3167,14 @@ function renderMissions() {
     row.type = 'button';
     row.append(h('span', 'isl-mis-box', cap.act >= 4 ? '✓' : String(cap.act)), h('b', 'isl-mis-text', t(`都の総力戦：${cap.title}`, `Capital showdown: ${cap.title}`)), h('small', 'isl-mis-go', `${cap.text} ▶`));
     row.addEventListener('click', () => openCapital(ctx, money, ctx.showShop!));
+    list.append(row);
+  }
+  if (s.finale?.done) {
+    // 束 Q（W4D）：物語を終えたあとの行（読み返す口。研究ノートの「あゆみ」と同じ一覧を開く）
+    const row = h('button', 'isl-mis is-capital');
+    row.type = 'button';
+    row.append(h('span', 'isl-mis-box', '✓'), h('b', 'isl-mis-text', t('Lime 復興 完了', 'Lime restored')), h('small', 'isl-mis-go', t('物語を「あゆみ」で読み返す ▶', 'Read the story again ▶')));
+    row.addEventListener('click', () => openAyumi());
     list.append(row);
   }
   for (const m of active) {
