@@ -626,6 +626,9 @@ function fromSell(s: P1State, m: SellMove, src: Move['src'], why: string): Move 
       return withPlan(s, mk({ ...base, id, title, trade, ...(swapMove ? { alts: [swapMove] } : {}) }), stockPlanOf(s, act, mkr.steps, null));
     }
     case 'shop': {
+      // 束 Q（所見 W5Q1-01）：工事中のお店があるあいだは、次のお店を勧めない（建てた直後も同じ「2 軒目のお店を建てる」が出つづけた。
+      // 建てれば 3 軒目になる。完成して人を置いてから、次の 1 軒）
+      if (shopInWork(s)) return null;
       const at = m.at;
       const ok = canBuild(s, 'general_store');
       const mv = mk({ ...base, id: 'build:general_store', title: myShops(s).length >= 2 ? t('次のお店を建てる', 'Build another shop') : t('2 軒目のお店を建てる', 'Build a 2nd shop'), cost: { money: m.cost, rp: 0, monthly: m.monthly }, trade: [t('近いお店どうしは、お客さんを取り合います', 'Shops close together share customers'), t(`毎月 ${g(m.monthly)}（維持費と売り場の人）`, `${g(m.monthly)}/mo (upkeep and floor staff)`)], go: { k: 'build', id: 'general_store', ...(at ? { at } : {}) } });
@@ -740,6 +743,7 @@ function fromIf(s: P1State, w: StageIf, src: Move['src'], why: string, bal: () =
       return personMove(s, st, src, why, w.units);
     }
     case 'build': {
+      if (P1B[m.id]?.kind === 'shop' && shopInWork(s)) return null;
       const lot = findLot(s, m.id);
       const mv = mk({ ...base, id: `build:${m.id}`, title: t(`${nameOfB(m.id)}を建てる`, `Build a ${nameOfB(m.id)}`), cost: { money: m.cost, rp: 0, monthly: P1B[m.id]?.upkeep ?? 0 }, trade: P1B[m.id]?.upkeep ? [t(`毎月 ${g(P1B[m.id].upkeep)}（維持費）`, `${g(P1B[m.id].upkeep)}/mo upkeep`)] : [], go: { k: 'build', id: m.id, ...(lot ? { at: [lot[0], lot[1]] as [number, number] } : {}) } });
       if (s.money < m.cost) mv.block = t(`資金があと ${g(m.cost - s.money)} 足りません`, `${g(m.cost - s.money)} short`);
@@ -1026,6 +1030,9 @@ function cashMove(s: P1State, why: string, stopped = false): Move | null {
   };
 }
 
+/** 工事中の自社のお店がある（建てた直後。完成するまで、次のお店は勧めない） */
+export const shopInWork = (s: Pick<P1State, 'buildings'>) => s.buildings.some((b) => b.owner === 'me' && P1B[b.id]?.kind === 'shop' && b.left > 0);
+
 /**
  * 売り場に人のいないお店（建て終わっているのに、店員もアルバイトもいない＝閉まっている）に人を置く手。
  * 手空きの人がいれば店員に（費用なし・1 押し）→ 雇える候補がいれば雇って店員に（契約金と月給）→ アルバイト（毎月の費用）。
@@ -1181,6 +1188,36 @@ export function goalMoves(s: P1State, first: boolean): Move[] {
   return out;
 }
 
+/**
+ * 束 Q（所見 W5Q1-04）：月に 1 回の発掘が、まだ済んでいない（月が進んでいるあいだ・今月まだ掘っていない・発掘との出会いが済んでいる）。
+ * 「次の一手」だけに従う人は、出会いの 1 回のあと 1 度も掘らず、研究ポイントもお題も増えなかった（24 か月たっても制覇できない）。
+ * 自動プレイの「案内に従う人」は、発掘を月 1 回の手順として別に打っている（scripts/island/weak.ts）ので、画面の案内も同じにする。
+ * - 計画中（月末ポーズ）は出さない：掘り始めると月が始まるので、計画の手が先
+ * - 発表が済んでいて、研究ポイントも余っている町では勧めない
+ */
+export function digDue(s: P1State): boolean {
+  const d = s.dig;
+  if (!d || inTut(s) || !s.flags.digMeet || s.flags.digMeet === 'tap' || s.digRun || s.monthPause || s.open == null) return false;
+  const monthStart = s.day - ((s.day - s.open) % DAYS);
+  if ((d.last ?? -1) >= monthStart) return false;
+  const gl = clearGoal(s);
+  return !((gl.present || gl.all <= 0) && rpSpare(s));
+}
+/** 月に 1 回の発掘の手：掘れる荒れ地があれば「掘る」、無ければ発表への手（次の荒れ地の許可・深い層のパネル）のうち、いま打てるもの */
+function digRoutine(s: P1State, goals: Move[]): Move[] {
+  if (!digDue(s)) return [];
+  const d = s.dig!;
+  const gl = clearGoal(s);
+  const why =
+    gl.present || gl.all <= 0
+      ? t('今月の発掘がまだです（研究ポイントが貯まります）', 'No dig yet this month (it earns research points)')
+      : t(`今月の発掘がまだです（研究ポイントと、発表のお題 ${gl.got} / ${gl.all}）`, `No dig yet this month (research points, and ${gl.got} / ${gl.all} targets to present)`);
+  const k = digSite(s);
+  if (k != null) return [mk({ id: 'dig', src: 'goal', stage: 'goal', why, title: t(`${wasteName(d.sector, k)}を掘る`, `Dig at the ${wasteName(d.sector, k)}`), go: { k: 'site', site: k }, free: true })];
+  const g = goals.find((m) => !m.block && m.id !== 'present');
+  return g ? [{ ...g, why }] : [];
+}
+
 // ---------------------------------------------------------------- まとめ：planMoves
 
 /** 研究ポイントが余っている：いま取れる研究パネルのいちばん安い値段の 3 倍より多い */
@@ -1217,7 +1254,7 @@ function keyOf(s: P1State): string {
     s.buildings.reduce((a, b) => a + (b.owner === 'me' ? Object.values(b.inv ?? {}).reduce<number>((p, n) => p + (n ?? 0), 0) + (b.left > 0 ? 100 : 0) : 0), 0),
     s.hirePool.join(','),
     Object.values(s.ads).reduce<number>((a, n) => a + ((n ?? 0) > 0 ? 1 : 0), 0),
-    d ? `${d.sites.map((x) => `${x.permit ? 1 : 0}${x.done ? 1 : 0}`).join('')}:${d.topics.length}:${d.cur}` : '',
+    d ? `${d.sites.map((x) => `${x.permit ? 1 : 0}${x.done ? 1 : 0}`).join('')}:${d.topics.length}:${d.cur}:${d.last ?? ''}` : '',
     s.presented.length,
     s.topStreak ?? 0,
     s.flags.digMeet ?? '',
@@ -1249,13 +1286,16 @@ function decide(s: P1State): Move[] {
   const tm = tplDue(s) ? tplMove(s) : null;
   if (tm) return [tm];
   // 1. 立ち上げ：工房・お店
+  // 立ち上げの「お店を建てる」（工房が工事中のあいだも、並べて建てられる。所見 W5Q1-06）
+  const firstShop = (): Move[] => [mk({ id: 'build:general_store', src: 'setup', stage: 'sell', why: t('作った物を売るお店を建てます', 'Build a shop to sell what you make'), title: t('お店を建てる', 'Build a shop'), cost: { money: P1B.general_store.cost, rp: 0, monthly: P1B.general_store.upkeep ?? 0 }, go: { k: 'build', id: 'general_store' } })];
   if (!myWorkshop(s)) {
-    if (mine.some((b) => b.id === 'workshop')) return [];
+    // 工房が工事中：お店がまだ無ければ「お店を建てる」。両方とも工事中なら、手は無い（次の一手は「完成を待つ」。nextstep.ts）
+    if (mine.some((b) => b.id === 'workshop')) return mine.some((b) => P1B[b.id]?.kind === 'shop') ? [] : firstShop();
     return [mk({ id: 'build:workshop', src: 'setup', stage: 'craft', why: t('まずは工房を建てます', 'Start with a workshop'), title: t('工房を建てる', 'Build a workshop'), cost: { money: P1B.workshop.cost, rp: 0, monthly: P1B.workshop.upkeep ?? 0 }, go: { k: 'build', id: 'workshop' } })];
   }
   if (!myShops(s).length) {
     if (mine.some((b) => P1B[b.id]?.kind === 'shop')) return stallMoves(s, null, () => goodsBalance(s), () => []).slice(0, 3);
-    return [mk({ id: 'build:general_store', src: 'setup', stage: 'sell', why: t('作った物を売るお店を建てます', 'Build a shop to sell what you make'), title: t('お店を建てる', 'Build a shop'), cost: { money: P1B.general_store.cost, rp: 0, monthly: P1B.general_store.upkeep ?? 0 }, go: { k: 'build', id: 'general_store' } })];
+    return firstShop();
   }
   let balMemo: GoodsBal[] | null = null;
   const bal = () => (balMemo ??= goodsBalance(s));
@@ -1303,8 +1343,10 @@ function decide(s: P1State): Move[] {
     const sk = jams.find((m) => m.id.startsWith('skill:') && m.cost.rp > 0 && !m.block) ?? (w && w.move.kind === 'skill' ? skillMove(s, w.move.id, 'rp', w.stage, why, w.units) : null);
     if (sk) rp.push({ ...sk, src: 'rp', why });
   }
-  // 並べる：発表への手（1 位を 2 か月）→ 止まり → 細い段（研究ポイントの余りは 2 番目）→ 発表への手
-  const pool = [...(first ? goals : []), ...stalls, ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)];
+  // 並べる：発表への手（1 位を 2 か月）→ 止まりのいちばんの手 → 月に 1 回の発掘 → 止まりの残り → 細い段（研究ポイントの余りは 2 番目）→ 発表への手
+  // 束 Q（所見 W5Q1-04）：発表できるなら、1 位を守る前でも先頭に出す（お題がそろったら、先に発表しておける）。
+  // 月に 1 回の発掘は、止まりを 1 つ直した次（止まりの手が何本も並ぶ月に、発掘が 1 度も先頭に来ないと、案内に従う人は掘らないまま）
+  const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...stalls.slice(0, 1), ...digRoutine(s, goals), ...stalls.slice(1), ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)];
   const out: Move[] = [];
   const held: Move[] = [];
   for (const m of pool) {

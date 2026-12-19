@@ -234,7 +234,8 @@ export function installPhoneBar(host: UxmHost, hud: { plate: HTMLElement; tags: 
     root.classList.toggle('uxm-plan', plan);
     if (plan) {
       const d = host.api.date(s);
-      const txt = d ? t(`▶ ${d.month}月`, `▶ M${d.month}`) : t('▶ 次の月', '▶ Next');
+      // 月の途中で計画中になったとき（発掘のあいだに月が替わった）は「つづける」（本体の midMonth と同じ決まり。所見 W5Q1-03）
+      const txt = d && d.day > 1 ? t('▶ つづける', '▶ Resume') : d ? t(`▶ ${d.month}月`, `▶ M${d.month}`) : t('▶ 次の月', '▶ Next');
       if (hudNext.textContent !== txt) hudNext.textContent = txt;
       hudNext.setAttribute('aria-label', t('次の月へ（札を閉じて月を始める）', 'Next month (closes this and starts the month)'));
     }

@@ -937,7 +937,7 @@ function renderHud() {
   const planOn = !!s.monthPause && !s.digRun;
   datePlan.hidden = !planOn;
   if (planOn) {
-    const txt = d ? t(`計画中 — ▶ で ${d.month} 月へ`, `Planning — ▶ starts M${d.month}`) : t('計画中 — ▶ で次の月へ', 'Planning — ▶ starts next month');
+    const txt = midMonth(d) ? t('計画中 — ▶ でつづける', 'Planning — ▶ resumes') : d ? t(`計画中 — ▶ で ${d.month} 月へ`, `Planning — ▶ starts M${d.month}`) : t('計画中 — ▶ で次の月へ', 'Planning — ▶ starts next month');
     if (datePlan.textContent !== txt) datePlan.textContent = txt;
   }
   // 月の進み：開店後は締めまでの日数、開店前は（最初の締めまでが決まっていないので）空
@@ -1433,7 +1433,10 @@ const ERR: Record<PlaceErr, string> = {
   revive: t('遺物の展示館は、復興した土地（掘りきった荒れ地）にだけ建てられる', 'The relic museum can only go on revived land (a dug-out wasteland)'),
 };
 /** 建てられない理由（建物ごと：展示館は会社で 1 つ） */
-const errOf = (id: string, e: PlaceErr) => (id === 'museum' && e === 'limit' ? t('遺物の展示館は会社で 1 つまで', 'Only one relic museum per company') : id === 'museum' && e === 'locked' ? t('遺物の展示館は、復興した土地（掘りきった荒れ地）ができると建てられる', 'The relic museum unlocks once you have revived land (a dug-out wasteland)') : ERR[e]);
+/** 束 Q（所見 W5Q1-08）：工房がまだ無いので建てられない（都に着いてすぐ旗艦店を置こうとしたとき、理由の無い「まだ建てられません」だった） */
+const needsWorkshop = (id: string) => id !== 'workshop' && id !== 'museum' && !s.buildings.some((x) => x.owner === 'me' && x.id === 'workshop');
+const NO_WORKSHOP = () => t('先に工房（本店）を建てよう', 'Build the workshop (HQ) first');
+const errOf = (id: string, e: PlaceErr) => (e === 'locked' && needsWorkshop(id) ? NO_WORKSHOP() : id === 'museum' && e === 'limit' ? t('遺物の展示館は会社で 1 つまで', 'Only one relic museum per company') : id === 'museum' && e === 'locked' ? t('遺物の展示館は、復興した土地（掘りきった荒れ地）ができると建てられる', 'The relic museum unlocks once you have revived land (a dug-out wasteland)') : ERR[e]);
 
 function lockNote(id: string): string {
   const b = P1B[id];
@@ -1753,6 +1756,7 @@ function reasonOf(err: PlaceErr | 'spot' | null): string {
   if (err === 'road') return t('道路に面していません', 'Doesn’t face a road');
   if (err === 'money') return t('資金が足りません', 'Not enough funds');
   if (placing.up && err === 'locked') return t('光っている場所を選んでね', 'Pick a glowing spot');
+  if (err === 'locked' && needsWorkshop(placing.id)) return NO_WORKSHOP();
   return ERR[err];
 }
 /** 段 FACTORY1a：建て替えの名前（「町工場（1×2）」など） */
@@ -2974,6 +2978,9 @@ function capitalCheck() {
   if (lessonQ.length || lessonWait || s.lessons?.fresh.length) return;
   if ((c.shown ?? 0) < c.act && c.act <= 3 && uxc.title) return capitalTitle(() => openCapital(ctx, money, ctx.showShop!));
   if (unseenReports(c).length) return openCapital(ctx, money, ctx.showShop!, 'report');
+  // 束 Q（所見 W5Q1-09）：3 幕の月の結果が出たら、札を 1 回だけ自分で開く（先月の勝ち負けと数え方 → 今月の王者の手 → カードを出す）
+  // （月次報告がこれから開く・発掘のあいだ持ち越している・流れの案内のあとに出す、のあいだは待つ：報告 → 札の順）
+  if (c.act === 3 && c.duel && c.duel.log.length > (c.logSeen ?? 0) && !reportSoon && !tourReport && !heldNews.length && !s.digRun) return openCapital(ctx, money, ctx.showShop!);
 }
 /** 束 Q・W4C：いまの幕の題のカード（幕が変わったとき 1 回）→ then */
 function capitalTitle(then: () => void) {
@@ -3151,18 +3158,25 @@ const nextMini = btn(
   'isl-next-mini',
 );
 nextMini.title = t('次の月へ（計画中。▶⏩ でも進む）', 'Next month (planning; ▶⏩ also starts it)');
+/**
+ * 月の途中で計画中になった（発掘のあいだに月が替わり、戻ってきたら 3 月 12 日、のようなとき）。
+ * キーは「N 月に進む」ではなく「つづける」（もう N 月は始まっている。所見 W5Q1-03）
+ */
+function midMonth(d: ReturnType<typeof date>): boolean {
+  return !!d && d.day > 1;
+}
 function renderNext() {
   if (nextLeaving) return;
   const d = date(s);
   const head = s.monthPause && !s.digRun && !placing && !tour && !nextOverSheet() ? root.querySelector('.isl-sheet .isl-sheet-head') : null;
   if (head) {
-    const mini = d ? t(`▶ ${d.month} 月へ`, `▶ M${d.month}`) : t('▶ 次の月へ', '▶ Next month');
+    const mini = midMonth(d) ? t('▶ つづける', '▶ Resume') : d ? t(`▶ ${d.month} 月へ`, `▶ M${d.month}`) : t('▶ 次の月へ', '▶ Next month');
     if (nextMini.textContent !== mini) nextMini.textContent = mini;
     if (nextMini.parentElement !== head) head.insertBefore(nextMini, head.lastElementChild);
   } else if (nextMini.parentElement) nextMini.remove();
   const show = nextShown();
   if (show) {
-    const label = d ? t(`${d.month} 月に進む ▶`, `Go to M${d.month} ▶`) : t('次の月に進む ▶', 'Next month ▶');
+    const label = midMonth(d) ? t('つづける ▶', 'Resume ▶') : d ? t(`${d.month} 月に進む ▶`, `Go to M${d.month} ▶`) : t('次の月に進む ▶', 'Next month ▶');
     if (nextBig.textContent !== label) nextBig.textContent = label;
   }
   if (nextBtn.hidden === show) {
@@ -3359,7 +3373,7 @@ let welcomeUntil = 0;
 let welcomeLine: string | null = null;
 function nextNow(): NextStep | null {
   const now = performance.now();
-  const key = [s.tut, s.reports.length, s.flags.learn, s.skills.length, s.staff.length, s.monthPause ? 1 : 0, Math.sign(s.money), s.buildings.length, menu ?? '', sheetOpen() ? 1 : 0, s.capital?.act ?? 0, s.finale?.done ? 1 : 0].join('|');
+  const key = [s.tut, s.reports.length, s.flags.learn, s.skills.length, s.staff.length, s.monthPause ? 1 : 0, Math.sign(s.money), s.buildings.length, menu ?? '', sheetOpen() ? 1 : 0, s.capital?.act ?? 0, s.capital?.duel?.card ?? '', s.capital?.duel?.log.length ?? 0, s.capital?.won ? 1 : 0, s.finale?.done ? 1 : 0, s.cleared ? 1 : 0, s.gateOpen ? 1 : 0, s.land ? 1 : 0, s.buildings.reduce((n, b) => n + (b.owner === 'me' && b.left > 0 ? 1 : 0), 0)].join('|');
   if (nextCache && nextCache.key === key && now - nextCache.at < 3000) return nextCache.v;
   let v: NextStep | null = null;
   try {
@@ -3382,6 +3396,8 @@ function nextGo(g: NextGo | null) {
   if (g.k === 'chief') return startPresent();
   if (g.k === 'capital') return openCapital(ctx, money, ctx.showShop!);
   if (g.k === 'ayumi') return openAyumi();
+  if (g.k === 'gate') return showGate();
+  if (g.k === 'land') return goSub('strategy', 'land');
   if (g.k === 'surplus') return void surplusOpen();
 }
 /** 束 Q（W3A）：余った資金の行き先の 1 枚（p1/surplusui.ts。月次報告の行のキーからも：notego.ts） */
@@ -5719,7 +5735,7 @@ uxSoundInit({
   ambient: () => (digOpen() || root.querySelector('.uxs-bench-stage') ? 'hammer' : uxSceneNow() === 'map' && !sheetOpen() ? 'waves' : null),
 });
 // 束 Q（W2D）：節目の祝い（p1/cheerfx.ts）
-cheerInit({ root, s: () => s, save, free: () => !arriveBusy && !storyPlaying && !storyCard && !talkQ.length && !moving && !placing && !menu && !pop && !sheetOpen() && !root.querySelector('.isl-modal, .isl-rp-reveal, .isl-talk, .uxf-win'), openTrophies: () => openTrophies(ctx), openDept: (d) => goSub(d, subsOf(d)[0]?.key ?? ''), openRanking: () => openRanking(ctx), money: () => statMoney, camWide: (k) => ((cam.x = 0), (cam.y = (s.n - 1) * 55), (cam.zoom = homeZoom(DPR, innerWidth < 600) * k), (tween = null), (dirty = true)), camHome: (ms) => { const z1 = homeZoom(DPR, innerWidth < 600); const at = homeAt(z1) ?? { x: 0, y: (s.n - 1) * 55 }; tween = { x0: cam.x, y0: cam.y, x1: at.x, y1: at.y, z0: cam.zoom, z1, t0: performance.now(), dur: ms }; } });
+cheerInit({ root, s: () => s, save, free: () => !arriveBusy && !storyPlaying && !storyCard && !talkQ.length && !moving && !placing && !menu && !pop && !sheetOpen() && !root.querySelector('.isl-modal, .isl-rp-reveal, .isl-talk, .uxfw-win'), openTrophies: () => openTrophies(ctx), openDept: (d) => goSub(d, subsOf(d)[0]?.key ?? ''), openRanking: () => openRanking(ctx), money: () => statMoney, camWide: (k) => ((cam.x = 0), (cam.y = (s.n - 1) * 55), (cam.zoom = homeZoom(DPR, innerWidth < 600) * k), (tween = null), (dirty = true)), camHome: (ms) => { const z1 = homeZoom(DPR, innerWidth < 600); const at = homeAt(z1) ?? { x: 0, y: (s.n - 1) * 55 }; tween = { x0: cam.x, y0: cam.y, x1: at.x, y1: at.y, z0: cam.zoom, z1, t0: performance.now(), dur: ms }; } });
 
 // ---------------------------------------------------------------- 時間
 
@@ -6883,6 +6899,8 @@ function qaOpen(id: string): true | string {
       return e ?? 'ok';
     },
     panel: () => openCapital(ctx, money, ctx.showShop!),
+    /** 都の札・題のカードが自分で開かないとき、どの条件で待っているか（確かめ用） */
+    why: () => ({ arriveBusy, moving, placing: !!placing, pop: !!pop, tour: !!tour, sheet: sheetOpen(), talk: talkQ.length, story: storyPlaying, card: storyCard, modal: !!root.querySelector('.isl-modal, .isl-rp-reveal, .isl-picker, .uxs-title'), waiting: storyWaiting(), lesson: !!(lessonQ.length || lessonWait || s.lessons?.fresh.length), reportSoon, tourReport: !!tourReport, held: heldNews.length, dig: !!s.digRun }),
     /** 町の長の家のマス（発表の吹き出しを開く撮影用） */
     chief: () => {
       const b = chiefHome(s);

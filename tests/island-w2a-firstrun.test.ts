@@ -10,6 +10,7 @@ import { AWAY_MS, goalItems, hasBuyer, learnDue, learnItems, learnOn, learnPart,
 import { TALK_MAX, talkLen, TOUR } from '../src/island/p1/mine';
 import { finishNow } from '../src/island/p1/model';
 import type { Move } from '../src/island/p1/planmoves';
+import { planReset } from '../src/island/p1/planmoves';
 import { ensureCapital } from '../src/island/p1/capital';
 
 /** 手引きの会話の文：1 枚 60 字まで・文は 2 つまで（5 字までの合いの手は数えない） */
@@ -273,6 +274,83 @@ describe('次の一手（束 Q・W2A）', () => {
     expect(f.title).toBe('Lime 復興 完了');
     expect(f.plain).toBe(true);
     expect(f.go).toEqual({ k: 'ayumi' });
+  });
+  it('都の 3 幕：今月のカードを出すまでは「カードを出す」（押すと都の札）。出したあとは、都の売上を伸ばす手（先月の王者との差つき）。王者に勝ったあとは発表の準備。所見 W5Q1-09', () => {
+    const s = newP1(13, 'L', 'l1');
+    s.tut = TUT_DONE;
+    s.flags.learn = 'done';
+    const c = ensureCapital(s)!;
+    c.act = 3;
+    c.duel = { champ: 'x', round: 2, wins: 0, losses: 1, move: 'ads', card: null, log: [{ move: 'ads', card: 'brand', fit: 'good', mine: 104, champ: 300, win: false, sales: 80, cheer: 1 }], try: 0 };
+    const moves = () => [{ id: 'a', title: '調達係を置く', why: '① 調達が細い' }, { id: 'b', title: '手 B' }] as Move[];
+    const a = nextStep(s, moves)!;
+    expect(a.title).toBe('都の総力戦：今月のカードを出す');
+    expect(a.go).toEqual({ k: 'capital' });
+    expect(a.items.map((x) => x.label)).toContain('先月は王者まで あと 196 G');
+    // カードを出したあと：売上を伸ばす手が次の一手（押すと確かめの 1 枚）
+    c.duel.card = 'brand';
+    const b = nextStep(s, moves)!;
+    expect(b.kind).toBe('move');
+    expect(b.title).toBe('調達係を置く');
+    expect(b.go).toMatchObject({ k: 'move' });
+    expect(b.items.map((x) => x.label)).toEqual(['先月は王者まで あと 196 G', '① 調達が細い', '手 B']);
+    // 打てる手が無ければ、都の札のまま
+    expect(nextStep(s, noMoves)!.go).toEqual({ k: 'capital' });
+    // 王者に勝ったあと：発表の準備（掘る・発表する）の手が次の一手
+    c.won = true;
+    const w = nextStep(s, () => [{ id: 'dig', title: '荒れ地を掘る（今月の発掘）' }] as Move[])!;
+    expect(w.title).toBe('荒れ地を掘る（今月の発掘）');
+    expect(w.items[0].label).toMatch(/王者に勝った/);
+  });
+  it('町を制覇したあとは、次の町への道が次の一手（関所を開く → ランドマップ）。所見 W5Q1-05', () => {
+    const s = month2();
+    s.flags.learn = 'done';
+    s.cleared = true;
+    const a = nextStep(s, oneMove('小型トラックを入れる'))!;
+    expect(a.title).toBe('関所を開いて、次の町へ');
+    expect(a.go).toEqual({ k: 'gate' });
+    expect(a.items[0].label).toMatch(/^通行料 [\d,]+ G/);
+    expect(a.items.map((x) => x.label)).toContain('小型トラックを入れる');
+    // 関所を開けたあと（ランドが開いている）
+    s.gateOpen = true;
+    const b = nextStep(s, noMoves)!;
+    expect(b.title).toBe('ランドマップで、次の町を選ぶ');
+    expect(b.go).toEqual({ k: 'land' });
+    // 資金がマイナスなら、立て直しが先
+    s.money = -1;
+    expect(nextStep(s, noMoves)!.go).toEqual({ k: 'rescue' });
+  });
+  it('新しい町：工房が工事中ならお店を建てる手。両方とも工事中なら「完成を待つ（あと N 日）」。所見 W5Q1-06', () => {
+    const s = newP1(13, 'C', 'c2');
+    s.tut = TUT_DONE;
+    s.flags.learn = 'done';
+    expect(nextStep(s)!.title).toBe('工房を建てる');
+    // 工房を建て始めた（工事中）
+    s.buildings.push({ uid: s.nextUid++, id: 'workshop', i: 1, j: 1, dir: 'rd', left: 7, owner: 'me' });
+    planReset();
+    const a = nextStep(s)!;
+    expect(a.kind).toBe('move');
+    expect(a.title).toBe('お店を建てる');
+    // お店も建て始めた
+    s.buildings.push({ uid: s.nextUid++, id: 'general_store', i: 3, j: 1, dir: 'rd', left: 5.2, owner: 'me' });
+    planReset();
+    s.monthPause = true;
+    const b = nextStep(s)!;
+    expect(b.title).toBe('よろず屋の完成を待つ（あと 6 日）');
+    expect(b.plain).toBe(true);
+    expect(b.go).toEqual({ k: 'month' });
+    s.monthPause = false;
+    expect(nextStep(s)!.go).toBeNull();
+  });
+  it('都でも、工房がまだ無いあいだは「工房を建てる」が先（旗艦店は工房のあと）。所見 W5Q1-08', () => {
+    const s = newP1(13, 'L', 'l1');
+    s.tut = TUT_DONE;
+    s.flags.learn = 'done';
+    expect(ensureCapital(s)?.act).toBe(1);
+    planReset();
+    const a = nextStep(s)!;
+    expect(a.kind).toBe('move');
+    expect(a.title).toBe('工房を建てる');
   });
   it('新しい町の最初の月（月次報告なし）でも空にならない', () => {
     const s = newP1(13, 'C', 'c2');

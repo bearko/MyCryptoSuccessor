@@ -20,6 +20,9 @@ import {
   capitalMet,
   capitalMonth,
   capitalPull,
+  cheerOf,
+  duelLast,
+  duelMul,
   fitOf,
   flagshipOf,
   headDays,
@@ -259,12 +262,20 @@ describe('4. 3 幕：王者との 3 か月', () => {
     capitalMonth(s, { revenue: 0, area: [] });
     const d = c.duel!;
     const base = capitalPull(s);
+    expect(duelMul(s)).toEqual({ fit: CAPITAL.duel.fit.none, cheer: 1, mul: 1 });
     const card = bestCard(s, d.move)!;
     expect(playCard(s, card)).toBeNull();
-    expect(capitalPull(s) / base).toBeCloseTo(CAPITAL.duel.fit[fitOf(d.move, card)] / CAPITAL.duel.fit.none, 5);
+    // 束 Q（所見 W5Q1-09）：相性は売り場の強さ（需要）ではなく、その月の数え（都の売上 × 相性 × 声援）に掛かる。品が足りない月でも同じだけ効く
+    expect(capitalPull(s)).toBe(base);
+    const fit = CAPITAL.duel.fit[fitOf(d.move, card)];
+    expect(fit).toBe(CAPITAL.duel.fit.good);
+    expect(duelMul(s).mul).toBeCloseTo(fit, 5);
     expect(playCard(s, 'nope')).toBe('hand');
     const champ = rivalsOf('l1').find((r) => r.id === d.champ)!.name;
-    capitalMonth(s, { revenue: 200, area: [{ name: champ, sales: 100, me: false }] });
+    // 売上 80 は王者 100 に届かないが、効くカード（×1.3）で 104 と数えて 1 勝
+    const log = capitalMonth(s, { revenue: 80, area: [{ name: champ, sales: 100, me: false }] })!;
+    expect(log).toMatchObject({ sales: 80, mine: 104, champ: 100, win: true, cheer: 1 });
+    expect(duelLast(s)).toMatchObject({ mine: 104, gap: 0 });
     expect(d.wins).toBe(1);
     expect(d.round).toBe(2);
     capitalMonth(s, { revenue: 200, area: [{ name: champ, sales: 100, me: false }] });
@@ -292,6 +303,36 @@ describe('4. 3 幕：王者との 3 か月', () => {
     expect([c.duel!.wins, c.duel!.losses]).toEqual([0, 0]);
     expect(aidPerMonth(s)).toBeGreaterThan(aid0);
     expect(c.won).toBeFalsy();
+  });
+  it('やり直すたびに、都の声援が +25%（数えに掛かる・上限 +100%）。王者の半分の売上でも、カードを出し続ければ 3 回目のやり直しで届く', () => {
+    const s = inCap();
+    act1(s);
+    const c = s.capital!;
+    for (const d of ['marketing', 'logistics', 'sales', 'support', 'systems', 'rnd', 'hr'] as DeptId[]) c.tasks[d] = { done: s.day, by: 'self' };
+    capitalMonth(s, { revenue: 0, area: [] });
+    expect(cheerOf(c)).toBe(1);
+    const champ = () => rivalsOf('l1').find((r) => r.id === c.duel!.champ)!.name;
+    // 王者の素の売上 100 に、手の上乗せ（やり直すたびに弱まる）を足した数と比べる。自社は 50 のまま（品が足りず、売上が増えない会社）
+    const month = () => {
+      playCard(s, bestCard(s, c.duel!.move)!);
+      const d = c.duel!;
+      const pow = MOVES[d.move].pow * Math.max(0, 1 - CAPITAL.duel.tire * (c.retries ?? 0));
+      return capitalMonth(s, { revenue: 50, area: [{ name: champ(), sales: 100 * (1 + pow), me: false }] })!;
+    };
+    let months = 0;
+    while (!c.won && months < 24) {
+      month();
+      months++;
+    }
+    expect(c.won).toBe(true);
+    expect(c.retries).toBeLessThanOrEqual(3);
+    expect(months).toBeLessThanOrEqual(9);
+    expect(cheerOf({ retries: 99 })).toBe(1 + CAPITAL.duel.cheerCap);
+    // 記録に、数える前の売上と声援が残る（札の「先月の結果」に出す）
+    const last = c.duel!.log[c.duel!.log.length - 1];
+    expect(last.sales).toBe(50);
+    expect(last.cheer).toBeGreaterThan(1);
+    expect(last.mine).toBe(Math.round(50 * CAPITAL.duel.fit.good * last.cheer!));
   });
   it('月の締め（endMonth）でも 3 幕が進み、2 勝 ＋ 発表済みなら制覇', () => {
     const s = inCap();

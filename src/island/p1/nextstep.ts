@@ -10,9 +10,10 @@
  */
 import { t } from '../../i18n';
 import { TOP_STREAK, type Mat } from './data';
-import { clearGoal, has, myShops, recipeOf, type P1State } from './model';
-import { planMoves, type Move } from './planmoves';
-import { capitalLine } from './capital';
+import { DEF } from '../defs';
+import { clearGoal, gateToll, has, myShops, recipeOf, type P1State } from './model';
+import { digDue, planMoves, type Move } from './planmoves';
+import { capitalLine, duelLast } from './capital';
 import { lampItems, lampsOf } from './goallamps';
 import { surplusOf } from './surplus';
 
@@ -32,6 +33,9 @@ export type NextGo =
   /** 束 Q（W4C・W4D）：都の総力戦の札を開く／物語を読み返す（あゆみ） */
   | { k: 'capital' }
   | { k: 'ayumi' }
+  /** 束 Q（所見 W5Q1-05）：関所へ寄る（開通の吹き出し）／ランドマップを開く */
+  | { k: 'gate' }
+  | { k: 'land' }
   /** 束 Q（W3A）：余った資金の行き先の 1 枚 */
   | { k: 'surplus' };
 export interface NextStep {
@@ -106,9 +110,32 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   const ms = moves(s).filter((m) => m.id !== 'dig' || !s.digRun);
   // 束 Q（W4C）：都では、いまの幕が次の一手（1 幕 旗を立てる → 2 幕 11 部門 → 3 幕 王者との 3 か月）。その下に、いま効く手を 2 つまで
   const cap = capitalLine(s);
-  if (cap) {
-    const items: NextItem[] = [{ label: cap.text, st: cap.act >= 4 ? ('done' as NextState) : ('todo' as NextState) }, ...ms.slice(0, 2).map((m) => ({ label: m.title, st: 'todo' as NextState }))];
-    return { kind: 'goal', title: t(`都の総力戦：${cap.title}`, `Capital showdown: ${cap.title}`), items, go: { k: 'capital' } };
+  // （都でも、工房とお店がまだ無いあいだは、立ち上げの手が先：旗艦店は工房のあとでないと建てられない。所見 W5Q1-08）
+  if (cap && ms[0]?.src !== 'setup') {
+    // 束 Q（所見 W5Q1-09）：3 幕は、今月のカードを出すまでが「都の総力戦」。出したあと（と、王者に勝ったあと）は、都の売上を伸ばす手・発表の準備が次の一手
+    //（カードだけでは届かないとき、何をすればよいかが出ていなかった：札は「カードを出す」としか言わない）
+    const c = s.capital;
+    const duel = c?.act === 3 && !c.won ? c.duel : null;
+    const last = duelLast(s);
+    const gap: NextItem[] = duel && last && !last.win ? [{ label: t(`先月は王者まで あと ${last.gap.toLocaleString('en-US')} G`, `Last month: ${last.gap.toLocaleString('en-US')} G short of the champion`), st: 'todo' }] : [];
+    if (c?.act === 3 && (c.won || duel?.card) && ms.length) {
+      const top = ms[0];
+      const head: NextItem[] = c.won ? [{ label: cap.text, st: 'booked' }] : gap.length ? gap : [{ label: cap.text, st: 'booked' }];
+      const list = [...head, ...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : []), ...ms.slice(1, 3).map((m) => ({ label: m.title, st: 'todo' as NextState }))].slice(0, 3);
+      return { kind: 'move', title: top.title, items: list, go: { k: 'move', move: top } };
+    }
+    const items: NextItem[] = [{ label: cap.text, st: cap.act >= 4 ? ('done' as NextState) : ('todo' as NextState) }, ...gap, ...ms.slice(0, 2).map((m) => ({ label: m.title, st: 'todo' as NextState }))].slice(0, 3);
+    const title = duel && !duel.card ? t('都の総力戦：今月のカードを出す', 'Capital showdown: play this month’s card') : t(`都の総力戦：${cap.title}`, `Capital showdown: ${cap.title}`);
+    return { kind: 'goal', title, items, go: { k: 'capital' } };
+  }
+  // 束 Q（所見 W5Q1-05）：町を制覇したあとは、次の町への道が次の一手（関所を開く → ランドマップで町を選ぶ）。その下に、いま効く手を 2 つまで
+  if (s.cleared && !cap) {
+    const more: NextItem[] = ms.slice(0, 2).map((m) => ({ label: m.title, st: 'todo' as NextState }));
+    if (!s.gateOpen && !s.land) {
+      const toll = gateToll(s);
+      return { kind: 'goal', title: t('関所を開いて、次の町へ', 'Open the gate to the next town'), items: [{ label: t(`通行料 ${toll.toLocaleString('en-US')} G${s.money < toll ? `（あと ${(toll - Math.floor(s.money)).toLocaleString('en-US')} G）` : ''}`, `Toll ${toll.toLocaleString('en-US')} G${s.money < toll ? ` (${(toll - Math.floor(s.money)).toLocaleString('en-US')} G short)` : ''}`), st: s.money >= toll ? ('booked' as NextState) : ('todo' as NextState) }, ...more], go: { k: 'gate' } };
+    }
+    return { kind: 'goal', title: t('ランドマップで、次の町を選ぶ', 'Pick the next town on the land map'), items: [{ label: t('この町は制覇しました', 'This town is conquered'), st: 'done' as NextState }, ...more], go: { k: 'land' } };
   }
   // 束 Q（W3A・R1-09）：1 位は守ったのに発表がまだ（発表待ち）：「あと お題 N つ：荒れ地へ」（案内の層の発表への手 stage 'goal' へ）
   const lp = lampsOf(s);
@@ -122,7 +149,18 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   if (ms.length) {
     const top = ms[0];
     const items: NextItem[] = ms.slice(1, 3).map((m) => ({ label: m.title, st: 'todo' as NextState }));
-    return { kind: 'move', title: top.title, items: [...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : []), ...items].slice(0, 3).concat(spareItem), go: { k: 'move', move: top } };
+    // 束 Q（所見 W5Q1-04）：計画中は、月が始まったあとの「今月の発掘」を先に知らせる（掘り始めると月が始まるので、計画の手が先）
+    const digSoon = !!s.monthPause && digDue({ ...s, monthPause: false } as P1State);
+    const list = [...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : []), ...items].slice(0, digSoon ? 2 : 3);
+    if (digSoon) list.push({ label: t('月が始まったら、荒れ地を掘る（今月の発掘）', 'Once the month starts: dig at a wasteland (this month’s dig)'), st: 'todo' });
+    return { kind: 'move', title: top.title, items: list.concat(spareItem), go: { k: 'move', move: top } };
+  }
+  // 束 Q（所見 W5Q1-06）：打てる手が無く、最初の建物が工事中：「完成を待つ（あと N 日）」。時間が止まっていれば、押すと月が始まる
+  const wait = !myShops(s).length ? s.buildings.filter((b) => b.owner === 'me' && b.left > 0).sort((a, b) => a.left - b.left)[0] : undefined;
+  if (wait) {
+    const nm = DEF[wait.id]?.name ?? wait.id;
+    const days = Math.max(1, Math.ceil(wait.left));
+    return { kind: 'goal', title: t(`${nm}の完成を待つ（あと ${days} 日）`, `Waiting for the ${nm} (${days} days)`), items: s.monthPause ? [{ label: t('押すと時間が進み、工事が進みます', 'Press to let time run; construction continues'), st: 'todo' as NextState }] : [], go: s.monthPause ? { k: 'month' } : null, plain: true };
   }
   // 打てる手が無く、お金が余っている：行き先を選ぶ 1 枚へ（月末ポーズのあいだは次の月が先）
   if (spare > 0 && !s.monthPause) return { kind: 'goal', title: t(`余っている資金 ${spare.toLocaleString('en-US')} G：行き先を選ぶ`, `Spare funds ${spare.toLocaleString('en-US')} G: choose where`), items: goalItems(s), go: { k: 'surplus' } };
