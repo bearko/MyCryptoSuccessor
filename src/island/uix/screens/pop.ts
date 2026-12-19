@@ -269,7 +269,8 @@ export function installPop(host: UxmHost) {
     if (fresh) {
       open = true;
       place();
-      // カメラが寄りきる少し前に、吹き出しが立ち上がる（見本と同じ 300ms。動きを減らすときはすぐ）
+      // 束 Q（W1C2）R5-03：吹き出しは押した次のコマから、カメラの寄りと並べて立ち上がる（前は寄りきる少し前の 300ms まで待っていた。
+      // 置き場所は地図を描くコマごとに place() で建物に合わせ直す）。キーは出た瞬間から押せる
       const b0 = bubble;
       const rise = () => {
         riseT = 0;
@@ -285,7 +286,7 @@ export function installPop(host: UxmHost) {
       if (isCalm() || !camMoving) rise();
       else {
         stage.style.visibility = 'hidden';
-        riseT = window.setTimeout(rise, 300);
+        riseT = window.setTimeout(rise, 0);
       }
       camMoving = false;
     } else {

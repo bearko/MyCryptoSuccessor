@@ -88,6 +88,8 @@ My Crypto Successor の UI・部品・動きを作り直すための決まりと
 - **絵文字 → ドットの絵の表は 1 つ**（`icons.ts` の `EMOJI_DOT`）。着せ替え（`c-dress.ts` の `EMOJI_ICO`＝この表そのもの）・経営企画ほかの今の要素の札（`k-icons.ts` の `K_EMOJI`）・地図の上の札（`land.ts`）が引く。段によって別の絵にしたい字（経営企画の 🏆＝杯・📊＝棒・📜＝書類、地図の札の 📖＝本・💥＝炎 など）だけ、その段の表で上に重ねる。「▲▼★✓」のような字として読める記号は、全段の表には入れない（お知らせの字が絵に替わらないように）。
 - 上掛けの canvas は 1 枚（`fx.ts`）：金貨・火花・紙ふぶき・押した印・網目の幕。動かすものが無いあいだは描かない。粒は 260 個まで。
 - 網目の幕は `wipe(origin, mid, { label, reverse })`：閉じる 230ms・止まる 50ms・晴れる 250ms。`mid` で裏の画面を入れ替える。
+  - 束 Q（W1C2）：**ふだんの札の出入りは短い幕**（`WIPE_QUICK`）。開く：閉じる 120ms・止まる 0・晴れる 160ms（字の札なし。中身は 0.2 秒で見えはじめ 0.3 秒で晴れきる）。閉じる：暗転も「地図」の札もなく、札を消してから晴れる半分だけ 160ms。長い幕は題の画面ほか節目に残す。札から札・中のタブは今までどおり幕なし。
+  - 建物の吹き出しは、押した次のコマから寄りと並べて立ち上がる（前は寄りきる少し前の 300ms まで待っていた）。
 
 ### 音の口
 `src/island/uix/sound.ts` の `uxSfx(name, { pitch, voice, step })`。部品はこれを呼ぶだけ。名前は `press`・`release`・`open`・`close`・`page`・`tab`・`lever`・`clunk`・`lamp`・`coin`・`cash`・`deny`・`confirm`・`rankup`・`conquest`・`build`・`done`・`tick`・`blip`・`toggle`・`slide`・`error`。
