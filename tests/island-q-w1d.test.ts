@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SUB_DEFS, opensFirst } from '../src/island/p1/menus';
+import { loadKeep } from '../src/island/p1/savekeep';
 import { ghostClick, safe } from '../src/island/uix/screens/s-press';
 
 const src = (f: string) => readFileSync(new URL(`../src/island/${f}`, import.meta.url), 'utf8');
@@ -77,5 +78,39 @@ describe('R7-01・R3-20：発掘のあいだに月が締まったら、町に戻
     expect(M).toContain('digSummaryDue = end.crossed ? end : null;');
     expect(M).toMatch(/function showDigSummary\(end: RunEnd\) \{\n\s*digSummaryDue = null;/);
     expect(M).toMatch(/const due = digSummaryDue;\s*if \(due && !digOpen\(\)\) showDigSummary\(due\);/);
+  });
+});
+
+describe('R7-03：読めないセーブは控えに残してから新しく始める', () => {
+  const mem = (init: Record<string, string> = {}) => {
+    const m = new Map(Object.entries(init));
+    return { m, getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null };
+  };
+  const parse = (raw: string) => {
+    const o = JSON.parse(raw) as { v?: number };
+    return o.v === 1 ? o : null;
+  };
+  it('読めたら控えを作らない・無ければ何もしない', () => {
+    const st = mem({ k: '{"v":1}' });
+    expect(loadKeep(st, 'k', parse, 5)).toEqual({ state: { v: 1 }, broken: null });
+    expect(loadKeep(mem(), 'k', parse, 5)).toEqual({ state: null, broken: null });
+    expect(st.m.size).toBe(1);
+  });
+  it('切れた JSON・新しい版：元の文字を控えへ写す（元のキーも消さない）。控えは新しい 2 つまで', () => {
+    const st = mem({ k: '{"v":1' });
+    const r = loadKeep(st, 'k', parse, 10);
+    expect(r).toEqual({ state: null, broken: 'k.broken-10' });
+    expect(st.m.get('k.broken-10')).toBe('{"v":1');
+    st.m.set('k', '{"v":29}');
+    loadKeep(st, 'k', parse, 20);
+    st.m.set('k', '{"v":30}');
+    loadKeep(st, 'k', parse, 30);
+    expect([...st.m.keys()].filter((k) => k.includes('broken')).sort()).toEqual(['k.broken-20', 'k.broken-30']);
+    expect(st.m.get('k.broken-30')).toBe('{"v":30}');
+  });
+  it('本体は loadKeep で読み、読めなかったら知らせる', () => {
+    const M = src('p1/main.ts');
+    expect(M).toContain('const r = loadKeep(localStorage, SAVE, deserializeP1, Date.now());');
+    expect(M).toContain('if (brokenSave) setTimeout(() => toast(');
   });
 });

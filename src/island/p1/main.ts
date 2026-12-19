@@ -170,6 +170,7 @@ import { openOrg } from './orgui';
 import { openSkills } from './tree';
 import { goalSeen, goalStep } from './goal';
 import { openSide } from './side';
+import { loadKeep } from './savekeep';
 import { opensFirst, resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
 import { openGrowth } from './growthui';
 import { openCharisma } from './hrui';
@@ -223,17 +224,21 @@ const TEST = q.get('test') === '2';
 const SAVE = 'mycryptoisland.p1.v2';
 const GUIDE = 'mycryptoisland.p1.guide';
 
+/** 読めなかったセーブの控えのキー（読めたとき・無いときは null） */
+let brokenSave: string | null = null;
 function load(): P1State {
   try {
-    const raw = localStorage.getItem(SAVE);
-    const s = raw ? deserializeP1(raw) : null;
-    if (s) return s;
+    // 読めないセーブは控えへ写してから新しく始める（すぐあとの save() で上書きして消さない。束 Q：R7-03）
+    const r = loadKeep(localStorage, SAVE, deserializeP1, Date.now());
+    brokenSave = r.broken;
+    if (r.state) return r.state;
   } catch {
     // 保存先が使えないときは新しく始める
   }
   return newP1();
 }
 let s = load();
+if (brokenSave) setTimeout(() => toast(t('前のセーブを読めなかったので、新しく始めました（前のセーブは控えに残してあります）', 'Could not read your previous save, so a new game started (a backup of it was kept)')), 2500);
 // チュートリアルの段の並びが変わっていたら、今いるべき段に置き直す
 tutFix(s);
 function save() {
