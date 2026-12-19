@@ -816,7 +816,11 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
               moves.push('dig:発掘 15 秒（行）');
               count('dig');
             }
-          } else if (go?.k === 'chief' || (go?.k === 'move' && go.move.id === 'present')) lineMove();
+          } else if (go?.k === 'chief' || (go?.k === 'move' && go.move.stage === 'goal')) {
+            // 「発表する」と、発表への手（次の荒れ地の発掘許可・深い層のパネル）は、月が進んでいるあいだに行に出たら、そのとおりにする
+            //（人が押す通しと同じ従い方。束 Q・通しの確かめ 2 回目）
+            lineMove();
+          }
         }
       } else if (setupTown()) {
         // 立ち上げ（その町の最初の締めの前）：上の帯の札を 1 日 1 手（工房 → お店 → 止まっている段の改善案）
