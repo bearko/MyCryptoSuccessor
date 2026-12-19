@@ -170,6 +170,8 @@ import { openOrg } from './orgui';
 import { openSkills } from './tree';
 import { goalSeen, goalStep } from './goal';
 import { openSide } from './side';
+import { openRescue } from './rescueui';
+import { rescueDue } from './rescue';
 import { resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
 import { openGrowth } from './growthui';
 import { openCharisma } from './hrui';
@@ -3110,9 +3112,17 @@ function tutTick() {
   }
 }
 
-/** 資金が少なくなったら、一度だけマインちゃんが「他店でバイト」を紹介する */
+/**
+ * 資金が少なくなったら、一度だけマインちゃんが「他店でバイト」を紹介する。
+ * 資金が 0 を切っている月は、月に 1 回「立て直す」札（束 Q・R2-04。p1/rescueui.ts）
+ */
 function sideIntro() {
-  if (s.flags.side || s.money > SIDE.rescue || !tutFree() || !myWorkshop(s)) return;
+  if (!tutFree() || !myWorkshop(s)) return;
+  if (s.flags.side && s.money < 0 && !root.querySelector('.isl-picker') && rescueDue(s)) {
+    save();
+    return openRescue(ctx, () => goSub('hr', 'side'));
+  }
+  if (s.flags.side || s.money > SIDE.rescue) return;
   s.flags.side = true;
   save();
   talk(
