@@ -27,7 +27,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { openGame, parseArgs } from './lib.mjs';
 
-const a = parseArgs(process.argv.slice(2), ['verbose', 'help']);
+const a = parseArgs(process.argv.slice(2), ['verbose', 'help', 'measure']);
 if (a.help) {
   console.log('使い方は scripts/qa/tut-run.mjs の頭のコメント（docs/QA_KIT.md）');
   process.exit(0);
@@ -170,12 +170,27 @@ const VIEW = () => {
     out.modal = { text: text(modal), key: key ? { ...mid(key), text: text(key) } : null };
   }
   out.toast = text(one('.isl-toast'));
+  // 測る（--measure）：いま画面に出ている案内の文（全文）と、節目
+  const full = (e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  out.read = {
+    bubble: full(one('.isl-advisor .isl-bubble')),
+    dock: full(one('.isl-dock')),
+    praise: full(one('.isl-praise')),
+    tourText: full(one('.isl-tour .isl-talk-text')),
+    talkFull: full(one('.isl-talk .isl-talk-text')),
+  };
+  out.sale = !!s.flags.firstSale;
+  out.dug = !!(s.digRun?.got?.cells || s.flags.digTry === 'done' || s.flags.digMeet === 'skill' || s.flags.digMeet === 'done');
+  out.digging = !!s.digRun;
   out.mission = text(one('.isl-mis.is-tut .isl-mis-text'));
   return out;
 };
 
-const tap = async (p, why) => {
+const tap = async (p, why, send = false) => {
   log(`押す (${p.x}, ${p.y})：${why}`);
+  M.taps++;
+  if (send) M.sends++;
+  if (a.measure) M.log.push(`${M.taps}${send ? '（送り）' : ''}：${why}`);
   if (W < 600) await page.touchscreen.tap(p.x, p.y);
   else await page.mouse.click(p.x, p.y);
 };
@@ -195,6 +210,31 @@ let shotN = 0;
 let fail = null;
 let v = null;
 const steps = [];
+/**
+ * 測る（--measure。findings/R3.md と同じ「人の速さをまねた時間」）：読む字数 × 120ms ＋ 押す 1 手ごとに TAP_MS ＋ 待ち（押す所が無い時間）。
+ * TAP_MS は R3 の手引きの区間（13 分半・94 手・3,716 字・待ち約 30 秒）から逆算した「探して押す」1 手の平均。
+ * 読む字数：会話・流れの案内・地図の吹き出し・画面の中の一言（下の箱）・ほめ言葉の、新しく出た文（空白と [[ ]] を除いた字数）
+ */
+const READ_MS = 120;
+const TAP_MS = Number(a.tapMs) || 3500;
+const M = { taps: 0, sends: 0, read: 0, waitMs: 0, seen: new Set(), at: {}, log: [] };
+const clen = (x) => [...String(x ?? '').replace(/\s|\[\[|\]\]/g, '')].length;
+const human = () => M.read * READ_MS + M.taps * TAP_MS + M.waitMs;
+const readNew = (v) => {
+  if (!a.measure || !v.read) return;
+  for (const [k, x] of Object.entries(v.read)) {
+    if (!x || k === 'talkFull') continue;
+    const key = `${k}|${x}`;
+    if (M.seen.has(key)) continue;
+    M.seen.add(key);
+    M.read += clen(x);
+  }
+};
+const mark = (name, v) => {
+  if (!a.measure || M.at[name]) return;
+  M.at[name] = { sec: Math.round(human() / 1000), taps: M.taps, sends: M.sends, read: M.read, day: v.day, money: v.money };
+  console.log(`MARK ${name} ${JSON.stringify(M.at[name])}`);
+};
 /** 押す所が画面の外にあって、スクロールして探した所（案内の点検の手がかり） */
 const scrolls = [];
 /** 案内どおりに押しても進まず、別の道で進めた所（直ると消える） */
@@ -216,7 +256,11 @@ try {
       await page.waitForTimeout(250);
       v = await page.evaluate(VIEW);
     }
+    readNew(v);
+    if (v.sale) mark('firstSale', v);
+    if (v.dug) mark('firstDig', v);
     if (v.tut !== lastStep) {
+      if (a.measure) mark(`step:${stepName(v.tut)}`, v);
       lastStep = v.tut;
       acts = 0;
       steps.push({ step: stepName(v.tut), sec: Math.round((now - t0) / 1000), day: v.day });
@@ -250,7 +294,22 @@ try {
         if (!lastTalk || v.talk.kind) await snap(`talk-${stepName(v.tut)}`);
         lastTalk = v.talk.text;
       }
-      await tap(v.talk, `会話を送る「${v.talk.text.slice(0, 16)}…」`);
+      if (a.measure) {
+        // 字が出そろうまで待ってから数える（人は読み終えてから送る）
+        let prev = '';
+        for (let k = 0; k < 20; k++) {
+          const cur = await page.evaluate(() => (document.querySelector('.isl-talk .isl-talk-text')?.textContent ?? '').replace(/\s+/g, ' ').trim());
+          if (cur === prev) break;
+          prev = cur;
+          await page.waitForTimeout(250);
+        }
+        const key = `talk|${M.taps}|${prev}`;
+        if (!M.seen.has(key)) {
+          M.seen.add(key);
+          M.read += clen(prev);
+        }
+      }
+      await tap(v.talk, `会話を送る「${v.talk.text.slice(0, 16)}…」`, true);
       wait = 450;
     } else if (v.tour) {
       lastTalk = '';
@@ -258,7 +317,7 @@ try {
         log(`流れの案内：見守る「${v.tour.text.slice(0, 16)}…」`);
         wait = 500;
       } else {
-        await tap(v.tour, `流れの案内（${v.tour.kind}）「${v.tour.text.slice(0, 16)}…」`);
+        await tap(v.tour, `流れの案内（${v.tour.kind}）「${v.tour.text.slice(0, 16)}…」`, v.tour.kind === 'click');
         wait = 500;
       }
     } else if (v.reveal) {
@@ -333,7 +392,12 @@ try {
       log(`待つ（${v.day} 日目・速さ ${v.speed}）`);
       wait = 500;
     }
+    const tapsBefore = M.lastTaps ?? 0;
+    const t1 = Date.now();
     await page.waitForTimeout(wait);
+    // 押していない回の時間は「待ち」（工事・見守り・月の締め）。押した回の待ちは TAP_MS に入っている
+    if (M.taps === tapsBefore) M.waitMs += Date.now() - t1 + 120;
+    M.lastTaps = M.taps;
   }
 } catch (e) {
   fail = `道具が止まった：${String(e?.message ?? e).split('\n')[0]}`;
@@ -354,6 +418,10 @@ const fin = await page.evaluate(() => {
 if (!fail) await snap('final');
 console.log('FINAL', JSON.stringify({ ...fin, w: W, h: H, sec, notes, steps }));
 if (scrolls.length) console.log('SCROLLED', JSON.stringify(scrolls));
+if (a.measure) {
+  console.log('MEASURE', JSON.stringify({ tapMs: TAP_MS, readMs: READ_MS, taps: M.taps, sends: M.sends, read: M.read, waitSec: Math.round(M.waitMs / 1000), humanSec: Math.round(human() / 1000), at: M.at, load: (await import('node:fs')).readFileSync('/proc/loadavg', 'utf8').trim() }));
+  if (a.measureLog) (await import('node:fs')).writeFileSync(resolve(String(a.measureLog)), M.log.join('\n') + '\n');
+}
 console.log('ERRS', JSON.stringify(errors));
 await g.close();
 process.exit(!fail && fin.tut === 99 && !errors.length ? 0 : 1);
