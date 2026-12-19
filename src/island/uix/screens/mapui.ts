@@ -8,6 +8,7 @@ import { buildHud, dressMapUi, dressTicker } from './hud';
 import { dressDock } from './dock';
 import { uxm, type UxmHost } from './mhooks';
 import { installPop } from './pop';
+import { installPhoneBar } from './phonebar';
 
 let done = false;
 export function installMapUi(host: UxmHost) {
@@ -19,6 +20,9 @@ export function installMapUi(host: UxmHost) {
   const mapUi = dressMapUi(root);
   dressDock(host.foot);
   const pop = installPop(host);
+  // 束 Q（W2H）：スマホの常設の物の置き方（行動の帯・札を開いたときの 1 段の帯・札の中のサブタブ）
+  const phone = installPhoneBar(host, hud);
+  uxm.lay = () => phone.lay();
   root.classList.add('uxm-on');
 
   /** 札が地図を覆っているあいだ（幕が閉じきったあと）は、見えない動きを休ませる */

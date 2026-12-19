@@ -130,6 +130,27 @@ export const SUB_DEFS = (): Record<DeptId, SubDef[]> => ({
   ],
 });
 
+/**
+ * 束 Q（W2H・R4-06）：スマホで札の見出しのすぐ下に 1 行で並べるときの、いちばん短い名前（2〜4 字）。
+ * チュートリアルが名前で呼ぶサブタブは、光っているあいだだけ短い名前（short）に戻す（uix/screens/phonebar.css）
+ */
+const TINY = (): Record<string, string> => ({
+  'logistics:flow': t('流れ', 'Flow'),
+  'logistics:sales': t('販売', 'Sales'),
+  'strategy:tree': t('ツリー', 'Tree'),
+  'hr:staff': t('配置', 'Posts'),
+  'hr:growth': t('育成', 'Growth'),
+  'hr:hire': t('登用', 'Hire'),
+  'hr:pay': t('給与', 'Pay'),
+  'rnd:notes': t('ノート', 'Notes'),
+  'marketing:data': t('調査', 'Market'),
+  'marketing:ranking': t('順位', 'Rank'),
+  'accounting:tax': t('税', 'Tax'),
+  'systems:invest': t('設備', 'Upgrades'),
+});
+/** スマホの札の中の 1 行のサブタブの名前（無ければ short） */
+export const subTiny = (m: DeptId, key: string, short: string): string => TINY()[`${m}:${key}`] ?? short;
+
 /** その部門のサブタブ（経理が開いたら、決算書は経営企画から外す） */
 export function subDefs(m: DeptId, depts: DeptId[]): SubDef[] {
   const xs = SUB_DEFS()[m] ?? [];
