@@ -77,6 +77,7 @@
 | 太陽の塔 | `public/island/b/sun_tower/rd.png`・`lu.png` | 建物の規格（1 マス・高い 200×280。灯台と同じ） | 灯台と同じ（土台の縁を灯台に合わせ済み）。`lu` は `rd` と同じ絵 | 灯台の `rd` の `edit-images-v2`（白い石の塔・金の帯・金の太陽の円盤・頂の火） |
 | 明るい本店（1×1） | `public/island/b/hq_bright/rd.png`・`lu.png` | 1 マス 200×200（工房と同じ規格） | 工房 `workshop` と同じ（土台の縁を合わせ済み）。明るい漆喰の壁・はちみつ色の木組み・金床の看板・光る炉の窓・煙突の細い煙 | いまの工房の正面・背面それぞれの `edit-images-v2` |
 | 種の袋 | `public/island/story/seed_sack.png` | 32×32・1 枚 | 袋の底の真ん中を置く点に | `generate-image-v2`（64 案から） |
+| 老舗の主（＋他社の店主の色ちがい） | `public/island/story/elder.png`（紺の羽織）・`elder_rival.png`（えんじの羽織。表にない予備） | 64×64・2 枚 | MCH のヒーローの立ち絵と同じ枠（足もとが下端の近く）。腕組み・家紋の前掛け・武器なし | `generate-with-style-v2`（MCH のヒーロー 4 人を画風の手本に。32 案から） |
 | ux_shelf | 物置の棚 | 設備投資「物置の整理」の絵 | 同上 | 12×12 | a tiny storage shelf with three rows of small boxes, front view, dark 1px outline, pixel art, transparent background; 12px |
 | ux_wrench | 道具（スパナ） | 設備投資「道具の新調」の絵 | 同上 | 12×12 | a tiny wrench laid diagonally, dark 1px outline, pixel art, transparent background; 12px |
 | ux_cup | 休憩所（湯気の立つ湯のみ） | 設備投資「職人の休憩所」の絵 | 同上 | 12×12 | a tiny mug with two wisps of steam, side view, dark 1px outline, pixel art, transparent background; 12px |
