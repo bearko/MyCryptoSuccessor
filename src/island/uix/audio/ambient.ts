@@ -9,9 +9,9 @@ import type { Engine } from './engine';
 export type AmbKind = 'waves' | 'hammer' | null;
 
 /** 波の大きさ（ノイズの音量）。曲の 5 層との差が −12dB 以下になる値（測った値は設計書の表） */
-export const WAVE_VOL = 0.05;
+export const WAVE_VOL = 0.1;
 /** 槌の大きさ */
-export const HAMMER_VOL = 0.05;
+export const HAMMER_VOL = 0.1;
 /** 波のうねりの周期（秒）。2 つの揺れを重ねて、同じ繰り返しに聞こえないように */
 export const WAVE_PERIODS = [7.3, 11.1];
 

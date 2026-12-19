@@ -9,6 +9,7 @@ import { SONGS, SONG_LEAD_TEXT, lineLen } from '../src/island/uix/audio/songs';
 import { cleanPrefs } from '../src/island/uix/prefs';
 import { deserializeP1, newP1, serializeP1 } from '../src/island/p1/model';
 import { CUT_SHORT_MS as CUT_SHORT_VIEW, cutCore } from '../src/island/uix/screens/conquer';
+import { disasterCore, dsShort } from '../src/island/uix/screens/disaster';
 
 const src = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -101,6 +102,28 @@ describe('短い版（R5-08）', () => {
     seen.length = 0;
     cutCore('conquest', ev).start();
     expect(seen).toEqual(['pre']);
+  });
+});
+
+describe('災害の短い版（R5-08）', () => {
+  it('2 回目からの災害（設定の「短く」は 1 回目から）は ③ 通知から。とばす・押して進むは今のまま', () => {
+    expect(dsShort(1, 'normal')).toBe(false);
+    expect(dsShort(2, 'normal')).toBe(true);
+    expect(dsShort(1, 'short')).toBe(true);
+    const seen: string[] = [];
+    const ev = { storm: () => seen.push('storm'), damage: () => seen.push('damage'), notice: () => seen.push('notice'), sign: () => seen.push('sign'), grant: () => seen.push('grant'), finish: () => seen.push('finish') };
+    const c = disasterCore(ev, () => true, true);
+    c.start();
+    c.tap();
+    expect(seen).toEqual(['notice', 'sign']);
+    seen.length = 0;
+    disasterCore(ev, () => true).start();
+    expect(seen).toEqual(['storm']);
+    // 物語の束の行（言い伝え・見習い・役人）は、短い版でも消さない
+    const ds = src('src/island/uix/screens/disaster.ts');
+    expect(ds).toContain("const sceneOff = uxScene('disaster');");
+    expect(ds.match(/v\.voice\?\.storm/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(ds.match(/v\.voice\?\.damage/g)!.length).toBeGreaterThanOrEqual(2);
   });
 });
 

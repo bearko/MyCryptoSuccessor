@@ -464,7 +464,7 @@ describe('災害と徴収の演出・「道が開いた」のお知らせ', () =
     expect(DS_SRC).toContain('safe(() => core.finish())');
   });
   it('音と曲：警報・札を打つ・紙・サイン・ハンコ・支度金。曲は、演出のあいだだけ替えて戻す。動きを減らすと、札・サイン・数字はすぐ出る', () => {
-    for (const k of ["uxSfx('error')", "uxSfx('clunk', { pitch: -2 + k })", "uxSfx('page')", "uxSfx('print')", "uxSfx('stamp')", "uxSfx('coin')", "uxSfx('close')", "uxSfx('rankup')", "const sceneOff = uxScene('sector');", 'sceneOff();']) expect(DS_SRC, k).toContain(k);
+    for (const k of ["uxSfx('error')", "uxSfx('clunk', { pitch: -2 + k })", "uxSfx('page')", "uxSfx('print')", "uxSfx('stamp')", "uxSfx('coin')", "uxSfx('close')", "uxSfx('rankup')", "const sceneOff = uxScene('disaster');", 'sceneOff();']) expect(DS_SRC, k).toContain(k);
     expect(DS_SRC).toContain('cards.forEach((c, k) => hit(c, k, true));');
     expect(DS_SRC).toContain("spans.forEach((s) => s.classList.add('is-on'));");
     expect(DS_SRC).not.toMatch(/\p{Extended_Pictographic}/u);

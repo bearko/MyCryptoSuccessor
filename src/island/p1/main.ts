@@ -4610,7 +4610,7 @@ function lessonFlush() {
         const pg = lessonScene(s, hero);
         const n = lessonPageNo(s, hero);
         if (pg[2]) pg[2] = { ...pg[2], el: () => lessonPageEl(hero, n) ?? h('div') };
-        sfx.play('levelup');
+        cheerSfx('lesson');
         talk(pg, lessonOk(), () => {
           lessonWait = 0;
           lessonFlush();
