@@ -1006,7 +1006,6 @@ export const SECTORS: SectorDef[] = [
     fee: 0,
     at: [50, 23],
     grid: [0, 0],
-    soon: true,
     profile: {
       rivals: [
         rv('gansoya', t('元祖ヤマピー堂', 'Original Yamapi-do'), { Sensu: 1.4, Lantern: 1.3, Mallet: 1.2, Hat: 1.1, JapaneseDoll: 1 }, 19000, 'import', 0.22),
