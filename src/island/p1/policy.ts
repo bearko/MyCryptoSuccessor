@@ -22,6 +22,7 @@ import { deptLevel } from './dept';
 import { headOf, quality } from './deleg';
 import { BOARD_OFF, sectorHeads, sectorQ, yearOfBoard, type BoardAgenda } from './board';
 import { budgetOpen } from './budget';
+import { policyWaitText, rarePolicyOk } from './unlock';
 
 // ---------------------------------------------------------------- 型・セーブ
 
@@ -117,9 +118,10 @@ export function migrateSlots(s: P1State): void {
 
 // ---------------------------------------------------------------- 枠（段 K2：ランクアップの特別なパネル）
 
-type SlotSrc = Pick<P1State, 'pol' | 'land' | 'tier'>;
+type SlotSrc = Pick<P1State, 'pol' | 'land' | 'tier'> & { day?: number; flags?: P1State['flags'] };
 /** 全社方針の枠 +1 が取れるようになったランク（会社として進出した U・R・E・L。並びは POL.grant の順） */
-export const slotGrants = (s: Pick<P1State, 'land' | 'tier'>): Tier[] => POL.grant.filter((x) => tierEntered(s, x));
+// 束 Q（W3C）：Rare の進出のぶんは、Rare の解放の 3 回目（町を 1 つ制覇か 6 か月。unlock.ts）から
+export const slotGrants = (s: Pick<P1State, 'land' | 'tier'> & { day?: number; flags?: P1State['flags'] }): Tier[] => POL.grant.filter((x) => tierEntered(s, x) && (x !== 'R' || rarePolicyOk(s as P1State)));
 /** 増えている枠（受け取った数と、段 K の旧パネルで増えていた数の大きいほう） */
 const extraOf = (s: SlotSrc) => Math.min(POL.max - POL.slots, Math.max(s.pol?.slots ?? 0, s.pol?.keep ?? 0));
 /** 全社方針の枠（はじめ POL.slots・ランクアップの特別なパネルを受け取るごとに +1。POL.max まで） */
@@ -129,9 +131,10 @@ export const slotPending = (s: SlotSrc) => Math.max(0, Math.min(POL.max - POL.sl
 /** 次に受け取る枠が、どのランクの進出のものか（受け取れなければ null） */
 export const slotNextTier = (s: SlotSrc): Tier | null => (slotPending(s) > 0 ? POL.grant[extraOf(s)] ?? null : null);
 /** まだ取れない枠と、その条件のランク（方針の画面の未開放の枠：「Rare の町に進出すると取れる」） */
-export const slotLocked = (s: SlotSrc): { n: number; tier: Tier }[] => {
+export const slotLocked = (s: SlotSrc): { n: number; tier: Tier; why?: string }[] => {
   const g = slotGrants(s).length;
-  return POL.grant.map((tier, k) => ({ n: POL.slots + k + 1, tier })).filter((x, k) => k >= g && x.n <= POL.max);
+  const wait = policyWaitText(s as P1State);
+  return POL.grant.map((tier, k) => ({ n: POL.slots + k + 1, tier, ...(tier === 'R' && wait && tierEntered(s, 'R') ? { why: wait } : {}) })).filter((x, k) => k >= g && x.n <= POL.max);
 };
 /** 特別なパネル「全社方針の枠 +1」を受け取る（費用 0）。受け取れたら新しい枠の数・できなければ null */
 export function claimSlot(s: P1State): number | null {
@@ -378,7 +381,7 @@ export function tiltOfSet(ids: string[], theme: PolTheme): number {
 // ---------------------------------------------------------------- 経営方針発表会（段 I2 の年初の経営会議）
 
 /** 発表会を開く会議か：その会社の年に、まだ発表会を開いていない（年初の回。年の途中で初めて会議が開いたときはその回） */
-export const presDue = (s: P1State, a: Pick<BoardAgenda, 'q'>) => !POL_OFF.on && !BOARD_OFF.on && yearOfBoard(a) > (s.pol?.year ?? 0);
+export const presDue = (s: P1State, a: Pick<BoardAgenda, 'q'>) => !POL_OFF.on && !BOARD_OFF.on && rarePolicyOk(s) && yearOfBoard(a) > (s.pol?.year ?? 0); // 束 Q（W3C）：Rare の中は解放の 3 回目から
 /** 方針を選べる部門（開いている事業別の方針がある部門。並びは部門の順） */
 export const presDepts = (s: P1State): DeptId[] => DEPTS.map((d) => d.id).filter((d) => openPolicies(s, 'dept', d).length > 0);
 /**

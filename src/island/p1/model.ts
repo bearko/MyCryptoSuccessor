@@ -160,6 +160,7 @@ import { duoDrain, duoSpeed, type DuoState } from './duo';
 import { budgetClose, budgetDay, type BudgetReport, type BudgetState } from './budget';
 import { noteRp, r2Month, type RpSrc, type StudyKind } from './r2';
 import { boardQuarter, sectorPush, type BoardClose, type BoardState } from './board';
+import { handMonth } from './handover';
 import { migratePol, migrateSlots, polFx, polSync, type PolState } from './policy';
 import { lessonFx, lessonMonth, type LessonState } from './lesson';
 import { lessonMilestones } from './lessonms';
@@ -370,6 +371,8 @@ export const rankName = (r: Rank) => (r.id ? rivalDef(r.id)?.name : undefined) ?
 
 export interface Report {
   month: number;
+  /** 束 Q（W3C）：任せた人の 1 行（handover.ts。その月の節目の話し手と種類。無くてよい項目） */
+  hand?: { hero: number; k: import('./handover').HandKind };
   revenue: number;
   /** 段 R2：この月に入った RP（入り口ごと。研究ノートの縦の積み上げ棒。前の報告には無い） */
   rpSrc?: Partial<Record<RpSrc, number>>;
@@ -474,6 +477,10 @@ export interface Flags {
   data: boolean;
   /** 束 Q（W2C）：設定「小さな提案も自分で決める」（入なら、部長は小さな提案を実行せずにカードで上げる。headrun.ts。無くてよい項目・既定は切） */
   selfDecide?: boolean;
+  /** 束 Q（W3C）：はじめて Rare の町に出店した日と、知らせた段（unlock.ts。無くてよい項目：無いセーブで Rare 以上にいれば全部開いた状態） */
+  rare?: import('./unlock').RareRec;
+  /** 束 Q（W3C）：任せた人の 1 行の記録（handover.ts。無くてよい項目） */
+  hand?: import('./handover').HandRec;
   /** 最初の月の報告のあとのランキングの紹介を見た */
   ranking: boolean;
   /** クリアのお祝いを見た */
@@ -4928,6 +4935,7 @@ export function step(s: P1State): DayResult {
     cardsMonth(s, res.report);
     // 段 S1：教え（承認した提案が効いた・かかわった回数が届いた人。1 回の締めで LESSON.perMonth まで。画面は s.lessons.fresh を 1 回だけ知らせる）
     lessonMonth(s, res.report);
+    handMonth(s, res.report); // 束 Q（W3C）：任せた人の 1 行（月に 1 行まで）
     checkMissions(s, res);
   }
   // 会社の月の締め（ゲームの最初から 30 日ごと）：ほかのセクタの運営と、帳簿
