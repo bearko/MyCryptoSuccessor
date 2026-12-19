@@ -824,6 +824,11 @@ export interface P1State {
    * 無くてよい項目なのでセーブの版は上げない（古いセーブは何も見ていないから）
    */
   story?: StoryState;
+  /**
+   * 束 Q（W2D・cheer.ts）：節目のお祝いの札を何回見たか（鍵：'trophy'・'hire@<月>'・'top@<町>'・'dept@<部門>' ほか）。
+   * 会社のもの（SECTOR_KEYS に入れない）。無くてよい項目なのでセーブの版は上げない（古いセーブは何も見ていない）
+   */
+  seenCheer?: Record<string, number>;
 }
 
 /** ランクアップの災害 1 回の記録（演出・自動プレイの計測） */

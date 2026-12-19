@@ -69,6 +69,8 @@ export interface Vol {
   /** 0〜1 */
   se: number;
   mute: boolean;
+  /** 環境音（0〜1。束 Q・W2D） */
+  amb?: number;
 }
 
 interface Echo {
@@ -83,14 +85,16 @@ export class Engine {
   readonly out: GainNode;
   readonly bgm: GainNode;
   readonly bgmTone: BiquadFilterNode;
+  /** 束 Q（W2D）：曲を下げる（数え上げ・判定のあいだ）。BGM の音量とは別の掛け算 */
+  readonly bgmDuck: GainNode;
   readonly se: GainNode;
-  /** 環境の音（地図の上の継続音）のバス。いまは鳴らすものが無い（次の段で使う） */
+  /** 環境の音（地図の波・工房の槌。uix/audio/ambient.ts）のバス。音量は設定の「環境音」 */
   readonly env: GainNode;
   readonly echoB: Echo;
   readonly echoS: Echo;
   private waves: Partial<Record<Wave, PeriodicWave>>;
   private noiseBuf: { white: AudioBuffer; metal: AudioBuffer };
-  vol: Vol = { bgm: 0.7, se: 0.8, mute: false };
+  vol: Vol = { bgm: 0.7, se: 0.8, mute: false, amb: 0.6 };
   /** いちばん遅く終わる音の時刻（SE の 1 回ぶんの長さを測るのに使う。測る側が 0 に戻す） */
   mark = 0;
   /** 確かめ用：これまでに作った音の数 */
@@ -128,7 +132,9 @@ export class Engine {
     this.bgmTone.type = 'lowpass';
     this.bgmTone.frequency.value = 6200;
     this.bgmTone.Q.value = 0.4;
-    this.bgm.connect(this.bgmTone).connect(this.master);
+    this.bgmDuck = c.createGain();
+    this.bgmDuck.gain.value = 1;
+    this.bgm.connect(this.bgmTone).connect(this.bgmDuck).connect(this.master);
     // SE のバス
     this.se = c.createGain();
     this.se.connect(this.master);
@@ -213,19 +219,28 @@ export class Engine {
     // 聞こえ方がなめらかに変わるよう、音量は 2 乗で効かせる
     const b = this.vol.bgm * this.vol.bgm * 0.9 * m;
     const s = this.vol.se * this.vol.se * 1.0 * m;
+    const a = (this.vol.amb ?? 0.6) ** 2 * m;
     if (ramp > 0) {
       this.bgm.gain.setTargetAtTime(b, t, ramp);
       this.se.gain.setTargetAtTime(s, t, ramp);
-      this.env.gain.setTargetAtTime(s, t, ramp);
+      this.env.gain.setTargetAtTime(a, t, ramp);
     } else {
       this.bgm.gain.value = b;
       this.se.gain.value = s;
-      this.env.gain.value = s;
+      this.env.gain.value = a;
     }
   }
   setVol(part: Partial<Vol>): void {
     Object.assign(this.vol, part);
     this.applyVol();
+  }
+  /**
+   * 束 Q（W2D）：曲の色（会話＝角を丸める・下げる＝数え上げ）。tone：低域フィルタの Hz（ふだん 6200）・duck：曲の倍率（ふだん 1）。0.25 秒でなめらかに
+   */
+  setColor(tone: number, duck: number): void {
+    const t = this.now;
+    this.bgmTone.frequency.setTargetAtTime(tone, t, 0.12);
+    this.bgmDuck.gain.setTargetAtTime(duck, t, 0.12);
   }
 
   /** 音程のある 1 音。返り値：音が終わる時刻 */

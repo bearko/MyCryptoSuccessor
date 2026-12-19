@@ -62,6 +62,11 @@ export function renderUxSettings(body: HTMLElement) {
       sample,
       row(t('吹き出しの速さ', 'Speech speed'), seg<UxPrefs['talk']>(t('吹き出しの速さ', 'Speech speed'), [[1, t('ゆっくり', 'Slow')], [2, t('ふつう', 'Normal')], [3, t('はやい', 'Fast')], [4, t('すぐ', 'Instant')]], prefs.talk, (v) => setPrefs({ talk: v }))),
       row(t('走査線', 'Scanlines'), crt.el, t('画面の横線とにじみ（重いときは自動で切れます）', 'Screen lines and colour bleed (turned off automatically on slow devices)')),
+      row(
+        t('演出の長さ', 'Effect length'),
+        seg<UxPrefs['cut']>(t('演出の長さ', 'Effect length'), [['normal', t('ふつう', 'Normal')], ['short', t('短く', 'Short')]], prefs.cut, (v) => setPrefs({ cut: v })),
+        t('制覇のカットインなど。ふつうでも、3 つ目の町からは短くなります', 'Conquest cut-ins and the like. Normal also gets shorter from the third town'),
+      ),
       row(t('振動', 'Vibration'), buzz.el, t('押した・建てた・掘った手応え（振動の無い端末では何も起きません）', 'Taps, builds and digs (nothing happens on devices without vibration)')),
     ),
   );

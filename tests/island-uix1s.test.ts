@@ -420,8 +420,8 @@ describe('段 UIX1s：曲（場面・層・構成）', () => {
     }
   });
 
-  it('場面の曲がそろっている：地図・月次報告・制覇・セクタ選択・発掘・経営会議・タイトル', () => {
-    expect(SONG_NAMES).toEqual(['map', 'report', 'fanfare', 'sector', 'dig', 'board', 'title']);
+  it('場面の曲がそろっている：地図・月次報告・制覇・セクタ選択・発掘・経営会議・タイトル・災害（束 Q・W2D）', () => {
+    expect(SONG_NAMES).toEqual(['map', 'report', 'fanfare', 'sector', 'dig', 'board', 'title', 'disaster']);
     expect(SONGS.fanfare.once).toBe(true);
     // 地図だけは層を固定しない（勢いで 1〜5 層）
     for (const k of SONG_NAMES) expect(!!SONGS[k].layers, k).toBe(k !== 'map');
@@ -533,7 +533,7 @@ describe('段 UIX1s：曲（場面・層・構成）', () => {
     expect(m.name).toBe('sector');
   });
 
-  it('場面の見直し：本体の場面が替わったら、その曲を次の小節に予約する。新しい画面は uxScene で指定できる', () => {
+  it('場面の見直し：本体の場面が替わったら、その曲を次の小節に予約する（月次報告・発掘は次の拍）。新しい画面は uxScene で指定できる', () => {
     const f = fakeEnv({ cls: true });
     const u = new UxSound(f.env);
     let scene: UxScene = 'map';
@@ -541,16 +541,25 @@ describe('段 UIX1s：曲（場面・層・構成）', () => {
     f.fire('pointerup', { target: null });
     const m = u.music!;
     expect(m.name).toBe('map');
-    scene = 'report';
+    // 小節の頭で替わる場面（束 Q・W2D：月次報告と発掘は、次の拍で替える。tests/island-w2d-cheer.test.ts）
+    scene = 'sector';
     u.tick();
-    expect(m.pending).toBe('report');
+    expect(m.pending).toBe('sector');
     scene = 'map';
     u.tick();
     expect(m.pending).toBeNull();
-    const off = u.hold('dig');
-    expect(m.pending).toBe('dig');
+    const off = u.hold('board');
+    expect(m.pending).toBe('board');
     off();
     expect(m.pending).toBeNull();
+    // 月次報告・発掘：予約せず、次の拍の頭で替わる（頼んでから 0.5 秒まで。曲が鳴り始めてから）
+    f.ctxs[0].currentTime = 3.3;
+    m.pump();
+    scene = 'report';
+    u.tick();
+    expect(m.pending).toBeNull();
+    expect(m.name).toBe('report');
+    expect(m.t0 - f.ctxs[0].currentTime).toBeLessThanOrEqual(0.5 + 1e-9);
   });
 });
 

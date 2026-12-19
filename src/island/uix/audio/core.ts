@@ -4,17 +4,38 @@
  * 見た目の担当（UIX1a）のファイルは読まない：class と、window の uxc:change（detail.on）だけを見る。
  */
 import { ALL_SFX, SfxBank, isSfxName, type SfxName, type SfxOpts } from './bank';
+import { Ambient, type AmbKind } from './ambient';
 import { Engine } from './engine';
 import { LEGACY_SFX, legacyToUx, type LegacySfx } from './legacy';
 import { growing, mapLevel, type Momentum } from './level';
 import { Music } from './music';
-import { loadVol, saveVol, type StoreLike, type UxVol } from './prefs';
+import { DEF_AMB, loadVol, saveVol, type StoreLike, type UxVol } from './prefs';
 import type { Layer, SongName } from './songs';
 
 /** 場面（BGM が替わる）。制覇は場面ではなく、uxSfx('conquest') で祝いの曲を 1 回はさむ */
-export type UxScene = 'map' | 'report' | 'sector' | 'dig' | 'board' | 'title';
-export const UX_SCENES: UxScene[] = ['map', 'report', 'sector', 'dig', 'board', 'title'];
-const SCENE_SONG: Record<UxScene, SongName> = { map: 'map', report: 'report', sector: 'sector', dig: 'dig', board: 'board', title: 'title' };
+export type UxScene = 'map' | 'report' | 'sector' | 'dig' | 'board' | 'title' | 'disaster';
+export const UX_SCENES: UxScene[] = ['map', 'report', 'sector', 'dig', 'board', 'title', 'disaster'];
+const SCENE_SONG: Record<UxScene, SongName> = { map: 'map', report: 'report', sector: 'sector', dig: 'dig', board: 'board', title: 'title', disaster: 'disaster' };
+/** 束 Q（W2D）：小節を待たず、次の拍で替える曲（発掘と報告。頼んでから 0.5 秒まで） */
+export const BEAT_SONGS: readonly SongName[] = ['dig', 'report'];
+
+/**
+ * 束 Q（W2D）：曲の色（所見 R5-14）。場面の曲はそのままで、層と音色だけを変える。
+ *  talk：会話のあいだ。地図の曲を 2 層に落とし、角を丸める（低域フィルタ 6.2k → 2.5kHz）
+ *  tense：炎上・赤字のあいだ。2 層に落とす
+ *  null：ふだん
+ */
+export type UxMood = 'talk' | 'tense' | null;
+/** ふだんの BGM の低域フィルタ（engine.ts と同じ） */
+export const TONE_HZ = 6200;
+/** 会話のあいだの低域フィルタ */
+export const TALK_TONE_HZ = 2500;
+/** 数え上げ・判定のあいだの曲の倍率（−4.4dB） */
+export const DUCK = 0.6;
+/** 色ごとの、層の上限・フィルタ・倍率（dk：下げているか） */
+export function colorOf(mood: UxMood, dk: boolean): { cap: number; tone: number; duck: number } {
+  return { cap: mood ? 2 : 5, tone: mood === 'talk' ? TALK_TONE_HZ : TONE_HZ, duck: dk ? DUCK : 1 };
+}
 
 /** 本体（p1/main.ts）が渡すもの。どれも読むだけ */
 export interface UxSoundHost {
@@ -28,6 +49,10 @@ export interface UxSoundHost {
   root?: Element | null;
   /** 吹き出し（hidden の切り替えで出入りする） */
   pop?: Element | null;
+  /** 束 Q（W2D）：曲の色（会話・炎上や赤字） */
+  mood?: () => UxMood;
+  /** 束 Q（W2D）：環境音（地図＝波・工房と発掘＝槌・それ以外は null） */
+  ambient?: () => AmbKind;
 }
 
 interface Listenable {
@@ -49,6 +74,8 @@ export interface UxEnv {
   /** ms */
   now: () => number;
   setInterval: (fn: () => void, ms: number) => unknown;
+  /** ms 後に 1 回（無ければ続けて鳴らす音は鳴らさない） */
+  later?: (ms: number, fn: () => void) => void;
   clearInterval: (id: unknown) => void;
   /** class の変化を見る（無ければ uxc:change だけに頼る） */
   observeClass?: (fn: () => void) => void;
@@ -109,6 +136,10 @@ export class UxSound {
   eng: Engine | null = null;
   music: Music | null = null;
   bank: SfxBank | null = null;
+  amb: Ambient | null = null;
+  /** 数え上げ・判定のあいだ曲を下げる（duck で積む） */
+  private ducks = 0;
+  private color = '';
   vol: UxVol;
   /** 場面の指定（uxScene で積む。上が優先）。空なら host.scene() */
   private holds: { scene: UxScene }[] = [];
@@ -179,6 +210,7 @@ export class UxSound {
       return;
     }
     this.music?.stop();
+    this.amb?.stop();
     if (this.timer != null) this.env.clearInterval(this.timer);
     this.timer = null;
     if (this.ctx && this.ctx.state === 'running') {
@@ -213,6 +245,7 @@ export class UxSound {
       this.music = new Music(this.eng);
       this.bank = new SfxBank(this.eng, this.music);
       this.bank.afterConquest = () => SCENE_SONG[this.sceneNow()];
+      this.amb = new Ambient(this.eng);
       this.applyVol(0);
       this.bank.play('boot');
       this.startMusic(1.0);
@@ -270,11 +303,33 @@ export class UxSound {
       m.setLevel(this.forceLevel);
       return;
     }
+    const c = colorOf(this.host.mood?.() ?? null, this.ducks > 0);
+    const key = `${c.tone}|${c.duck}`;
+    if (key !== this.color && this.eng) {
+      this.color = key;
+      this.eng.setColor(c.tone, c.duck);
+    }
     const mo = this.host.momentum?.();
-    if (!mo) return;
+    if (!mo) {
+      if (c.cap < 5) m.setLevel(Math.min(m.level, c.cap));
+      return;
+    }
     const lv = mapLevel(mo, this.wasGrowing);
     this.wasGrowing = growing(mo, this.wasGrowing);
-    m.setLevel(lv);
+    m.setLevel(Math.min(lv, c.cap));
+  }
+
+  /** 束 Q（W2D）：曲を少し下げる（数え上げ・判定のあいだ）。返り値を呼ぶと戻る */
+  duck(): () => void {
+    this.ducks++;
+    this.applyLevel();
+    let off = false;
+    return () => {
+      if (off) return;
+      off = true;
+      this.ducks = Math.max(0, this.ducks - 1);
+      this.applyLevel();
+    };
   }
 
   /** 場面と層を見直す（1 秒に 4 回。替わるのは小節の頭） */
@@ -285,7 +340,15 @@ export class UxSound {
     const song = SCENE_SONG[this.sceneNow()];
     // 祝いの曲のあいだは割り込まない（終わったら、その場面の曲へ）
     if (m.name === 'fanfare' || m.pending === 'fanfare') m.after = song;
+    // 発掘と報告は、次の拍で（出入りとも）
+    else if (m.name !== song && (BEAT_SONGS.includes(song) || BEAT_SONGS.includes(m.name as SongName))) m.cueBeat(song);
     else if (m.name !== song || m.pending) m.cue(song);
+    // 環境音（曲が鳴っているときだけ）
+    const a = this.amb;
+    if (a) {
+      a.set(this.host.ambient?.() ?? null);
+      a.tick(60 / (m.song?.bpm ?? 116), m.t0);
+    }
   }
 
   // ---------------------------------------------------------------- 鳴らす
@@ -322,6 +385,8 @@ export class UxSound {
     }
     const c = legacyToUx(k as LegacySfx, gain, rate);
     this.sfx(c.name, c.opts);
+    const th = c.then;
+    if (th) this.env.later?.(th.ms, () => this.sfx(th.name, th.opts));
     return true;
   }
 
@@ -330,14 +395,14 @@ export class UxSound {
   private applyVol(ramp = 0.05): void {
     const e = this.eng;
     if (!e) return;
-    e.vol = { bgm: this.vol.bgm / 10, se: this.vol.se / 10, mute: this.vol.mute };
+    e.vol = { bgm: this.vol.bgm / 10, se: this.vol.se / 10, mute: this.vol.mute, amb: (this.vol.amb ?? DEF_AMB) / 10 };
     // setVol はなめらかに変える。はじめだけ、その場で
     if (ramp > 0) e.setVol({});
     else {
       const m = e.vol.mute ? 0 : 1;
       e.bgm.gain.value = e.vol.bgm * e.vol.bgm * 0.9 * m;
       e.se.gain.value = e.vol.se * e.vol.se * m;
-      e.env.gain.value = e.vol.se * e.vol.se * m;
+      e.env.gain.value = (e.vol.amb ?? 0.6) ** 2 * m;
     }
   }
   setVol(part: Partial<UxVol>, save = true): void {
@@ -411,6 +476,7 @@ export function browserEnv(): UxEnv {
     },
     now: () => (typeof performance !== 'undefined' ? performance.now() : Date.now()),
     setInterval: (fn, ms) => setInterval(fn, ms),
+    later: (ms, fn) => void setTimeout(fn, ms),
     clearInterval: (id) => clearInterval(id as ReturnType<typeof setInterval>),
     observeClass:
       hasDoc && typeof MutationObserver !== 'undefined'
