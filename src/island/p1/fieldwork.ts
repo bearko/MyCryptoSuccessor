@@ -444,5 +444,5 @@ export function monthLine(m: FieldMonth): string | null {
   if (m.n.stock) parts.push(m.yen ? t(`品出し ${m.n.stock} 回（+${m.yen.toLocaleString('en-US')} G）`, `${m.n.stock} restock (+${m.yen.toLocaleString('en-US')} G)`) : t(`品出し ${m.n.stock} 回`, `${m.n.stock} restock`));
   if (m.n.load) parts.push(t(`荷の積み込み ${m.n.load} 回`, `${m.n.load} loading`));
   if (m.n.hammer) parts.push(t(`仕上げの槌 ${m.n.hammer} 回`, `${m.n.hammer} finishing`));
-  return t(`✋ 先月の現場の手伝い ${total} 回：${parts.join('・')}`, `✋ Last month's hands-on help: ${total} — ${parts.join(', ')}`);
+  return t(`✋ 先月の現場の手伝い ${total} 回：${parts.join('・')}`, `✋ Last month’s hands-on help: ${total} — ${parts.join(', ')}`);
 }

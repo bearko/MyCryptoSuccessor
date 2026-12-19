@@ -383,3 +383,11 @@ html.is-uxc.is-calm .uxf-logo { animation: none; }
   html.is-uxc .uxf-saybox,
   html.is-uxc .uxf-hand { width: min(720px, 100%); }
 }
+
+/* 束 Q（W5E）：英語は手札の文が長く、札が伸びて「Submit these 3」が画面の下へ押し出された（PC 1280×800）。英語だけ、札の中の字を 14px に（12px 以上の決まりの内） */
+html.is-uxc:lang(en) .uxf-card-body { font-size: 14px; line-height: 1.3; }
+html.is-uxc:lang(en) .uxf-card-from small { font-size: 14px; line-height: 1.2; }
+html.is-uxc:lang(en) .uxf-card-from img { width: 24px; height: 24px; }
+html.is-uxc:lang(en) .uxf-card:not(.is-on) { width: 190px; min-height: 150px; }
+/* 手札は縮めない（横に送る枠は高さが 0 まで縮み、札の下が切れていた） */
+html.is-uxc:lang(en) #isl-ui .isl-modal.uxf > .uxf-box > .uxf-hand { flex: none; }

@@ -41,7 +41,7 @@ export function fitBlock(s: P1State, hero: number, resting = false): HTMLElement
   const top = best.find((k) => whyOf(hero, k));
   if (top) box.append(h('small', 'isl-p2fit-why', fitLine(hero, top)));
   const say = lineOf(hero, resting ? 'tired' : 'greet', s.day >> 4);
-  if (say) box.append(h('p', 'isl-p2say', `「${say}」`));
+  if (say) box.append(h('p', 'isl-p2say', t(`「${say}」`, `“${say}”`)));
   const det = h('details', 'isl-p2fit-all');
   det.append(h('summary', '', t('部門・役職ごとの適性', 'Fit by department and role')));
   const grid = h('div', 'isl-p2fit-grid');

@@ -3817,13 +3817,13 @@ export const TABLET: Record<string, Tablet> = Object.fromEntries(TABLETS.map((x)
  */
 export const TABLET_KNOW: Record<string, string> = {
   tab_c1: t('町の長は、道具の選び方を職人に任せた。任された者ほど、よく考えて速く動いた。', 'The town head let crafters choose their own tools. Those trusted thought harder and moved faster.'),
-  tab_c2: t('舟が着く日に合わせてガラスを吹けば、割れずに済み、倉も空いた。要るものを、要る時に、要るだけ。', 'Blow glass to match the day the boat arrives: nothing breaks and the store stays clear. What’s needed, when needed, as much as needed.'),
+  tab_c2: t('舟が着く日に合わせてガラスを吹けば、割れずに済み、倉も空いた。要るものを、要る時に、要るだけ。', 'Blow glass for the day the boat comes: nothing breaks, the store stays clear. Only what’s needed, when needed.'),
   tab_c3: t('鍛冶場は、すべての道具を打つのをやめた。いちばん良い鍬に火を集めると、遠くの村からも買いに来た。', 'The forge stopped making every tool. When it put its fire into the finest hoe, far villages came to buy.'),
-  tab_c4: t('市場の入り口には「隣の暮らしを良くするために作る」と書いてあった。迷ったときは、皆でこの言葉に戻った。', 'Over the market gate it said, “We make things to better our neighbors’ lives.” When in doubt, everyone came back to those words.'),
-  tab_c5: t('祭りの前に、職人は大きな目標を 1 つと、確かめられる成果を 3 つ書いて壁に貼った。季節ごとに見直した。', 'Before the festival, each crafter pinned up one bold goal and three results anyone could check, and reviewed them every season.'),
+  tab_c4: t('市場の入り口には「隣の暮らしを良くするために作る」と書いてあった。迷ったときは、皆でこの言葉に戻った。', 'Over the market gate: “We make things to better our neighbors’ lives.” In doubt, everyone came back to it.'),
+  tab_c5: t('祭りの前に、職人は大きな目標を 1 つと、確かめられる成果を 3 つ書いて壁に貼った。季節ごとに見直した。', 'Before the festival, each crafter posted one bold goal and three checkable results, reviewed each season.'),
   tab_c6: t('木を 1 本切れば 2 本植えた。村は、森が続くかぎり町を支えられると知っていた。', 'For every tree felled, they planted two. The village knew it could keep the town only as long as the forest lasted.'),
   tab_c7: t('新しい品は、まず 1 つだけ作って市に出した。売れ方を見て直し、また出した。', 'A new item was first made just once and taken to market. They watched how it sold, fixed it, and tried again.'),
-  tab_c8: t('町は、得意な品を磨く工房と、まだ誰も知らない品を試す工房を分けて持った。片方だけでは、町はやがて止まる。', 'The town kept one workshop to polish its best goods and another to try what no one knew yet. With only one, a town stalls.'),
+  tab_c8: t('町は、得意な品を磨く工房と、まだ誰も知らない品を試す工房を分けて持った。片方だけでは、町はやがて止まる。', 'One workshop polished the town’s best goods; another tried the unknown. With only one, a town stalls.'),
   tab_u1a: t('港の商人は言った。「皆が奪い合う海で網を投げるな」', 'The harbor merchants said, “Don’t cast your net where everyone fights for fish.”'),
   tab_u1b: t('「まだ誰もいない海を探せ。そこでは値を下げなくても、魚が獲れる」', '“Find a sea where no one sails yet. There the fish come without cutting your price.”'),
   tab_u2a: t('鍛冶の町の親方は、運ぶ・待つ・積み直すを「むだ」と呼び、1 つずつ数えた。', 'The smith masters called hauling, waiting and re-stacking “waste” and counted each one.'),

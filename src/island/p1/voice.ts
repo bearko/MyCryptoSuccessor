@@ -142,10 +142,33 @@ let VOICE: Record<string, Voice> | null = null;
 let loading: Promise<void> | null = null;
 /** 声のデータを読み込む（別のファイル。何度呼んでも 1 回）。英語の表示では読み込まない */
 export function loadVoice(): Promise<void> {
-  if (VOICE || isEn) return Promise.resolve();
+  if (isEn) return loadVoiceEn();
+  if (VOICE) return Promise.resolve();
   return (loading ??= import('./heroes/voice.json').then((m) => {
     VOICE = (m as unknown as { default: Record<string, Voice> }).default ?? (m as unknown as Record<string, Voice>);
   }));
+}
+/**
+ * 束 Q（W5E）：英語の声（よく出る約 50 人だけ。口ぐせ・あいさつ・承認・成功・却下・疲れた）。
+ * 英語では文を組み立てる声（voiceOf・voiceSay）は使わず、決まったセリフ（lineOf）と口ぐせ（voiceQuip）だけをここから出す
+ */
+interface VoiceEn {
+  tic: string[];
+  l: Partial<Record<Scene, string[]>>;
+}
+let VOICE_EN: Record<string, VoiceEn> | null = null;
+let loadingEn: Promise<void> | null = null;
+function loadVoiceEn(): Promise<void> {
+  if (VOICE_EN) return Promise.resolve();
+  return (loadingEn ??= import('./heroes/voice_en.json').then((m) => {
+    VOICE_EN = (m as unknown as { default: Record<string, VoiceEn> }).default ?? (m as unknown as Record<string, VoiceEn>);
+  }));
+}
+/** 英語の声（無ければ null） */
+function voiceEnOf(hero: number | null | undefined): VoiceEn | null {
+  if (hero == null || !VOICE_EN || !isEn) return null;
+  const b = baseId(hero);
+  return b == null ? null : VOICE_EN[String(b)] ?? null;
 }
 /** 声が使えるか（読み込み済み・日本語） */
 export const voiceReady = () => !!VOICE && !isEn;
@@ -153,9 +176,11 @@ export const voiceReady = () => !!VOICE && !isEn;
 export const unloadVoice = () => {
   VOICE = null;
   loading = null;
+  VOICE_EN = null;
+  loadingEn = null;
 };
-// 起動したらすぐ読み込み始める（日本語の表示だけ。はじめの描画は待たない）
-if (!isEn) void loadVoice().catch(() => undefined);
+// 起動したらすぐ読み込み始める（英語は小さい英語の声だけ。はじめの描画は待たない）
+void loadVoice().catch(() => undefined);
 
 /** そのヒーローの声（無ければ null） */
 export function voiceOf(hero: number | null | undefined): Voice | null {
@@ -180,8 +205,7 @@ const mix = (n: number) => {
 };
 /** 場面のセリフ（salt で回す）。声が無ければ null */
 export function lineOf(hero: number | null | undefined, scene: Scene, salt = 0): string | null {
-  const v = voiceOf(hero);
-  const xs = v?.l[scene];
+  const xs = isEn ? voiceEnOf(hero)?.l[scene] : voiceOf(hero)?.l[scene];
   if (!xs?.length) return null;
   return xs[mix((hero ?? 0) * 31 + salt) % xs.length];
 }
@@ -203,6 +227,11 @@ type Cat = 'sell' | 'craft' | 'buy' | 'idle' | 'head' | 'cs' | 'flame' | 'rally'
  * カードのウィットの一言（UI1）：辞めたい → 疲れたときのセリフ、ほか → 提案のセリフと口ぐせを月で回す。声が無ければ null（いまの型の一言）
  */
 export function voiceQuip(hero: number | null | undefined, cat: Cat, turn: number): string | null {
+  if (isEn) {
+    const e = voiceEnOf(hero);
+    const pool = cat === 'quit' ? (e?.l.tired ?? []) : (e?.tic ?? []);
+    return pool.length ? pool[(mix((hero ?? 0) * 131 + cat.length) + turn) % pool.length] : null;
+  }
   const v = voiceOf(hero);
   if (!v) return null;
   const pool = cat === 'quit' ? v.l.tired : [...v.l.propose, ...v.tic];
@@ -212,5 +241,5 @@ export function voiceQuip(hero: number | null | undefined, cat: Cat, turn: numbe
 /** トーストの一行：「💬 織田信長「で、あるか。ならば今日から動く。」」（声が無ければ null） */
 export function voiceToast(hero: number | null | undefined, scene: Scene, name: string, salt = 0): string | null {
   const x = lineOf(hero, scene, salt);
-  return x ? `💬 ${name}「${x}」` : null;
+  return x ? (isEn ? `💬 ${name}: “${x}”` : `💬 ${name}「${x}」`) : null;
 }

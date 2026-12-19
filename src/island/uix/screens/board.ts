@@ -108,7 +108,7 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
     );
     return seat;
   });
-  const seats = el('div.uxd-bd-seats.isl-bm-room', seatEls, el('div.uxd-bd-chair', kIcon('crown', { ...LITE, color: '#ffb81f' }), el('b', t('社長', 'CEO'))));
+  const seats = el('div.uxd-bd-seats.isl-bm-room', seatEls, el('div.uxd-bd-chair', kIcon('crown', { ...LITE, color: '#ffb81f' }), el('b', t('社長', 'Chief'))));
   const markSeat = (it: BoardItem, neg: boolean) => {
     const seat = seatEls[items.indexOf(it)];
     if (!seat) return;
@@ -326,7 +326,7 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
       }
       // 話し手のひと言（承認・却下の声。無ければ出さない）
       const say = B.lineOf(it.hero, neg ? 'rejected' : 'approved', it.key.length);
-      if (say) card.querySelector('.uxd-bd-who')?.append(el('p.uxd-bd-react', `「${dText(say)}」`));
+      if (say) card.querySelector('.uxd-bd-who')?.append(el('p.uxd-bd-react', t(`「${dText(say)}」`, `“${dText(say)}”`)));
     });
     later(quick ? 260 : NEXT_MS, () => {
       busy = false;

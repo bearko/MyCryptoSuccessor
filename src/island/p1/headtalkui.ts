@@ -538,7 +538,7 @@ function orgData(s: P1State): HTMLElement[] {
     const D = DEPT[d.dept];
     const r = h('div', 'isl-ht-row isl-ht-orgrow');
     r.style.setProperty('--c', D.color);
-    const head = d.byCeo ? t('社長（あなた）', 'You (president)') : d.head.hero != null ? heroNm(d.head.hero) : d.head.open ? t('あなた（置ける）', 'You (can appoint)') : t(`あなた・🔒 ${d.head.lock?.at ?? ''}`, `You · 🔒 ${d.head.lock?.at ?? ''}`);
+    const head = d.byCeo ? t('社長（あなた）', 'You (Chief)') : d.head.hero != null ? heroNm(d.head.hero) : d.head.open ? t('あなた（置ける）', 'You (can appoint)') : t(`あなた・🔒 ${d.head.lock?.at ?? ''}`, `You · 🔒 ${d.head.lock?.at ?? ''}`);
     const leads = d.leaders.filter((x) => x.hero != null).length;
     r.append(h('b', 'isl-ht-dname', `${D.icon} ${D.name}`), h('span', d.head.hero != null ? 'isl-good' : 'isl-dim', head));
     if (d.leaders.length) r.append(h('small', 'isl-dim', t(`リーダー ${leads}/${d.leaders.length}`, `Leaders ${leads}/${d.leaders.length}`)));

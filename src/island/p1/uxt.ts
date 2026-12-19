@@ -89,7 +89,7 @@ export function htOrg(s: P1State) {
   const o = orgChart(s);
   const depts = o.depts.map((d) => {
     const D = DEPT[d.dept];
-    const head = d.byCeo ? t('社長（あなた）', 'You (president)') : d.head.hero != null ? heroNm(d.head.hero) : d.head.open ? t('あなた（置ける）', 'You (can appoint)') : t(`あなた・🔒 ${d.head.lock?.at ?? ''}`, `You · 🔒 ${d.head.lock?.at ?? ''}`);
+    const head = d.byCeo ? t('社長（あなた）', 'You (Chief)') : d.head.hero != null ? heroNm(d.head.hero) : d.head.open ? t('あなた（置ける）', 'You (can appoint)') : t(`あなた・🔒 ${d.head.lock?.at ?? ''}`, `You · 🔒 ${d.head.lock?.at ?? ''}`);
     const leads = d.leaders.filter((x) => x.hero != null).length;
     return { dept: d.dept, name: D.name, icon: D.icon, color: D.color, head, has: d.head.hero != null, lock: !d.byCeo && d.head.hero == null && !d.head.open, leaders: d.leaders.length ? { n: leads, of: d.leaders.length } : null, posts: d.posts.length };
   });

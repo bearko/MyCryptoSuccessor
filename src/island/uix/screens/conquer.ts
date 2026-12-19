@@ -241,7 +241,7 @@ export function openLetterUx(v: LetterView) {
   }
   if (kind === 'present') body.push(el('div.uxw-end-town', uxTape(v.town, ''), stamp));
   body.push(el('div.uxw-end-rp', uxTape(t('研究ポイント', 'Research points'), 'dark'), el('span.uxw-end-rpn', el('b.ux-num', '+'), rp.el, el('b.ux-num.uxw-end-unit', 'RP'))));
-  body.push(el('div.uxw-end-bubble', uxTape(t('マインちゃん', 'Mine'), ''), say.el));
+  body.push(el('div.uxw-end-bubble', uxTape(t('マインちゃん', 'Mine-chan'), ''), say.el));
   body.push(actKeys(v.actions, close));
   const title = kind === 'conquest' ? t('制覇！', 'Conquered!') : kind === 'letter' ? t('調査依頼状', 'Survey request') : t('発表完了', 'Presented');
   const card = endCard({ kind, label: bare(v.title), ico: kind === 'conquest' ? 'crown' : kind === 'letter' ? 'mail' : 'flask', title, body });
@@ -327,7 +327,7 @@ export function openCheerUx(v: CheerView) {
     bonus = new Odo({ digits: rpDigits(v.bonus.n), size: 'l', cls: 'ux-odo--amber' });
     body.push(el('div.uxw-end-rp', uxTape(v.bonus.label, 'dark'), el('span.uxw-end-rpn', uxIcon('star', { color: '#ffb81f', scale: 2 }), el('b.ux-num', '+'), bonus.el)));
   }
-  body.push(el('div.uxw-end-bubble', uxTape(t('マインちゃん', 'Mine'), ''), say.el), actKeys(v.actions, close));
+  body.push(el('div.uxw-end-bubble', uxTape(t('マインちゃん', 'Mine-chan'), ''), say.el), actKeys(v.actions, close));
   const card = endCard({ kind: v.kind, label: bare(v.title), ico: v.kind === 'clear' ? 'flag' : 'crown', title: bare(v.title), body });
   m.append(card);
   v.host.append(m);

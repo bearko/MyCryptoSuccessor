@@ -3,6 +3,25 @@ import raw from '../generated/catalog.json';
 import content from './content.json';
 import { isEn } from '../i18n';
 
+/**
+ * 英語の名前・スキル名の、長音や点の付いた字（ō・ū・ṃ など）を外す（Inō → Ino・Trāyastriṃśa → Trayastrimsa）。
+ * ドットの書体にその字が無く、「Ino¯」のように崩れて出るため（束 Q・W5E）。読みこむときに 1 回だけ。日本語の表示は変わらない。
+ */
+export const plainLatin = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+{
+  type En = { nameEn?: string; passiveEn?: string; skillEn?: string };
+  const fix = (o: En) => {
+    if (o.nameEn) o.nameEn = plainLatin(o.nameEn);
+    if (o.passiveEn) o.passiveEn = plainLatin(o.passiveEn);
+    if (o.skillEn) o.skillEn = plainLatin(o.skillEn);
+  };
+  for (const h of raw.heroes as En[]) fix(h);
+  for (const sr of raw.series as (En & { items: En[] })[]) {
+    fix(sr);
+    for (const e of sr.items) fix(e);
+  }
+}
+
 export const RARITIES = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'] as const;
 export type Rarity = (typeof RARITIES)[number];
 
