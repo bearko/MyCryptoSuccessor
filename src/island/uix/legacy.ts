@@ -31,6 +31,14 @@ export function toastClear(y: number, h: number, head: { top: number; bottom: nu
   return y < head.bottom && y + hh > head.top ? Math.round(head.bottom + 6) : y;
 }
 
+/** いまの入口のボタン（button・role=button）に、押した印（is-ux-down）を付けるか。
+ * 付けないのは：押せない物・自分で沈む新しいキー（data-ux-key）・レバーとつまみの中。
+ * 目印の class（ux-x・ux-front・ux-switch ほか）では判断しない（それだけでは自分で沈まない。所見 R5-01） */
+export function legacyPressable(b: { getAttribute: (n: string) => string | null; hasAttribute: (n: string) => boolean; closest: (s: string) => unknown; disabled?: boolean } | null): boolean {
+  if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true' || b.hasAttribute(KEY_ATTR)) return false;
+  return !b.closest('.ux-lever-wrap, .ux-lever, .ux-fader');
+}
+
 /**
  * 閉じるのを、幕が閉じきるまで待つ：play(mid) の mid で fn を呼ぶ（そのあいだに別の経路で消えていたら呼ばない）。
  * 同じ札で 2 回目に呼ばれたら何もしない（✕ の連打・外側の押し直し）
@@ -81,9 +89,9 @@ export function installLegacy() {
       if (!tg) return;
       // 地図を押した所に、四角い波紋
       if (tg.id === 'isl-map') return ripple({ x: e.clientX, y: e.clientY });
-      const b = tg.closest('button');
-      // 新しい部品（press() を通したキー。接頭辞は ux-・uxp-・uxs-・uxm-・uxc- のどれでも）は、自分で沈む
-      if (!b || b.disabled || b.hasAttribute(KEY_ATTR) || /(^|\s)ux-/.test(b.className)) return;
+      const b = tg.closest<HTMLButtonElement>('button, [role=button]');
+      // 新しい部品（press() を通したキー）は自分で沈む。レバー・つまみは自分で動く
+      if (!b || !legacyPressable(b)) return;
       lift();
       b.classList.add('is-ux-down');
       down = { b, at: performance.now() };

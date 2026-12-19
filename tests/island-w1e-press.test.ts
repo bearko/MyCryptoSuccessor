@@ -1,0 +1,45 @@
+// 束 Q・W1E（所見 R5-01）：押した瞬間に、どのキーも沈む・光る
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { legacyPressable } from '../src/island/uix/legacy';
+
+const css = (f: string) => readFileSync(new URL(`../src/island/uix/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const fake = (cls: string, attrs: Record<string, string> = {}, inside = '') => ({
+  className: cls,
+  getAttribute: (n: string) => attrs[n] ?? null,
+  hasAttribute: (n: string) => n in attrs,
+  closest: (s: string) => (inside && s.split(',').some((x) => x.trim() === inside) ? {} : null),
+});
+
+describe('いまの入口のボタンに押した印を付けるか（legacyPressable）', () => {
+  it('目印の class（ux-x・ux-front・ux-switch）が付いていても印を付ける', () => {
+    for (const c of ['isl-btn ux-x', 'isl-btn is-on ux-front', 'ux-switch', 'isl-sub', 'isl-dband-lead']) expect(legacyPressable(fake(c))).toBe(true);
+  });
+  it('自分で沈むキー・押せない物・レバーの中には付けない', () => {
+    expect(legacyPressable(fake('ux-key', { 'data-ux-key': '' }))).toBe(false);
+    expect(legacyPressable(fake('isl-btn', { 'aria-disabled': 'true' }))).toBe(false);
+    expect(legacyPressable({ ...fake('isl-btn'), disabled: true })).toBe(false);
+    expect(legacyPressable(fake('isl-btn', {}, '.ux-lever-wrap'))).toBe(false);
+    expect(legacyPressable(null)).toBe(false);
+  });
+});
+
+describe('押した印の CSS が、印そのものに打ち消されない', () => {
+  it('is-ux-down を見る規則は [class*=\'ux-\'] で除かない（is-ux-down 自身が当たってしまう）', () => {
+    for (const f of ['legacy.css', 'parts.css', 'screens/hud.css']) {
+      for (const rule of css(f).split('}')) {
+        const sel = rule.split('{')[0];
+        if (sel.includes('is-ux-down')) expect(sel, `${f}: ${sel.trim()}`).not.toMatch(/\[class\*=['"]ux-['"]\]/);
+      }
+    }
+  });
+  it('上の帯の札：顔（.uxm-face）は札より前にあるので、となりの要素（+）では見ない', () => {
+    expect(css('screens/hud.css')).not.toMatch(/\.isl-stat\.is-ux-down\s*\+\s*\.uxm-face/);
+    expect(css('screens/hud.css')).toMatch(/:has\(> \.isl-stat\.is-ux-down\) > \.uxm-face/);
+  });
+  it('スイッチ・吹き出しのセリフ送り・選ばれている物にも、押しているあいだの形がある', () => {
+    expect(css('parts.css')).toMatch(/\.ux-switch\.is-ux-down \.ux-switch-knob/);
+    expect(css('parts.css')).toMatch(/\.ux-pop-say\.is-ux-down/);
+    expect(css('legacy.css')).toMatch(/\.is-ux-down:where\(\.is-on/);
+  });
+});
