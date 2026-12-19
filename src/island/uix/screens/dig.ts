@@ -199,6 +199,8 @@ function timer(root: HTMLElement, rb: { sec: string; frac: number; warn: boolean
 function hits(root: HTMLElement, list: DigHit[], cellAt: (x: number, y: number) => HTMLElement | null, big: string | null) {
   const v = views.get(root);
   if (!v || isCalm()) return;
+  // はがれた 1 打：ごく短い振動（出土はこのあとの長い振動に替わる。所見 R5-16）
+  if (list.length) vibrate(6);
   // はがれたマスから、層の色の火花
   for (const h of sparkPicks(list)) {
     const c = cellAt(h.x, h.y);

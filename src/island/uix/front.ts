@@ -44,6 +44,18 @@ export function snap(b: Box): Box | null {
   return r - x >= 8 && t - y >= 8 ? { x, y, w: r - x, h: t - y } : null;
 }
 
+/**
+ * 地図の見えている所（上の帯の下 top から、下の帯の上 bottom まで。PC の横の帯なら、その左 right まで）。
+ * 走査線は「機械の画面」の演出なので、町の絵には乗せない（所見 R10-11）。狭すぎるときは null
+ */
+export function mapHole(top: number, bottom: number, right: number, W: number, H: number): Box | null {
+  return snap({ x: 0, y: Math.max(0, top), w: Math.min(W, right), h: Math.min(H, bottom) - Math.max(0, top) });
+}
+/** 地図の上に浮かぶ UI の板（ミッション・テロップ）：地図の窓の中でも、ここには線を残す（evenodd で窓の中の窓＝線あり） */
+export const MAP_PANEL_SEL = '#isl-ui > .isl-missions, #isl-ui .isl-news';
+/** a が b の中にすっぽり入っているか（地図の窓の中の主役は、窓を重ねない：evenodd で線が戻ってしまう） */
+export const inside = (a: Box, b: Box) => a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h;
+
 /** 走査線の 1 枚の形：画面いっぱいの四角から、窓を抜く（evenodd）。窓が無ければ空の文字（＝切り抜かない） */
 export function holePath(W: number, H: number, boxes: readonly Box[]): string {
   if (!boxes.length) return '';
@@ -173,17 +185,24 @@ export function syncFront(force = false): string {
   // 幕が出ているあいだは開けない（幕は probe に出ないので、幕の上に四角い窓が見えてしまう）
   if (root.classList.contains('is-crt') && !wipeIsBusy()) {
     const els = document.querySelectorAll(FRONT_SEL);
-    if (els.length) {
+    // 地図が見えているとき（札・窓・発掘を開いていない）は、地図の所にも窓を開ける
+    const ui = document.getElementById('isl-ui');
+    const mapOpen = !!ui && !ui.querySelector(':scope > .isl-sheet, :scope > .isl-modal, :scope > .isl-dig');
+    if (els.length || mapOpen) {
       // 画面の大きさは、変わったときだけ読む（毎コマ画面の幅を読むと、ほかの書き換えのあとでレイアウトの計算をやり直させる）
       if (!vw) measure();
       const W = vw;
       const H = vh;
       const env = domEnv(W, H);
       const shapes = frontShapes(els, env);
-      const key = shapes.map((x) => `${x.box.x},${x.box.y},${x.box.w},${x.box.h}`).join(';');
+      const map = mapOpen ? mapBoxOf(ui!, W, H) : null;
+      const key = shapes.map((x) => `${x.box.x},${x.box.y},${x.box.w},${x.box.h}`).join(';') + (map ? `|${map.x},${map.y},${map.w},${map.h}` : '');
       if (!force && key === lastShape && ++tick % PROBE_EVERY) return last;
       lastShape = key;
-      d = holePath(W, H, shapes.filter((x) => onTop(x.el, x.box, env)).map((x) => x.box));
+      const fronts = shapes.filter((x) => onTop(x.el, x.box, env)).map((x) => x.box);
+      // 地図の窓の中の板は、窓をもう 1 つ重ねて線を戻す（主役のキーと重なる板は除く：線が消えたままのほうが主役が立つ）
+      const panels = map ? [...document.querySelectorAll(MAP_PANEL_SEL)].map((e) => shapeOf(e, env)).filter((b): b is Box => !!b && inside(b, map) && !fronts.some((f) => cross(f, b))) : [];
+      d = holePath(W, H, map ? [map, ...panels, ...fronts.filter((b) => !inside(b, map))] : fronts);
     } else lastShape = '';
   } else lastShape = '';
   if (d !== last) {
@@ -191,6 +210,17 @@ export function syncFront(force = false): string {
     lines.style.clipPath = d ? `path(evenodd, "${d}")` : '';
   }
   return d;
+}
+
+/** 地図の見えている所（上の帯 .isl-hud の下〜下の帯 .isl-foot の上。PC の横の帯 is-rail ならその左） */
+function mapBoxOf(ui: HTMLElement, W: number, H: number): Box | null {
+  const hud = ui.querySelector('.isl-hud');
+  const foot = ui.querySelector('.isl-foot');
+  if (!hud || !foot) return null;
+  const top = hud.getBoundingClientRect().bottom;
+  const f = foot.getBoundingClientRect();
+  const rail = ui.classList.contains('is-rail');
+  return mapHole(top, rail ? H : f.top, rail ? f.left : W, W, H);
 }
 
 /** 画面の大きさ（resize のときだけ読み直す。段 UIX4a） */

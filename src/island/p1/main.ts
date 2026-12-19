@@ -1624,6 +1624,7 @@ function tryPlace() {
     else {
       toast(t(`${name}の工事を始めました（${P1B[placing.id].days} 日）`, `Started building: ${name} (${P1B[placing.id].days} days)`));
       // お金が減るときは資金の演出で同じ音が鳴る。無料（工房）のときだけここで鳴らす
+      ux.buzz?.(12);
       if (!P1B[placing.id].cost) sfx.play('place');
       else setTimeout(() => sfx.play('place'), 120);
       placing = null;
@@ -2793,7 +2794,17 @@ function nextMonth(v = 1) {
  */
 const nextShown = () => !!s.monthPause && !placing && !tour && !sheetOpen() && !root.querySelector('.isl-modal:not(.has-focus), .isl-rp-reveal');
 /** 段 UX1（A-2）：画面（シート）を開いているあいだは、見出しの ✕ の横に小さく「▶ N 月へ」（懐中時計は画面の中身に重ねない） */
-const nextMini = btn('', () => nextMonth(), 'isl-next-mini');
+// 束 Q・W1E（所見 R3-14）：画面を開いているあいだは時間が止まるので、押したら開いている画面と吹き出しを閉じて、地図で月を始める
+const nextMini = btn(
+  '',
+  () => {
+    if (!s.monthPause) return;
+    nextMonth();
+    closePop();
+    closeMenu();
+  },
+  'isl-next-mini',
+);
 nextMini.title = t('次の月へ（計画中。▶⏩ でも進む）', 'Next month (planning; ▶⏩ also starts it)');
 function renderNext() {
   if (nextLeaving) return;
@@ -2932,6 +2943,7 @@ function renderMissions() {
         () => {
           if (!claim(s, m.id)) {
             sfx.play('clear');
+            ux.buzz?.(12);
             // 受け取った手応え（pixelfx）：押したボタンのまんなかで金の光
             fxAtEl('collect-burst', claimBtn, { palette: FX_PAL.gold, dy: 30 });
             toast(t(`${rewardText(m)} を受け取りました`, `Received: ${rewardText(m)}`));
@@ -4453,6 +4465,7 @@ function trophyFlush() {
   toasts.append(e);
   placeToasts();
   sfx.play('win');
+  ux.buzz?.([10, 40, 20]);
   trophyWait = window.setTimeout(() => {
     e.remove();
     trophyWait = 0;
@@ -5032,6 +5045,10 @@ function coinFx(uid: number) {
     seed: (uid * 31 + Math.floor(now)) >>> 0,
     anchor: () => (digOpen() ? null : { x: (wx - cam.x) * cam.zoom + W / 2, y: (wy - cam.y) * cam.zoom + H / 2 }),
   });
+  // お金が入る瞬間：見えているお店から、上の帯の資金へ金貨が飛ぶ（束 Q・W1E。所見 R5-20）
+  const sx = (wx - cam.x) * cam.zoom + W / 2;
+  const sy = (wy - cam.y) * cam.zoom + H / 2;
+  if (sx >= 0 && sx <= W && sy >= 0 && sy <= H) ux.coinsIn?.({ x: sx, y: sy - 20 });
 }
 // ---------------------------------------------------------------- 街の人通り（他社のお客さん・駅を行き交う人・散歩する人）
 
@@ -5214,7 +5231,8 @@ function tradeAnim(walk = true) {
   anim.gates = gates;
   if (anim.tolls) anim.tolls = anim.tolls.filter((x) => anim.clock - x.t < 1600);
 }
-const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 動きを減らすか：設定の「動きを減らす」（自動＝端末の設定・入・切）は html の is-calm の 1 つにまとめてある（uix/prefs.ts。所見 R5-17）
+const reduceMotion = () => document.documentElement.classList.contains('is-calm');
 const animating = () => !!anim.mark || !!anim.tolls?.length || !!anim.trucks?.length || anim.crowd.length > 0 || anim.walkers.length > 0 || !!anim.buyer || s.trips.length > 0 || !!s.orders?.length || anim.plus.length > 0 || s.slots.some((sl) => sl.running) || [...anim.coins.values()].some((l) => l.some((c) => anim.clock - c.t < 2600));
 let lastDraw = 0;
 let last = performance.now();
