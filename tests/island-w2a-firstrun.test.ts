@@ -302,6 +302,33 @@ describe('次の一手（束 Q・W2A）', () => {
     expect(w.title).toBe('荒れ地を掘る（今月の発掘）');
     expect(w.items[0].label).toMatch(/王者に勝った/);
   });
+  it('発掘との出会いの途中は、行がそこへ連れていく：月が進んでいるあいだ「光っている荒れ地を掘る」、掘ったあと「スキルツリーで研究パネルを開く」。計画中は先に知らせるだけ。所見 W5Q1-04', () => {
+    const s = month2();
+    s.flags.learn = 'done';
+    s.monthPause = false;
+    s.flags.digMeet = 'tap';
+    const a = nextStep(s, oneMove('小型トラックを入れる'))!;
+    expect(a.title).toBe('光っている荒れ地を掘る');
+    expect(a.go).toEqual({ k: 'meet' });
+    // 掘っているあいだは出さない
+    s.digRun = { site: 0 } as P1State['digRun'];
+    expect(nextStep(s, oneMove('小型トラックを入れる'))!.go).not.toEqual({ k: 'meet' });
+    s.digRun = undefined as unknown as P1State['digRun'];
+    // 計画中：計画の手が先。月が始まったあとの発掘を、行の下に知らせる
+    s.monthPause = true;
+    const b = nextStep(s, oneMove('小型トラックを入れる'))!;
+    expect(b.title).toBe('小型トラックを入れる');
+    expect(b.items.map((x) => x.label)).toContain('月が始まったら、荒れ地を掘る（今月の発掘）');
+    // 掘ったあと：スキルツリーへ
+    s.monthPause = false;
+    s.flags.digMeet = 'skill';
+    const c = nextStep(s, noMoves)!;
+    expect(c.title).toBe('スキルツリーで研究パネルを開く');
+    expect(c.go).toEqual({ k: 'meet' });
+    // 出会いが済んだら、ふつうの次の一手
+    s.flags.digMeet = 'done';
+    expect(nextStep(s, oneMove('小型トラックを入れる'))!.title).toBe('小型トラックを入れる');
+  });
   it('町を制覇したあとは、次の町への道が次の一手（関所を開く → ランドマップ）。所見 W5Q1-05', () => {
     const s = month2();
     s.flags.learn = 'done';

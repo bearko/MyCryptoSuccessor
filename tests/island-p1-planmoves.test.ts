@@ -14,7 +14,7 @@ import { coreOfCard, newCards, type Card } from '../src/island/p1/card';
 import { newDeleg } from '../src/island/p1/deleg';
 import { planOf } from '../src/island/p1/plan';
 import { marksDue, marksOf } from '../src/island/p1/mapmarks';
-import { benchSku, boughtAsGoods, canPay, cashLow, costText, digDue, dryShop, lastMoveResult, logMove, makerFor, monthNote, moveChanges, moveOfPlan, noteStops, planAll, planMoves, planReset, planStage, procNeed, realJam, runMove, shopInWork, runnable, shelfComing, staleMoves, stallNow, stopText, topStop, type GoodsBal, type Move } from '../src/island/p1/planmoves';
+import { benchSku, boughtAsGoods, canPay, cashLow, costText, digDue, dryShop, lastMoveResult, logMove, makerFor, monthNote, moveChanges, moveOfPlan, noteStops, planAll, planMoves, planReset, planStage, procNeed, realJam, runMove, shopInWork, shopsEnough, runnable, shelfComing, staleMoves, stallNow, stopText, topStop, type GoodsBal, type Move } from '../src/island/p1/planmoves';
 import { fixOf, playTutorial } from '../scripts/island/weak';
 
 /** 見習い明け（チュートリアルを案内のとおりに終えた 2 か月目の頭） */
@@ -116,16 +116,54 @@ describe('月に 1 回の発掘を、案内の手に入れる（所見 W5Q1-04�
     s.tut = 3;
     expect(digDue(s)).toBe(false);
   });
-  it('止まっている所を直す手のほうが先（閉まっているお店に人を置く → 掘る）', () => {
+  it('月が進んでいるあいだは、今月の発掘が止まりを直す手より先（閉まったお店が毎月 1 つ残る人は、32 か月たっても「掘る」が先頭に来なかった）', () => {
     const s = met();
     const shop = myShops(s)[0];
     s.shops[shop.uid].staff = null;
     s.shops[shop.uid].part = 0;
     planReset();
     const ids = planMoves(s, 6).map((x) => x.id);
-    // 止まりを 1 つ直した次が、今月の発掘（止まりの手が何本あっても、2 番目）
-    expect(ids.indexOf('dig')).toBe(1);
+    expect(ids[0]).toBe('dig');
+    expect(planMoves(s, 2)[1].src).toBe('stall');
+    // 掘ったあとは、止まりを直す手が先頭
+    s.dig!.last = s.day;
+    planReset();
     expect(planMoves(s, 1)[0].src).toBe('stall');
+  });
+  it('計画中：掘れる荒れ地が無い月は、掘れるようにする手（次の荒れ地の許可・深い層のパネル）が計画の手の先頭。掘れる月は、計画の手に発掘を入れない', () => {
+    const s = met();
+    const shop = myShops(s)[0];
+    s.shops[shop.uid].staff = null;
+    s.shops[shop.uid].part = 0;
+    s.monthPause = true;
+    planReset();
+    // 掘れる荒れ地がある：計画の手は止まりから（「掘る」は月が始まってから）
+    expect(planMoves(s, 1)[0].src).toBe('stall');
+    // 掘れる荒れ地が無い：次の荒れ地の許可が先頭
+    for (const x of s.dig!.sites) x.permit = false;
+    planReset();
+    const m = planMoves(s, 1)[0];
+    expect(m.id).toBe('permit');
+    expect(m.why).toContain('今月の発掘がまだです');
+  });
+  it('お店が作る力に比べて多すぎるときは、次のお店を勧めない（職人のいる作業台 1 つにつき 3 軒まで・最低 2 軒。Common の町だけ）', () => {
+    const s = met();
+    const one = s.buildings.find((b) => b.owner === 'me' && b.id === 'general_store')!;
+    const workers = s.slots.filter((sl) => sl.worker != null).length;
+    expect(workers).toBeGreaterThan(0);
+    expect(shopsEnough(s)).toBe(false);
+    // 職人のいる作業台 × 3 軒まで増やす
+    const cap = Math.max(2, workers * 3);
+    while (myShops(s).length < cap) {
+      const uid = Math.max(...s.buildings.map((b) => b.uid)) + 1;
+      s.buildings.push({ ...one, uid, i: one.i, j: one.j });
+      s.shops[uid] = { ...s.shops[one.uid], shelves: [...s.shops[one.uid].shelves] };
+    }
+    expect(shopsEnough(s)).toBe(true);
+    planReset();
+    expect(planAll(s).map((x) => x.id)).not.toContain('build:general_store');
+    // 上のランクの町では、この歯止めは掛けない（輸入品・ほかの町からの品で売り場を埋められる）
+    expect(shopsEnough({ ...s, tier: 'U' })).toBe(false);
   });
 });
 
