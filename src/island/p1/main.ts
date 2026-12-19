@@ -167,7 +167,6 @@ import {
   shopScene,
   shopSceneSale,
   open as openSheet,
-  openTogether,
   sheetHooks,
   setOpenGuard,
 } from './screens';
@@ -188,6 +187,7 @@ import { rotateHeld } from './rotateq';
 import { openRescue } from './rescueui';
 import { rescueDue } from './rescue';
 import { opensFirst, resolveSub, subDefs, subTiny, tabHint, type ScreenId, type SubDef } from './menus';
+import { openParts } from './parts';
 import { openGrowth } from './growthui';
 import { openCharisma } from './hrui';
 import { openGa, openTax } from './acctui';
@@ -1025,12 +1025,11 @@ const SCREEN: Record<ScreenId, () => void> = {
   budget: () => openBudget(ctx),
   test: () => TEST && openTest(),
 };
-/** サブタブの画面を開く（まとめた画面は縦に並べて。チュートリアルのあいだは 1 つ目の画面だけ：教える画面を変えない）。part：はじめにその部分へ */
+/** サブタブの画面を開く（まとめた画面は部分を 1 つずつ・束 Q W2I。チュートリアルのあいだは 1 つ目の画面だけ：教える画面を変えない）。part：はじめにその部分へ */
 function openDef(x: SubDef, part: ScreenId | null = null) {
   const parts = x.parts.filter((p) => p !== 'test' || TEST);
   if (x.key === 'settings' && TEST) parts.push('test');
-  if (tutStep() || parts.length === 1) return SCREEN[part && tutStep() ? part : parts[0]]();
-  openTogether(ctx, x.name, parts.map((p) => () => SCREEN[p]()), Math.max(0, parts.indexOf(part ?? parts[0])));
+  return openParts(ctx, x.name, parts, (p) => SCREEN[p](), part, !!tutStep());
 }
 /** 部門のサブタブ（経理が開いたら、決算書は経営企画から外す） */
 const subsOf = (m: Menu): Sub[] => subDefs(m, menuDepts(s)).map((x) => ({ key: x.key, name: x.name, short: x.short, note: x.note, needs: x.needs, def: x }));

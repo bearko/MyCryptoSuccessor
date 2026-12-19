@@ -32,4 +32,11 @@ describe('CSS の名前の重なり', () => {
     expect(fw).not.toMatch(/uxf-/);
     expect(fw).toMatch(/uxfw-win/);
   });
+  it('たたむ型（束 Q・W2I）の頭文字は uxfd-（fold.css だけ）。終章の uxf-card・uxf-keep・uxf-more と同じ名前を作らない', () => {
+    const uses = (re: RegExp) => FILES.filter((f) => re.test(f.css)).map((f) => f.name).sort();
+    expect(uses(/\.uxfd-[\w-]/)).toEqual(['uix/screens/fold.css']);
+    const fold = readFileSync(join(ROOT, 'uix/screens/fold.ts'), 'utf8');
+    expect(fold).not.toMatch(/uxf-/);
+    expect(fold).toMatch(/uxfd-row/);
+  });
 });

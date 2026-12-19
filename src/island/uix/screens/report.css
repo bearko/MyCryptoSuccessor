@@ -1036,6 +1036,14 @@ html.is-uxc .uxs-rp-tip {
 html.is-uxc .uxs-rp-tip.is-off {
   visibility: hidden;
 }
+/* 束 Q（W2I）：「とばす」は下の段の左。見出しの「とばす」は隠す（閉じる働きは残す） */
+html.is-uxc #isl-ui .isl-sheet.uxs-rp .isl-sheet-head > .isl-btn.uxs-rp-skip.is-moved {
+  display: none;
+}
+html.is-uxc .uxs-rp-skipf {
+  flex: none;
+  min-width: 72px;
+}
 html.is-uxc .uxs-rp-back {
   flex: none;
   width: 48px;
