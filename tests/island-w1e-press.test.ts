@@ -73,3 +73,19 @@ describe('束 Q・W1E（R5-17）：動きを減らすは 1 つ（新しい画面
     expect(readFileSync(new URL('../src/island/p1/ticker.ts', import.meta.url), 'utf8')).toMatch(/const calm = \(\) => \(document\.documentElement\.classList\.contains\('is-uxc'\) \? document\.documentElement\.classList\.contains\('is-calm'\) : reduce\.matches\)/);
   });
 });
+
+describe('束 Q・W1E（R10-11）：走査線は地図の絵に乗せない', () => {
+  it('地図の見えている所（上の帯の下〜下の帯の上・横の帯の左）を窓にする', async () => {
+    const { mapHole, inside, holePath } = await import('../src/island/uix/front');
+    expect(mapHole(170.4, 730, 390, 390, 844)).toEqual({ x: 0, y: 171, w: 390, h: 559 });
+    expect(mapHole(120, 800, 1100, 1280, 800)).toEqual({ x: 0, y: 120, w: 1100, h: 680 });
+    expect(mapHole(400, 405, 390, 390, 844)).toBeNull();
+    // 地図の窓の中の主役は、窓を重ねない（evenodd で線が戻る）
+    const map = { x: 0, y: 171, w: 390, h: 559 };
+    expect(inside({ x: 300, y: 600, w: 80, h: 80 }, map)).toBe(true);
+    expect(inside({ x: 300, y: 700, w: 80, h: 80 }, map)).toBe(false);
+    expect(holePath(390, 844, [map])).toBe('M0 0H390V844H0ZM0 171h390v559h-390Z');
+    const f = readFileSync(new URL('../src/island/uix/front.ts', import.meta.url), 'utf8');
+    expect(f).toContain(":scope > .isl-sheet, :scope > .isl-modal, :scope > .isl-dig");
+  });
+});
