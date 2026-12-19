@@ -57,6 +57,7 @@ import { propsOpen } from './stage';
 import { noteMarks } from './mapmarks';
 import { BUDGET } from './data';
 import { chargeHead, fixOf, headCall, splitDrafts, type UpWhy } from './headrun';
+import { capitalHeadMet, capitalMet } from './capital';
 
 // ---------------------------------------------------------------- 型
 
@@ -838,8 +839,10 @@ export function enqueue(s: P1State, d: Draft, rep?: CardReport, split = false): 
     C.inbox.push(card);
     const ch = d.choices[call.k];
     const what = ch.act.k === 'do' ? actName(s, ch.act.a) : choiceText(s, card, ch).label.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '');
+    const capBefore = capitalMet(s);
     const res = chooseCard(s, card.id, call.k);
     if (res.ok) {
+      capitalHeadMet(s, capBefore); // 都の 2 幕：部長の実行で満たした課題は、部長の手柄（capital.ts）
       chargeHead(s, call.dept, call.cost);
       const a: PropAct = ch.act.k === 'do' ? ch.act.a : { k: 'skill', id: '' };
       const log: AutoRec = { hero: call.hero, src: d.src, act: a, est: ch.est ?? 0, units: ch.units, day: s.day, by: 'head', dept: call.dept, fix: fixOf(d), what, cost: call.cost };
