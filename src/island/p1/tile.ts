@@ -8,7 +8,7 @@ import { INTEL, INVEST, MATS, P1B, PRODUCT, SELF_RUN, rivalDef, sku, skuParts, t
 import { tradeCmpEl } from './tariffui';
 import { feedBox } from './feedui';
 import { setSource } from './tariff';
-import { DUNGEON, dungeonDepth, museumMarks, museumOpen, museumSlots, museumValue, revivedSites, permitFee, permitLock, presentLock, presentRes, researchOf, runLock, sessionSec, siteProgress, siteTopic, topicProgress, topicsOf, wasteAt, wasteName, extName, gateToll, invLv, isGate, poolCap, poolUsed, allowedDirs, assign, demolish, ground, invest, myWorkshop, order as placeOrder, orderFrom, LOT, intelLv, moveCost, occupant, oneWay, myShops, refundOf, shopArea, sidePay, speed, staffOf, storageCap, roomOf, type P1State, type PBuilding } from './model';
+import { DUNGEON, dungeonDepth, museumMarks, museumOpen, museumSlots, museumValue, revivedSites, permitFee, permitLock, presentLock, presentRes, researchOf, runLock, sessionSec, siteProgress, siteTopic, topicNeed, topicProgress, topicsOf, wasteAt, wasteName, extName, gateToll, invLv, isGate, poolCap, poolUsed, allowedDirs, assign, demolish, ground, invest, myWorkshop, order as placeOrder, orderFrom, LOT, intelLv, moveCost, occupant, oneWay, myShops, refundOf, shopArea, sidePay, speed, staffOf, storageCap, roomOf, type P1State, type PBuilding } from './model';
 import { pickExt, pickHero } from './heroui';
 import { ackOf, benchToChange, craftable, directOrder, fieldPick, inTut, mainCands, ordersOf, shelfPicks, swapGain, weakShelf, type Order, type OrderBox } from './orders';
 import { stockMsg, stockPlan } from './moves';
@@ -553,7 +553,9 @@ function chiefPop(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElement 
     c.append(extIcon(id, 32), h('small', '', got ? extName(id) : t('？？？', '???')));
     row.append(c);
   }
-  body.append(h('h4', '', t(`お題 ${a} / ${n}`, `Targets ${a} / ${n}`)), row);
+  // 束 Q・W4C：Legendary の都はお題 4 つのうち 2 つで発表できる
+  const need = topicNeed(s.dig!.sector, n);
+  body.append(h('h4', '', need < n ? t(`お題 ${a} / ${n}（${need} つで発表できる）`, `Targets ${a} / ${n} (${need} to present)`) : t(`お題 ${a} / ${n}`, `Targets ${a} / ${n}`)), row);
   // Uncommon（発掘 v2 の 7 段目）：発表には、この町の出土品 N 種を この町の荒れ地で M 個ずつ 掘り出す（この町で掘った数の多い順に並べる）
   const res = presentRes(s);
   if (res && !s.presented.includes(s.dig!.sector)) {

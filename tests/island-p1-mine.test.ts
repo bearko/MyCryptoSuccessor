@@ -18,6 +18,7 @@ import {
   RANK_LINES,
   RELIC_LINE,
   RESET_EPIC,
+  RESET_LEGEND,
   RESET_LINE,
   RESET_RARE,
   REVIVE_LINE,
@@ -64,13 +65,13 @@ function allTalks(): [string, string][] {
     add(`出店許可 ${d.id}`, `[[${d.name}]]の出店許可がおりたよ！ ここは${d.tier}ランドセクタ。`);
   }
   for (const tier of ['C', 'U', 'R', 'E'] as Tier[]) for (const pot of [false, true]) add(`最初の一手 ${tier}`, introFirstStep(tier, pot));
-  [RESET_LINE(), RESET_RARE(), RESET_EPIC(), RUIN_LINE(), MANAGER_LINE(longestHero.name)].forEach((x) => add('到着', x));
+  [RESET_LINE(), RESET_RARE(), RESET_EPIC(), RESET_LEGEND(), RUIN_LINE(), MANAGER_LINE(longestHero.name)].forEach((x) => add('到着', x));
   [...SALES_INTRO(), ...ACCT_INTRO(), ...CS_INTRO(), ...LEGAL_INTRO()].forEach((x) => add('部門の紹介', x));
   [...SIDE_LINES(), ...GATE_LINES(9_999_900), REVIVE_LINE(), DUNGEON_LINE(), MUSEUM_LINE(), RELIC_LINE(), ...RANK_LINES(), ...MEET_LINES(), MEET_FOUND()].forEach((x) => add('ほか', x));
   // 顔つきのモーダルに残した文も 60 字まで（制覇・ランド制覇・調査依頼状）
   add('制覇', CLEAR_LINE(9_999_900));
-  for (const tier of ['C', 'U', 'R', 'E'] as Tier[]) add(`ランド制覇 ${tier}`, LAND_CLEAR_LINE(tier, 8));
-  for (const letter of [null, 'U', 'R', 'E', 'L'] as const) for (const left of [0, 1]) for (const c of [false, true]) for (const tier of ['C', 'U', 'R', 'E'] as Tier[]) add(`発表のあと ${letter} ${left} ${c} ${tier}`, presentAfter(letter, left, c, tier));
+  for (const tier of ['C', 'U', 'R', 'E', 'L'] as Tier[]) add(`ランド制覇 ${tier}`, LAND_CLEAR_LINE(tier, 8));
+  for (const letter of [null, 'U', 'R', 'E', 'L'] as const) for (const left of [0, 1]) for (const c of [false, true]) for (const tier of ['C', 'U', 'R', 'E', 'L'] as Tier[]) add(`発表のあと ${letter} ${left} ${c} ${tier}`, presentAfter(letter, left, c, tier));
   return out;
 }
 

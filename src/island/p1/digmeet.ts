@@ -4,9 +4,9 @@
  */
 import { t } from '../../i18n';
 import { DEF } from '../defs';
-import { DIG, DIG_BALANCE, DIG_PANELS, DIG_THEME, SECTOR_CHIEF, TOP_STREAK, type Tier } from './data';
+import { DIG, DIG_BALANCE, DIG_PANELS, DIG_THEME, SECTOR_CHIEF, SECTORS, TOP_STREAK, type Tier } from './data';
 import { sectorDef, TIER_NAME } from './company';
-import { clearGoal, clearWaiting, digLayout, digLayouts, extName, has, hasLetter, letterNeed, monopolyLeft, presentedOf, sellersOf, openRelics, permitFee, presentLock, presentRes, sessionSec, topicProgress, topicsOf, wasteName, type DigGot, type P1State, type PBuilding, type Report } from './model';
+import { clearGoal, clearWaiting, digLayout, digLayouts, extName, has, hasLetter, letterNeed, monopolyLeft, presentedOf, sellersOf, openRelics, permitFee, presentLock, presentRes, sessionSec, topicNeed, topicProgress, topicsOf, wasteName, type DigGot, type P1State, type PBuilding, type Report } from './model';
 
 // ---------------------------------------------------------------- 発掘との出会い（2 か月目の途中、初めて手が空いたとき）
 
@@ -121,7 +121,8 @@ const letterName = (x: Tier) => t(`${TIER_NAME[x]} の調査依頼状`, `${TIER_
 export function presentPages(s: P1State): { text: string; who: number | null }[] {
   const L = s.dig ? digLayout(s.dig.sector, 0, s.dig.round ?? 0) : null;
   const chief = chiefOf(s.dig?.sector ?? '');
-  const n = topicsOf(s.dig?.sector ?? '').length;
+  // 束 Q・W4C：Legendary の都は 4 つのうち 2 つで発表できる（そろった数で言う）
+  const n = Math.max(topicNeed(s.dig?.sector ?? '', topicsOf(s.dig?.sector ?? '').length), s.dig?.topics.length ?? 0);
   const tier = L?.tier ?? 'C';
   const next = letterToGet(s);
   const left = lettersLeft(s);
@@ -138,7 +139,10 @@ export function presentPages(s: P1State): { text: string; who: number | null }[]
             : tier === 'R'
               ? // Rare の町 ①：Lime がなぜ荒れたのか（奪い合い・掘りすぎた大地・9 つに裂けた大地）
                 t('奪い合い、掘りすぎて、大地は 9 つに裂けた…。Lime が荒れたのは[[栄えすぎた]]からか。', 'Fighting, digging too deep, until the earth split in nine… Lime fell because it [[thrived too much]].')
-              : // Epic の町 ①（段 H1）：裂けたあと、Lime の人々が何を残し、どう立て直そうとしたか
+              : tier === 'L'
+                ? // 束 Q・W4C：Legendary の都（王のいない都・名前だけを継いだ老舗。仮の文：物語の束が scenes.ts で厚くする）
+                  t('見習いの道具が、極まった姿で…。名前だけでなく、[[技を継ぐ者]]が来たのだな。', 'The apprentices’ tools, in their perfected form… At last, one who inherits [[the craft]], not just the name.')
+                : // Epic の町 ①（段 H1）：裂けたあと、Lime の人々が何を残し、どう立て直そうとしたか
                 t('分け合い、種を守り、霧の向こうへ灯を送った…。Lime を立て直したのは[[分け合う心]]か。', 'They shared, saved the seeds and sent light beyond the mist… What rebuilt Lime was the [[will to share]].'),
     },
     {
@@ -147,7 +151,7 @@ export function presentPages(s: P1State): { text: string; who: number | null }[]
         left > 0 && after
           ? t(`あと ${left} つ、別の町でも研究を発表してくれ。そうしたら[[${letterName(after)}]]を書こう。`, `Present in ${left} more town${left > 1 ? 's' : ''}. Then I’ll write you a [[${letterName(after)}]].`)
           : next
-            ? next === 'L'
+            ? next === 'L' && !SECTORS.some((x) => x.tier === 'L' && !x.cloud && !x.soon)
               ? t(`都でも研究を続けてくれ。[[${letterName(next)}]]を書こう。Legendary の都はまだ雲の向こうだがな。`, `Carry this research to the capital. Here is a [[${letterName(next)}]] — though the Legendary capital is still beyond the clouds.`)
               : t(`その研究、もっと大きな町でも続けてくれ。[[${letterName(next)}]]を書いておこう。`, `Carry this research to bigger towns. Here is a [[${letterName(next)}]].`)
             : t('礼に、町の古い記録を見せよう。Lime の復興の足しにしてくれ。', 'As thanks, here are the town’s old records. Use them for Lime’s revival.'),
@@ -170,7 +174,10 @@ export function presentAfter(letter: Tier | null, left = 0, conquered = false, t
   if (letter === 'U') return t('[[調査依頼状]]で、Uncommon のセクタに出店できるよ。ランドマップから進もう！', 'With the [[survey request]] you can open in Uncommon sectors. Go via the land map!');
   if (letter === 'R') return t('[[Rare の調査依頼状]]で Rare のセクタに進出できるよ。災害と[[徴収]]の前に[[研究への寄付]]を！', 'The [[Rare survey request]] opens Rare sectors. Before the disaster and [[levy]], make a [[research donation]]!');
   if (letter === 'E') return t('[[Epic の調査依頼状]]で Epic のセクタに進出できるよ。[[徴収]]の前に[[研究への寄付]]を。[[骨董]]は運べるよ。', 'The [[Epic survey request]] opens Epic sectors. Donate before the [[levy]]; [[antiques]] come along.');
-  if (letter === 'L') return t('[[Legendary の調査依頼状]]をもらったよ。Legendary の都はまだ雲の向こう。', 'We got a [[Legendary survey request]]. The Legendary capital is still beyond the clouds.');
+  if (letter === 'L')
+    return SECTORS.some((x) => x.tier === 'L' && !x.cloud && !x.soon)
+      ? t('[[Legendary の調査依頼状]]だよ！ ランドのまん中の[[都]]へ。災害も[[徴収]]も無い、総力戦！', 'A [[Legendary survey request]]! On to the [[capital]] at the land’s heart — no disaster, no [[levy]]. All-out!')
+      : t('[[Legendary の調査依頼状]]をもらったよ。Legendary の都はまだ雲の向こう。', 'We got a [[Legendary survey request]]. The Legendary capital is still beyond the clouds.');
   return t('[[研究ポイント]]が貯まったね。スキルツリーの研究パネルを開こう！', 'Your [[research points]] grew. Open a research panel in the skill tree!');
 }
 
@@ -259,7 +266,7 @@ export function digTips(s: P1State): DigTip[] {
   }
   if (d && presentLock(s) === 'not-yet') {
     const [a, b] = topicProgress(s);
-    if (b - a === 1) {
+    if (topicNeed(d.sector, b) - a === 1) {
       const rest = topicsOf(d.sector).findIndex((id) => !d.topics.includes(id));
       const id = topicsOf(d.sector)[rest];
       const site = digLayouts(d.sector, d.round ?? 0).findIndex((L) => L.topic === id);
@@ -293,6 +300,14 @@ export function digTips(s: P1State): DigTip[] {
       out.push({ key: 'letter', tier: 'low', text: t('[[Epic の調査依頼状]]があるから、Epic のセクタに進出できるよ。進出すると 3 回目の災害と[[徴収]]が起きるから、先に[[研究への寄付]]でお金を研究ポイントに変えておこう！', 'With the [[Epic survey request]] you can expand into Epic sectors. Expanding brings a third disaster and [[levy]], so turn spare funds into research points with a [[research donation]] first!') });
     else if (d && s.presented.includes(d.sector) && presentedOf(s, 'R') > 0)
       out.push({ key: 'letter-need', tier: 'low', text: t(`Epic へは[[調査依頼状]]が要るよ。Rare の ${letterNeed('R')} つの町で研究を発表しよう（いま ${presentedOf(s, 'R')} / ${letterNeed('R')}）。`, `Epic sectors need a [[survey request]]. Present findings in ${letterNeed('R')} Rare towns (now ${presentedOf(s, 'R')} / ${letterNeed('R')}).`) });
+  }
+  // 束 Q・W4C：Epic の 2 つの町で発表すると Legendary の調査依頼状。持っているのに都へ進出していない（Epic のセクタにいるあいだ）
+  const inL = (s.land?.mine ?? []).some((id) => sectorDef(id).tier === 'L') || s.tier === 'L';
+  if (s.tier === 'E' && s.land && !inL && SECTORS.some((x) => x.tier === 'L' && !x.cloud && !x.soon)) {
+    if (hasLetter(s, 'L'))
+      out.push({ key: 'letter', tier: 'low', text: t('[[Legendary の調査依頼状]]があるよ！ 都への進出には災害も[[徴収]]も無い。お金も人も、全部持っていこう！', 'You hold the [[Legendary survey request]]! Moving to the capital brings no disaster and no [[levy]] — take all your money and people!') });
+    else if (d && s.presented.includes(d.sector) && presentedOf(s, 'E') > 0)
+      out.push({ key: 'letter-need', tier: 'low', text: t(`都へは[[調査依頼状]]が要るよ。Epic の ${letterNeed('E')} つの町で研究を発表しよう（いま ${presentedOf(s, 'E')} / ${letterNeed('E')}）。`, `The capital needs a [[survey request]]. Present findings in ${letterNeed('E')} Epic towns (now ${presentedOf(s, 'E')} / ${letterNeed('E')}).`) });
   }
   // 発掘の枝が雲から出たあと、1 回だけ（発掘のパネルを 1 枚でも開けたら出さない）
   if (s.flags.digBranch === 'new' && !DIG_PANELS.some((id) => has(s, id))) out.push({ key: 'branch', tier: 'low', text: BRANCH_TIP() });

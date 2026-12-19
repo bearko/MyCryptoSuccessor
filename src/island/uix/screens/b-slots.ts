@@ -10,6 +10,7 @@ import type { Sku } from '../../p1/data';
 import type { Plan } from '../../p1/plan';
 import type { OneShelf, ShelfPick } from '../../p1/stock';
 import type { RescueView } from '../../p1/rescueui';
+import type { CapitalView } from '../../p1/capitalui';
 
 export interface UxbScreens {
   /** 調達 */
@@ -43,6 +44,9 @@ export interface UxbScreens {
   rankUp?: (ctx: Ctx, x: Sku, worker: number | null, onMake: (u: Sku) => void, closeParent?: () => void) => void;
   /** 資金が 0 を切った月の「立て直す」札（束 Q・R2-04） */
   rescue?: (ctx: Ctx, v: RescueView) => void;
+  /** 束 Q・W4C：Legendary の都の 3 幕の総力戦の札（mode：report＝部長の 3 行の報告から）・都に着いたときの揺れと「残ったもの＝全部」 */
+  capital?: (ctx: Ctx, v: CapitalView, mode: 'main' | 'report') => void;
+  capitalQuake?: (ctx: Ctx, kept: { money: string; staff: number; skills: number; towns: number }, done: () => void) => void;
 }
 // 入れ物は uix/hooks.ts に置く（理由はそこに）。ここは型と、同じ物の名前だけ
 export { uxbSlots as uxb } from '../hooks';

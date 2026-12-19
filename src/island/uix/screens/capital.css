@@ -1,0 +1,178 @@
+/* 束 Q・W4C：Legendary の都の 3 幕の総力戦（docs/ISLAND_UIX.md「画面：都の総力戦」）。
+   セレクタはすべて html.is-uxc の内側。class の接頭辞は uxb-。角は丸めない・字は 16px 以上。 */
+
+/* 3 幕のランプ（済んだ幕は緑・いまの幕は琥珀） */
+html.is-uxc .uxb-cap-acts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+html.is-uxc .uxb-cap-act {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: 6px;
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-k3);
+  color: var(--ux-k5);
+  font-size: 16px;
+}
+html.is-uxc .uxb-cap-act b {
+  font-family: var(--ux-num);
+}
+html.is-uxc .uxb-cap-act.is-done {
+  box-shadow: inset 0 0 0 2px var(--ux-good);
+  color: var(--ux-good);
+}
+html.is-uxc .uxb-cap-act.is-on {
+  background: var(--ux-k2);
+  box-shadow: inset 0 0 0 3px var(--ux-amber);
+  color: var(--ux-amber-hi);
+}
+html.is-uxc .uxb-cap-line {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+html.is-uxc .uxb-cap-line b {
+  color: var(--ux-amber);
+}
+/* 都の信用の目盛り（7 つ） */
+html.is-uxc .uxb-cap-meter {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 8px;
+}
+html.is-uxc .uxb-cap-meter i {
+  flex: 1;
+  height: 14px;
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-k3);
+}
+html.is-uxc .uxb-cap-meter i.is-on {
+  background: var(--ux-amber);
+  box-shadow: inset 0 0 0 2px var(--ux-amber-lo);
+}
+html.is-uxc .uxb-cap-st {
+  font-size: 16px;
+  color: var(--ux-k5);
+}
+html.is-uxc .uxb-cap-st.is-done-head,
+html.is-uxc .uxb-cap-st.is-done-self {
+  color: var(--ux-good);
+}
+html.is-uxc .uxb-cap-st.is-head {
+  color: var(--ux-cyan);
+}
+html.is-uxc .uxb-cap-wl {
+  font-family: var(--ux-num);
+  color: var(--ux-amber);
+}
+html.is-uxc .uxb-cap-say,
+html.is-uxc .uxb-cap-pick {
+  margin: 6px 0;
+  font-size: 16px;
+  color: var(--ux-paper);
+}
+html.is-uxc .uxb-cap-move {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0;
+  font-size: 16px;
+}
+html.is-uxc .uxb-cap-move b {
+  font-size: 20px;
+}
+/* 手札：方針のカード ＋ 相性の札 */
+html.is-uxc .uxb-cap-hand {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+html.is-uxc .uxb-cap-cell {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 4px;
+  box-shadow: inset 0 0 0 2px var(--ux-k3);
+}
+html.is-uxc .uxb-cap-cell.is-on {
+  background: var(--ux-k2);
+  box-shadow: inset 0 0 0 3px var(--ux-amber);
+}
+html.is-uxc .uxb-cap-card {
+  min-height: 44px;
+}
+html.is-uxc .uxb-cap-fit {
+  font-size: 16px;
+  padding: 0 6px;
+  background: var(--ux-k1);
+}
+html.is-uxc .uxb-cap-fit.is-good {
+  color: var(--ux-good);
+}
+html.is-uxc .uxb-cap-fit.is-bad {
+  color: var(--ux-bad);
+}
+html.is-uxc .uxb-cap-fit.is-normal {
+  color: var(--ux-paper);
+}
+html.is-uxc .uxb-cap-rec {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  padding: 0 4px;
+  background: var(--ux-amber);
+  color: var(--ux-k0);
+  font-size: 16px;
+}
+/* 部長の 3 行の報告 */
+html.is-uxc .uxb-cap-report {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  align-items: start;
+  margin: 6px 0;
+  padding: 8px;
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-k3);
+  font-size: 16px;
+}
+html.is-uxc .uxb-cap-report p {
+  margin: 2px 0;
+}
+/* 都に着いたときの短い揺れ（動きを減らすときは出さない：capital.ts） */
+html.is-uxc .uxb-cap-quake {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background: var(--ux-k0);
+  opacity: 0.35;
+}
+html.is-uxc .uxb-cap-shaking {
+  animation: uxb-cap-shake 150ms steps(2) 6;
+}
+@keyframes uxb-cap-shake {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(4px, -3px);
+  }
+  100% {
+    transform: translate(-4px, 3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.is-uxc .uxb-cap-shaking {
+    animation: none;
+  }
+}

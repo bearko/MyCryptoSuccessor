@@ -11,6 +11,7 @@ import { ADS, BRAND, LETTER_NEED, MANAGER, P1B, SECTORS, TOP_STREAK, hasArea, ty
 import { brandAdd, book, newLand, sectorDef, sectorState, TIER_NAME, type SectorRec } from './company';
 import { adWide, assign, trimForSector, dropStaleArea, ensureDig, fitEquipment, groundOf, hasLetter, letterProgress, newP1, postFree, SECTOR_TASKS, staffOf, syncFacilities, syncGround, type P1State, type Report } from './model';
 import { rankUpTier, resetForTier } from './reset';
+import { ensureCapital } from './capital';
 
 /** セクタごとに持つもの（セクタを離れるときに写しを取り、戻ったら戻す） */
 export const SECTOR_KEYS = [
@@ -248,6 +249,8 @@ export function moveTo(s: P1State, target: string, manager: number | null): Move
   // 復興した荒れ地の小道
   syncGround(s);
   land.cur = target;
+  // 束 Q・W4C：Legendary の都に初めて着いた：3 幕の総力戦を始める（仕切り直しはしない）
+  ensureCapital(s);
   return null;
 }
 
@@ -269,4 +272,4 @@ export function lastRank(s: P1State, id: string): number | null {
 /** そのランクの遊べるセクタ（準備中・雲を除く） */
 export const playable = (tier: Tier) => SECTORS.filter((x) => x.tier === tier && !x.cloud && !x.soon);
 /** そのランクのセクタすべてで 1 位（ランド制覇） */
-export const landCleared = (s: P1State, tier: Tier) => !!s.land && playable(tier).every((x) => crowned(s, x.id));
+export const landCleared = (s: P1State, tier: Tier) => !!s.land && playable(tier).length > 0 && playable(tier).every((x) => crowned(s, x.id));

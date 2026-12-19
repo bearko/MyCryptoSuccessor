@@ -304,7 +304,9 @@ describe('6. 売れるシリーズ（Rare の町では新しいシリーズ。�
     expect(MARKET_SERIES.C.relics).toBeUndefined();
     expect(MARKET_SERIES.U.relics).toBeUndefined();
     expect(MARKET_SERIES.E.soon).toBeUndefined();
-    expect(MARKET_SERIES.L.soon).toBe(true);
+    // 束 Q・W4C：Legendary の都では Epic の町と同じ物が売れる
+    expect(MARKET_SERIES.L.soon).toBeUndefined();
+    expect(MARKET_SERIES.L.relics).toEqual(MARKET_SERIES.E.relics);
     for (const k of ['E', 'L'] as const) for (const e of dungeonUp) expect(MARKET_SERIES[k].antique).toContain(seriesOf(e));
   });
 
