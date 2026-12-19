@@ -170,6 +170,7 @@ import { deptLevel } from './dept';
 import { landslideOf } from './goallamps';
 import { tplTick, type TownShape, type TplRun } from './template';
 import type { SurplusRun } from './surplus';
+import type { VoiceState } from './townvoice';
 import { repairTop, saveBroken } from './savefix';
 
 export type Ground = 'grass' | 'road';
@@ -487,6 +488,8 @@ export interface Flags {
   tplDone?: string[];
   /** 束 Q（W3A）：余った資金の毎月の割り振り（%。0〜50・既定 0＝しない。p1/surplus.ts。無くてよい項目） */
   surplusPct?: number;
+  /** 束 Q（W3A）：町の声（月に出した本数・最近の文。p1/townvoice.ts。無くてよい項目） */
+  voice?: VoiceState;
   /** 束 Q（W2C）：設定「小さな提案も自分で決める」（入なら、部長は小さな提案を実行せずにカードで上げる。headrun.ts。無くてよい項目・既定は切） */
   selfDecide?: boolean;
   /** 最初の月の報告のあとのランキングの紹介を見た */

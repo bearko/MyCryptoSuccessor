@@ -22,8 +22,9 @@ import { h } from './ui';
 /** 一覧に残す知らせ */
 export type NewsItem = { text: string; n: number; when: string; kind?: NewsKind };
 /** 段 N2：知らせの種類（先頭のアイコン。trouble は注意色） */
-export type NewsKind = 'sale' | 'logi' | 'hr' | 'build' | 'promo' | 'trouble';
-export const NEWS_ICON: Record<NewsKind, string> = { sale: '💰', logi: '📦', hr: '⭐', build: '🏗', promo: '📣', trouble: '⚠' };
+export type NewsKind = 'sale' | 'logi' | 'hr' | 'build' | 'promo' | 'trouble' | 'voice';
+// 束 Q（W3A）：voice＝町の声（町の人・町の長・ほかの町・復興局。p1/townvoice.ts）
+export const NEWS_ICON: Record<NewsKind, string> = { sale: '💰', logi: '📦', hr: '⭐', build: '🏗', promo: '📣', trouble: '⚠', voice: '💬' };
 /**
  * 段 N2：束ねる単位。同じ kind と group の知らせを 1 文にする（文は mergedText）。
  * - name：束ねたときに並べる名前（ヒーロー・素材・お店…）。同じ名前は 1 つに数える

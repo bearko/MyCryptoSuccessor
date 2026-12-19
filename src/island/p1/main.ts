@@ -181,6 +181,7 @@ import { tplDue } from './template';
 import { allocate, nextMax } from './surplus';
 import { openSurplus } from './surplusui';
 import { NOTE_GO } from './notego';
+import { arriveVoice, townVoices } from './townvoice';
 import { autoAccept, missionDot } from './goallamps';
 import { cheerAreaTop, cheerDept, cheerFirstSale, cheerHire, cheerInit, cheerSfx, cheerTrophy, cheerTrophyTap, cutShortNow, townShow } from './cheerfx';
 import { openOrg } from './orgui';
@@ -2839,8 +2840,10 @@ function arrive(target: string, fresh: boolean, manager: number | null, reset: b
   if (a.ruin) s.flags.ruinTalk = true;
   // 束 Q（W2B）：物語のきっかけ（到着の案内のあとに出る：会話の列の後ろ）
   if (fresh) storyEmit(s, { k: 'arrive', sector: target, tier: sectorDef(target).tier });
-  // 束 Q（W3A）：町に着いたら、その町の依頼を自動で 1 つ受ける
+  // 束 Q（W3A）：町に着いたら、その町の依頼を自動で 1 つ受ける・上の町に着いたら町の声
   autoAccept(s);
+  const tv = arriveVoice(s, reset);
+  if (tv) news(tv, { kind: 'voice' });
   moving = false;
   // 部門の紹介は、到着の案内の日には出さない（1 日に 1 つずつ。mine.ts の deptTalkNext）
   s.flags.talkDay = s.day;
@@ -6100,6 +6103,8 @@ function advance(days: number) {
     for (const id of r.missions) news(t(`依頼「${MISSIONS.find((m) => m.id === id)?.title ?? ''}」を達成しました`, `Request done: ${MISSIONS.find((m) => m.id === id)?.title ?? ''}`));
     // 束 Q（W3A）：依頼を済ませたら、次の依頼を自動で 1 つ受ける（p1/goallamps.ts）
     for (const _ of r.missions) autoAccept(s);
+    // 束 Q（W3A）：町の声（はじめてのお店・1 位・制覇・復興・都。月に 2 本まで。p1/townvoice.ts）
+    for (const x of townVoices(s, r)) news(x, { kind: 'voice' });
     // 段 K：新しく選べるようになった経営方針
     for (const id of takePolNews(s)) {
       const p = POLICY_OF[id];
