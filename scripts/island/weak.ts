@@ -21,6 +21,7 @@ import { lightOpt } from '../../src/island/p1/events';
 import { boardAuto, boardDue } from '../../src/island/p1/board';
 import { marksOf, tipPanels, type MapMark } from '../../src/island/p1/mapmarks';
 import { goalMoves, logMove, planAll, runMove, type Move } from '../../src/island/p1/planmoves';
+import { nextStep } from '../../src/island/p1/nextstep';
 import { benchToChange, lowMat } from '../../src/island/p1/orders';
 import { storeFix } from '../../src/island/p1/stock';
 import { bestReply, reply } from '../../src/island/p1/cs';
@@ -580,6 +581,12 @@ export interface WeakOpts {
   /** guided：資金が少ない会話（10,000 G 以下・1 回だけ）のあとも、他店でバイトに出さない */
   noSide?: boolean;
   /**
+   * guided：地図の右上の「次の一手」の行だけに従う（束 Q・所見 W5Q1-04：作った担当でない人が、行だけに従って 32 か月遊んでも最初の町を制覇できなかった）。
+   * 計画中（月の締め）は行の手を perMonth 回まで（押して「この案を実行」）。月が進んでいるあいだは、行が「掘る」「発表する」のときだけ、そのとおりにする。
+   * 地図の印・💡 のパネル・依頼が名指しする手・自分で決める月 1 回の発掘は、しない（行に出た物だけ）
+   */
+  line?: boolean;
+  /**
    * guided：直す案の確かめ（ゲームは変えない。案内がこうなっていたら、と仮に置いた遊び方）。
    * - 立ち上げ（その町の最初の締めの前）から地図の印が出ているものとして、毎日いちばん強い印を 1 つ押す
    * - 月の締めは、流れが止まっている印（人がいない・作る物が無い・倉庫がいっぱい）を「いちばんの改善案」より先に押す
@@ -619,7 +626,7 @@ export function followRescue(s: P1State): string[] {
 
 export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {}): WeakRun {
   const t0 = performance.now();
-  const out = newRun(o.wake != null ? `${kind}→guided(${o.wake})` : o.strict ? 'guided-strict' : o.plus ? 'guided-plus' : kind, seed);
+  const out = newRun(o.wake != null ? `${kind}→guided(${o.wake})` : o.line ? 'guided-line' : o.strict ? 'guided-strict' : o.plus ? 'guided-plus' : kind, seed);
   if (o.noCopy) out.kind += '+nocopy';
   else if (o.copyCap != null) out.kind += `+copy${o.copyCap}`;
   const s = newP1(seed);
@@ -761,7 +768,50 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
       for (const m of offeredMissions(s)) if (accept(s, m.id) == null) moves.push(`mission:受ける(${m.id})`);
 
       const cap2 = o.perMonth ?? 2;
-      if (setupTown()) {
+      /** 行の手を 1 つ打つ（「掘る」は月が進んでいるあいだだけ）。打てたら true */
+      const lineMove = (): boolean => {
+        const st = nextStep(s);
+        const go = st?.go;
+        if (!st || !go) return false;
+        shown = st.title;
+        if (go.k === 'move') return go.move.id !== 'dig' && tryGuide(fromPlan(s, go.move));
+        if (go.k === 'chief') return presentLock(s) === null && typeof present(s) !== 'string' && (moves.push('line:研究成果を発表'), count('line'), true);
+        if (go.k === 'rescue') {
+          const xs = followRescue(s);
+          for (const x of xs) moves.push(x);
+          return xs.length > 0;
+        }
+        return false;
+      };
+      if (o.line) {
+        if (setupTown()) lineMove();
+        else if (monthEnd) {
+          // 計画中（月末ポーズ）と同じ目で行を読む：画面では「N 月に進む」を押すまで時間が止まり、行は計画の手を出す（「掘る」は月が始まってから）
+          let n = 0;
+          const keep = s.monthPause;
+          s.monthPause = true;
+          try {
+            while (n < cap2 && lineMove()) n++;
+          } finally {
+            s.monthPause = keep;
+          }
+          if (n === 0) waited = true;
+        } else if (!s.digRun) {
+          // 月が進んでいるあいだ：行が「掘る」なら掘る（15 秒）。「発表する」なら発表する
+          const st = nextStep(s);
+          const go = st?.go;
+          if (go?.k === 'move' && go.move.id === 'dig' && D.runs < 2) {
+            const k = digSiteOf(s);
+            if (k != null && typeof startRun(s, k) !== 'string') {
+              D.left = runDaysOf(s);
+              D.runs++;
+              D.carry = 0;
+              moves.push('dig:発掘 15 秒（行）');
+              count('dig');
+            }
+          } else if (go?.k === 'chief' || (go?.k === 'move' && go.move.id === 'present')) lineMove();
+        }
+      } else if (setupTown()) {
         // 立ち上げ（その町の最初の締めの前）：上の帯の札を 1 日 1 手（工房 → お店 → 止まっている段の改善案）
         // （打ち手の層の先頭が「建てる」「止まり」「手空きの人を置く」のあいだ。細い段を太くする手は、月の締めの 1 手で）
         const head = planAll(s).find((x) => x.id !== 'dig');
@@ -818,7 +868,7 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
         moves.push('mine:発掘との出会い（1 か所目の許可）');
         count('mine');
       }
-      if (s.flags.digMeet && s.dig && !clearGoal(s).present) {
+      if (!o.line && s.flags.digMeet && s.dig && !clearGoal(s).present) {
         // お題がそろったら町の長に発表
         if (presentLock(s) === null && typeof present(s) !== 'string') {
           moves.push('mine:研究成果を発表');
@@ -1056,12 +1106,13 @@ export function runNormal(variant: ClumsyId | 'real' | null, seed: number, o: We
 
 // ---------------------------------------------------------------- 遊び方の名前から回す
 
-export type WeakKind = 'idle' | 'idle-wake' | 'guided' | 'guided-strict' | 'guided-nodig' | 'guided1' | 'guided-plus' | 'guided1-plus' | 'normal' | 'normal-real' | `clumsy:${string}`;
+export type WeakKind = 'idle' | 'idle-wake' | 'guided' | 'guided-line' | 'guided-strict' | 'guided-nodig' | 'guided1' | 'guided-plus' | 'guided1-plus' | 'normal' | 'normal-real' | `clumsy:${string}`;
 export const WEAK_NAME: Record<string, string> = {
   idle: '何もしない（月を進めるだけ）',
   'idle-wake': '12 か月何もしない → 案内に従う',
   guided: '案内に従う（月 2 手・発掘 月 1 回）',
   guided1: '案内に従う（月 1 手・発掘 月 1 回）',
+  'guided-line': '「次の一手」の行だけに従う（月 2 手・行が「掘る」「発表する」と言ったときだけ）',
   'guided-strict': '案内に従う（案内に無い手は打たない）',
   'guided-nodig': '案内に従う（発掘はしない）',
   'guided-plus': '案内に従う（直す案の確かめ：止まりの印を先に・立ち上げから印・空いた作業台）',
@@ -1077,6 +1128,7 @@ export function runKind(kind: WeakKind, seed: number, o: WeakOpts = {}): WeakRun
   else if (kind === 'idle-wake') r = runWeak('idle', seed, { ...o, wake: 12 });
   else if (kind === 'guided') r = runWeak('guided', seed, o);
   else if (kind === 'guided1') r = runWeak('guided', seed, { ...o, perMonth: 1 });
+  else if (kind === 'guided-line') r = runWeak('guided', seed, { ...o, line: true });
   else if (kind === 'guided-plus') r = runWeak('guided', seed, { ...o, plus: true });
   else if (kind === 'guided1-plus') r = runWeak('guided', seed, { ...o, plus: true, perMonth: 1 });
   else if (kind === 'guided-strict') r = runWeak('guided', seed, { ...o, strict: true });
@@ -1261,7 +1313,12 @@ export const longestRed = (xs: WeakMonth[]) => {
  * 以後の改修は、この表（docs/ISLAND_BALANCE.md の island:guide の印のあいだ）で前後を比べる
  */
 export function guidePlan(): WeakJob[] {
-  return [...seq(9).map((seed): WeakJob => ({ kind: 'guided', seed, towns: 3, cap: 36 })), ...seq(9).map((seed): WeakJob => ({ kind: 'normal-real', seed, towns: 8, cap: 60 }))];
+  // 束 Q（所見 W5Q1-04）：「次の一手」の行だけに従う人も、毎週の物差しに（最初の町。行に出ない物は何もしない人が、制覇まで届くか）
+  return [
+    ...seq(9).map((seed): WeakJob => ({ kind: 'guided', seed, towns: 3, cap: 36 })),
+    ...seq(5).map((seed): WeakJob => ({ kind: 'guided-line', seed, towns: 1, cap: 36 })),
+    ...seq(9).map((seed): WeakJob => ({ kind: 'normal-real', seed, towns: 8, cap: 60 })),
+  ];
 }
 export const GUIDE_BEGIN = '<!-- island:guide:begin（案内に従う人と見習い明けの通常。毎週の Sim が書き換える。手で直さない） -->';
 export const GUIDE_END = '<!-- island:guide:end -->';
@@ -1271,7 +1328,7 @@ export function guideDoc(runs: WeakRun[]): string {
     '## 物差し：案内に従う人と、見習い明けの通常（束 Q・R2-12）',
     '',
     `回した数：${runs.length} 回・計測 ${(runs.reduce((a, r) => a + r.ms, 0) / 1000).toFixed(1)} 秒。遊び方は scripts/island/weak.ts（guidePlan）。月数はゲームの中の月。案内に従う人は 1 町 36 か月で打ち切り。`,
-    '合格の線（R2-12）：案内に従う人が最初の 3 町を 9/9・各 15 か月以内。通常（見習い明け）は「通常」の表と月数がそろうこと。',
+    '合格の線（R2-12）：案内に従う人が最初の 3 町を 9/9・各 15 か月以内。「次の一手」の行だけに従う人が最初の町を 5/5・15 か月以内。通常（見習い明け）は「通常」の表と月数がそろうこと。',
     '',
     '| 遊び方 | 町 | 制覇できた | 制覇までの月数 | 中央値 | 初の 1 位 | 何も進まない月の最長 | 資金がマイナスの月（最長の連続） |',
     '|---|---|---|---|---|---|---|---|',

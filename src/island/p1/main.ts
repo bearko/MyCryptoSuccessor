@@ -3338,7 +3338,7 @@ let welcomeUntil = 0;
 let welcomeLine: string | null = null;
 function nextNow(): NextStep | null {
   const now = performance.now();
-  const key = [s.tut, s.reports.length, s.flags.learn, s.skills.length, s.staff.length, s.monthPause ? 1 : 0, Math.sign(s.money), s.buildings.length, menu ?? '', sheetOpen() ? 1 : 0, s.capital?.act ?? 0, s.capital?.duel?.card ?? '', s.capital?.duel?.log.length ?? 0, s.capital?.won ? 1 : 0, s.finale?.done ? 1 : 0, s.cleared ? 1 : 0, s.gateOpen ? 1 : 0, s.land ? 1 : 0, s.buildings.reduce((n, b) => n + (b.owner === 'me' && b.left > 0 ? 1 : 0), 0)].join('|');
+  const key = [s.tut, s.reports.length, s.flags.learn, s.skills.length, s.staff.length, s.monthPause ? 1 : 0, Math.sign(s.money), s.buildings.length, menu ?? '', sheetOpen() ? 1 : 0, s.capital?.act ?? 0, s.flags.digMeet ?? '', s.digRun ? 1 : 0, s.capital?.duel?.card ?? '', s.capital?.duel?.log.length ?? 0, s.capital?.won ? 1 : 0, s.finale?.done ? 1 : 0, s.cleared ? 1 : 0, s.gateOpen ? 1 : 0, s.land ? 1 : 0, s.buildings.reduce((n, b) => n + (b.owner === 'me' && b.left > 0 ? 1 : 0), 0)].join('|');
   if (nextCache && nextCache.key === key && now - nextCache.at < 3000) return nextCache.v;
   let v: NextStep | null = null;
   try {
@@ -3363,6 +3363,15 @@ function nextGo(g: NextGo | null) {
   if (g.k === 'ayumi') return openAyumi();
   if (g.k === 'gate') return showGate();
   if (g.k === 'land') return goSub('strategy', 'land');
+  if (g.k === 'meet') {
+    // 発掘との出会いの途中：掘ったあとの段はスキルツリー、その前は光っている荒れ地へ寄って吹き出し（「⛏ 発掘する」）を開く
+    if (s.flags.digMeet === 'skill') return openSkills(ctx);
+    const k = meetSite();
+    const sp = k >= 0 ? wasteSpots(s.sector ?? 'c1')[k] : null;
+    if (k >= 0) focusWaste(k);
+    if (sp) openPop(sp[0], sp[1]);
+    return;
+  }
 }
 /**
  * 束 Q（W2A）：2 か月目の「買う人を雇おう」（もとの段 scm・recruit・hire）。研究 → 雇う → 置く の画面へ。
