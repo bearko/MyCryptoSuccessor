@@ -90,7 +90,8 @@ function crowded(): P1State {
 }
 /** 倉庫の提案に「倉庫の強化（見送り）」と「いまの素材で作る（承認）」が並ぶ月（通常の自動プレイの 2 か月目） */
 function mixed(): P1State {
-  for (const x of months('normal', 1)) {
+  // 束 Q（W2A）：手引きの並びが変わって（買う人は 2 か月目から）、シード 1 ではこの月が出なくなった。シードをいくつか見る
+  for (const seed of [1, 2, 3, 4]) for (const x of months('normal', seed)) {
     const s = load(x);
     const d = stockDraft(s);
     if (!d) continue;
