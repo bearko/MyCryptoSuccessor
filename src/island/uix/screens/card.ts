@@ -194,7 +194,9 @@ export function cardPanelUx(ctx: Ctx, c: Card, o: { close: (res: ChooseRes | nul
     uxSfx('page');
     Q.cardChoose(ctx, s, c, r.ch.k, r.ch.rec, r.ch.label, o.close, o.quiet, () => delegOn);
   }, { kind: 'weak', ico: 'list', cls: 'uxd-detail', attrs: { 'data-detail': '' } });
-  const foot = uxpFoot(el('span.uxd-foot-note', v.footNote && !v.star ? el('span', dText(v.footNote)) : null), el('span.uxp-foot-main.uxd-foot-keys', moreKey, decide));
+  // 束 Q（W2I・配置の束からの持ち越し）：「あとで」は下の段の左（主のキーは右）。カードを閉じて受け箱に残す（外を押したときと同じ）
+  const laterKey = uxKey(t('あとで', 'Later'), () => !busy && o.quiet(), { kind: 'weak', cls: 'uxd-later', attrs: { 'aria-label': t('あとで決める（受け箱に残す）', 'Decide later (keep in inbox)') } });
+  const foot = uxpFoot(el('span.uxd-foot-note', v.footNote && !v.star ? el('span', dText(v.footNote)) : null), el('span.uxp-foot-main.uxd-foot-keys', laterKey, moreKey, decide));
   // 計器は、どれかの手に値があるときだけ（知らせ・相談のカードは出さない）。送っても下に貼りつく
   const anyGauge = v.star > 0 || v.iss?.days != null || v.choices.some((ch) => ch.gain || ch.cost || ch.rp || ch.monthly);
   // 下に貼りつく帯：計器と、続きがあるときの「▼ 続き」（送り切ると消える）

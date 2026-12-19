@@ -195,16 +195,33 @@ export function closeSheet() {
 }
 
 /**
- * まとめた画面（段 UI3：似た画面を 1 つの画面に縦に並べる）。capture のあいだは open() が札を開かずに、中身を作る関数だけを集める。
+ * まとめた画面（段 UI3：似た画面を 1 つの画面にまとめる）。capture のあいだは open() が札を開かずに、中身を作る関数だけを集める。
  * together：いま開いているまとめた画面の部分（部分の中のボタンがその画面を開き直したら、まとめた画面のその部分だけを差し替える）
+ * 束 Q（W2I・R4-02）：部分は縦につながず、1 度に 1 つだけ描く（札の見出しの下の切り替えの行で選ぶ）。いま見せている部分は画面の名前ごとに覚える。
  */
 interface Part {
   title: string;
   render: (body: HTMLElement) => void;
   onClose?: () => void;
+  /** 束 Q（W2I）：その部分の画面（たたみ方の決まりを引く。チュートリアルのあいだは無し） */
+  id?: string | null;
 }
 let capture: Part[] | null = null;
-let together: { titles: string[]; parts: Part[] } | null = null;
+let together: { titles: string[]; parts: Part[]; cur: number } | null = null;
+/** 束 Q（W2I）：いま開こうとしている画面の id（open() が札に覚えて、描くたびに たたむ。null ならたたまない） */
+let foldId: string | null = null;
+/** f のあいだ、開く画面の id を id にする（下の帯のサブタブから開くとき：p1/parts.ts） */
+export function withScreenId<T>(id: string | null, f: () => T): T {
+  const was = foldId;
+  foldId = id;
+  try {
+    return f();
+  } finally {
+    foldId = was;
+  }
+}
+/** 束 Q（W2I）：まとめた画面で、いま見せている部分（画面の名前 → 部分の番号。描き直し・開き直しで保つ） */
+const partSeen = new Map<string, number>();
 /** f が開く画面の中身（札は開かない）。開かなかったら null */
 function grab(f: () => void): Part | null {
   capture = [];
@@ -217,20 +234,28 @@ function grab(f: () => void): Part | null {
   }
   return p;
 }
+/** 束 Q（W2I）：中身を描いたあと、決まりがある画面なら たたむ（答えの 1 行・行を 1 行に・ほか N 件・説明は「？」へ） */
+const foldBody = (ctx: Ctx, host: HTMLElement, id: string | null | undefined) => {
+  if (id) uxb.fold?.(ctx, host, id);
+};
 /**
- * いくつかの画面を 1 つの画面にまとめて開く（上から順に見出しをつけて並べる。2 つ以上なら上に「↓ 見出し」の近道）。
- * focus：はじめにその部分（番号）までスクロールする。開けた部分が 1 つなら、その画面をそのまま開く
+ * いくつかの画面を 1 つの画面にまとめて開く（2 つ以上なら、札の上に部分の切り替えの行。1 度に 1 つの部分だけを描く）。
+ * focus：はじめに見せる部分（番号）。o.explicit が無ければ、前にこの画面で見ていた部分。開けた部分が 1 つなら、その画面をそのまま開く。
+ * o.ids：部分ごとの画面の id（たたみ方）・o.labels：切り替えの行の短い名前
  */
-export function openTogether(ctx: Ctx, title: string, opens: (() => void)[], focus = 0) {
-  const got = opens.map(grab);
+export function openTogether(ctx: Ctx, title: string, opens: (() => void)[], focus = 0, o: { ids?: string[]; labels?: string[]; explicit?: boolean } = {}) {
+  const got = opens.map((f, k) => (o.ids ? withScreenId(o.ids[k], () => grab(f)) : grab(f)));
   const parts = got.filter((x): x is Part => !!x);
+  const labels = (o.labels ?? []).filter((_, k) => !!got[k]);
   // focus は opens の番号 → 開けた部分の番号
   focus = got.slice(0, focus).filter((x) => !!x).length;
   if (!parts.length) return;
   if (parts.length === 1) {
-    open(ctx, parts[0].title, parts[0].render, parts[0].onClose);
+    withScreenId(parts[0].id ?? null, () => open(ctx, parts[0].title, parts[0].render, parts[0].onClose));
     return;
   }
+  if (!o.explicit && focus === 0) focus = partSeen.get(title) ?? 0;
+  const tg = { titles: parts.map((p) => p.title), parts, cur: Math.min(focus, parts.length - 1) };
   open(
     ctx,
     title,
@@ -239,24 +264,31 @@ export function openTogether(ctx: Ctx, title: string, opens: (() => void)[], foc
       const jump = h('div', 'isl-part-jump');
       // 段 UIX4a：部分の箱を先に画面へ入れてから描く（「画面に入っていなければ描かない」描き方の画面が、空にならないように）
       body.append(jump);
-      parts.forEach((p, k) => {
-        const sec = h('section', 'isl-part');
-        sec.dataset.part = String(k);
-        sec.append(h('h3', 'isl-part-title', p.title));
-        body.append(sec);
-        p.render(sec);
-        if (k > 0) {
-          const b = btn(`↓ ${p.title}`, () => sec.scrollIntoView({ block: 'start', behavior: 'smooth' }), 'isl-part-go');
-          jump.append(b);
-        }
+      focus = tg.cur;
+      parts.forEach((q, k) => {
+        const b = btn(labels[k] || q.title, () => {
+          if (tg.cur === k) return;
+          tg.cur = k;
+          partSeen.set(title, k);
+          current?.render();
+          body.scrollTop = 0;
+        }, 'isl-part-go');
+        b.setAttribute('aria-label', q.title);
+        jump.append(b);
       });
-      // 段 UIX3b：新しい画面：見出しの貼り札・区切り・開いた所へ送る動き
+      const p = parts[focus];
+      const sec = h('section', 'isl-part');
+      sec.dataset.part = String(focus);
+      sec.append(h('h3', 'isl-part-title', p.title));
+      body.append(sec);
+      p.render(sec);
+      foldBody(ctx, sec, p.id);
+      // 段 UIX3b：新しい画面：切り替えの行（いまの部分が沈む）・開いた所の合図
       uxb.together?.(body, focus);
     },
     () => parts.forEach((p) => p.onClose?.()),
   );
-  together = { titles: parts.map((p) => p.title), parts };
-  if (focus > 0) requestAnimationFrame(() => document.querySelector<HTMLElement>(`.isl-sheet .isl-part[data-part="${Math.min(focus, parts.length - 1)}"]`)?.scrollIntoView({ block: 'start' }));
+  together = tg;
 }
 
 /** 画面を開いたとき（main.ts：部門の帯を画面の見出しの下に置く。段 UI3） */
@@ -270,14 +302,15 @@ export const setOpenGuard = (f: ((title: string) => boolean) | null) => (openGua
 export function open(ctx: Ctx, title: string, render: (body: HTMLElement) => void, onClose?: () => void, keep = false) {
   // まとめた画面の中身を集めているあいだ：札は開かない
   if (capture) {
-    capture.push({ title, render, onClose });
+    capture.push({ title, render, onClose, id: foldId });
     return;
   }
   // まとめた画面の部分の中のボタンが、その画面を開き直した（ランキングのエリア／ランド／世界など）：その部分だけ差し替える
   if (together && current) {
     const k = together.titles.indexOf(title);
     if (k >= 0) {
-      together.parts[k] = { title, render, onClose };
+      together.parts[k] = { title, render, onClose, id: together.parts[k].id };
+      together.cur = k;
       current.render();
       return;
     }
@@ -296,11 +329,17 @@ export function open(ctx: Ctx, title: string, render: (body: HTMLElement) => voi
     },
     () => ctx.dismissed?.(),
   );
+  // 束 Q（W2I）：下の帯から開いた画面は、描くたびに たたむ（まとめた画面は部分ごとに openTogether が たたむ）
+  const fid = foldId;
   const draw = () => {
-    if (keep) return render(sh.body);
+    if (keep) {
+      render(sh.body);
+      return foldBody(ctx, sh.body, fid);
+    }
     const y = sh.body.scrollTop;
     sh.body.replaceChildren();
     render(sh.body);
+    foldBody(ctx, sh.body, fid);
     sh.body.scrollTop = y;
   };
   current = { render: draw, close: sh.close };

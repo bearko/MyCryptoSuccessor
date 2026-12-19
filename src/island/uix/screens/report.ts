@@ -424,7 +424,10 @@ function openPaper(ctx: Ctx, o: PaperOpts): void {
     const tip = el('span.uxs-rp-tip.ux-t-dim', t('紙を押すと、すぐ出ます', 'Tap the paper to print it at once'));
     const backKey = uxKey(el('span.ux-vh', t('前のページ', 'Previous page')), safe(() => go(-1)), { ico: 'next', cls: 'uxs-rp-back', attrs: { 'aria-label': t('前のページ', 'Previous page') } });
     const nextKey = uxKey(t('つぎへ', 'Next'), safe(() => go(1)), { kind: 'main', big: true, ico: 'next', cls: 'uxs-rp-next', strong: true });
-    body.replaceChildren(printer, win, el('div.uxs-rp-foot', backKey, tip, nextKey));
+    // 束 Q（W2I・配置の束からの持ち越し）：「とばす」は下の段の左（主のキーは右）。見出しの字のキーは隠し、閉じる働きはそのまま使う
+    const skipKey = x ? uxKey(t('とばす', 'Skip'), () => close(), { kind: 'weak', cls: 'uxs-rp-skip uxs-rp-skipf', attrs: { 'aria-label': t('とばして閉じる', 'Skip and close') } }) : null;
+    if (x) x.classList.add('is-moved');
+    body.replaceChildren(printer, win, el('div.uxs-rp-foot', backKey, skipKey, tip, nextKey));
 
     let cur: HTMLElement | null = null;
     const setSkip = (fn: (() => void) | null) => {

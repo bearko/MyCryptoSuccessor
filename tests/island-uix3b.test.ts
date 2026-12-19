@@ -9,7 +9,7 @@ import { uxbDeps } from '../src/island/p1/uxb';
 import { uxb } from '../src/island/uix/screens/b-slots';
 import { quitLeft, riskLamps } from '../src/island/uix/screens/trade';
 import { cheaperThere } from '../src/island/uix/screens/tariff';
-import { PART_SEEN_PX, seenPart } from '../src/island/uix/screens/together';
+import { PART_EVEN_MAX, partRow } from '../src/island/uix/screens/together';
 import { STOCK_STAMP_MS } from '../src/island/uix/screens/stock';
 import { orderEta, orderWhy } from '../src/island/uix/screens/buy';
 import { shelfLook, shopTabs } from '../src/island/uix/screens/shop';
@@ -161,16 +161,19 @@ describe('まとめた画面の器（openTogether）', () => {
     expect(TG).toContain("':scope > .isl-part-title'");
     expect(TG).toContain("h3.classList.add('uxb-part-head')");
   });
-  it('いま見ている部分：見出しが近道の列の下まで来た、いちばん下の部分', () => {
-    expect(seenPart([0, 400, 900], 100)).toBe(0);
-    expect(seenPart([-300, 80, 600], 100)).toBe(1);
-    expect(seenPart([-900, -300, 50], 100)).toBe(2);
-    expect(PART_SEEN_PX).toBeGreaterThan(0);
+  // 束 Q（W2I・R4-02）：部分は縦につながず 1 度に 1 つ（送って探す見張りは要らなくなった）。切り替えの行は 4 つまで均等・5 つから横に送る
+  it('部分の切り替えの行：4 つまでは均等、5 つからは横に送る', () => {
+    expect(PART_EVEN_MAX).toBe(4);
+    expect(partRow(2)).toBe('even');
+    expect(partRow(4)).toBe('even');
+    expect(partRow(5)).toBe('scroll');
   });
-  it('描き直しのたびに、前の見張りを外す（送りの見張りを重ねない）。合図は開いたときの 1 回だけ', () => {
-    expect(TG).toContain('stops.get(body)?.();');
-    expect(TG).toContain("removeEventListener('scroll', onScroll)");
-    expect(TG).toContain('if (!seen.has(body))');
+  it('部分は 1 度に 1 つだけ描く。切り替えたときだけ合図を出す（描き直しのたびには出さない）', () => {
+    const SC = src('p1/screens.ts');
+    const fn = /export function openTogether[\s\S]*?\n\}/.exec(SC)?.[0] ?? '';
+    expect(fn).toContain('const p = parts[focus];');
+    expect(fn).not.toMatch(/parts\.forEach\(\(p, k\) => \{\s*const sec/);
+    expect(TG).toContain('if (sec && was != null && was !== focus) flash(sec);');
   });
 });
 

@@ -604,3 +604,8 @@ html.is-uxc .uxd-card > .uxp-foot .uxd-foot-keys {
 html.is-uxc .uxd-card > .uxp-foot .uxd-foot-keys > .uxd-detail {
   flex: none;
 }
+/* 束 Q（W2I）：「あとで」は下の段の左（主のキーは右） */
+html.is-uxc .uxd-card > .uxp-foot .uxd-foot-keys > .uxd-later {
+  flex: none;
+  margin-right: auto;
+}
