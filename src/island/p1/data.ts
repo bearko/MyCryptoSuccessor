@@ -233,13 +233,13 @@ export const EPIC_RIVAL: typeof UNCOMMON_RIVAL = {
 };
 /**
  * Legendary の都の老舗 4 社の強さ（束 Q・W4C。EPIC_RIVAL と同じ形。ランクの倍率 TIERS.L.rival ×8 にさらに掛ける）。
- * base 65：仕切り直しなしで全部持ち込んだ会社（1 か月目から Epic の終わりと同じくらい売れる）が、3 幕で 1〜2 回は王者に負けて、
+ * base 80：仕切り直しなしで全部持ち込んだ会社（1 か月目から Epic の終わりと同じくらい売れる）が、3 幕で 1〜2 回は王者に負けて、
  * 都にいる月数が 6〜9 か月になる強さ（自動プレイの通常。docs/ISLAND_BALANCE.md）。
  * 巻き返しのセールは無い（max 0）：都では王者（売上 1 位の老舗）が 3 幕で毎月 1 手を打つ（capital.ts の MOVES）。
  * 商圏の取り合い（AREA_TUNE）は無い（都は 1 町だけ。置き場所の遊びは 1 幕の旗艦店のヒートマップで）
  */
 export const LEGEND_RIVAL: typeof UNCOMMON_RIVAL = {
-  base: 65,
+  base: 80,
   town: {},
   growth: 0.015,
   baseCap: 1.1,
