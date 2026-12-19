@@ -110,3 +110,13 @@ describe('R7-05：毎コマの処理で例外が出ても止まらない', () =>
     expect(main).toMatch(/function save\(\) \{\s*if \(saveStop\) return;/);
   });
 });
+
+describe('R7-06：ランクアップの災害の演出の途中で読み直す', () => {
+  const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
+  it('会話も画面も無いときの確かめ（sectorChecks）で、まだの演出を出し直してから到着の案内へ', () => {
+    const f = main.slice(main.indexOf('function sectorChecks()'), main.indexOf('const lands: [Tier'));
+    expect(f).toMatch(/const rs = pendingReset\(s\);\s*if \(rs\) \{[\s\S]*playDisaster\(root, s, rs,[\s\S]*arrive\(target,[\s\S]*true\);/);
+    // 演出のあとの到着の案内が待っているあいだ、もう 1 つ重ねて出さない
+    expect(f).toContain('if (!talkQ.length) showIntro(introPages(s));');
+  });
+});

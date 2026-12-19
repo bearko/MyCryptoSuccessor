@@ -2649,8 +2649,20 @@ function showIntro(pages: ArrivePage[]) {
 /** 会話も画面も開いていないとき：到着の案内（古いセーブ・途中で閉じたとき）と、ランド制覇のお祝い */
 function sectorChecks() {
   if (moving || placing || pop || tour || sheetOpen() || root.querySelector('.isl-modal, .isl-rp-reveal, .isl-picker')) return;
+  // 束 Q（R7-06）：ランクアップの災害の演出の途中で閉じた（読み直した）：演出を出し直してから、到着の案内へ（部門の紹介・店の名前が抜けない）
+  const rs = pendingReset(s);
+  if (rs) {
+    const target = s.sector ?? 'c1';
+    moving = true;
+    playDisaster(root, s, rs, { sfx: (k, g, r) => sfx.play(k, g, r), toast: (x) => toast(x), save }, () => {
+      moving = false;
+      arrive(target, !(s.flags.sectorIntro ?? []).includes(target), null, true);
+    });
+    return;
+  }
   if (needsIntro(s)) {
-    showIntro(introPages(s));
+    // 到着の案内がもう待っている（災害の演出のあとの arrive が入れた）ときは、重ねて出さない（束 Q：R7-06）
+    if (!talkQ.length) showIntro(introPages(s));
     return;
   }
   const lands: [Tier, 'landCommon' | 'landUncommon' | 'landRare' | 'landEpic', string, string][] = [
