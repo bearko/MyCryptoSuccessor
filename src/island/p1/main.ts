@@ -264,10 +264,26 @@ function save() {
   try {
     localStorage.setItem(SAVE, serializeP1(s));
     mark?.wrote();
+    saveFailed = 0;
   } catch {
-    // 保存できなくても遊べる
+    // 保存できなくても遊べる。失敗しているあいだは 30 秒に 1 回まで知らせる（束 Q：R7 の付録・保存先がいっぱい／使えない）
+    // 起動のとちゅう（お知らせの箱を作る前）でも落ちないように、次の番で出す
+    const now = Date.now();
+    if (now - saveFailed > 30000) setTimeout(() => toast(t('保存できませんでした（端末の保存先がいっぱいか、使えない設定です）。このまま遊ぶと、閉じたときに進んだ分が消えます', 'Could not save (device storage is full or blocked). Progress may be lost when you close the game')));
+    if (now - saveFailed > 30000) saveFailed = now;
   }
 }
+/** 保存の失敗を最後に知らせた時刻（0＝失敗していない） */
+let saveFailed = 0;
+// 保存先が使えない設定（読み書きで例外）なら、起動のときに 1 回知らせる（最初の保存を待たない）
+setTimeout(() => {
+  try {
+    localStorage.setItem(`${SAVE}.probe`, '1');
+    localStorage.removeItem(`${SAVE}.probe`);
+  } catch {
+    if (!saveStop) save();
+  }
+}, 1500);
 /** 保存を止めて、時間も止め、理由の札を出す（読み直すまで） */
 function stopSave(kind: SaveStopKind) {
   saveStop ??= kind;
