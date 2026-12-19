@@ -91,7 +91,7 @@ export const MAPSET_ITEMS: Item[] = [
     name: () => t('現場の印', 'Site marks'),
     note: () => t('月が進むあいだ、自社の建物の上に空色の印が出ます。押すと 2〜3 秒の手伝い（品出し・呼び込み・荷の積み込み・仕上げの槌）で、その建物が数日だけ少し良くなります。やらなくても損はしません。', 'While the month runs, sky-blue marks pop up over your buildings. Tap one for a 2–3 second hands-on task that gives that building a small boost for a few days. Skipping costs nothing.'),
     keys: () => [],
-    when: () => t('ひと月に 2〜4 個（Rare からは「社長の現場視察」）', '2–4 a month (from Rare: “CEO site visit”)'),
+    when: () => t('ひと月に 2〜4 個（Rare からは「社長の現場視察」）', '2–4 a month (from Rare: “Chief’s site visit”)'),
   },
   {
     key: 'area',

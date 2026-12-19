@@ -164,7 +164,7 @@ async function start(id: number) {
     kind,
     ico: FIELD_LOOK[kind].ico,
     title: FIELD_LOOK[kind].name(),
-    tape: visit ? t('社長の現場視察', 'CEO site visit') : t('現場の手伝い', 'Hands-on help'),
+    tape: visit ? t('社長の現場視察', 'Chief’s site visit') : t('現場の手伝い', 'Hands-on help'),
     verb: FIELD_LOOK[kind].verb(),
     taps: FIELD.taps[kind],
     onDone: (play) => {

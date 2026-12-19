@@ -108,7 +108,7 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
     );
     return seat;
   });
-  const seats = el('div.uxd-bd-seats.isl-bm-room', seatEls, el('div.uxd-bd-chair', kIcon('crown', { ...LITE, color: '#ffb81f' }), el('b', t('社長', 'CEO'))));
+  const seats = el('div.uxd-bd-seats.isl-bm-room', seatEls, el('div.uxd-bd-chair', kIcon('crown', { ...LITE, color: '#ffb81f' }), el('b', t('社長', 'Chief'))));
   const markSeat = (it: BoardItem, neg: boolean) => {
     const seat = seatEls[items.indexOf(it)];
     if (!seat) return;
