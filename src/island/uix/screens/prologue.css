@@ -58,7 +58,7 @@
   font-size: 18px;
 }
 .uxq-sign-input:focus { outline: 2px solid var(--ux-amber, #ffb81f); outline-offset: 2px; }
-.uxq-sign-hint { font-size: 13px; color: var(--ux-k5, #8a7f5c); }
+.uxq-sign-hint { font-size: 16px; color: var(--ux-k5, #8a7f5c); }
 .uxq-sign-hint.is-full { color: var(--ux-amber, #ffb81f); }
 .uxq-sign-ok { min-height: 48px; }
 /* 地図の工房の候補地に立つ看板（p1/prologue.ts の signEl） */
