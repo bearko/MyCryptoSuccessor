@@ -18,6 +18,12 @@ html.is-uxc #isl-ui .isl-modal.uxc-talk.is-light {
 html.is-uxc #isl-ui .isl-modal.uxc-talk.has-focus {
   background: none;
 }
+/* 束 Q（W4S）：進出の「前」の場面は、災害の暗幕と同じ暗さの上で話す。
+   仕切り直しはもう済んでいるので、うしろの上の帯（支度金の額・行き先の町）と地図を、災害の演出より先に見せない */
+html.is-uxc #isl-ui.is-prequake .isl-modal.uxc-talk,
+html.is-uxc #isl-ui.is-prequake .isl-modal.uxc-talk.is-light {
+  background: #05070f;
+}
 /* 入る動きは、吹き出しとキーだけ（囲む枠・上の絵は別の動き） */
 html.is-uxc #isl-ui .isl-modal.uxc-talk > * {
   animation: none;
@@ -229,4 +235,109 @@ html.is-uxc #isl-ui .isl-modal.uxc-talk > .uxc-talk-ring {
 }
 @keyframes uxc-ring {
   50% { transform: scale(1.03); }
+}
+
+/* ---------- 束 Q（W2B）：自動・とばす・ログのキー（吹き出しの右上。話す人の反対側） */
+html.is-uxc #isl-ui .isl-modal.uxc-talk .uxc-talk-tools {
+  position: absolute;
+  z-index: 2;
+  top: 34px;
+  right: 0;
+  display: flex;
+  gap: 6px;
+  cursor: default;
+}
+html.is-uxc #isl-ui .isl-modal.uxc-talk .uxc-talk-tools[hidden],
+html.is-uxc #isl-ui .uxc-talk-tool[hidden] {
+  display: none;
+}
+html.is-uxc #isl-ui .uxc-talk-tool {
+  min-width: 56px;
+  min-height: 44px;
+  padding: 0 8px;
+}
+html.is-uxc #isl-ui .uxc-talk-tool b {
+  font-size: 1rem;
+}
+html.is-uxc #isl-ui .uxc-talk-tool.is-on {
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 0 0 0 4px var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxc-talk-npc {
+  display: block;
+  margin: 0;
+  max-width: none;
+  image-rendering: pixelated;
+}
+/* 押している最中に開いた会話：離すまで見せない（下の物を押せる） */
+html.is-uxc #isl-ui .isl-modal.uxc-talk.is-wait {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- ログ（読み返し）：会話の上に重ねる板 */
+html.is-uxc #isl-ui .isl-modal.uxc-talk > .uxc-talk-log {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 16px;
+  bottom: calc(var(--foot-h, 0px) + 12px + var(--ux-safe-b));
+  width: min(520px, calc(100% - 16px));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--ux-k2);
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 4px 4px 0 0 var(--ux-k3), inset -4px -4px 0 0 #191d31, 6px 6px 0 0 rgba(4, 6, 14, 0.6);
+  color: var(--ux-paper);
+  cursor: default;
+  animation: ux-key-in 220ms steps(5, end) backwards;
+}
+html.is-uxc #isl-ui .uxc-talk-loghead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+html.is-uxc #isl-ui .uxc-talk-loglist {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+}
+html.is-uxc #isl-ui .uxc-talk-loglist li {
+  padding: 6px 0;
+  opacity: 0.65;
+}
+html.is-uxc #isl-ui .uxc-talk-loglist li.is-now {
+  opacity: 1;
+}
+html.is-uxc #isl-ui .uxc-talk-loglist li > b {
+  display: block;
+  font-size: 1rem;
+  color: var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxc-talk-loglist li > p {
+  margin: 2px 0 0;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+html.is-uxc #isl-ui .uxc-talk-loglist .uxc-em {
+  color: var(--ux-amber);
+  text-shadow: none;
+}
+html.is-uxc #isl-ui .uxc-talk-loglist li.uxc-talk-logsep {
+  height: 0;
+  padding: 0;
+  margin: 6px 0;
+  border-top: 2px dashed var(--ux-k3);
+}
+html.is-uxc.is-calm #isl-ui .isl-modal.uxc-talk > .uxc-talk-log {
+  animation: none;
+}
+
+/* 声だけの枚（noFace）：話す人の絵を出さない（名前の札は出す） */
+html.is-uxc #isl-ui .isl-modal.uxc-talk.is-noface .uxc-talk-bubble .ux-stand {
+  opacity: 0;
 }

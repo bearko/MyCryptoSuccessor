@@ -212,6 +212,13 @@ html.is-uxc .uxw-ds-sum > span:first-child { display: inline-flex; align-items: 
 html.is-uxc .uxw-ds-sumv { display: inline-flex; align-items: baseline; gap: 4px; }
 html.is-uxc .uxw-ds-sumv b { font-weight: 400; }
 html.is-uxc .uxw-ds-sub { margin: 0; color: var(--ux-paper); }
+/* 束 Q（W4S）：町の人の言い伝え（災害の段の題の下）と、話す人の 1 行（被害の段・通知の紙） */
+html.is-uxc .uxw-ds-lore { margin: 0; color: var(--ux-paper); font-style: italic; opacity: 0.9; }
+html.is-uxc .uxw-ds-voice { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+html.is-uxc .uxw-ds-voice > :first-child { flex: none; width: 64px; height: 64px; image-rendering: pixelated; }
+html.is-uxc .uxw-ds-voice b { display: block; font-size: 16px; color: var(--ux-amber, #ffb81f); }
+html.is-uxc .uxw-ds-voice p { margin: 2px 0 0; font-size: 16px; }
+html.is-uxc .uxw-ds-paper .uxw-ds-voice b { color: #8a5a00; }
 /* 紙（通知・協定書） */
 html.is-uxc .uxw-ds-paper {
   position: relative;

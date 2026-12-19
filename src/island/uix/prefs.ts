@@ -16,8 +16,10 @@ export interface UxPrefs {
   talk: 1 | 2 | 3 | 4;
   /** 走査線 */
   crt: boolean;
+  /** 振動（振動の無い端末では何も起きない）。束 Q・W1E（所見 R5-16） */
+  buzz: boolean;
 }
-export const PREFS_DEF: UxPrefs = { text: 100, calm: 'auto', cvd: false, talk: 2, crt: true };
+export const PREFS_DEF: UxPrefs = { text: 100, calm: 'auto', cvd: false, talk: 2, crt: true, buzz: true };
 /** 吹き出しの速さ（1 秒あたりの字数。0：すぐ全部） */
 export const TALK_CPS: Record<UxPrefs['talk'], number> = { 1: 16, 2: 26, 3: 48, 4: 0 };
 
@@ -35,6 +37,7 @@ export function cleanPrefs(raw: unknown): UxPrefs {
     cvd: r.cvd === true,
     talk: r.talk === 1 || r.talk === 3 || r.talk === 4 ? r.talk : 2,
     crt: r.crt !== false,
+    buzz: r.buzz !== false,
   };
 }
 /** 動きを減らすか：設定が入、または自動で端末の設定が「減らす」 */

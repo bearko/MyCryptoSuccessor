@@ -27,6 +27,8 @@ import { FX_PAL, FX_RARITY, playFx } from '../fx/layer';
 import { open, refreshSheet, sheetOpen, type Ctx } from './screens';
 import { btn, extImage, h, heroIcon, matIcon, money, rich } from './ui';
 import { uxw, type UxwAct } from '../uix/screens/w-slots';
+import { uxc } from '../uix/screens/c-slots';
+import { storyEmit, storyHooks, storySeen } from './story';
 
 /** 発掘画面からほかの画面へ（main.ts が渡す） */
 export interface DigHooks {
@@ -613,11 +615,19 @@ export function showEndCard(end: RunEnd, o: { then?: () => void; again?: () => v
         const prod = PRODUCT[key];
         if (!prod?.relic) return [];
         const sg = seriesTag(prod.relic.ext, p.ctx.s().tier);
-        return [{ icon: extIcon(prod.relic.ext, 64), name: prod.name, note: t(`「${prod.name}」を工房で作れるようになった`, `You can now make ${prod.name} in the workshop`), series: sg ? { text: sg[0], good: !!sg[1] } : null, make: () => p.hooks.make?.(key) }];
+        // 月をまたいだ作業：先にその月の報告へ（工房で作るのは、報告のあとのマインちゃんの一言から。束 Q：R7-01）
+        return [{ icon: extIcon(prod.relic.ext, 64), name: prod.name, note: t(`「${prod.name}」を工房で作れるようになった`, `You can now make ${prod.name} in the workshop`), series: sg ? { text: sg[0], good: !!sg[1] } : null, make: cross ? () => (closeDig(), cross()) : () => p.hooks.make?.(key) }];
       }),
-      rec: rec ? { text: rec.text, go: () => (closeDig(), p.hooks.skill?.(rec.id)) } : null,
+      // 月をまたいだ作業の札には、おすすめのキーを出さない（押すと、その月の月次報告を見ないまま翌月の計画になる。束 Q：R7-01）
+      rec: rec && !cross ? { text: rec.text, go: () => (closeDig(), p.hooks.skill?.(rec.id)) } : null,
       acts,
-      shown: () => o.after?.(),
+      shown: () => {
+        o.after?.();
+        // 束 Q（W2B・R8-06）：この回に出た石板は、札が出たあとに時間を止めて 1 枚ずつ読む（作業中は「石板！」の印だけ）
+        const tabs = finds.flatMap((f) => (f.item.kind === 'tablet' ? [{ id: f.item.id, rp: f.rp }] : []));
+        const readAt = (k: number) => k < tabs.length && P === p && readTablet(tabs[k].id, tabs[k].rp, () => readAt(k + 1));
+        if (uxc.tablet) readAt(0);
+      },
       // 何も出なかった作業の札は、6 秒たったら町に戻る（今と同じ）
       auto: !cross && !recipes.length && !finds.length ? () => void (P === p && p.over && p.el.isConnected && closeDig()) : null,
     });
@@ -1083,27 +1093,50 @@ export function recipeCards(keys: string[], make: (key: string) => void): HTMLEl
 }
 /** 撮影スクリプト用：発掘の画面に石板の読み物の窓を出す */
 export const debugTablet = (id: string) => readTablet(id, 0);
-/** 石板：読み物の小さな窓（画面の中。時間は止めない） */
-function readTablet(id: string, rp: number) {
+/**
+ * 石板を読む。束 Q（W2B・R8-06）：新しい画面では、時間を止めて 1 枚の大きな石板で読む（発掘の残り時間も減らない：main.ts の tabletOpen）。
+ * 閉じたら物語のきっかけ「石板を読んだ」。then：閉じたあと（続けて読む石板があるとき）
+ */
+function readTablet(id: string, rp: number, then?: () => void) {
   const p = P;
   if (!p) return;
   p.el.querySelector('.isl-dig-read')?.remove();
   const tab = TABLET[id];
   if (!tab) return;
+  const kn = tabletKnow(p.ctx.s(), id);
+  if (kn) polSync(p.ctx.s());
+  if (uxc.tablet) {
+    if (document.querySelector('.uxs-tab')) return;
+    const art = TABLET_ART[id] ? Object.assign(document.createElement('img'), { src: assetUrl(TABLET_ART[id]), alt: '' }) : tabletIcon(32 * TABLET_BIG);
+    return uxc.tablet({
+      root: document.getElementById('isl-ui') ?? document.body,
+      title: tab.title,
+      text: tab.text,
+      know: kn ? { text: kn.know, line: kn.line, open: kn.open } : null,
+      rp,
+      art,
+      say: t('[[石板]]だ…！ ノートに写しておくね。', 'A [[tablet]]…! I’ll copy it into my notebook.'),
+      done: () => {
+        storyEmit(p.ctx.s(), { k: 'tablet', id });
+        p.ctx.refresh();
+        then?.();
+      },
+    });
+  }
   const w = h('div', 'isl-dig-read');
   const head = h('div', 'isl-dig-read-head');
   head.append(tabletIcon(32), h('b', '', t(`石板「${tab.title}」`, `Tablet: ${tab.title}`)));
   w.append(head, h('p', '', tab.text));
   // 段 K：ランドの運営のノウハウの一節と、開いた経営方針
-  const kn = tabletKnow(p.ctx.s(), id);
-  if (kn) {
-    w.append(h('p', 'isl-dig-know', `「${kn.know}」`), h('small', kn.open ? 'isl-dig-know-open' : 'isl-dim', kn.line));
-    polSync(p.ctx.s());
-  }
+  if (kn) w.append(h('p', 'isl-dig-know', `「${kn.know}」`), h('small', kn.open ? 'isl-dig-know-open' : 'isl-dim', kn.line));
   if (rp) w.append(h('small', 'isl-gold', t(`研究 +${rp} RP・研究ノートに残りました`, `RP +${rp} · saved to your notebook`)));
   w.append(btn(t('閉じる', 'Close'), () => w.remove(), 'is-on'));
   p.el.append(w);
 }
+/** 石板の大きな絵が無いときの倍率（今の 32px の板を 5 倍。uix/screens/story.ts の TABLET_SCALE と同じ） */
+const TABLET_BIG = 5;
+/** 束 Q（W2B）：石板の大きな絵（public からのパス。束 W2F が public/island/story/tablet_*.png を足したら、ここに 1 行ずつ） */
+export const TABLET_ART: Record<string, string> = {};
 // ---------------------------------------------------------------- 研究ノート
 
 let noteTab: string | null = null;
@@ -1127,7 +1160,14 @@ export function openNotes(ctx: Ctx, o: { fromDig?: DigHooks; sector?: string } =
         bulletEl({ label: t('見つけた出土品', 'Finds'), v: tot.found, target: tot.all, tName: '', fmt: (x) => t(`${x} 種`, `${x}`), over: 'progress' }),
         bulletEl({ label: t('石板', 'Tablets'), v: tot.tablets, target: tot.allTablets, tName: '', fmt: (x) => t(`${x} 枚`, `${x}`), over: 'progress' }),
       );
+      // 束 Q（W4S）：表紙の 2 つの問い（第 2 章の場面 c2-3 から。答えが分かったら ✔：問い 1＝c3-4・問い 2＝c4-5）
+      if (storySeen(s, 'c2-3')) {
+        const q = (n: number, text: string, done: boolean) => h('p', 'isl-note-q', t(`${done ? '✔' : '？'} 問い ${n}：${text}`, `${done ? '✔' : '?'} Question ${n}: ${text}`));
+        body.append(q(1, t('世界は、なぜ 9 つに分かれたのか', 'Why did the world split in nine?'), storySeen(s, 'c3-4')), q(2, t('なぜ、4 つしか見えないのか', 'Why can we see only four?'), storySeen(s, 'c4-5')));
+      }
       body.append(sum);
+      // 束 Q（W2B）：あゆみ（見た物語の場面を読み返す）
+      if (storyHooks.ayumi && s.story?.seen.length) body.append(btn(t('📜 あゆみ（物語を読み返す）', '📜 Our story (read again)'), () => storyHooks.ayumi?.(), 'isl-note-ayumi'));
       // 段 R2：月の研究ポイントの入り方（入り口ごとの縦の積み上げ棒）と、研究の施策（出土品の整理・文献調査）
       body.append(rpStackEl(s), studyEl(s, { done: () => refreshSheet(), toast: ctx.toast, sfx: (k) => ctx.sfx?.(k) }));
       const row = h('div', 'isl-note-tabs');

@@ -70,6 +70,10 @@ export interface SubDef {
 
 const d = (key: string, name: string, short: string, note: string, parts: ScreenId[], needs?: SubDef['needs']): SubDef => ({ key, name, short, note, parts, ...(needs ? { needs } : {}) });
 
+/** 全画面で開くサブタブ（下の帯とサブタブの行を覆う）。下の帯の部門を押したときは、これを最初に開かず、サブタブの行だけ出す（束 Q：R1-05） */
+export const FULL_SUBS: ReadonlySet<string> = new Set(['tree']);
+export const opensFirst = (key: string) => !FULL_SUBS.has(key);
+
 /** 部門のサブタブ（段 UI3 で見直した並び）。経営企画の「決算書」は経理が開くと経理へ移る（subDefs） */
 export const SUB_DEFS = (): Record<DeptId, SubDef[]> => ({
   logistics: [

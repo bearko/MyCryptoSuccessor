@@ -28,6 +28,16 @@ export function lessonPopEl(hero: number, onOpen?: () => void): HTMLElement {
   return uxh.lessonPop!(hero, onOpen);
 }
 
+/** 束 Q（W4T）：受け取る場面の、図鑑の頁がめくれる絵（新しい画面が無ければ null：軽いお知らせにする） */
+export function lessonPageEl(hero: number, n: number): HTMLElement | null {
+  return uxh.lessonPage ? uxh.lessonPage(hero, n) : null;
+}
+export const hasLessonPage = () => !!uxh.lessonPage;
+/** 束 Q（W4T。R8-14）：社長の判断が当たった月の一言（トーストの列に入れる要素） */
+export function callPopEl(hero: number, win: string | null, call: string): HTMLElement {
+  return uxh.callPop!(hero, win, call);
+}
+
 /** 型ごとの数の横棒（数の多い順でなく、型の順＝いつも同じ並び）。効き目の上限（LESSON.cap）に線と「上限」の字 */
 export function typeBars(s: P1State, compact = false): HTMLElement {
   const c = lessonCounts(s);

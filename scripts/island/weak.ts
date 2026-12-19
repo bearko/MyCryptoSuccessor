@@ -25,6 +25,7 @@ import { benchToChange, lowMat } from '../../src/island/p1/orders';
 import { storeFix } from '../../src/island/p1/stock';
 import { bestReply, reply } from '../../src/island/p1/cs';
 import { MEET_IDLE_DAYS } from '../../src/island/p1/digmeet';
+import { closeShop, dumpPool, rescueDue, rescueOf, sideTarget } from '../../src/island/p1/rescue';
 import {
   accept,
   adCost,
@@ -59,6 +60,7 @@ import {
   openRing,
   order,
   permitFee,
+  poolFree,
   present,
   presentLock,
   recipeOf,
@@ -549,6 +551,8 @@ export interface WeakOpts {
   monthCap?: number;
   /** idle：この月数だけ何もしないで、そのあと guided に替える（立ち直れるか）。無ければ最後まで何もしない */
   wake?: number;
+  /** 立て直しの札（R2-04）に従わない（比べるため） */
+  noRescue?: boolean;
   /** guided：ひと月の手の数（既定 2：いちばんの改善案 1・地図の印 1） */
   perMonth?: number;
   /** guided：ひと月の発掘作業の回数（既定 1。0 で掘らない） */
@@ -575,6 +579,24 @@ export interface WeakOpts {
   dbg?: (s: P1State) => void;
   /** 調べもの：毎日（その日の手を打ったあと・日を進める前） */
   trace?: (s: P1State, moves: string[]) => void;
+}
+
+/**
+ * 立て直しの札（束 Q・R2-04。p1/rescue.ts。資金が 0 未満の月に、月 1 回出る）に従う：手空きの人をバイトへ（いなければ札のいちばん上の 1 人）・
+ * 札に出た売上 0 のお店を閉める・置き場所がいっぱいなら素材と商品を手放す。資金が SIDE.rescue の 2 倍に戻ったらバイトから戻す（札は戻す時を言わないので、ここは道具の判断）
+ */
+export function followRescue(s: P1State): string[] {
+  const out: string[] = [];
+  if (s.money > SIDE.rescue * 2) for (const st of s.staff.filter((x) => x.task === 'side')) if (assign(s, st.hero, null) == null) out.push('rescue:バイトから戻す');
+  if (!rescueDue(s)) return out;
+  const r = rescueOf(s);
+  const to = sideTarget(s);
+  if (!r) return out;
+  const idle = r.side.filter((x) => x.idle);
+  for (const x of idle.length ? idle : r.side.slice(0, 1)) if (to && assign(s, x.hero, 'side', to) == null) out.push('rescue:バイト');
+  for (const x of r.shops) if (closeShop(s, x.uid) == null) out.push('rescue:閉店');
+  if (poolFree(s) <= 0) for (const w of ['mats', 'goods'] as const) if (dumpPool(s, w) > 0) out.push(`rescue:手放す(${w})`);
+  return out;
 }
 
 export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {}): WeakRun {
@@ -709,6 +731,12 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
       }
       // バイトから戻す：資金が戻ったら（会話は 1 回だけなので、戻す判断は自分で）
       if (s.money > SIDE.rescue * 2) for (const st of s.staff.filter((x) => x.task === 'side')) assign(s, st.hero, null);
+      // 立て直しの札（R2-04。資金が 0 未満の月に 1 回。手の数に入れない：会話のボタンと同じ）
+      if (monthEnd && s.flags.side && !o.noRescue)
+        for (const x of followRescue(s)) {
+          moves.push(x);
+          count('rescue');
+        }
       for (const tier of ringsDue(s)) openRing(s, tier);
       // 依頼：受ける・受け取る（費用なし。手の数に入れない）
       for (const m of MISSIONS) if (s.missions[m.id] === 'done' && claim(s, m.id) == null) moves.push(`mission:受け取る(${m.id})`);
@@ -953,6 +981,8 @@ export function runNormal(variant: ClumsyId | 'real' | null, seed: number, o: We
       if (o.noCopy || o.copyCap != null) dropCopies(s, o.noCopy ? 0 : o.copyCap);
       // 変種は、実際のゲームと同じく見習い期間を終えた状態で回す（棚は製造に合わせて自動で並ぶ・地図の印が出る）
       if (real && typeof s.tut === 'number' && s.tut < 99) s.tut = 99;
+      // 変種（通常から手を抜いた人）も、実際のゲームと同じく立て直しの札に従う（R2-04）
+      if (variant !== null && variant !== 'real' && !o.noRescue) moves.push(...followRescue(s));
       if (sector !== cur) {
         cur = sector;
         best = newBest();
@@ -1078,7 +1108,7 @@ export function weakTables(runs: WeakRun[]): string {
     const c1 = rs.map((r) => r.towns[0]);
     const ms = (r: WeakRun) => r.months.filter((x) => x.sector === 'c1');
     out.push(
-      `| ${weakName(k)} | ${rs.map((r) => r.seed).join('・')} | ${span(c1.map((t) => t?.months ?? null))} | ${span(c1.map((t) => t?.first ?? null))} | ${span(rs.map((r) => r.redMonths))} | ${span(rs.map((r) => Math.round(r.minMoney)), kG)} | ${span(rs.map((r) => longestStagnant(ms(r))))} | ${Math.round(avg(rs.map((r) => (ms(r).length ? ms(r).filter((x) => x.waited).length / ms(r).length : 0))) * 100)}% | ${span(rs.map((r) => r.quit))} | ${[...new Set(rs.map((r) => r.stop))].join(' / ')} |`,
+      `| ${weakName(k)} | ${rs.map((r) => r.seed).join('・')} | ${span(c1.map((t) => t?.months ?? null))} | ${span(c1.map((t) => t?.first ?? null))} | ${span(rs.map((r) => r.redMonths))}（最長の連続 ${span(rs.map((r) => longestRed(r.months)))}） | ${span(rs.map((r) => Math.round(r.minMoney)), kG)} | ${span(rs.map((r) => longestStagnant(ms(r))))} | ${Math.round(avg(rs.map((r) => (ms(r).length ? ms(r).filter((x) => x.waited).length / ms(r).length : 0))) * 100)}% | ${span(rs.map((r) => r.quit))} | ${[...new Set(rs.map((r) => r.stop))].join(' / ')} |`,
     );
   }
   // 町ごと（2 つ目からの町まで回した遊び方だけ）
@@ -1191,4 +1221,72 @@ export function writeWeakDoc(path: string, runs: WeakRun[], existing: string | n
   const a = cur.indexOf(WEAK_BEGIN);
   const b = cur.indexOf(WEAK_END);
   write(path, a >= 0 && b > a ? cur.slice(0, a) + body + cur.slice(b + WEAK_END.length) : `${cur.replace(/\n+$/, '')}\n\n${body}\n`);
+}
+
+// ---------------------------------------------------------------- 常設の物差し（束 Q・R2-12）：毎週の Sim に、案内に従う人と見習い明けの通常の列を足す
+
+/** 資金がマイナスの月の、いちばん長い連続（どの町でも。町をまたいでも数える） */
+export const longestRed = (xs: WeakMonth[]) => {
+  let best = 0;
+  let cur = 0;
+  for (const x of xs) {
+    cur = x.money < 0 ? cur + 1 : 0;
+    best = Math.max(best, cur);
+  }
+  return best;
+};
+/**
+ * 毎週の Sim（いつもの 3 方針）といっしょに回す物差し：
+ * - 案内に従う人（月 2 手・発掘 月 1 回）9 シード・最初の 3 町（1 町 36 か月で打ち切り）
+ * - 通常の方針を、見習い期間を終えた状態（実際のゲームと同じ）で 9 シード・Epic の町まで
+ * 以後の改修は、この表（docs/ISLAND_BALANCE.md の island:guide の印のあいだ）で前後を比べる
+ */
+export function guidePlan(): WeakJob[] {
+  return [...seq(9).map((seed): WeakJob => ({ kind: 'guided', seed, towns: 3, cap: 36 })), ...seq(9).map((seed): WeakJob => ({ kind: 'normal-real', seed, towns: 8, cap: 60 }))];
+}
+export const GUIDE_BEGIN = '<!-- island:guide:begin（案内に従う人と見習い明けの通常。毎週の Sim が書き換える。手で直さない） -->';
+export const GUIDE_END = '<!-- island:guide:end -->';
+/** 物差しの表：遊び方 × 町ごとに、制覇の率・月数・初の 1 位・何も進まない月の最長・資金がマイナスの月 */
+export function guideDoc(runs: WeakRun[]): string {
+  const out: string[] = [
+    '## 物差し：案内に従う人と、見習い明けの通常（束 Q・R2-12）',
+    '',
+    `回した数：${runs.length} 回・計測 ${(runs.reduce((a, r) => a + r.ms, 0) / 1000).toFixed(1)} 秒。遊び方は scripts/island/weak.ts（guidePlan）。月数はゲームの中の月。案内に従う人は 1 町 36 か月で打ち切り。`,
+    '合格の線（R2-12）：案内に従う人が最初の 3 町を 9/9・各 15 か月以内。通常（見習い明け）は「通常」の表と月数がそろうこと。',
+    '',
+    '| 遊び方 | 町 | 制覇できた | 制覇までの月数 | 中央値 | 初の 1 位 | 何も進まない月の最長 | 資金がマイナスの月（最長の連続） |',
+    '|---|---|---|---|---|---|---|---|',
+  ];
+  const med = (xs: number[]) => {
+    if (!xs.length) return '—';
+    const v = [...xs].sort((a, b) => a - b);
+    const m = v.length >> 1;
+    return String(v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2);
+  };
+  for (const k of [...new Set(runs.map((r) => r.kind))]) {
+    const rs = runs.filter((r) => r.kind === k);
+    const ids = [...new Set(rs.flatMap((r) => r.towns.map((t) => t.id)))];
+    for (const id of ids) {
+      const ts = rs.map((r) => r.towns.find((t) => t.id === id) ?? null);
+      const reached = ts.filter((t): t is WeakTown => !!t);
+      const ms = rs.map((r) => r.months.filter((x) => x.sector === id)).filter((x) => x.length);
+      const red = ms.map((x) => x.filter((m) => m.money < 0).length);
+      out.push(
+        `| ${weakName(k)} | ${sectorDef(id).name}（${id}） | ${reached.filter((t) => t.months != null).length}/${rs.length} | ${span(reached.map((t) => t.months))} | ${med(reached.flatMap((t) => (t.months != null ? [t.months] : [])))} | ${span(reached.map((t) => t.first))} | ${span(ms.map(longestStagnant))} | ${span(red)}（${span(ms.map(longestRed))}） |`,
+      );
+    }
+  }
+  return out.join('\n');
+}
+/** docs/ISLAND_BALANCE.md の、いつもの計測（island:sim:end）のすぐ後ろに書く（無ければ末尾） */
+export function guideDocText(runs: WeakRun[], existing: string | null): string {
+  const body = `${GUIDE_BEGIN}\n\n${guideDoc(runs)}\n\n${GUIDE_END}`;
+  const cur = existing ?? '';
+  const a = cur.indexOf(GUIDE_BEGIN);
+  const b = cur.indexOf(GUIDE_END);
+  if (a >= 0 && b > a) return cur.slice(0, a) + body + cur.slice(b + GUIDE_END.length);
+  const SIM_END = '<!-- island:sim:end -->';
+  const e = cur.indexOf(SIM_END);
+  if (e >= 0) return `${cur.slice(0, e + SIM_END.length)}\n\n${body}${cur.slice(e + SIM_END.length)}`;
+  return `${cur.replace(/\n+$/, '')}\n\n${body}\n`;
 }

@@ -9,14 +9,17 @@
  */
 import { t } from '../../i18n';
 import { el } from './dom';
-import { lastPress, pressMark, pressOrigin, ripple, wipe } from './fx';
+import { coinsFly, lastPress, pressMark, pressOrigin, ripple, wipe } from './fx';
 import { ux } from './hooks';
 import { uxIcon } from './icons';
-import { KEY_ATTR, PRESS_MIN_MS, uxLever } from './parts';
+import { KEY_ATTR, PRESS_MIN_MS, uxLever, vibrate } from './parts';
 import { isCalm } from './prefs';
 import { renderUxSettings } from './settings';
 import { uxSfx } from './sound';
 
+/** 売れたときに資金へ飛ぶ金貨：1 枚の飛ぶ時間（秒）と、続けて出す間（ms）。4 枚目は 0.135 秒おくれて出るので、全部で 0.4 秒以内 */
+export const COINS_IN_LIFE = 0.26;
+export const COINS_IN_GAP_MS = 900;
 /** 札から札への切り替えとみなす間（ms）：closeSheet() のすぐあとに sheet() が呼ばれたとき */
 export const SWAP_MS = 80;
 /** 幕の上の行き先の札に出す名前（長い見出しは切る） */
@@ -29,6 +32,14 @@ export const wipeLabel = (title: string) => {
 export function toastClear(y: number, h: number, head: { top: number; bottom: number }): number {
   const hh = Math.max(40, h);
   return y < head.bottom && y + hh > head.top ? Math.round(head.bottom + 6) : y;
+}
+
+/** いまの入口のボタン（button・role=button）に、押した印（is-ux-down）を付けるか。
+ * 付けないのは：押せない物・自分で沈む新しいキー（data-ux-key）・レバーとつまみの中。
+ * 目印の class（ux-x・ux-front・ux-switch ほか）では判断しない（それだけでは自分で沈まない。所見 R5-01） */
+export function legacyPressable(b: { getAttribute: (n: string) => string | null; hasAttribute: (n: string) => boolean; closest: (s: string) => unknown; disabled?: boolean } | null): boolean {
+  if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true' || b.hasAttribute(KEY_ATTR)) return false;
+  return !b.closest('.ux-lever-wrap, .ux-lever, .ux-fader');
 }
 
 /**
@@ -81,9 +92,9 @@ export function installLegacy() {
       if (!tg) return;
       // 地図を押した所に、四角い波紋
       if (tg.id === 'isl-map') return ripple({ x: e.clientX, y: e.clientY });
-      const b = tg.closest('button');
-      // 新しい部品（press() を通したキー。接頭辞は ux-・uxp-・uxs-・uxm-・uxc- のどれでも）は、自分で沈む
-      if (!b || b.disabled || b.hasAttribute(KEY_ATTR) || /(^|\s)ux-/.test(b.className)) return;
+      const b = tg.closest<HTMLButtonElement>('button, [role=button]');
+      // 新しい部品（press() を通したキー）は自分で沈む。レバー・つまみは自分で動く
+      if (!b || !legacyPressable(b)) return;
       lift();
       b.classList.add('is-ux-down');
       down = { b, at: performance.now() };
@@ -184,4 +195,16 @@ export function installLegacy() {
   };
 
   ux.settings = renderUxSettings;
+  // お金が入る瞬間：売れたお店から資金の計器へ、金貨 4 枚（0.4 秒以内）。よく起きるので 0.9 秒に 1 回まで。動きを減らすときは出さない（数字は上の帯が回す）
+  let coinsInAt = -1e9;
+  ux.coinsIn = (from) => {
+    const now = performance.now();
+    if (now - coinsInAt < COINS_IN_GAP_MS || isCalm()) return;
+    const g = document.querySelector('#isl-ui .uxm-hud .uxm-gauge .ux-gauge-win');
+    const r = g?.getBoundingClientRect();
+    if (!r?.width) return;
+    coinsInAt = now;
+    coinsFly(from, { x: r.left + r.width * 0.75, y: r.top + r.height / 2 }, 4, undefined, COINS_IN_LIFE);
+  };
+  ux.buzz = vibrate;
 }

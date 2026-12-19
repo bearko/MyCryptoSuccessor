@@ -306,7 +306,9 @@ describe('発掘', () => {
     expect(MAIN).toContain("if (digOpen() || bgmKey === 'bgmDig') return 'dig';");
   });
   it('出土の報告：出す中身と選択肢が今の札とそろう（数字・出土品・爆弾・最深・掘りきった・新レシピ・おすすめ・月次報告へ／もう一度／町に戻る）', () => {
-    for (const k of ['lines: gotLines(end.got)', 'finds: finds.map(', 'bombs: end.got.bombs ?? 0', 'deep: end.isDungeon ?', 'recipes: recipes.flatMap(', 'rec: rec ?', "t('▶ 月次報告へ', '▶ Monthly report')", "t('町に戻る', 'Back to town')", 'shown: () => o.after?.()', 'read: it.kind ===']) expect(DIGUI, k).toContain(k);
+    for (const k of ['lines: gotLines(end.got)', 'finds: finds.map(', 'bombs: end.got.bombs ?? 0', 'deep: end.isDungeon ?', 'recipes: recipes.flatMap(', 'rec: rec && !cross ?', "t('▶ 月次報告へ', '▶ Monthly report')", "t('町に戻る', 'Back to town')", 'read: it.kind ===']) expect(DIGUI, k).toContain(k);
+    // 選択肢を出したら、今までどおり o.after（束 Q・W2B：そのあと、この回の石板を時間を止めて 1 枚ずつ読む）
+    expect(DIGUI).toMatch(/shown: \(\) => \{\s*o\.after\?\.\(\);[\s\S]{0,400}readAt\(0\)/);
     for (const k of ['e.lines', 'e.finds', 'e.bombs', 'e.deep', 'e.note', 'e.recipes', 'e.rec', 'e.acts', 'e.shown()', 'e.auto', 'f.read', 'r.make', 'f.note', 'f.recipe', 'f.rp']) expect(DG, k).toContain(k);
     // 選択肢は 1.2 秒後・何も出なかったら 6 秒で町へ（今と同じ）
     expect([END_KEYS_MS, END_AUTO_MS, FIND_STEP_MS]).toEqual([1200, 6000, 70]);
@@ -389,7 +391,6 @@ describe('災害と徴収の演出・「道が開いた」のお知らせ', () =
       '開拓した土地は荒れ地に戻り、建物はすべて廃墟に…',
       'ランド復興局からの通知',
       'ランドの復興のため、進出企業の資金を全額徴収します。',
-      '研究ポイント・ヒーロー・研究で開けたパネルは、そのまま残ります。',
       '復興協定書',
       '第 3 条　乙は、被災した町の復興に努める。',
       '乙（店の名前）',
@@ -457,6 +458,9 @@ describe('災害と徴収の演出・「道が開いた」のお知らせ', () =
   it('まとめ：手放したもの・残ったものを数字の札で（責めない言い方）。主役は「〇〇へ」の主のキー 1 つ。名前の入力は「サインする」', () => {
     for (const k of ['手放したもの', '残ったもの', '資金（徴収）', '研究ポイント', 'ヒーロー', '研究で開けたパネル', '運んだ骨董', '町は、手で直すか、ヒーローに任せて復興できます。']) expect(DS_SRC, k).toContain(k);
     expect(DS_SRC.match(/kind: 'main'/g)?.length).toBe(2);
+    // 束 Q（W4S）：残ったものを先に（失うものから始めない）。通知の紙の「そのまま残ります」は、まとめの「残ったもの」に任せた
+    expect(DS_SRC.indexOf("'section.uxw-ds-col.is-keep'")).toBeLessThan(DS_SRC.indexOf("'section.uxw-ds-col.is-lose'"));
+    for (const k of ['v.voice?.storm', 'v.voice?.damage', 'v.voice?.notice']) expect(DS_SRC, k).toContain(k);
     expect(DS_SRC).toContain('safe(() => core.finish())');
   });
   it('音と曲：警報・札を打つ・紙・サイン・ハンコ・支度金。曲は、演出のあいだだけ替えて戻す。動きを減らすと、札・サイン・数字はすぐ出る', () => {
