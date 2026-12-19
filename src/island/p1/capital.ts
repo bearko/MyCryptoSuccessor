@@ -10,7 +10,7 @@
  *   （CAPITAL.headDays。出来の高い人ほど速い）。置いていない部門は社長が自分の手で。11 のうち CAPITAL.tasks で、次の締めから 3 幕へ。
  * - 3 幕「王者との 3 か月」：売上 1 位の老舗（王者）が毎月 1 手（MOVES）。社長は持っている全社方針のカードから 1 枚を出して返す。
  *   相性（効く・ふつう・効かない）がその月の数え（都の売上 × 相性 × 都の声援）に掛かる。数えが王者の売上を上回れば 1 勝。3 か月のうち 2 勝で制覇の条件。
- *   2 敗したら次の月からもう 3 か月（負けた回数だけ援軍が増え、都の声援が +25% ずつ大きくなり、王者の手は弱まる。行き止まりを作らない）。
+ *   2 敗したら次の月からもう 3 か月（負けた回数だけ援軍が増え、都の声援が +30% ずつ大きくなり、王者の手は弱まる。行き止まりを作らない）。
  * - 都の制覇 ＝ 3 幕の 2 勝 ＋ 研究成果の発表（お題 4 つのうち 2 つ）。flags.landLegend を立てる（capitalConquer）。
  *   終章の束は capitalCleared(s) で「都を制覇した」を見て、main.ts の onCapitalClear（制覇の瞬間に 1 回）からつなぐ。
  */
@@ -397,7 +397,7 @@ export function capitalPull(s: P1State): number {
   const B = CAPITAL.brand;
   return 1 + Math.min(B.cap, Math.max(0, (s.brand ?? 0) - B.from) * B.per);
 }
-/** 都の声援の倍率：3 幕で 2 敗してやり直すたびに +25%（上限 +100%）。負けても都の人々は見ている */
+/** 都の声援の倍率：3 幕で 2 敗してやり直すたびに +30%（上限 +120%。CAPITAL.duel.cheer・cheerCap）。負けても都の人々は見ている */
 export const cheerOf = (c: Pick<CapitalState, 'retries'> | null | undefined) => 1 + Math.min(CAPITAL.duel.cheerCap, CAPITAL.duel.cheer * (c?.retries ?? 0));
 /**
  * 3 幕の今月の数え方：都の売上 × カードの相性 × 都の声援（束 Q・所見 W5Q1-09）。
@@ -527,7 +527,7 @@ export function capitalMonth(s: P1State, r: Pick<Report, 'revenue' | 'area'>): D
     const d = c.duel;
     const name = rivalDef(d.champ)?.name ?? d.champ;
     const champ = r.area.find((x) => !x.me && x.name === name)?.sales ?? 0;
-    // 数え方：都の売上 × カードの相性 × 都の声援（やり直すたびに +25%）
+    // 数え方：都の売上 × カードの相性 × 都の声援（やり直すたびに +30%）
     const k = duelMul(s);
     const mine = r.revenue * k.mul;
     const win = mine > champ;
