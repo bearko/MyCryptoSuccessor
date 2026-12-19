@@ -3217,6 +3217,7 @@ function renderMissions() {
     const line = uxc.nextLine!({
       title: nx.title,
       items: nx.items,
+      plain: nx.plain,
       open: nextOpen,
       welcome: hello,
       go: () => nextGo(nx.go),

@@ -35,6 +35,8 @@ export interface NextStep {
   title: string;
   items: NextItem[];
   go: NextGo | null;
+  /** 「次の一手：」を付けずに題だけ出す（物語を終えたあとの「Lime 復興 完了」。手ではなく、いまの状態の 1 行） */
+  plain?: boolean;
 }
 
 const inTut = (s: Pick<P1State, 'tut'>) => typeof s.tut === 'number' && s.tut < 99;
@@ -93,7 +95,7 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   }
   if (s.money < 0) return { kind: 'rescue', title: t('資金を立て直す', 'Get funds back on track'), items: [{ label: t('資金がマイナスです', 'Funds are below zero'), st: 'todo' }], go: { k: 'rescue' } };
   // 束 Q（W4D）：物語を終えたあとは、読み返す口（会社はそのまま続けられる）
-  if (s.finale?.done) return { kind: 'goal', title: t('Lime 復興 完了', 'Lime restored'), items: [{ label: t('物語を「あゆみ」で読み返す', 'Read the story again'), st: 'done' }], go: { k: 'ayumi' } };
+  if (s.finale?.done) return { kind: 'goal', title: t('Lime 復興 完了', 'Lime restored'), items: [{ label: t('物語を「あゆみ」で読み返す', 'Read the story again'), st: 'done' }], go: { k: 'ayumi' }, plain: true };
   const ms = moves(s).filter((m) => m.id !== 'dig' || !s.digRun);
   // 束 Q（W4C）：都では、いまの幕が次の一手（1 幕 旗を立てる → 2 幕 11 部門 → 3 幕 王者との 3 か月）。その下に、いま効く手を 2 つまで
   const cap = capitalLine(s);

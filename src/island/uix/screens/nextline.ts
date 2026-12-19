@@ -12,6 +12,8 @@ export interface NextLineView {
   title: string;
   items: NextItem[];
   open: boolean;
+  /** 「次の一手：」を付けない（物語を終えたあとの 1 行） */
+  plain?: boolean;
   welcome: string | null;
   go: () => void;
   toggle: () => void;
@@ -23,7 +25,7 @@ const MARK: Record<NextItem['st'], string> = { done: '✓', booked: '◔', todo:
 export function nextLineEl(v: NextLineView): HTMLElement {
   const row = el('div.isl-nextline');
   const head = el<HTMLButtonElement>('button.isl-nextline-go', { type: 'button' });
-  head.append(el('b', t(`次の一手：${v.title}`, `Next: ${v.title}`)), el('span.isl-nextline-arrow', '▶'));
+  head.append(el('b', v.plain ? v.title : t(`次の一手：${v.title}`, `Next: ${v.title}`)), el('span.isl-nextline-arrow', '▶'));
   head.addEventListener('click', (e) => {
     e.stopPropagation();
     v.go();

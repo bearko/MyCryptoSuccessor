@@ -10,6 +10,7 @@ import { AWAY_MS, goalItems, hasBuyer, learnDue, learnItems, learnOn, learnPart,
 import { TALK_MAX, talkLen, TOUR } from '../src/island/p1/mine';
 import { finishNow } from '../src/island/p1/model';
 import type { Move } from '../src/island/p1/planmoves';
+import { ensureCapital } from '../src/island/p1/capital';
 
 /** 手引きの会話の文：1 枚 60 字まで・文は 2 つまで（5 字までの合いの手は数えない） */
 const sentences = (x: string) => x.replace(/\[\[|\]\]/g, '').split(/[。！？!?]+/).map((y) => y.trim()).filter((y) => [...y.replace(/[\s…―—「」（）]/g, '')].length > 5);
@@ -250,6 +251,28 @@ describe('次の一手（束 Q・W2A）', () => {
     const n = nextStep(s, noMoves)!;
     expect(n.kind).toBe('goal');
     expect(n.items[0].st).toBe('done');
+  });
+  it('都（Legendary）では、いまの幕が次の一手（押すと都の札）。その下に、いま効く手を 2 つまで。物語を終えたら「Lime 復興 完了」（題だけ・押すと あゆみ）', () => {
+    const s = newP1(13, 'L', 'l1');
+    s.tut = TUT_DONE;
+    s.flags.learn = 'done';
+    expect(ensureCapital(s)?.act).toBe(1);
+    const n = nextStep(s, () => [{ id: 'a', title: '手 A' }, { id: 'b', title: '手 B' }, { id: 'c', title: '手 C' }] as Move[])!;
+    expect(n.kind).toBe('goal');
+    expect(n.title).toMatch(/^都の総力戦：1 幕/);
+    expect(n.go).toEqual({ k: 'capital' });
+    expect(n.items.map((x) => x.label).slice(1)).toEqual(['手 A', '手 B']);
+    expect(n.plain).toBeFalsy();
+    // 資金がマイナスのときは、都でも立て直しが先
+    s.money = -1;
+    expect(nextStep(s, noMoves)!.go).toEqual({ k: 'rescue' });
+    s.money = 1000;
+    // 物語を終えたあと
+    s.finale = { part: 12, day: s.day, done: true, doneDay: s.day };
+    const f = nextStep(s, noMoves)!;
+    expect(f.title).toBe('Lime 復興 完了');
+    expect(f.plain).toBe(true);
+    expect(f.go).toEqual({ k: 'ayumi' });
   });
   it('新しい町の最初の月（月次報告なし）でも空にならない', () => {
     const s = newP1(13, 'C', 'c2');
