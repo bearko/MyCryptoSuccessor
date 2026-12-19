@@ -123,8 +123,8 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
 
   const cards: CardView[] = [];
   const heads = new Map<number, { note: HTMLElement; lamp: HTMLElement }>();
-  /** 「導入済」を打っている途中のカード（そのあいだは描き直さない） */
-  const stamping = new Set<string>();
+  /** 「導入済」を打っている途中のカード（そのあいだは描き直さない）。続けて買ったら数を重ねる（所見 R5-19） */
+  const stamping = new Map<string, number>();
 
   if (!v0.length) root.append(uxpEmpty(t('まだ建物がありません。', 'No buildings yet.'), { ico: 'shop' }));
   for (const b of v0) {
@@ -153,7 +153,7 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
     let cur = { b: b0, it: it0 };
 
     function buy() {
-      if (stamping.has(tag)) return;
+      // 演出の途中でも次を受ける（押した回数だけ買う）。資金と段の判定は本体（K.invest）がする
       const s = S();
       const st = buyState(cur.it, s.money, cur.b.left);
       if (st === 'max' || st === 'busy') return uxSfx('flap');
@@ -175,13 +175,15 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
       funds.set(Math.max(0, s.money), 700);
       uxpReplay(c, 'is-bought');
       shake(c);
-      stamping.add(tag);
+      stamping.set(tag, (stamping.get(tag) ?? 0) + 1);
       ctx.save();
       ctx.refresh();
       const name = cur.it.name;
       const lvNow = K.investView(S(), !!ctx.step?.()).find((x) => x.uid === cur.b.uid)?.items.find((x) => x.id === cur.it.id)?.lv ?? 0;
       later(isCalm() ? 0 : BUY_MS, () => {
-        stamping.delete(tag);
+        const n = (stamping.get(tag) ?? 1) - 1;
+        if (n > 0) stamping.set(tag, n);
+        else stamping.delete(tag);
         uxSfx('stamp');
         ctx.toast(t(`「${name}」を導入しました`, `Installed: ${name}`));
         sync();

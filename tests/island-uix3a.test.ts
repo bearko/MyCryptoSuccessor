@@ -156,7 +156,8 @@ describe('土台の直し', () => {
     expect(src('uix/parts.ts')).toContain("b.setAttribute(KEY_ATTR, '');");
     expect(src('uix/base.css')).toMatch(/button\[class\*=' ux-'\], button\[data-ux-key\]/);
     expect(src('uix/legacy.ts')).toMatch(/b\.hasAttribute\(KEY_ATTR\)/);
-    expect(src('uix/legacy.css')).toMatch(/button\.is-ux-down:not\(\.isl-btn\):not\(\[class\*='ux-'\]\):not\(\[data-ux-key\]\)/);
+    // 束 Q・W1E（R5-01）：[class*='ux-'] は印の is-ux-down 自身に当たって効かなかった。「ux- で始まる class」で見る
+    expect(src('uix/legacy.css')).toMatch(/\.is-ux-down:is\(button, \[role='button'\]\):where\(:not\(\.isl-btn\):not\(\[class\^='ux-'\]\):not\(\[class\*=' ux-'\]\):not\(\[data-ux-key\]\)\)/);
   });
 });
 
