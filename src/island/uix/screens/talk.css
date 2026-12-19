@@ -330,3 +330,8 @@ html.is-uxc #isl-ui .uxc-talk-loglist li.uxc-talk-logsep {
 html.is-uxc.is-calm #isl-ui .isl-modal.uxc-talk > .uxc-talk-log {
   animation: none;
 }
+
+/* 声だけの枚（noFace）：話す人の絵を出さない（名前の札は出す） */
+html.is-uxc #isl-ui .isl-modal.uxc-talk.is-noface .uxc-talk-bubble .ux-stand {
+  opacity: 0;
+}

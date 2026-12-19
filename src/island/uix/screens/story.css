@@ -1,0 +1,288 @@
+/* 束 Q（W2B）：物語の画面（題のカード・石板を読む・あゆみ。story.ts・docs/ISLAND_UIX.md「画面：物語」）。
+   セレクタはすべて html.is-uxc の内側・class は uxs-。角は丸めない・字は 16px から・動かすのは transform と opacity。 */
+
+/* ---------- 窓の外枠（今の .isl-modal の上書き：全面） */
+html.is-uxc #isl-ui .isl-modal.uxs-story {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(8px + var(--ux-safe-t)) 8px calc(8px + var(--ux-safe-b));
+  overflow-y: auto;
+  background: var(--ux-dz50s), rgba(9, 11, 24, 0.62);
+  cursor: default;
+}
+
+/* ---------- 題のカード：16 色の背景・光の帯・章の番号と題（制覇のカットインと同じ作り） */
+html.is-uxc #isl-ui .isl-modal.uxs-title {
+  padding: 0;
+  overflow: hidden;
+  background: #0b0d17;
+  cursor: pointer;
+  animation: uxs-fade 180ms steps(4, end) backwards;
+}
+html.is-uxc .uxs-title-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  animation: uxs-title-drift 3s linear both;
+}
+html.is-uxc .uxs-title-shade {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background: var(--ux-dz50s), rgba(9, 11, 24, 0.35);
+}
+html.is-uxc .uxs-title-band {
+  position: relative;
+  width: 100%;
+  padding: 28px 16px;
+  background: rgba(9, 11, 24, 0.82);
+  box-shadow: 0 -4px 0 0 var(--ux-amber), 0 4px 0 0 var(--ux-amber);
+  transform-origin: 50% 50%;
+  animation: uxs-band-in 180ms steps(5, end) backwards;
+}
+html.is-uxc .uxs-title-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  animation: uxs-title-in 280ms steps(6, end) 80ms backwards;
+}
+html.is-uxc .uxs-title-no .ux-tape {
+  font-size: 1.25rem;
+}
+html.is-uxc .uxs-title-h {
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 4rem);
+  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--ux-white);
+  text-align: center;
+  text-shadow: 3px 3px 0 #0b0d17;
+}
+html.is-uxc .uxs-title-skip {
+  margin: 0;
+  position: absolute;
+  right: 12px;
+  bottom: calc(12px + var(--ux-safe-b));
+  font-size: 1rem;
+  color: var(--ux-paper);
+  opacity: 0.7;
+}
+html.is-uxc #isl-ui .isl-modal.uxs-title.is-out {
+  opacity: 0;
+  transition: opacity 220ms steps(4, end);
+}
+@keyframes uxs-fade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes uxs-band-in {
+  0% { transform: scale(1, 0); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes uxs-title-in {
+  0% { transform: translate3d(-40px, 0, 0); opacity: 0; }
+  100% { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+@keyframes uxs-title-drift {
+  0% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+/* 動きを減らす：止まった絵 */
+html.is-uxc.is-calm #isl-ui .isl-modal.uxs-title,
+html.is-uxc.is-calm .uxs-title-bg,
+html.is-uxc.is-calm .uxs-title-band,
+html.is-uxc.is-calm .uxs-title-in {
+  animation: none;
+}
+html.is-uxc.is-calm #isl-ui .isl-modal.uxs-title.is-out {
+  transition: none;
+}
+
+/* ---------- 石板を読む：1 枚の大きな石板 */
+html.is-uxc .uxs-tab-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(480px, 100%);
+  margin: auto;
+  padding: 12px 14px 14px;
+  background: var(--ux-k2);
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 4px 4px 0 0 var(--ux-k3), inset -4px -4px 0 0 #191d31, 6px 6px 0 0 rgba(4, 6, 14, 0.6);
+  color: var(--ux-paper);
+  animation: ux-key-in 220ms steps(5, end) backwards;
+}
+html.is-uxc .uxs-tab-head {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+html.is-uxc .uxs-tab-pic {
+  display: grid;
+  place-items: center;
+  min-height: 132px;
+}
+/* 大きな絵が無いあいだ：今の 32px の板を 5 倍（--sz で大きさを渡す） */
+html.is-uxc .uxs-tab-art {
+  image-rendering: pixelated;
+}
+html.is-uxc .uxs-tab-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: var(--ux-amber);
+  text-align: center;
+}
+html.is-uxc .uxs-tab-stone {
+  align-self: stretch;
+  padding: 14px 16px;
+  background: #8a8f9e;
+  box-shadow: inset 0 0 0 2px #0b0d17, inset 4px 4px 0 0 #b4b9c6, inset -4px -4px 0 0 #5d6272;
+  color: #1a1c2e;
+}
+html.is-uxc .uxs-tab-text {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+html.is-uxc .uxs-tab-stone .uxs-em {
+  color: #6b2a00;
+}
+html.is-uxc .uxs-tab-know {
+  align-self: stretch;
+  font-size: 1rem;
+}
+html.is-uxc .uxs-tab-know p {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+html.is-uxc .uxs-tab-know small {
+  font-size: 1rem;
+  color: var(--ux-dim, #9aa0b8);
+}
+html.is-uxc .uxs-tab-know small.is-open {
+  color: var(--ux-good, #36e08b);
+}
+html.is-uxc .uxs-tab-rp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1rem;
+  color: var(--ux-amber);
+}
+html.is-uxc .uxs-tab-rp b {
+  font-weight: 400;
+  font-size: 1rem;
+}
+html.is-uxc .uxs-tab-mine {
+  align-self: stretch;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+html.is-uxc .uxs-tab-face {
+  flex: none;
+  width: 72px;
+  height: 96px;
+  max-width: none;
+  image-rendering: pixelated;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+html.is-uxc .uxs-tab-say {
+  flex: 1;
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--ux-paper);
+  color: var(--ux-ink);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+html.is-uxc .uxs-tab-keys {
+  align-self: stretch;
+  display: flex;
+}
+html.is-uxc .uxs-tab-go {
+  flex: 1;
+}
+
+/* ---------- あゆみ：見た場面の一覧（章ごと） */
+html.is-uxc .uxs-ayumi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(520px, 100%);
+  max-height: 100%;
+  margin: auto;
+  padding: 14px;
+  animation: ux-key-in 220ms steps(5, end) backwards;
+}
+html.is-uxc .uxs-ayumi-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+html.is-uxc .uxs-ayumi-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+html.is-uxc .uxs-ayumi-note {
+  margin: 0;
+  font-size: 1rem;
+  opacity: 0.8;
+}
+html.is-uxc .uxs-ayumi-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html.is-uxc .uxs-ayumi-ch {
+  padding-top: 6px;
+}
+html.is-uxc .uxs-ayumi-key {
+  width: 100%;
+  min-height: 52px;
+  justify-content: flex-start;
+  text-align: left;
+}
+html.is-uxc .uxs-ayumi-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+html.is-uxc .uxs-ayumi-row b {
+  font-size: 1rem;
+}
+html.is-uxc .uxs-ayumi-row small {
+  font-size: 1rem;
+  opacity: 0.75;
+}
+html.is-uxc .uxs-ayumi-empty {
+  padding: 16px 4px;
+  font-size: 1rem;
+  opacity: 0.8;
+}
+html.is-uxc.is-calm .uxs-tab-card,
+html.is-uxc.is-calm .uxs-ayumi-card {
+  animation: none;
+}

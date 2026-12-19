@@ -41,6 +41,8 @@ export interface TutPage {
   face?: MineFace;
   /** 束 Q（W2B）：名前と絵を指定した人（役人・他社の店主など）。img：絵のパス（public からの）か、ヒーローの id（その絵を借りる） */
   npc?: { name: string; img: string | number; role?: string };
+  /** 束 Q（W2B）：声だけ（話す人の絵を出さない。名前の札は出す） */
+  noFace?: boolean;
   /** 束 Q（W2B）：「とばす」がここで止まる（大事な選択・見せたい 1 枚）。button・focus のある枚でも止まる */
   stop?: boolean;
 }

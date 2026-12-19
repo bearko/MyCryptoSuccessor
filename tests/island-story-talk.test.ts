@@ -59,3 +59,27 @@ describe('会話の部品', () => {
     expect(src('uix/screens/talk.css')).toMatch(/\.uxc-talk\.is-wait \{\s*opacity: 0;\s*pointer-events: none;/);
   });
 });
+
+describe('題のカード・石板', () => {
+  it('題のカード：1.5〜2.5 秒・押すと引く・done は 1 回だけ', async () => {
+    const { TITLE_MS, titleCore, TABLET_SCALE } = await import('../src/island/uix/screens/story');
+    expect(TITLE_MS).toBeGreaterThanOrEqual(1500);
+    expect(TITLE_MS).toBeLessThanOrEqual(2500);
+    expect(TABLET_SCALE).toBe(5);
+    let outs = 0;
+    let dones = 0;
+    const c = titleCore({ out: () => outs++, done: () => dones++ });
+    expect(c.at).toBe('in');
+    expect(c.leave()).toBe(true);
+    expect(c.leave()).toBe(false);
+    c.end();
+    c.end();
+    expect([outs, dones, c.at]).toEqual([1, 1, 'done']);
+  });
+  it('石板を読んでいるあいだは、ゲームの時間も発掘の残り時間も止まる', () => {
+    const main = src('p1/main.ts');
+    expect(main).toContain("const tabletOpen = () => !!root.querySelector('.uxs-tab');");
+    expect(main).toMatch(/const uiHold = \(\) => tabletOpen\(\) \|\|/);
+    expect(main).toContain('if (s.digRun && !tabletOpen()) {');
+  });
+});

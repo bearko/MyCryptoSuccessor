@@ -155,6 +155,7 @@ import { noteRp, r2Month, type RpSrc, type StudyKind } from './r2';
 import { boardQuarter, sectorPush, type BoardClose, type BoardState } from './board';
 import { migratePol, migrateSlots, polFx, polSync, type PolState } from './policy';
 import { lessonFx, lessonMonth, type LessonState } from './lesson';
+import type { StoryState } from './story';
 import { deptLevel } from './dept';
 
 export type Ground = 'grass' | 'road';
@@ -806,6 +807,11 @@ export interface P1State {
    * 無くてよい項目なのでセーブの版は上げない（古いセーブは教えなしから）
    */
   lessons?: LessonState;
+  /**
+   * 束 Q（W2B・story.ts）：物語の場面の見た記録（あゆみ）。会社のもの（災害でも残る・SECTOR_KEYS に入れない）。
+   * 無くてよい項目なのでセーブの版は上げない（古いセーブは何も見ていないから）
+   */
+  story?: StoryState;
 }
 
 /** ランクアップの災害 1 回の記録（演出・自動プレイの計測） */

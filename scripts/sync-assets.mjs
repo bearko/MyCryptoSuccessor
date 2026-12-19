@@ -227,6 +227,67 @@ function windowCrop(relPath, key) {
 // Scenery seen through the shop screen's window.
 const windowView = windowCrop('Image/Backgrounds/1056.png', 'default');
 
+// The story's title card (src/island/uix/screens/story.ts): a battle background box-filtered down by 5
+// and reduced to 16 colours (median cut), so it reads as pixel art behind the chapter title.
+const TITLE_SCALE = 5;
+const TITLE_COLORS = 16;
+function quantize(px, n) {
+  let boxes = [px];
+  while (boxes.length < n) {
+    let bi = -1;
+    let bc = 0;
+    let br = -1;
+    boxes.forEach((b, i) => {
+      if (b.length < 2) return;
+      for (let c = 0; c < 3; c++) {
+        let lo = 255;
+        let hi = 0;
+        for (const p of b) {
+          if (p[c] < lo) lo = p[c];
+          if (p[c] > hi) hi = p[c];
+        }
+        if (hi - lo > br) [br, bi, bc] = [hi - lo, i, c];
+      }
+    });
+    if (bi < 0 || br <= 0) break;
+    const b = boxes[bi].sort((x, y) => x[bc] - y[bc]);
+    const mid = b.length >> 1;
+    boxes.splice(bi, 1, b.slice(0, mid), b.slice(mid));
+  }
+  return boxes.map((b) => [0, 1, 2].map((c) => Math.round(b.reduce((a, p) => a + p[c], 0) / b.length)));
+}
+function titleCard(relPath, key) {
+  const png = PNG.sync.read(readFileSync(join(src, relPath)));
+  const w = Math.floor(png.width / TITLE_SCALE);
+  const h = Math.floor(png.height / TITLE_SCALE);
+  const px = [];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const acc = [0, 0, 0];
+      for (let v = 0; v < TITLE_SCALE; v++) {
+        for (let u = 0; u < TITLE_SCALE; u++) {
+          const i = ((y * TITLE_SCALE + v) * png.width + x * TITLE_SCALE + u) * 4;
+          for (let c = 0; c < 3; c++) acc[c] += png.data[i + c];
+        }
+      }
+      px.push(acc.map((a) => Math.round(a / TITLE_SCALE / TITLE_SCALE)));
+    }
+  }
+  const pal = quantize(px.slice(), TITLE_COLORS);
+  const out = new PNG({ width: w, height: h });
+  px.forEach((p, i) => {
+    let best = pal[0];
+    let bd = Infinity;
+    for (const q of pal) {
+      const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+      if (d < bd) [bd, best] = [d, q];
+    }
+    out.data.set([...best, 255], i * 4);
+  });
+  return writeHashed(`title-${key}`, PNG.sync.write(out, { deflateLevel: 9 }));
+}
+const titleBg = titleCard('Image/Backgrounds/2405.png', '2405');
+
 // Files the island refers to by path (src/island/): the guide's portraits, the workshop screen's
 // background, the GUM coin and emblem, the land sector art of Lime, and sounds.
 const FILES = [
@@ -269,6 +330,7 @@ const catalog = {
   series,
   heroes,
   windowView,
+  titleBg,
   audio,
 };
 

@@ -319,6 +319,7 @@ export function showTalkUx(o: TalkCall) {
         shown = MINE_FACE[mf];
       }
     }
+    m.classList.toggle('is-noface', !!pg.noFace);
     m.dataset.who = sp.kind === 'npc' && typeof sp.img === 'number' ? 'hero' : sp.kind;
     // ---- 上の絵
     const pic = o.stage(pg);
