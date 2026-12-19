@@ -60,7 +60,7 @@ export function initFx(): HTMLCanvasElement {
   addEventListener('resize', size);
   return cv;
 }
-function tick(dtMs: number) {
+function tick(dtMs: number, _now = 0, wallMs = dtMs) {
   if (!ctx || !cv) return;
   const dt = Math.min(0.05, dtMs / 1000);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -76,7 +76,8 @@ function tick(dtMs: number) {
     }
     p.draw(ctx, p);
   }
-  if (wipeDraw && !wipeDraw(ctx, dtMs)) wipeDraw = null;
+  // 束 Q（W1C）R6-12：幕は壁時計で進める（遅いコマでも 0.53 秒＋重い仕事の時間で終わる。前は 1 コマ 100ms までしか進まず間延びした）
+  if (wipeDraw && !wipeDraw(ctx, wallMs)) wipeDraw = null;
   if (!parts.length && !wipeDraw) {
     // 動かすものが無くなったら、止める（待機のときの負荷は 0）
     ctx.clearRect(0, 0, vw(), vh());
