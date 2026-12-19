@@ -5202,6 +5202,21 @@ button.isl-mis {
 .isl-tour-box.is-click {
   cursor: pointer;
 }
+/* 束 Q（W2A）：見学を終える「とばす」（右上・押せる大きさ 44px） */
+.isl-tour-skip {
+  position: absolute;
+  top: -48px;
+  right: 0;
+  min-width: 72px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 3px solid var(--isl-ink, #1a1c2e);
+  border-radius: 0;
+  background: #f4ecd8;
+  color: var(--isl-ink, #1a1c2e);
+  font: 700 16px/1 inherit;
+  cursor: pointer;
+}
 .isl-tour-wait.is-click {
   padding: 2px 10px;
   border-radius: 999px;

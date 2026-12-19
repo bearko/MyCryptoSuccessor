@@ -102,6 +102,7 @@ export function toastPlace(offset: number): void {
  * 1 か月目のチュートリアルの段。キーは p1/tut.ts の段の id（start・intro・done はこのファイルの決まり）。
  * 公開したあとは、番号と id を変えない（前後の数が比べられなくなる）。段を足すときは空いている番号に入れる。
  * 段の並びを変えても（TUT_VERSION）、ここの番号は変えない。
+ * 束 Q（W2A）：着く順は 0 → 3 → 10 → 15 → 20 → 25 → 30 → 35 → 40 → 45 → 47 → 65 → 75 → 90 → （2 か月目の「買う人を雇おう」で）50 → 55 → 60
  */
 export const TUT_STEPS: Record<string, [number, string]> = {
   start: [0, 'start'],
@@ -114,6 +115,8 @@ export const TUT_STEPS: Record<string, [number, string]> = {
   sell: [35, 'sell'],
   haul: [40, 'haul'],
   firstSale: [45, 'first_sale'],
+  // 束 Q（W2A）：発掘の下見（初売上のあと。空いた番号）
+  digTry: [47, 'dig_try'],
   scm: [50, 'scm'],
   recruit: [55, 'recruit'],
   hire: [60, 'hire'],

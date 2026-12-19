@@ -475,6 +475,16 @@ export interface Flags {
   firstSale?: boolean;
   /** チュートリアル：工房の設定のあとの説明を見た */
   craftTalk?: boolean;
+  /** 束 Q（W2A）：発掘の下見（手引きの段 digTry）。'run'＝掘っている途中・'done'＝済んだ */
+  digTry?: 'run' | 'done';
+  /** 束 Q（W2A）：看板の店の名前（序章で決める。協定書のサインに最初から入る） */
+  shopName?: string;
+  /** 束 Q（W2A）：2 か月目の「買う人を雇おう」（もとの段 scm・recruit・hire）。'go'＝会話を見た・'done'＝調達係を置いた */
+  learn?: 'go' | 'done';
+  /** 束 Q（W2A）：「買う人を雇おう」で研究ポイントを足した（研究ノート。1 回だけ） */
+  learnRp?: boolean;
+  /** 束 Q（W2A）：⏩ を押した（お店の工事で教える） */
+  ffTaught?: boolean;
   /** チュートリアル：建ててもらう場所（工房とお店。運ぶ様子が見えるよう、少し離す） */
   spots?: Record<string, [number, number, Dir]>;
   /** 段 FACTORY1a：建て替えで増えた作業台の番号（工房の画面で「NEW」を一度だけ出す。見たら消す） */
@@ -2125,6 +2135,12 @@ export const partMax = (s: P1State, uid: number) => SHOP.partTimeMax + 2 * invLv
 
 function syncSlots(s: P1State) {
   while (myWorkshop(s) && s.slots.length < benchCount(s)) s.slots.push({ sku: null, worker: null, progress: 0, running: false, repeat: true });
+}
+/** 束 Q（W2A）：工事をその場で終える（見習い期間の工房：地図の空き地を押すと建つ。工事の終わりと同じ後始末） */
+export function finishNow(s: P1State, b: PBuilding) {
+  if (b.owner !== 'me' || b.left <= 0) return;
+  b.left = 0;
+  if (b.id === 'workshop') syncSlots(s);
 }
 export function syncShop(s: P1State, b: PBuilding) {
   const sh = (s.shops[b.uid] ??= { uid: b.uid, shelves: [], staff: null, part: 0, storage: {}, shelf: {}, sat: 1, carry: {}, rev: 0, cost: 0, last: null, aw: AWARE.start });
@@ -6807,6 +6823,8 @@ export interface DigRun {
   /** この作業で荒れ地を掘りきって、復興した（荒れ地の番号と増えた家）／ダンジョンの入り口が見つかった（荒れ地の番号） */
   revived?: { site: number; homes: number };
   found?: number;
+  /** 束 Q（W2A・R3-17）：時計が動きだすまでに打つ回数（最初の 1 打から減る。発掘の下見は 3 打の練習のあと） */
+  wait?: number;
 }
 /** 1 打の結果 */
 export interface DigHit {
@@ -8314,11 +8332,22 @@ export function startRun(s: P1State, k: number): DigRun | RunErr {
 /** 現実の時間を ms 進める。時間切れなら true */
 export function runTick(s: P1State, ms: number): boolean {
   if (!s.digRun) return false;
+  // 束 Q（W2A）：最初の 1 打まで（下見は 3 打まで）は時計を止めておく
+  if ((s.digRun.wait ?? 0) > 0) return false;
   s.digRun.left = Math.max(0, s.digRun.left - ms);
   return s.digRun.left <= 0;
 }
 /** 月の締めの報告を、いまは画面に出さずに積む（発掘作業のあいだ） */
 export const holdReport = (s: Pick<P1State, 'digRun'>) => !!s.digRun;
+/** 束 Q（W2A）：時計がまだ動いていない（最初の 1 打の前・下見の練習のあいだ） */
+export const runWaiting = (s: Pick<P1State, 'digRun'>) => (s.digRun?.wait ?? 0) > 0;
+/** 打った（掘る・ドリル）：時計が動きだすまでの数を 1 減らす。0 になった（時計が動きだした）ら true */
+export function runStruck(s: Pick<P1State, 'digRun'>): boolean {
+  const r = s.digRun;
+  if (!r || !r.wait) return false;
+  r.wait = Math.max(0, r.wait - 1);
+  return r.wait === 0;
+}
 export interface RunEnd {
   site: number;
   got: DigGot;

@@ -1,0 +1,100 @@
+/* 束 Q（W2A）：序章の看板（店の名前を決める 1 枚）。角丸なし・日本語 16px 以上・押せる物 44px 以上 */
+.uxq-sign {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 12, 24, 0.72);
+}
+.uxq-sign-plate {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  width: min(360px, 100%);
+  padding: 16px 14px 14px;
+  border-radius: 0;
+}
+.uxq-sign-plate > * { position: relative; }
+.uxq-sign-plate > .ux-screws { position: absolute; }
+.uxq-sign-say { margin: 0; font-size: 16px; line-height: 1.5; }
+.uxq-sign-pic {
+  position: relative;
+  justify-self: center;
+  width: 192px;
+  height: 144px;
+}
+.uxq-sign-pic img {
+  width: 192px;
+  height: 144px;
+  image-rendering: pixelated;
+}
+/* 板はおよそ x 19〜50・y 19〜35（64×48 の絵を 3 倍） */
+.uxq-sign-name {
+  position: absolute;
+  left: 57px;
+  top: 57px;
+  width: 93px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #2a1d10;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  word-break: break-all;
+}
+.uxq-sign-input {
+  min-height: 48px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ux-paper, #f4ecd8);
+  color: var(--ux-ink, #1a1c2e);
+  box-shadow: inset 0 0 0 2px var(--ux-ink, #1a1c2e);
+  font-size: 18px;
+}
+.uxq-sign-input:focus { outline: 2px solid var(--ux-amber, #ffb81f); outline-offset: 2px; }
+.uxq-sign-hint { font-size: 13px; color: var(--ux-k5, #8a7f5c); }
+.uxq-sign-hint.is-full { color: var(--ux-amber, #ffb81f); }
+.uxq-sign-ok { min-height: 48px; }
+/* 地図の工房の候補地に立つ看板（p1/prologue.ts の signEl） */
+.isl-sign-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 128px;
+  height: 96px;
+  pointer-events: none;
+  z-index: 4;
+}
+.isl-sign-mark img { width: 128px; height: 96px; image-rendering: pixelated; }
+.isl-sign-mark b {
+  position: absolute;
+  left: 38px;
+  top: 38px;
+  width: 62px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #2a1d10;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+html.is-calm .uxq-sign *, html.is-calm .isl-sign-mark { animation: none !important; transition: none !important; }
+/* 序章のあいだ（場面 p1）は、上の帯・下の帯・ミッション・吹き出しをまだ出さない（世界に入る前に仕事を始めない） */
+.is-prologue .uxm-hud,
+.is-prologue .isl-hud,
+.is-prologue .isl-tabbar,
+.is-prologue .isl-missions,
+.is-prologue .isl-advisor,
+.is-prologue .isl-ticker,
+.is-prologue .isl-foot {
+  visibility: hidden;
+}

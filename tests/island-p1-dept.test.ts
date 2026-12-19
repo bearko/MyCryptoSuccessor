@@ -177,12 +177,12 @@ describe('開く部門とメニュー', () => {
     expect([...all.groups.flatMap((g) => g.depts), all.center].sort()).toEqual(DEPTS.map((d) => d.id).sort());
   });
 
-  it('チュートリアルの光らせる場所は部門のメニュー（経営企画 → 建築・物流 → 調達・物流 → サプライチェーン・経営企画（スキルツリー）・マーケ → 企業ランキング）。順番は前と同じ', () => {
+  it('チュートリアルの光らせる場所は部門のメニュー（物流 → 調達・人事 → 配置・マーケ → 企業ランキング）と ⏩（束 Q・W2A の並び）', () => {
     const s = newP1(1);
     const hl = TUT.map((x) => (typeof x.hl === 'function' ? x.hl(s) : x.hl) ?? '');
-    // 段 B の前：plan:build・speed・scm:buy・plan:build・speed・hr:staff・scm:flow・skill・hr・speed・mkt:ranking（名前だけ部門に）
-    expect(TUT.map((x) => x.id)).toEqual(['workshop', 'wsWait', 'craft', 'mats', 'shop', 'shopWait', 'sell', 'haul', 'firstSale', 'scm', 'recruit', 'hire', 'month', 'ranking']);
-    expect(hl.filter(Boolean)).toEqual(['strategy:build', 'speed', 'logistics:buy', 'strategy:build', 'speed', 'hr:staff', 'logistics:flow', 'strategy', 'hr', 'speed', 'marketing:ranking']);
+    // 束 Q（W2A）：工房とお店は地図の光る空き地（spot）。サプライチェーン・スキルツリー・人材登用は 2 か月目の「買う人を雇おう」へ
+    expect(TUT.map((x) => x.id)).toEqual(['workshop', 'wsWait', 'craft', 'mats', 'shop', 'shopWait', 'sell', 'haul', 'firstSale', 'digTry', 'month', 'ranking']);
+    expect(hl.filter(Boolean)).toEqual(['speed', 'logistics:buy', 'speed', 'hr:staff', 'speed', 'marketing:ranking']);
     for (const x of hl.filter((v) => v && v !== 'speed')) expect(DEPT[x.split(':')[0] as keyof typeof DEPT], x).toBeTruthy();
   });
 });
