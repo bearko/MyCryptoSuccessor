@@ -18,6 +18,10 @@ import { fitsLimit, isFlowKey, issuesOf, solvedBy } from '../src/island/p1/issue
 import { newDeleg, type PropAct, type Proposal } from '../src/island/p1/deleg';
 import { runOnce } from '../scripts/island/sim';
 import { openTier } from './l0util';
+import { RARE_OFF } from '../src/island/p1/unlock';
+// 束 Q（W3C）：Rare の解放を 3 回に分けたあとは、自動プレイの写しに「契約金・導入費用で短期がマイナスの提案書」が出なくなった（予算と部長の実行が
+// 着いた月から開かないため）。ここは提案書の品質を数多く調べたいので、全部開く形で回す（段を分けた側の決まりは island-w3c-unlock.test.ts）
+RARE_OFF.on = true;
 
 /** 最初の町（自動プレイ）の月の締めの写し。シード・方針ごとに 1 回 */
 const saves = new Map<string, string[]>();
