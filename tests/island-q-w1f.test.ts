@@ -123,10 +123,45 @@ describe('R7-06：ランクアップの災害の演出の途中で読み直す',
 
 describe('R7-08：横持ちの札', () => {
   it('札の CSS と時間を止める条件が同じ高さ・向き', async () => {
-    const { ROTATE_QUERY } = await import('../src/island/uix/screens/rotate-q');
+    const { ROTATE_QUERY } = await import('../src/island/p1/rotateq');
     const css = readFileSync(new URL('../src/island/uix/screens/rotate.css', import.meta.url), 'utf8');
     expect(css).toContain(`@media ${ROTATE_QUERY}`);
     const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
     expect(main).toMatch(/const uiHold = \(\) => !s\.digRun && \(rotateHeld\(\) \|\|/);
+  });
+});
+
+describe('R7-09・R4-16：下の帯の名前が重ならない', () => {
+  it('グループと部門の名前（英語と日本語）がそれぞれ別々', async () => {
+    const { vi } = await import('vitest');
+    const g = globalThis as { MCW_LANG?: string };
+    for (const lang of ['ja', 'en']) {
+      g.MCW_LANG = lang;
+      vi.resetModules();
+      const D = await import('../src/island/p1/data');
+      const names = [...D.DEPT_GROUPS.map((x) => x.name), ...D.DEPTS.map((d) => d.short ?? d.name)];
+      expect(new Set(names).size, `${lang}: ${names.join(',')}`).toBe(names.length);
+    }
+    delete g.MCW_LANG;
+    vi.resetModules();
+  });
+});
+
+describe('R4-16：他社の名前は今の言葉で', () => {
+  it('順位の行に他社の id が入り、出すときは id から引く（古い記録は残った名前）', () => {
+    const s = M.newP1(3);
+    const rows = M.areaRanking(s, 100, Object.fromEntries(s.rivals.map((r) => [r.id, 50])));
+    const rv = rows.find((r) => !r.me)!;
+    expect(rv.id).toBeTruthy();
+    expect(M.rankName({ ...rv, name: '古い名前' })).toBe(rv.name);
+    expect(M.rankName({ name: '古い名前', sales: 1, me: false })).toBe('古い名前');
+  });
+});
+
+describe('R7-04・R4-12：部門の帯は 1 行で、パネルのキーは縮めない', () => {
+  it('部長のキーと次の節目だけが縮む', () => {
+    const css = readFileSync(new URL('../src/island/uix/screens/c-skin.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.isl-dband :is\(\.isl-dband-name, \.isl-dband-lv, \.isl-dband-go\) \{\s*flex: none;/);
+    expect(css).toMatch(/button\.isl-dband-lead \{\s*flex: 0 1 auto;\s*min-width: 44px;\s*overflow: hidden;/);
   });
 });

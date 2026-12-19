@@ -505,6 +505,32 @@ html.is-uxc #isl-ui .isl-sheet-box > .isl-dband :is(.isl-dband-go, button.isl-db
 html.is-uxc #isl-ui .isl-sheet-box > .isl-dband button.isl-dband-lead.is-on {
   color: var(--ux-amber);
 }
+/* 束 Q（R7-04・R4-12・R4-16）：帯は 1 行。名前・理解度・「パネル ›」は縮めず、部長のキーと「次の節目」だけが縮んで「…」で切れる
+   （部長のキーが縮まないと「パネル ›」が画面の外へ押し出され、次の節目の字が右のキーの下に潜っていた） */
+html.is-uxc #isl-ui .isl-sheet-box > .isl-dband {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+html.is-uxc #isl-ui .isl-sheet-box > .isl-dband :is(.isl-dband-name, .isl-dband-lv, .isl-dband-go) {
+  flex: none;
+}
+html.is-uxc #isl-ui .isl-sheet-box > .isl-dband .isl-dband-next {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.is-uxc #isl-ui .isl-sheet-box > .isl-dband button.isl-dband-lead {
+  flex: 0 1 auto;
+  min-width: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.is-uxc #isl-ui .isl-sheet-box > .isl-dband .isl-dband-go {
+  margin-left: auto;
+}
 
 /* ==================================================================== 設定とシステムの札：キーの列（1 列。左に名前・右に今の値） */
 html.is-uxc #isl-ui .isl-sheet-body:has(> .isl-sys-list) > .isl-dim {

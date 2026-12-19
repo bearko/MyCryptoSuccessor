@@ -28,6 +28,7 @@ import {
   LEARNABLE,
   affordableSkills,
   areaRanking,
+  rankName,
   bestSkillMove,
   carriedRp,
   condsOf,
@@ -101,7 +102,7 @@ export function rankingView(s: P1State) {
     return undefined;
   };
   const areaRows = last ? last.area : areaRanking(s, mine, Object.fromEntries(s.rivals.map((r) => [r.id, rivalBase(s, r)])));
-  const area: RankRowView[] = areaRows.map((r) => ({ name: r.name, sales: Math.round(r.sales), me: r.me, tag: tagOf(r.name, r.me) }));
+  const area: RankRowView[] = areaRows.map((r) => ({ name: rankName(r), sales: Math.round(r.sales), me: r.me, tag: tagOf(rankName(r), r.me) }));
   const me = area.findIndex((x) => x.me);
   const gap = me > 0 ? { kind: 'next' as const, n: me, amount: Math.max(0, area[me - 1].sales - area[me].sales), top: area[me - 1].sales } : me === 0 && area.length > 1 ? { kind: 'lead' as const, n: 2, amount: Math.max(0, area[0].sales - area[1].sales), top: area[0].sales } : null;
   const land: RankRowView[] = [...LAND_COMPANIES.map(([n, v]) => ({ name: n, sales: v, me: false })), { name: '', sales: mine, me: true }].sort((a, b) => b.sales - a.sales);

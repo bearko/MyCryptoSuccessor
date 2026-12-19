@@ -170,10 +170,9 @@ import { openOrg } from './orgui';
 import { openSkills } from './tree';
 import { goalSeen, goalStep } from './goal';
 import { openSide } from './side';
-import { loadKeep, saveMark } from './savekeep';
+import { loadKeep, saveMark, type SaveStopKind } from './savekeep';
 import { saveNewer } from './savefix';
-import type { SaveStopKind } from '../uix/screens/savestop';
-import { rotateHeld } from '../uix/screens/rotate-q';
+import { rotateHeld } from './rotateq';
 import { openRescue } from './rescueui';
 import { rescueDue } from './rescue';
 import { opensFirst, resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
@@ -1263,7 +1262,12 @@ function renderBand(m: Menu) {
       nm.append(...two(`${d.icon} ${d.name}`, `${d.icon} ${d.short}`));
       return nm;
     })(),
-    h('span', 'isl-dband-lv', t(`理解度 ${lv}`, `Understanding ${lv}`)),
+    (() => {
+      // 束 Q（R4-16）：英語の短い言い方（「Understanding 12」で「Panels ›」が画面の外へ押し出されていた）
+      const e = h('span', 'isl-dband-lv');
+      e.append(...two(t(`理解度 ${lv}`, `Understanding ${lv}`), t(`理解度 ${lv}`, `Lv ${lv}`)));
+      return e;
+    })(),
     next,
     lead,
     go,

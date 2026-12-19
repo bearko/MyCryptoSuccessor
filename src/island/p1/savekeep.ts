@@ -10,6 +10,8 @@ export interface KeepStore {
   readonly length: number;
   key(i: number): string | null;
 }
+/** 保存を止める理由（uix/screens/savestop.ts の札）：新しい版のセーブ・別の画面で遊ばれた・問題が起きた */
+export type SaveStopKind = 'newer' | 'other' | 'error';
 export const BROKEN_KEEP = 2;
 export const brokenKey = (key: string, at: number) => `${key}.broken-${at}`;
 /**

@@ -10,7 +10,7 @@ import { el } from '../dom';
 import { uxKey, uxPlate, uxTape } from '../parts';
 import './savestop.css';
 
-export type SaveStopKind = 'newer' | 'other' | 'error';
+import type { SaveStopKind } from '../../p1/savekeep';
 
 const TEXT: Record<SaveStopKind, () => [string, string]> = {
   newer: () => [

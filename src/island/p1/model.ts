@@ -353,7 +353,11 @@ export interface Rank {
   name: string;
   sales: number;
   me: boolean;
+  /** 他社の id（束 Q・R4-16：名前は締めたときの言葉で残るので、出すときは id から今の言葉で引く。古い記録には無い） */
+  id?: string;
 }
+/** 順位の行の名前（他社は id から今の言葉で。古い記録は残っている名前） */
+export const rankName = (r: Rank) => (r.id ? rivalDef(r.id)?.name : undefined) ?? r.name;
 
 export interface Report {
   month: number;
@@ -4766,7 +4770,7 @@ function checkMissions(s: P1State, res: DayResult) {
 // ---------------------------------------------------------------- 月末
 
 export function areaRanking(s: P1State, mine: number, rivals: Record<string, number>): Rank[] {
-  const rows: Rank[] = s.rivals.filter((r) => !r.gone).map((r) => ({ name: rivalDef(r.id)?.name ?? r.id, sales: Math.round(rivals[r.id]), me: false }));
+  const rows: Rank[] = s.rivals.filter((r) => !r.gone).map((r) => ({ name: rivalDef(r.id)?.name ?? r.id, sales: Math.round(rivals[r.id]), me: false, id: r.id }));
   rows.push({ name: '', sales: Math.round(mine), me: true });
   return rows.sort((a, b) => b.sales - a.sales);
 }
