@@ -16,6 +16,7 @@ import type { Bgm } from '../../audio';
 import { allSeries, getExtension, heroById } from '../../game/catalog';
 import { isEn, setLang, t } from '../../i18n';
 import { assetUrl } from '../../render/images';
+import catalogRaw from '../../generated/catalog.json';
 import { icon } from '../../ui/dom';
 import { DEF, artId } from '../defs';
 import { effectDone, image, loading, pick, waterFrame, type Camera, type Effect } from '../render';
@@ -208,6 +209,7 @@ import type { Stage } from './model';
 import { openBooks, openBrand, openLand, openRankUp, startMove } from './landui';
 import { pendingReset, rankUpTier } from './reset';
 import { playDisaster } from './disaster';
+import { markSeen as storyMark, seenList, storyBefore, storyClear, storyDue, storyEmit, storyHooks, storyLoaded, storyNext, storyTaken, chapterName, sceneOf, allScenes, storySeen, type StoryEvent, type StoryPage, type StoryScene } from './story';
 import { brandAdd, sectorDef, sectorState, tierLabel, TIER_NAME } from './company';
 import { advanceGo, advanceOf, camCell, camShift, edgeNear, enteredSector, gridDelta, layerOf, needLine, sectorBadges, sectorFacts, switchSector, type SectorBadge } from './world';
 import type { Sku as SkuT } from './data';
@@ -640,8 +642,11 @@ function renderEv() {
   statEv.replaceChildren(h('small', '', t('効き目', 'Effect')), h('b', '', `${evIcon(f.ev)}${xs.length > 1 ? `×${xs.length}` : ''} ${t(`${left} 日`, `${left}d`)}`));
 }
 let jamKey = '';
+/** 束 Q（W1C）：renderHud の 1 回のあいだの札（新しい帯の hud.sync も同じ値を使う。見込みの計算を 1 回に） */
+let hudChip: { v: ReturnType<typeof chipOf> } | null = null;
 function renderJam() {
   const c = chipOf(s);
+  hudChip = { v: c };
   statJam.hidden = !c;
   if (!c) return;
   const key = c.k === 'jam' ? `jam:${c.stage}` : c.k;
@@ -741,7 +746,15 @@ function currencyNews() {
   rpSeen = d;
 }
 
+/** 束 Q（W1C）：上の帯の札は、中身が変わったときだけ書く（毎日 3 か所を書き直して、スタイルを計算し直させていた） */
+const htmlOf = new WeakMap<HTMLElement, string>();
+function setHtml(e: HTMLElement, v: string) {
+  if (htmlOf.get(e) === v) return;
+  htmlOf.set(e, v);
+  e.innerHTML = v;
+}
 function renderHud() {
+  hudChip = null;
   statMoney.className = `isl-stat ${s.money < 0 ? 'is-bad' : ''} ${moneyAnim ? 'is-spending' : ''}`;
   if (!statMoney.firstChild) statMoney.append(h('small', '', t('資金', 'Funds')), moneyLabel);
   const spent = shownMoney - s.money;
@@ -757,7 +770,7 @@ function renderHud() {
     moneyText(s.money - tourUnpaid);
   }
   const lb = t('ブランド力', 'Brand');
-  statBrand.innerHTML = `<small>${lb}</small><b>★ ${s.brand ?? 0}</b>`;
+  setHtml(statBrand, `<small>${lb}</small><b>★ ${s.brand ?? 0}</b>`);
   // 段 G：企業の格（札の説明に。上の帯は混み合わせない）・炎上のおそれ／炎上中の札
   statBrand.title = t(`ブランド力 ${s.brand ?? 0}・企業の格「${gradeName(gradeOf(s))}」`, `Brand ${s.brand ?? 0} · standing: ${gradeName(gradeOf(s))}`);
   const fl = s.cs?.flame;
@@ -779,11 +792,11 @@ function renderHud() {
   brandNews();
   currencyNews();
   const ls = t('今月の売上', 'Sales this month');
-  statSales.innerHTML = `<small>${ls}</small><b>${money(monthRevenue(s) - tourUnpaid)}</b>`;
+  setHtml(statSales, `<small>${ls}</small><b>${money(monthRevenue(s) - tourUnpaid)}</b>`);
   const last = s.reports[s.reports.length - 1];
   statRank.hidden = !last;
   const lr = t('エリア', 'Area');
-  if (last) statRank.innerHTML = `<small>${lr}</small><b>${t(`${last.rank} 位`, `#${last.rank}`)}</b>`;
+  if (last) setHtml(statRank, `<small>${lr}</small><b>${t(`${last.rank} 位`, `#${last.rank}`)}</b>`);
   const d = date(s);
   dateText.textContent = dayLabel();
   // 段 UX1（A-1）：月末ポーズ（計画中）は、日付の下に「⏸ 計画中 — ▶ で N 月へ」（date() は次の月の 1 日を返す）
@@ -807,7 +820,10 @@ function renderHud() {
   renderInbox();
   // 段 UIX2m：新しい帯（計器・ランプ）へ写す
   uxm.hud?.();
+  hudChip = null;
   // 段 UI4（UI3 の残り）：札が増えて上の帯の行が増えたら、画面（シート）の上端を下げ直す（スマホで「受け箱」の札がシートに半分隠れていた）
+  // 束 Q（W1C）：ResizeObserver があれば、そちらが同じコマの描く前に直す（ここで読むと毎日その場でレイアウトをやり直させる）
+  if (typeof ResizeObserver !== 'undefined') return;
   const hb = hud.offsetHeight;
   if (hb !== hudH) {
     hudH = hb;
@@ -2460,6 +2476,8 @@ function startPresent() {
   talk(pages, t('受け取る', 'Accept'), () => {
     const r = present(s);
     if (typeof r === 'string') return;
+    storyEmit(s, { k: 'present', sector, tier: sectorDef(sector).tier });
+    if (r.conquered) storyEmit(s, { k: 'conquer', sector, tier: sectorDef(sector).tier });
     save();
     showLetter(r.rp, r.letter ?? fresh, chief, left, r.conquered);
     renderAll();
@@ -2581,10 +2599,13 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
   if (rs) {
     // 演出のあいだは moving のまま（到着の案内を先に出さない）
     renderAll();
-    playDisaster(root, s, rs, { sfx: (k, g, r) => sfx.play(k, g, r), toast: (x) => toast(x), save }, () => {
-      moving = false;
-      arrive(target, fresh, manager, true);
-    });
+    // 束 Q（W2B）：ランクアップの「前」の場面があれば、先に出す
+    storyThen({ k: 'rankup', tier: sectorDef(target).tier, at: 'before' }, () =>
+      playDisaster(root, s, rs, { sfx: (k, g, r) => sfx.play(k, g, r), toast: (x) => toast(x), save }, () => {
+        moving = false;
+        arrive(target, fresh, manager, true);
+      }),
+    );
     return;
   }
   sfx.play('win');
@@ -2595,6 +2616,9 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
 function arrive(target: string, fresh: boolean, manager: number | null, reset: boolean) {
   const a = arrivalPages(s, { target, fresh, manager, reset });
   if (a.ruin) s.flags.ruinTalk = true;
+  // 束 Q（W2B）：物語のきっかけ（到着の案内のあとに出る：会話の列の後ろ）
+  if (fresh) storyEmit(s, { k: 'arrive', sector: target, tier: sectorDef(target).tier });
+  if (reset) storyEmit(s, { k: 'rankup', tier: sectorDef(target).tier, at: 'after' });
   moving = false;
   // 部門の紹介は、到着の案内の日には出さない（1 日に 1 つずつ。mine.ts の deptTalkNext）
   s.flags.talkDay = s.day;
@@ -3484,7 +3508,7 @@ function uiNow(): TalkUi {
     card: !!root.querySelector('.isl-cardm'),
     report: !!root.querySelector('.isl-rp-reveal, .is-report-sheet, .is-dsum'),
     sheet: sheetOpen(),
-    modal: titleUp || !!root.querySelector('.isl-modal'),
+    modal: titleUp || !!root.querySelector('.isl-modal') || storyCard,
     placing: !!placing,
     tour: !!tour,
     disaster: !!root.querySelector('.isl-disaster'),
@@ -3606,7 +3630,10 @@ function introPending(): boolean {
  * 会話・画面・吹き出し・置くモード・発掘・流れの案内・チュートリアルのあいだは出さない（次の機会に）
  */
 let cardCheck = 0;
+/** 束 Q（W1C）R6-10：月次報告を次のコマで開く（そのあいだにカード・経営会議を先に出さない） */
+let reportSoon = false;
 function maybeCard(now: number) {
+  if (reportSoon) return;
   if (now - cardCheck < 400) return;
   cardCheck = now;
   flushCardToasts();
@@ -3651,6 +3678,7 @@ function meetTalk(c: NonNullable<ReturnType<typeof nextPop>>): boolean {
   markSeen(s, c.id);
   const def = landDef(c.dip.land);
   const pages = meetPages(c.dip.land).map((pg) => (pg.who === 'envoy' ? { text: pg.text, crest: c.dip!.land, role: t(`${def.name}の使者`, `Envoy of ${def.name}`) } : { text: pg.text }));
+  storyEmit(s, { k: 'envoy', land: c.dip.land });
   talk(pages, t('話を聞く', 'Hear them out'), () => showCard(ctx, c, { done: cardDone, open: cardOpen }));
   return true;
 }
@@ -3907,6 +3935,7 @@ function openSaveMenu() {
 
 function restart() {
   s = newP1();
+  storyClear();
   selected = null;
   placing = null;
   closePop();
@@ -4306,33 +4335,43 @@ function placeWorldUi() {
   }
 }
 
+/**
+ * 束 Q（W1C）：値が変わったときだけ書く（同じ値を書いても、次に大きさを読んだときにその場でスタイルとレイアウトをやり直させる。
+ * layout() は毎日の描き直しで呼ばれ、書く → 読むを 8 回ほど交互にしていた）。インラインの値と比べるので、ほかの所が書いても狂わない
+ */
+function setVar(e: HTMLElement, k: string, v: string) {
+  if (e.style.getPropertyValue(k) !== v) e.style.setProperty(k, v);
+}
+function setStyle(e: HTMLElement, k: 'bottom' | 'top', v: string) {
+  if (e.style[k] !== v) e.style[k] = v;
+}
 function layout() {
   const rail = RAIL.matches;
   root.classList.toggle('is-rail', rail);
-  root.style.setProperty('--rail-w', rail ? `${Math.round(foot.getBoundingClientRect().width)}px` : '0px');
+  setVar(root, '--rail-w', rail ? `${Math.round(foot.getBoundingClientRect().width)}px` : '0px');
   const top = hud.getBoundingClientRect().bottom + 8;
   // 画面（札）は上の帯の下から下の帯の上まで。まわりに地図が少し見える
-  root.style.setProperty('--hud-h', `${Math.round(top)}px`);
+  setVar(root, '--hud-h', `${Math.round(top)}px`);
   // 段 N1：テロップは上の帯のすぐ下。地図の上の札（ミッション・トースト・セクタの札）はテロップの下から（--news-h）
   const newsTop = Math.round(hud.getBoundingClientRect().bottom + 4);
-  root.style.setProperty('--news-top', `${newsTop}px`);
-  root.style.setProperty('--news-h', `${newsTop + ticker.el.offsetHeight + 8}px`);
-  root.style.setProperty('--foot-h', rail ? '0px' : `${Math.round(innerHeight - foot.getBoundingClientRect().top)}px`);
+  setVar(root, '--news-top', `${newsTop}px`);
+  setVar(root, '--news-h', `${newsTop + ticker.el.offsetHeight + 8}px`);
+  setVar(root, '--foot-h', rail ? '0px' : `${Math.round(innerHeight - foot.getBoundingClientRect().top)}px`);
   const bottom = rail ? 12 : innerHeight - foot.getBoundingClientRect().top + 8;
-  advisor.style.bottom = `${bottom}px`;
+  setStyle(advisor, 'bottom', `${bottom}px`);
   // 「次の月に進む」：スマホは下の帯とマインちゃんの吹き出しの上、PC は右の帯の左・下から 24px
   if (!nextBtn.hidden) {
     const advOn = !advisor.hidden && advisor.style.display !== 'none' && advisor.getBoundingClientRect().height > 0;
     const dr = digRect();
-    nextBtn.style.bottom = `${rail ? 24 : innerHeight - (dr ? dr.top : advOn ? advisor.getBoundingClientRect().top : foot.getBoundingClientRect().top) + 8}px`;
+    setStyle(nextBtn, 'bottom', `${rail ? 24 : innerHeight - (dr ? dr.top : advOn ? advisor.getBoundingClientRect().top : foot.getBoundingClientRect().top) + 8}px`);
   }
   // 段 UX1（B-3）：建てるバーは下の帯の上（置くモードで下の帯を隠しているときは画面の下から 12px。--foot-h は隠れた帯で狂う）
   if (!placeBox.hidden) {
     const fr = foot.getBoundingClientRect();
-    placeBox.style.bottom = `${rail || fr.height <= 0 ? 12 : innerHeight - fr.top + 8}px`;
+    setStyle(placeBox, 'bottom', `${rail || fr.height <= 0 ? 12 : innerHeight - fr.top + 8}px`);
   }
   placeToasts();
-  selBox.style.top = `${hud.getBoundingClientRect().top}px`;
+  setStyle(selBox, 'top', `${hud.getBoundingClientRect().top}px`);
   placePop();
 }
 /**
@@ -4377,6 +4416,7 @@ function renderAll() {
   layout();
   if (titleUp) return;
   sectorChecks();
+  storyCheck();
   deptChecks();
   deptTalk();
   trophyCheck();
@@ -4500,6 +4540,78 @@ function newDeptBanner(d: DeptId) {
  * 部門の紹介（マインちゃん。営業・経理と総務・カスタマーサポート・法務。そのランクの町に初めて進出したあと 1 回ずつ）。
  * 段 UI2：到着の案内・災害の演出・移動が終わってから、1 日に 1 つずつ（Uncommon に着いた日に 12 枚続いていた。mine.ts の deptTalkNext）
  */
+// ---------------------------------------------------------------- 束 Q（W2B）：物語の場面（器。中身は scenes.ts・決まりは story.ts・docs/STORY.md）
+
+/** 場面を出している途中（題のカード → 会話。そのあいだはほかの場面を出さない） */
+let storyPlaying = false;
+/** 題のカードを出している途中（画面の束を読むあいだも。ほかの会話を待たせる） */
+let storyCard = false;
+/** 場面の 1 枚を、会話の 1 枚に（chief：その町の町の長） */
+const scenePage = (pg: StoryPage): TutPage => (pg.chief ? { ...pg, who: chiefOf(pg.chief) ?? undefined, role: t('町の長', 'Town head') } : pg);
+/** 何も開いていないとき、出す場面があれば出す（renderAll から毎回） */
+function storyCheck() {
+  if (storyPlaying || talkQ.length || moving || talkWaits(uiNow()) || pendingReset(s)) return;
+  const tut = tutOf(s);
+  const sc = storyNext(s, tut < TUT_DONE ? (TUT[tut]?.id ?? null) : null);
+  if (sc) playScene(sc);
+}
+/**
+ * 場面を出す：題のカード（あれば）→ 会話 → 見たあとに起きること。始まった時点で「見た」にする（とばしても・途中で閉じても）。
+ * replay：あゆみ・確かめの口から（記録も、見たあとに起きることも、変えない）
+ */
+function playScene(sc: StoryScene, o: { replay?: boolean; then?: () => void } = {}) {
+  storyPlaying = true;
+  storyTaken(sc.id);
+  if (!o.replay) {
+    const d = date(s);
+    storyMark(s, sc.id, { day: s.day, sec: s.sector ?? undefined, at: d ? [d.year, d.month, d.day] : undefined });
+    save();
+  }
+  const run = () => {
+    storyCard = false;
+    talk(sc.pages(s).map(scenePage), sc.ok?.() ?? t('つづける', 'Continue'), () => {
+      storyPlaying = false;
+      if (!o.replay) {
+        try {
+          sc.after?.(s);
+        } catch (e) {
+          console.error(e);
+        }
+        save();
+      }
+      o.then?.();
+      renderAll();
+    });
+  };
+  if (sc.card && uxc.title) {
+    storyCard = true;
+    uxc.title({ root, no: sc.card.no(), title: sc.card.title(), bg: assetUrl((catalogRaw as { titleBg: string }).titleBg), done: run });
+  } else run();
+}
+/** 「前」の場面（ランクアップの前など）があれば先に出してから next。無ければすぐ next */
+function storyThen(ev: StoryEvent, next: () => void) {
+  const sc = storyBefore(s, ev);
+  if (!sc) return next();
+  playScene(sc, { then: next });
+}
+/** あゆみ：見た場面の一覧（研究ノートから）。押すと読み返す */
+function openAyumi() {
+  uxc.ayumi?.({
+    root,
+    items: seenList(s).map(({ scene, seen }) => ({
+      id: scene.id,
+      chapter: chapterName(scene.chapter),
+      title: scene.title(),
+      date: [seen.sec ? sectorDef(seen.sec).name : '', seen.at ? t(`${seen.at[0]} 年目 ${seen.at[1]} 月 ${seen.at[2]} 日`, `Y${seen.at[0]} M${seen.at[1]} D${seen.at[2]}`) : t('開業準備', 'Before opening')].filter(Boolean).join(t('・', ' · ')),
+    })),
+    play: (id) => {
+      const sc = sceneOf(id);
+      if (sc) playScene(sc, { replay: true });
+    },
+  });
+}
+storyHooks.ayumi = openAyumi;
+
 function deptTalk() {
   // 段 UI5b：読み込んだときに兼任を外した（役職は 1 人 1 つ）：マインちゃんの一言（会話が出せるときに 1 回）
   if (s.flags.roleFix?.length && tutOf(s) >= TUT_DONE && !talkWaits(uiNow())) {
@@ -5235,7 +5347,17 @@ function advance(days: number) {
       save();
       // 流れの案内のあいだは、終わってから出す
       if (tour) tourReport = rep;
-      else showReport(rep);
+      else {
+        // 束 Q（W1C）R6-10：締めの計算のコマと、月次報告の画面を組むコマを分ける（1 コマに詰めると 0.12 秒〜止まっていた）。
+        // 時間はこの場で止め（月末ポーズ）、画面は次のコマで開く
+        speed = 0;
+        s.monthPause = true;
+        reportSoon = true;
+        requestAnimationFrame(() => {
+          reportSoon = false;
+          showReport(rep);
+        });
+      }
       break;
     }
   }
@@ -5409,6 +5531,7 @@ function showReport(r: NonNullable<ReturnType<typeof step>['report']>) {
 /** 月次報告（・発掘作業のまとめ報告）を閉じたあと：ランキングの紹介・制覇のお祝い。月末ポーズのまま */
 function afterReport() {
   playShutters();
+  storyEmit(s, { k: 'month', n: s.reports.length, sector: s.sector ?? 'c1', tier: s.tier ?? 'C' });
   if (tutOf(s) < TUT_DONE) {
     // チュートリアル中は、ランキングの紹介を案内の段（tut.ts の ranking）で出す
     s.flags.ranking = true;
@@ -5448,7 +5571,9 @@ function tutHold(): boolean {
   return hlOf(st, s) !== 'speed';
 }
 /** 発掘作業のあいだは止めない（研究ノートを開いていても流れる。憲章 1-2 の例外） */
-const uiHold = () => titleUp || (!s.digRun && (!!placing || !!menu || !!pop || sheetOpen() || !!root.querySelector('.isl-modal') || tutHold() || !!s.monthPause || meetPing));
+/** 束 Q（W2B・R8-06）：石板を読んでいる（発掘の作業中でも、ゲームの時間と発掘の残り時間を止める） */
+const tabletOpen = () => !!root.querySelector('.uxs-tab');
+const uiHold = () => titleUp || tabletOpen() || (!s.digRun && (!!placing || !!menu || !!pop || sheetOpen() || !!root.querySelector('.isl-modal') || tutHold() || !!s.monthPause || meetPing));
 let lastHeld = false;
 
 function frame(now: number) {
@@ -5467,7 +5592,7 @@ function frame(now: number) {
   if (toasts.childElementCount) placeToasts();
   if (talkQ.length) flushTalk();
   // 発掘作業の残り時間（現実の秒。ゲームの速さに寄らない）
-  if (s.digRun && !titleUp) {
+  if (s.digRun && !titleUp && !tabletOpen()) {
     if (speed === 0) speed = 1;
     if (runTick(s, dt)) finishDig();
     else refreshTimer();
@@ -5481,8 +5606,10 @@ function frame(now: number) {
   anim.speed = speed || 1;
   anim.dayMs = dayMs();
   let changed = false;
-  while (acc >= dayMs() && speed > 0) {
-    acc -= dayMs();
+  // 束 Q（W1C）：1 コマで進めるのは 1 日まで（コマが遅れたとき、⏩ で 1 コマに 3 日ぶんを続けて計算して、さらに遅れていた）。
+  // 遅れたぶんは捨てて、時間の進みを少し遅らせる（たまっても次のコマで 1 日ぶんまで）
+  if (acc >= dayMs() && speed > 0) {
+    acc = Math.min(acc - dayMs(), dayMs());
     changed = true;
     advance(1);
   }
@@ -5626,7 +5753,12 @@ const bootReady = () => {
 };
 
 // 段 UIX2m：上と下の帯・建物の吹き出しを新しい画面（方向 C）に入れ替える
-void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf, activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }))
+// 束 Q（W2B）：物語の場面の中身は、起動のあとで読む（起動の束に入れない）
+void import('./scenes').then((m) => {
+  storyLoaded(s, m.SCENES);
+  renderAll();
+});
+void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf: (st) => (hudChip && st === s ? hudChip.v : chipOf(st)), activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }))
   .catch(() => undefined)
   .then(bootReady);
 // ドット絵のエフェクトを暇なときに温めておく（初めて鳴らしたときに引っかからないように）
@@ -5795,6 +5927,18 @@ function qaOpen(id: string): true | string {
 }
 
 (window as unknown as { islandDebug: unknown }).islandDebug = {
+  /** 束 Q（W2B）：物語の場面。play(id)：出す（記録は変えない。{ mark: true } で本番と同じに見た記録も残す）・list()：登録した場面と見たか・due()：待っている場面・ayumi()：あゆみを開く */
+  story: {
+    play: (id: string, o: { mark?: boolean } = {}) => {
+      const sc = sceneOf(id);
+      if (!sc) return 'no-scene';
+      playScene(sc, { replay: !o.mark });
+      return 'ok';
+    },
+    list: () => allScenes().map((x) => ({ id: x.id, chapter: x.chapter, title: x.title(), on: x.on.k, dev: !!x.dev, seen: storySeen(s, x.id) })),
+    due: () => storyDue(),
+    ayumi: () => openAyumi(),
+  },
   state: () => s,
   /** 束 Q（QA キット。docs/QA_KIT.md）：セーブを読み込んで描き直す・「ふつうに遊んできた人の状態」にそろえる・いま画面に出るもの */
   load: qaLoad,

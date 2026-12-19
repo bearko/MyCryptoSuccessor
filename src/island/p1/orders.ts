@@ -49,11 +49,12 @@ const withShelves = (s: P1State, uid: number, shelves: (Sku | null)[], b?: PBuil
 const shopB = (s: P1State, uid: number) => s.buildings.find((x) => x.uid === uid && x.owner === 'me');
 
 /** お店 uid に x を並べたときの販売の増え方（個／月）：空き棚があればそこに、無ければ棚を 1 段増やして（設備投資の値段）。並べられなければ null */
-export function shelfGain(s: P1State, uid: number, x: Sku): { units: number; cost: number; add: boolean } | null {
+export function shelfGain(s: P1State, uid: number, x: Sku, base0?: number): { units: number; cost: number; add: boolean } | null {
   const sh = s.shops[uid];
   const b = shopB(s, uid);
   if (!sh || !b) return null;
-  const base = sellNow(s).units;
+  // 束 Q（W1C）：base0：同じ s の sellNow(s).units（候補を続けて見るとき、1 回だけ計算して渡す。答えは同じ）
+  const base = base0 ?? sellNow(s).units;
   const idx = sh.shelves.indexOf(null);
   if (idx >= 0) {
     const shelves = [...sh.shelves];
@@ -99,9 +100,10 @@ function makerFor(s: P1State, x: Sku): { ok: boolean; make?: number; stops?: Sku
   return { ok: true, make: k, ...(cur && cur !== x ? { stops: cur } : {}) };
 }
 /** お店 uid に新しく並べられる商品（まだそのお店に無い・この町で売れる・技がある）を、増え方の大きい順に */
-export function shelfPicks(s: P1State, uid: number): ShelfPick[] {
+export function shelfPicks(s: P1State, uid: number, base0?: number): ShelfPick[] {
   const sh = s.shops[uid];
   if (!sh) return [];
+  let base = base0;
   const on = new Set(sh.shelves.filter((y): y is Sku => !!y).map((y) => skuParts(y)[0]));
   const out: ShelfPick[] = [];
   // 同じ商品のアンコモンとコモンは、1 つだけ：いま作業台で作っているほう（棚に並べても作り手がいる）→ アンコモン（開発していれば）→ コモン。
@@ -117,7 +119,7 @@ export function shelfPicks(s: P1State, uid: number): ShelfPick[] {
     const x = pref.find((y) => makerFor(s, y).ok) ?? pref[0];
     seen.add(key);
     if (on.has(key) || unsellableHere(s, key) || craftCheck(s, x, null) === 'tech') continue;
-    const g = shelfGain(s, uid, x);
+    const g = shelfGain(s, uid, x, (base ??= sellNow(s).units));
     if (!g) continue;
     const sup = makerFor(s, x);
     out.push({ x, ...g, ok: sup.ok, ...(sup.make != null ? { make: sup.make } : {}), ...(sup.stops ? { stops: sup.stops } : {}) });
@@ -164,22 +166,27 @@ export function swapGain(s: P1State, uid: number, k: number, x: Sku): number {
  * お店の設備投資の見込み（販売の増え方、個／月）。棚を増やすは「いちばん効く新しい商品を並べたとき」（同じ商品をもう 1 段は ±0）。
  * 看板・陳列の什器・裏の倉庫・控室は、その段を 1 つ上げた写しで sellNow を計算し直す
  */
-export function investGain(s: P1State, b: PBuilding, id: string): number {
+export function investGain(s: P1State, b: PBuilding, id: string, base0?: number): number {
   if (investCost(b, id) == null) return 0;
   if (id === 'shelves') {
-    const top = shelfPicks(s, b.uid).find((p) => p.add && p.ok) ?? shelfPicks(s, b.uid).find((p) => p.add);
+    // 束 Q（W1C）：並べる候補は 1 回だけ計算する（前は見つからないときに同じ計算をもう 1 回していた）
+    const ps = shelfPicks(s, b.uid, base0);
+    const top = ps.find((p) => p.add && p.ok) ?? ps.find((p) => p.add);
     return Math.max(0, top?.units ?? 0);
   }
   const nb: PBuilding = { ...b, inv: { ...b.inv, [id]: invLv(b, id) + 1 } };
   const after = sellNow({ ...s, buildings: s.buildings.map((x) => (x.uid === b.uid ? nb : x)) }).units;
-  return Math.max(0, after - sellNow(s).units);
+  return Math.max(0, after - (base0 ?? sellNow(s).units));
 }
 /** お店の設備投資の並び：いま効く順（見込みの大きい順）。効かないもの（+0.5 個未満）はうしろ（画面では薄く） */
-export function shopInvestOrder(s: P1State, b: PBuilding): { id: string; units: number; weak: boolean }[] {
+export function shopInvestOrder(s: P1State, b: PBuilding, base0?: () => number): { id: string; units: number; weak: boolean }[] {
   const ids = Object.values(INVEST)
     .filter((x) => x.kind === 'shop')
     .map((x) => x.id);
-  const xs = ids.map((id, k) => ({ id, k, units: investGain(s, b, id) }));
+  // 束 Q（W1C）：いまの販売（sellNow(s)）は 1 回だけ計算して、設備ごとの見込みに渡す（答えは同じ）
+  // base0：同じ s を続けて見るとき（設備投資の画面の全部のお店）の、1 回だけ数える入れ物
+  let base: number | undefined;
+  const xs = ids.map((id, k) => ({ id, k, units: investCost(b, id) == null ? 0 : investGain(s, b, id, (base ??= base0 ? base0() : sellNow(s).units)) }));
   return xs
     .map((x) => ({ ...x, weak: x.units < unitsX(0.5) }))
     .sort((a, b2) => Number(a.weak) - Number(b2.weak) || b2.units - a.units || a.k - b2.k)
