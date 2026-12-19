@@ -85,7 +85,7 @@ export function readSave(save, dir = '') {
  * ゲームを開く。返すもの：browser・context・page・errors（JS のエラー）・close()。
  * o：url・save（readSave の結果の ls か、ファイル・名前）・saves（フォルダ）・w・h・dpr・lang（ja|en）・reduce（動きを減らす）・
  *    touch（既定：幅 600 未満なら指）・sw（サービスワーカーを止めない）・wait（起動の目印のあと待つ ms。既定 0）・storage（ほかに入れる localStorage の値）・
- *    always（読み直すたびに localStorage を入れ直す）・browser（開いてあるブラウザを使う）
+ *    always（読み直すたびに localStorage を入れ直す）・browser（開いてあるブラウザを使う）・clock（時計を握る：stepper で止めてコマ送りする）
  */
 export async function openGame(o = {}) {
   const { chromium } = playwright();
@@ -127,6 +127,8 @@ export async function openGame(o = {}) {
     { ls, always: !!o.always },
   );
   const page = await context.newPage();
+  // 時計を握る（frames.mjs のコマ送り）：ページを読む前に入れておく。止めるまでは、ふつうに流れる
+  if (o.clock) await page.clock.install();
   const errors = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${String(e?.message ?? e)}`));
   page.on('console', (m) => {
@@ -165,6 +167,19 @@ export function overlays(page) {
   });
 }
 
+/**
+ * 画面の切り替えの幕（網目の幕。行き先の名前の札 .ux-wipe-label が出ているあいだ）が晴れるまで待つ。
+ * 幕は 0.5 秒ほどだが、機械が混んでいると数秒かかる。晴れたら、もう少し（after ms）待つ。待ちきれなければ false
+ */
+export async function settled(page, o = {}) {
+  const ok = await page
+    .waitForFunction(() => !(document.querySelector('.ux-wipe-label')?.textContent ?? ''), null, { timeout: o.timeout ?? 20_000, polling: 100 })
+    .then(() => true)
+    .catch(() => false);
+  await page.waitForTimeout(o.after ?? 150);
+  return ok;
+}
+
 /** フォルダを作る（ファイルの親） */
 export function ensureDir(file) {
   mkdirSync(dirname(resolve(file)), { recursive: true });
@@ -198,4 +213,78 @@ export async function contactSheet(browser, items, out, o = {}) {
   await page.screenshot({ path: ensureDir(out), fullPage: true });
   await ctx.close();
   return out;
+}
+
+/**
+ * コマ送り（openGame の clock: true で開いたページ）。時間を止めて、dt ミリ秒ずつ進める。
+ * - JS の時間（Date・performance.now・setTimeout・requestAnimationFrame）は Playwright の時計で進める。
+ * - CSS の動き（transition・animation）は時計では止まらないので、Web Animations で 1 つずつ止めて、同じだけ進める
+ *   （止めたあとに始まった動きは、始まったコマを 0 として次のコマから進む：ずれは 1 コマ以内）。
+ * 機械が混んでいても、コマの間隔は変わらない（設計どおりの動きを見る道具。実際のコマ落ちは見えない）。
+ */
+export async function stepper(page) {
+  // 止める時刻は「いま」より先でないといけない。聞いてから止めるまでのあいだにも時間は流れるので（機械が混んでいると数百 ms）、余裕を広げながら試す
+  let paused = false;
+  for (const ahead of [100, 400, 1500, 6000]) {
+    const now = await page.evaluate(() => Date.now());
+    paused = await page.clock.pauseAt(now + ahead).then(
+      () => true,
+      () => false,
+    );
+    if (paused) break;
+  }
+  if (!paused) throw new Error('時間を止められなかった');
+  const sync = (dt) =>
+    page.evaluate((dt) => {
+      const w = window;
+      w.__qaAnims ??= new Map();
+      let n = 0;
+      for (const an of document.getAnimations()) {
+        let t = w.__qaAnims.get(an);
+        if (t === undefined) {
+          // はじめて見る動き：いまの位置で止める（止める前から動いていたものは、その位置から）
+          t = typeof an.currentTime === 'number' && w.__qaFirst ? an.currentTime : 0;
+          try {
+            an.pause();
+          } catch {
+            continue;
+          }
+        } else t += dt;
+        w.__qaAnims.set(an, t);
+        try {
+          an.currentTime = t;
+        } catch {
+          // 終わった動きなど、動かせないものはそのまま
+        }
+        n++;
+      }
+      w.__qaFirst = false;
+      return n;
+    }, dt);
+  await page.evaluate(() => void (window.__qaFirst = true));
+  await sync(0);
+  let at = 0;
+  return {
+    /** dt ミリ秒進める。動いている CSS の動きの数を返す */
+    step: async (dt) => {
+      await page.clock.runFor(dt);
+      at += dt;
+      return sync(dt);
+    },
+    at: () => at,
+    /** 時間をまた流す */
+    resume: async () => {
+      await page.evaluate(() => {
+        for (const an of window.__qaAnims?.keys() ?? []) {
+          try {
+            an.play();
+          } catch {
+            // 終わった動き
+          }
+        }
+        window.__qaAnims = new Map();
+      });
+      await page.clock.resume();
+    },
+  };
 }

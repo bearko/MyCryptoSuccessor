@@ -8,7 +8,8 @@
 | 確かめ用の口 | `window.islandDebug` の `load`・`settle`・`pending`（`src/island/p1/main.ts`） |
 | 場面ごとのセーブ一式を作る | `scripts/qa/saves.ts`・`tests/qa-saves.test.ts`（ふだんの `npm test` では何もしない） |
 | セーブ一式を画面で確かめる | `scripts/qa/saves-check.mjs` |
-| 共通の部品（ゲームを開く・セーブを入れる・並べて 1 枚にする） | `scripts/qa/lib.mjs` |
+| 1 枚撮る・操作の前後をコマ送りで撮って並べる | `scripts/qa/shot.mjs`・`scripts/qa/frames.mjs` |
+| 共通の部品（ゲームを開く・セーブを入れる・コマ送り・並べて 1 枚にする） | `scripts/qa/lib.mjs` |
 | テスト | `tests/qa-kit.test.ts` |
 
 道具（`scripts/qa/*.mjs`）は Playwright を使う（`npm i -D playwright` か、`NODE_PATH` に入れる）。どの道具も、共通基盤（`https://bearko.games/**`）への通信を断ち、サービスワーカーを止めて開く。
@@ -107,7 +108,23 @@ node scripts/qa/saves-check.mjs --dir <出力先> --url http://localhost:5411/
 
 `saves-check.mjs` の確かめ：どのセーブも、開いて 3 秒後に ①会話・窓・カード・手引き・画面が出ていない ②地図を指で押すと吹き出しが出る ③下の帯のタブを全部開ける ④JS のエラー 0。
 
-## 4. 自分のスクリプトから使う
+## 4. 撮影の道具
+
+```bash
+export QA_SAVES_DIR=<セーブのフォルダ>     # --save に名前だけ書けるように
+# 1 枚撮る：セーブを開いて、ページの中で JS を動かして撮る
+node scripts/qa/shot.mjs --save r1_mid --do "islandDebug.sub('strategy','props')" --out out/inbox.png
+node scripts/qa/shot.mjs --save r1_mid --w 1280 --h 800 --dpr 1 --lang en --out out/map-en.png
+node scripts/qa/shot.mjs --save e1_mid --canvas-only --reduce --pause --out out/map.png
+# 操作の前後を 50ms ごとに 12 コマ撮って 1 枚に並べる（1 コマ目が操作の直前）
+node scripts/qa/frames.mjs --save c1_m3 --tap-sel '.isl-tabbar .isl-tab[data-dept="logistics"]' --n 12 --interval 50 --out out/open.png
+```
+
+- 引数は、それぞれのファイルの頭のコメントに。`--url`（既定 `http://localhost:5411/` か `QA_URL`）・`--save`・`--w --h --dpr`・`--lang ja|en`・`--do "<JS>"`・`--wait ms`・`--out`・`--canvas-only`・`--reduce`・`--pause`・`--settle`。
+- `shot.mjs` は、`--do` のあと `--wait` だけ待ち、さらに画面の切り替えの幕（網目の幕）が晴れるまで待ってから撮る。JS のエラーは `ERRS [...]` に出す（あれば終了コード 2）。
+- `frames.mjs` の既定は**コマ送り**：時間を止めて、JS の時間（Playwright の時計：タイマー・`requestAnimationFrame`・`performance.now`）と CSS の動き（Web Animations で 1 つずつ止めて進める）を同じだけ進めてから撮る。機械が混んでいても、コマの間隔はぴったり `--interval`。見えるのは設計どおりの動きで、実際のコマ落ちは見えない。`--live` は実際の時間で撮る（1 枚撮るのに時間がかかるので、間隔はそろわない）。
+
+## 5. 自分のスクリプトから使う
 
 ```js
 import { openGame, overlays, run } from './scripts/qa/lib.mjs';
