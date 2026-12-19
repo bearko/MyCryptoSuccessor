@@ -5535,6 +5535,8 @@ function qaCalm() {
   moneyAnim = null;
   tween = null;
   ticker.closeList();
+  // 出ている効果（花火・紙ふぶき・金貨）も消す
+  clearFx();
   for (const e of root.querySelectorAll('.isl-modal, .isl-talk, .isl-cardm, .isl-rp-reveal, .isl-disaster, .isl-newdept, .isl-praise, .isl-picker')) e.remove();
   toasts.replaceChildren();
   anim.walkers = [];

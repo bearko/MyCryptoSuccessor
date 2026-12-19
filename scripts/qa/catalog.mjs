@@ -75,10 +75,6 @@ const WINDOWS = [
   { id: 'win.talk', how: '会話の画面（外交の使者との出会いの会話で代表）：islandDebug.diploDemo("meet")', expect: '会話', js: `return window.islandDebug.diploDemo('meet') != null || 'no-diplo';`, steps: 1800 },
   { id: 'win.card.diplo', how: '外交の話のカード（交易の約束の見本）：islandDebug.diploDemo("trade")', expect: 'カード', js: `return window.islandDebug.diploDemo('trade') != null || 'no-diplo';` },
   { id: 'win.modal', how: '確かめの窓（見本）：islandDebug.modalDemo(...)', expect: '窓', js: `window.islandDebug.modalDemo('最初からやり直しますか？', 'いまの会社は消えます。', true); return true;` },
-  { id: 'win.toast', how: 'お知らせ（トースト。見本）：islandDebug.toast(...)', expect: '.isl-toast', js: `window.islandDebug.toast('目録の見本のお知らせ'); return true;`, steps: 400 },
-  { id: 'win.newdept', how: '「新しい部門」の演出（見本）：islandDebug.fx.dept("sales")', expect: '.isl-newdept', js: `window.islandDebug.fx.dept('sales'); return true;`, steps: 700 },
-  { id: 'win.letter', how: '調査依頼状を受け取る演出（見本）：islandDebug.fx.letterDemo(false)', js: `window.islandDebug.fx.letterDemo(false); return true;`, steps: 2500 },
-  { id: 'win.letter.clear', how: '制覇の演出（見本）：islandDebug.fx.letterDemo(true)', js: `window.islandDebug.fx.letterDemo(true); return true;`, steps: 2500 },
   { id: 'win.deleg', how: '担当の任命（部門の帯の「担当」）：islandDebug.open("deleg.logistics")', js: `return window.islandDebug.open('deleg.logistics');` },
   { id: 'win.headtalk', how: '部長との会話（人事。部長を置けるようになってから）：islandDebug.open("headtalk.hr")', js: `return window.islandDebug.open('headtalk.hr');`, steps: 1500 },
   { id: 'win.board', how: '経営会議（Rare から）：islandDebug.board.make(); islandDebug.board.open()', expect: '窓', js: `const d = window.islandDebug; if (!d.state().budget) return 'needs-budget'; d.board.make(); return d.board.open() || 'no-agenda';`, steps: 1500 },
@@ -87,6 +83,11 @@ const WINDOWS = [
   { id: 'win.dig', how: '発掘作業の画面（許可のある荒れ地で始める）：islandDebug.dig(k)', js: `const d = window.islandDebug; const s = d.state(); const k = (s.dig?.sites ?? []).findIndex((x) => x.permit && !x.done); if (k < 0) return 'no-permit'; d.dig(k); return d.digOpen() || 'dig-not-open';`, steps: 1500 },
   { id: 'win.dig.end', how: '発掘終了の札（作業を終える）：islandDebug.dig(k); islandDebug.digEnd()', js: `const d = window.islandDebug; const s = d.state(); const k = (s.dig?.sites ?? []).findIndex((x) => x.permit && !x.done); if (k < 0) return 'no-permit'; d.dig(k); if (!d.digOpen()) return 'dig-not-open'; d.digEnd(); return true;`, steps: 1500 },
   { id: 'win.drawer', how: '下の帯のグループの引き出し（部門が 7 つ以上）：グループ「管理」を押す', js: `const g = document.querySelector('.isl-tabbar .isl-tab.is-group[data-group="admin"]') ?? document.querySelector('.isl-tabbar .isl-tab.is-group'); if (!g) return 'no-groups'; g.click(); return true;`, steps: 500 },
+  // 効果（花火・紙ふぶき）の出る見本は、あとの画面に残らないように最後に
+  { id: 'win.toast', how: 'お知らせ（トースト。見本）：islandDebug.toast(...)', expect: '.isl-toast', js: `window.islandDebug.toast('目録の見本のお知らせ'); return true;`, steps: 400 },
+  { id: 'win.newdept', how: '「新しい部門」の演出（見本）：islandDebug.fx.dept("sales")', expect: '.isl-newdept', js: `window.islandDebug.fx.dept('sales'); return true;`, steps: 700 },
+  { id: 'win.letter', how: '調査依頼状を受け取る演出（見本）：islandDebug.fx.letterDemo(false)', js: `window.islandDebug.fx.letterDemo(false); return true;`, steps: 2500 },
+  { id: 'win.letter.clear', how: '制覇の演出（見本）：islandDebug.fx.letterDemo(true)', js: `window.islandDebug.fx.letterDemo(true); return true;`, steps: 2500 },
 ];
 
 const { chromium } = playwright();
@@ -167,6 +168,7 @@ for (const save of saves) {
           // 窓：元の状態から（前の窓の操作を持ち越さない）。下の帯の画面は開き替えるだけ（1 つ目の前だけ読み直す）
           if (!d.tab || !tabReady) {
             const fresh = await page.evaluate(() => {
+              window.islandDebug.fx?.clear?.();
               const ok = window.islandDebug.load(window.__qaSave);
               window.islandDebug.speed(0);
               return ok;

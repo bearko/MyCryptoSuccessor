@@ -9,6 +9,8 @@
 | 場面ごとのセーブ一式を作る | `scripts/qa/saves.ts`・`tests/qa-saves.test.ts`（ふだんの `npm test` では何もしない） |
 | セーブ一式を画面で確かめる | `scripts/qa/saves-check.mjs` |
 | 1 枚撮る・操作の前後をコマ送りで撮って並べる | `scripts/qa/shot.mjs`・`scripts/qa/frames.mjs` |
+| 全画面の目録 | `scripts/qa/catalog.mjs` |
+| チュートリアルを画面の案内に従って最後まで押す | `scripts/qa/tut-run.mjs` |
 | 共通の部品（ゲームを開く・セーブを入れる・コマ送り・並べて 1 枚にする） | `scripts/qa/lib.mjs` |
 | テスト | `tests/qa-kit.test.ts` |
 
@@ -74,7 +76,12 @@ islandDebug.load(json)                    // セーブ（文字列か中身）�
 islandDebug.load(json, { reload: true })  // 読み替えてからページを読み直す（起動と同じ道）
 islandDebug.settle()                      // いまの状態をそろえる。「見た」にした印の一覧を返す。トロフィーの記録も合わせ、開くのを待っている経営会議は推奨で決める（{ board: false } で残す）
 islandDebug.pending()                     // いま出るはずのもの（空なら静か）
+islandDebug.screens()                     // 下の帯の画面の一覧（開いている部門 × サブタブ × まとめた画面の部分。menus.ts から）：{ id, dept, sub, part, name, deptName, off }
+islandDebug.open(id)                      // 画面を id で開く。開けたら true・開けなければ理由（'needs-land'・'dept-closed'・'no-shop' …）
 ```
+
+`open` の id：`tab.<部門>.<サブタブ>`（まとめた画面の 2 つ目からの部分は、うしろに `.<部分>`。例 `tab.hr.staff.org`）・`shop`（1 軒目）・`shop.<uid>`・`deleg.<部門>`（担当の任命）・`headtalk.<部門>`（部長との会話）・`brand`（ブランド力）。
+部長との会話に替わる部門（人事）も、`tab.hr.*` は詳しい画面のほうを開く。
 
 ## 3. 場面ごとのセーブ一式
 
@@ -124,7 +131,30 @@ node scripts/qa/frames.mjs --save c1_m3 --tap-sel '.isl-tabbar .isl-tab[data-dep
 - `shot.mjs` は、`--do` のあと `--wait` だけ待ち、さらに画面の切り替えの幕（網目の幕）が晴れるまで待ってから撮る。JS のエラーは `ERRS [...]` に出す（あれば終了コード 2）。
 - `frames.mjs` の既定は**コマ送り**：時間を止めて、JS の時間（Playwright の時計：タイマー・`requestAnimationFrame`・`performance.now`）と CSS の動き（Web Animations で 1 つずつ止めて進める）を同じだけ進めてから撮る。機械が混んでいても、コマの間隔はぴったり `--interval`。見えるのは設計どおりの動きで、実際のコマ落ちは見えない。`--live` は実際の時間で撮る（1 枚撮るのに時間がかかるので、間隔はそろわない）。
 
-## 5. 自分のスクリプトから使う
+## 5. 全画面の目録（`catalog.mjs`）
+
+```bash
+node scripts/qa/catalog.mjs --save c1_m3,u1_mid,r1_mid,e1_mid --widths 390,1280 --out <出力先>
+node scripts/qa/catalog.mjs --save r1_mid --widths 390 --lang en --out <出力先>        # 英語は <幅>-en のフォルダと index-en.md に
+node scripts/qa/catalog.mjs --save r1_mid --widths 390 --only tab.hr,win.board --out <出力先>   # 一部だけ撮り直す（index は書き直さない）
+```
+
+- 出力：`<出力先>/<セーブ名>/<幅>/<画面の id>.png`（縦に長い画面の続きは `~2`・`~3`）・6 枚ずつの見開き `sheet_NN.png`（各コマに id）・`<セーブ名>/index.md`（画面の id・開き方・枚数・開けなかった画面と理由・JS のエラー）と `index.json`。
+- 画面：`map`・`map.zoom`・`map.overview`／下の帯の全画面（`islandDebug.screens()`）／吹き出し `pop.*`（工房・お店・倉庫・卸問屋・関所・他社の店・家・荒れ地）／窓 `win.*`（工房・お店・置くモード・スキルツリーのパネル・ブランド力・ニュースの一覧・教えの図鑑・経営方針・月次報告の全ページ・提案のカード・突発のできごと・倉庫の提案・提案書・会話・外交のカード・確かめの窓・トースト・新しい部門の演出・調査依頼状と制覇の演出・担当の任命・部長との会話・経営会議・となりのセクタの札・ランクアップの確認・発掘作業・発掘終了の札・グループの引き出し）。窓の一覧と開き方は `catalog.mjs` の `WINDOWS`。
+- 撮り方：QA の口のあるビルドで開き、窓は 1 つごとに `islandDebug.load` でセーブを読み直して元の状態から開く。時間は止めてコマ送りで進めるので、画面の切り替えの幕や点滅がいつも同じ所で写る（機械が混んでいても同じ絵。前の回の目録と比べられる）。幅 390 は dpr 2、それより広い幅は dpr 1。
+- 開けなかった画面（まだ使えない・条件が合わない）は、理由つきで index に出る。**新しい画面・窓を足したら、`WINDOWS` に足す**（下の帯の画面は自動で入る）。
+
+## 6. チュートリアルを通す（`tut-run.mjs`）
+
+```bash
+node scripts/qa/tut-run.mjs --w 390 --h 844          # スマホの幅
+node scripts/qa/tut-run.mjs --w 1280 --h 800 --shots out/tut-pc   # PC の幅・段ごとに撮る
+```
+
+何も無い状態から 1 か月目のチュートリアルを、画面の案内だけを見て最後まで押す（ゲームの中身は書き換えない）：会話は送りのキー・流れの案内は「タップ」の印・月次報告は主のキー・選ぶ引き出しはおすすめの札と決めるキー・置くモードは決めるキー・光る枠（`.uxc-guide`）はその真ん中・指さし（👈）は指している建物・押す所がもう無い画面は ✕。
+段が進むたびに `STEP <段>` を出し、終わりに `FINAL {tut, day, …}` と `ERRS [...]`。`tut: 99` と `ERRS []` で成功（終了コード 0）。途中で進まなくなったら、止まった段と画面に出ているものを出して、そのときの画面を撮る。**チュートリアルや案内の目印（`is-guide`・`is-hot`・`.uxc-guide`・`.isl-point`）を変えたら回す。**
+
+## 7. 自分のスクリプトから使う
 
 ```js
 import { openGame, overlays, run } from './scripts/qa/lib.mjs';
