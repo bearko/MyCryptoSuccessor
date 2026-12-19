@@ -32,3 +32,19 @@ describe('設備投資の「買う」の連打', () => {
     expect(src).toContain('new Map<string, number>()');
   });
 });
+
+describe('束 Q・W1E（R5-13・R5-10）：音の大きさと送る音', () => {
+  const sfx = readFileSync(new URL('../src/island/uix/audio/sfx.ts', import.meta.url), 'utf8');
+  it('「足りない」の音は「買った」「決定」より前に出ない（三角波 0.09・0.08）。案内役の声は 0.09', () => {
+    const deny = sfx.slice(sfx.indexOf('  deny(): void'), sfx.indexOf('  /** 決定 */'));
+    expect(deny).toContain("vol: 0.09 * v, wave: 'tri'");
+    expect(deny).toContain("vol: 0.08 * v, wave: 'tri'");
+    expect(sfx).toContain("{ wave: 'tri', deg: 2, oct: 5, len: 0.04, vol: 0.09 }");
+  });
+  it('会話・吹き出しを送る音は「つぎへ」と同じ 3 段', () => {
+    for (const f of ['screens/talk.ts', 'parts.ts']) {
+      const src = readFileSync(new URL(`../src/island/uix/${f}`, import.meta.url), 'utf8');
+      expect(src).not.toMatch(/uxSfx\('page'\)/);
+    }
+  });
+});

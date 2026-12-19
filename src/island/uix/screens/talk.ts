@@ -161,7 +161,7 @@ export function showTalkUx(o: TalkCall) {
       go,
     );
     // スペース・Enter：最後の枚はキー、ほかは次の枚へ（今と同じ）。喋っている途中なら、まず最後まで出す
-    o.keys(m, () => (bubble.typing ? bubble.skip() : last ? (uxSfx('press'), close(then)) : (uxSfx('page'), next())));
+    o.keys(m, () => (bubble.typing ? bubble.skip() : last ? (uxSfx('press'), close(then)) : (uxSfx('page', { step: 3 }), next())));
     lamps.forEach((l, i) => {
       l.classList.toggle('is-on', i <= k);
       l.classList.toggle('is-blink', i === k && !last);
@@ -172,7 +172,8 @@ export function showTalkUx(o: TalkCall) {
   m.addEventListener('click', (e) => {
     // キー・リンクの上は、それぞれの操作だけ
     if (e.target instanceof Element && e.target.closest('button, a, input, select, .ux-pop-say')) return;
-    uxSfx('page');
+    // 送る音は「つぎへ」のキーと同じ短い 3 段（所見 R5-10）
+    uxSfx('page', { step: 3 });
     tap(false);
   });
   root.append(m);

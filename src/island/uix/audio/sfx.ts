@@ -22,7 +22,8 @@ export const VOICES: Voice[] = [
   { wave: 'p50', deg: 0, oct: 4, len: 0.045, vol: 0.085 },
   { wave: 'tri', deg: 2, oct: 4, vol: 0.12 },
   { wave: 'p25', deg: 3, oct: 4, vol: 0.08 },
-  { wave: 'tri', deg: 2, oct: 5, len: 0.04, vol: 0.13 },
+  // 3 番（案内役）：高いオクターブの三角波で前に出るので、ほかの声と同じくらいに（0.13 → 0.09。所見 R5-10）
+  { wave: 'tri', deg: 2, oct: 5, len: 0.04, vol: 0.09 },
   { wave: 'p25', deg: 0, oct: 5, len: 0.04, vol: 0.085 },
   { wave: 'p12', deg: 1, oct: 5, len: 0.04, vol: 0.09 },
   { wave: 'p50', deg: 3, oct: 3, len: 0.05, vol: 0.085 },
@@ -213,12 +214,14 @@ export class Sfx {
     [0, 2, 3, 5].forEach((i, n) => this.tn({ t: t + 0.03 + n * 0.055, m: this.ct(i, 5), dur: 0.05, vol: 0.075, wave: n % 2 ? 'p25' : 'tri', d: 0.06, s: 0.3, r: 0.12, echo: 0.3, pan: -0.3 + n * 0.2 }));
     this.nz({ t: t + 0.25, type: 'metal', rate: 2, dur: 0.2, vol: 0.035, hp: 7000 });
   }
-  /** 足りない：責めない、やわらかい 2 音 */
+  /** 足りない：責めない、やわらかい 2 音。「買った」「決定」より前に出ない大きさ（所見 R5-13）。続けて鳴ったら 2 回目から小さく */
   deny(): void {
     const t = this.e.now;
-    this.tn({ t, m: this.ct(1, 4), dur: 0.09, vol: 0.16, wave: 'tri', a: 0.015, r: 0.08 });
-    this.tn({ t: t + 0.12, m: this.ct(0, 4), dur: 0.14, vol: 0.15, wave: 'tri', a: 0.015, r: 0.14 });
-    this.nz({ t, dur: 0.02, vol: 0.04, lp: 900, seed: 0.3 });
+    const v = t - (this.last.deny ?? -9) < 1.5 ? 0.7 : 1;
+    this.last.deny = t;
+    this.tn({ t, m: this.ct(1, 4), dur: 0.09, vol: 0.09 * v, wave: 'tri', a: 0.015, r: 0.08 });
+    this.tn({ t: t + 0.12, m: this.ct(0, 4), dur: 0.14, vol: 0.08 * v, wave: 'tri', a: 0.015, r: 0.14 });
+    this.nz({ t, dur: 0.02, vol: 0.04 * v, lp: 900, seed: 0.3 });
   }
   /** 決定 */
   decide(): void {

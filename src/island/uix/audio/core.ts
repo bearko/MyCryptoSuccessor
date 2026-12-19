@@ -68,6 +68,19 @@ const pressTarget = (e: { target?: unknown }): boolean => {
   return !!b && !b.disabled && !t.closest('[data-ux-quiet]');
 };
 
+/** 自分で押した音を鳴らすキー（press() を通したキー：data-ux-key） */
+const selfPress = (e: { target?: unknown }): boolean => {
+  const t = e.target as { closest?: (s: string) => { disabled?: boolean } | null } | null;
+  if (typeof t?.closest !== 'function') return false;
+  const k = t.closest('[data-ux-key]');
+  return !!k && !k.disabled;
+};
+/** 呼ぶ側が札・窓の出入りの音（open・close・tab）を鳴らしたあと、見張りが同じ名前の音をもう 1 回鳴らさない間（ms）。
+ * 閉じる幕が閉じきって札が消えるまで（約 240ms）と、混んだ端末で札を組んで入れるまで（実測 445ms）を覆う（所見 R5-11） */
+export const BOX_QUIET_MS = 800;
+/** 指を離してから、ブラウザが同じ押しの click を届けるまでの間（ms）。混んだ端末では 200ms ほど遅れる（実測 195ms） */
+export const TAP_AFTER_UP_MS = 600;
+
 /** 出入りした子が、札・窓か */
 const boxKind = (el: Element): 'sheet' | 'modal' | null => {
   const c = el.classList;
@@ -110,6 +123,10 @@ export class UxSound {
   /** 指で押した音を鳴らしたか（そのあとの click で、今の「tap」を重ねないため） */
   private ptrPressed = false;
   private ptrUpAt = -1e9;
+  /** 押した物が、自分で押した音を鳴らすキーだったか */
+  private ptrSelf = false;
+  /** 呼ぶ側が出入りの音を最後に頼んだ時刻（ms。名前ごと） */
+  private boxCallAt: Partial<Record<SfxName, number>> = {};
   /** 確かめ用 */
   stats = { legacy: 0, legacySkipped: 0, suspends: 0, resumes: 0 };
 
@@ -144,9 +161,9 @@ export class UxSound {
     if (host.root)
       this.env.observeKids?.(host.root, (a, r) => {
         const s = boxSound(a, r);
-        if (s) this.sfx(s);
+        if (s) this.boxSfx(s);
       });
-    if (host.pop) this.env.observeHidden?.(host.pop, (hidden) => this.sfx(hidden ? 'close' : 'open'));
+    if (host.pop) this.env.observeHidden?.(host.pop, (hidden) => this.boxSfx(hidden ? 'close' : 'open'));
   }
 
   /**
@@ -176,12 +193,11 @@ export class UxSound {
     this.unlock();
     if (e.type === 'pointerdown') {
       this.ptrPressed = pressTarget(e);
+      this.ptrSelf = selfPress(e);
       if (this.ptrPressed) this.sfx('press');
     } else if (e.type === 'pointerup') {
-      if (this.ptrPressed) {
-        this.sfx('release');
-        this.ptrUpAt = this.env.now();
-      }
+      if (this.ptrPressed) this.sfx('release');
+      if (this.ptrPressed || this.ptrSelf) this.ptrUpAt = this.env.now();
     }
   }
 
@@ -276,6 +292,17 @@ export class UxSound {
 
   /** SE を鳴らす。切のとき・まだ音を始めていないときは何もしない */
   sfx(name: SfxName, opts?: SfxOpts): boolean {
+    if (name === 'open' || name === 'close' || name === 'tab') this.boxCallAt[name] = this.env.now();
+    return this.play(name, opts);
+  }
+
+  /** 見張り（札・窓の出入り）からの音：呼ぶ側がもう鳴らしていたら重ねない */
+  private boxSfx(name: SfxName): boolean {
+    if (this.env.now() - (this.boxCallAt[name] ?? -1e9) < BOX_QUIET_MS) return false;
+    return this.play(name);
+  }
+
+  private play(name: SfxName, opts?: SfxOpts): boolean {
     if (!this.on || !this.bank || !this.ctx || this.ctx.state !== 'running') return false;
     return this.bank.play(name, opts);
   }
@@ -288,8 +315,8 @@ export class UxSound {
     if (!this.on) return false;
     this.stats.legacy++;
     if (!(LEGACY_SFX as readonly string[]).includes(k)) return true;
-    // 指で押した瞬間に press を鳴らしたあとの click の「tap」は重ねない
-    if (k === 'tap' && this.ptrPressed && this.env.now() - this.ptrUpAt < 120) {
+    // 指で押した瞬間に press を鳴らしたあとの click の「tap」は重ねない（自分で鳴らすキー＝data-ux-key も同じ）
+    if (k === 'tap' && (this.ptrPressed || this.ptrSelf) && this.env.now() - this.ptrUpAt < TAP_AFTER_UP_MS) {
       this.stats.legacySkipped++;
       return true;
     }
