@@ -4,7 +4,7 @@
  * 決めた名前は s.storeName（協定書のサインに、はじめから入る）。開いているあいだは時間が止まる（.isl-modal）。
  */
 import { t } from '../../../i18n';
-import { assetUrl } from '../../../render/images';
+import { C } from './c-deps';
 import { el } from '../dom';
 import { uxKey, uxTape } from '../parts';
 import { uxSfx } from '../sound';
@@ -23,7 +23,7 @@ export function openSignUx(v: SignView): HTMLElement {
   const input = el<HTMLInputElement>('input.uxq-sign-input', { type: 'text', maxlength: String(v.nameMax), 'aria-label': t('店の名前', 'Store name') });
   input.value = v.defaultName;
   const board = el('b.uxq-sign-name', v.defaultName);
-  const pic = el('div.uxq-sign-pic', el<HTMLImageElement>('img', { src: assetUrl('island/story/sign_1.png'), alt: '', draggable: 'false' }), board);
+  const pic = el('div.uxq-sign-pic', el<HTMLImageElement>('img', { src: C.assetUrl('island/story/sign_1.png'), alt: '', draggable: 'false' }), board);
   const hint = el('span.uxq-sign-hint', t('全角 8 文字・英語 16 文字まで（あとの協定書のサインにも使うよ）', 'Up to 16 letters (8 full-width). Used for later signatures too'));
   input.addEventListener('input', () => {
     const x = v.fitName(input.value);

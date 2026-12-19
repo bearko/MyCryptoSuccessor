@@ -120,6 +120,15 @@ describe('手引きの並び（束 Q・W2A）', () => {
     tutFix(d);
     expect(TUT[d.tut!].id).toBe('digTry');
     expect(d.tutV).toBe(5);
+    // 1 か月目を締めたあと（旧 14＝おしまいの会話の前）：下見は済んだことにして、ランキングの段から
+    const f = mk();
+    f.flags.tour = true;
+    for (let k = 0; k < 60 && !f.reports.length; k++) step(f);
+    f.tutV = 4;
+    f.tut = 14;
+    tutFix(f);
+    expect(f.flags.digTry).toBe('done');
+    expect(TUT[f.tut!].id).toBe('ranking');
     // 書き出して読み直しても同じ
     const e = deserializeP1(serializeP1(d))!;
     expect(e.tut).toBe(d.tut);

@@ -123,7 +123,8 @@ const anyShop = (s: P1State) => s.buildings.some((b) => b.owner === 'me' && (b.i
 export const FIRST_SKU = sku('Sensu', 'C');
 /** 最初の素材の注文：作る物の素材を 1 ロット（いままで手で頼んでいたのと同じ量・同じ費用） */
 export function firstOrder(s: P1State): void {
-  if (s.proc.bought > 0) return;
+  // 月の締めで proc.bought は 0 に戻る：締めたあとのセーブでは頼まない
+  if (s.proc.bought > 0 || s.reports.length > 0) return;
   const x = s.slots.find((sl) => sl.sku)?.sku ?? FIRST_SKU;
   const m = (lowMat(s) ?? (Object.keys(recipeOf(x))[0] as Mat)) as Mat;
   order(s, m, 1);
@@ -225,7 +226,7 @@ export const TUT: TutStep[] = [
     praise: t('素材は、問屋さんに[[1 ロット]]頼んでおいたよ！', 'I ordered [[1 lot]] of materials from the wholesaler!'),
     enter: firstOrder,
     say: () => t('作るのに使う[[素材]]を、「物流」→「調達」で 1 ロット注文しよう！', 'Order 1 lot of [[materials]] under Logistics → Buy!'),
-    done: (s) => s.proc.bought > 0,
+    done: (s) => s.proc.bought > 0 || s.reports.length > 0,
   },
   {
     id: 'shop',
@@ -368,6 +369,8 @@ export function tutFix(s: P1State) {
     s.tutV = TUT_VERSION;
     return;
   }
+  // 束 Q（W2A・版 5）：1 か月目を締めたあとの古いセーブは、発掘の下見を済んだことにする（2 か月目の役所の手紙で発掘に出会う）
+  if ((s.tutV ?? 0) < 5 && s.reports.length > 0) s.flags.digTry ??= 'done';
   let k = 0;
   while (k < TUT.length && TUT[k].done(s, new Set())) k++;
   s.tut = k;

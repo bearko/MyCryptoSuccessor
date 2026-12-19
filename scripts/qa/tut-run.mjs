@@ -27,7 +27,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { openGame, parseArgs } from './lib.mjs';
 
-const a = parseArgs(process.argv.slice(2), ['verbose', 'help', 'measure']);
+const a = parseArgs(process.argv.slice(2), ['verbose', 'help', 'measure', 'reduce']);
 if (a.help) {
   console.log('使い方は scripts/qa/tut-run.mjs の頭のコメント（docs/QA_KIT.md）');
   process.exit(0);
@@ -41,7 +41,7 @@ const shotsDir = a.shots ? resolve(String(a.shots)) : null;
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 
 // 初めて遊ぶ人と同じ道：題の画面の［はじめる］を押してから（束 Q・W2G）
-const g = await openGame({ url: a.url, w: W, h: H, dpr: Number(a.dpr) || 1, lang: a.lang, title: true });
+const g = await openGame({ url: a.url, w: W, h: H, dpr: Number(a.dpr) || 1, lang: a.lang, reduce: !!a.reduce, title: true });
 const { page, errors } = g;
 const log = (...xs) => a.verbose && console.log('  ·', ...xs);
 
