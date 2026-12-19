@@ -22,7 +22,43 @@ export interface TalkCall {
   prep: () => void;
 }
 
+/** 束 Q（W2B）：題のカード（章の頭・町に着いた時）。画面いっぱい・押せば飛ばせる・閉じたら done */
+export interface TitleCall {
+  root: HTMLElement;
+  /** 「序章」「第 1 章」（町に着いた時は町のランクなど。空でもよい） */
+  no: string;
+  title: string;
+  /** 地の絵（public からのパス。16 色に減らした背景） */
+  bg: string;
+  done: () => void;
+}
+/** 束 Q（W2B）：石板を止めて読む 1 枚（発掘の残り時間も、ゲームの時間も止まる） */
+export interface TabletCall {
+  root: HTMLElement;
+  title: string;
+  text: string;
+  /** ランドの運営のノウハウの一節と、開いた経営方針の 1 行（無ければ null） */
+  know: { text: string; line: string; open: boolean } | null;
+  /** 今回の研究ポイント（0 なら出さない） */
+  rp: number;
+  /** 石板の絵（大きな絵があればそれ。無ければ今の 32px の板を 5 倍） */
+  art: HTMLElement;
+  /** マインちゃんのひと言（無ければ出さない） */
+  say: string;
+  done: () => void;
+}
+/** 束 Q（W2B）：あゆみ（見た物語の場面の一覧。押すと読み返す） */
+export interface AyumiCall {
+  root: HTMLElement;
+  items: { id: string; chapter: string; title: string; date: string }[];
+  play: (id: string) => void;
+}
+
 export interface UxcScreens {
+  /** 束 Q（W2B）：題のカード・石板を読む・あゆみ（中身は story.ts。はじめて開くときに読む） */
+  title?: (o: TitleCall) => void;
+  tablet?: (o: TabletCall) => void;
+  ayumi?: (o: AyumiCall) => void;
   /** マインちゃんの会話 */
   talk?: (o: TalkCall) => void;
   /** 引き出しの器（p1/heroui.ts の drawer と同じ。中身は呼ぶ側が入れる）。閉じる関数を返す */

@@ -244,8 +244,8 @@ describe('会話', () => {
     expect(tapAct({ typing: false, k: 2, n: 3, button: false })).toBe('done');
     expect(tapAct({ typing: false, k: 2, n: 3, button: true })).toBe('stay');
     expect(tapAct({ typing: true, k: 2, n: 3, button: true })).toBe('skip');
-    // キー（つぎへ・最後の枚のキー）からは、喋っている途中でもすぐ進む
-    expect(src('uix/screens/talk.ts')).toMatch(/tapAct\(\{ typing: !viaKey && bubble\.typing, k, n: pages\.length, button: !viaKey && !!pages\[k\]\.button \}\)/);
+    // 束 Q（W2B・R3-05）：キー（つぎへ）からも、喋っている途中なら 1 回目は全部出す（読まずに次へ飛ばない）。最後の枚のキーは、その枚だけのキーがあっても閉じる
+    expect(src('uix/screens/talk.ts')).toMatch(/tapAct\(\{ typing: bubble\.typing, k, n: pages\.length, button: !viaKey && !!pages\[k\]\.button \}\)/);
   });
   it('強調（[[ ]]）は今と同じ書き方。暗幕を薄くするのは、囲む所も絵も無い 1 枚だけの会話', () => {
     expect(richParts('ここが[[新天地]]のランド！')).toEqual([{ text: 'ここが', em: false }, { text: '新天地', em: true }, { text: 'のランド！', em: false }]);
