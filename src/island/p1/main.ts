@@ -171,7 +171,10 @@ import { openOrg } from './orgui';
 import { openSkills } from './tree';
 import { goalSeen, goalStep } from './goal';
 import { openSide } from './side';
-import { resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
+import { loadKeep } from './savekeep';
+import { openRescue } from './rescueui';
+import { rescueDue } from './rescue';
+import { opensFirst, resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
 import { openGrowth } from './growthui';
 import { openCharisma } from './hrui';
 import { openGa, openTax } from './acctui';
@@ -226,17 +229,21 @@ const TEST = q.get('test') === '2';
 const SAVE = SAVE_KEY;
 const GUIDE = GUIDE_KEY;
 
+/** 読めなかったセーブの控えのキー（読めたとき・無いときは null） */
+let brokenSave: string | null = null;
 function load(): P1State {
   try {
-    const raw = localStorage.getItem(SAVE);
-    const s = raw ? deserializeP1(raw) : null;
-    if (s) return s;
+    // 読めないセーブは控えへ写してから新しく始める（すぐあとの save() で上書きして消さない。束 Q：R7-03）
+    const r = loadKeep(localStorage, SAVE, deserializeP1, Date.now());
+    brokenSave = r.broken;
+    if (r.state) return r.state;
   } catch {
     // 保存先が使えないときは新しく始める
   }
   return newP1();
 }
 let s = load();
+if (brokenSave) setTimeout(() => toast(t('前のセーブを読めなかったので、新しく始めました（前のセーブは控えに残してあります）', 'Could not read your previous save, so a new game started (a backup of it was kept)')), 2500);
 // チュートリアルの段の並びが変わっていたら、今いるべき段に置き直す
 tutFix(s);
 function save() {
@@ -1028,6 +1035,14 @@ function pickMenu(m: Menu) {
     return;
   }
   const first = target ?? subsOf(m).find((x) => !needsOff(x) && !subLocked(m, x.key)) ?? subsOf(m)[0];
+  // 全画面の札（スキルツリー）は最初に開かない：サブタブの行（建築・ランド・決算書・受け箱）を覆って、ほかへ行けなくなる（束 Q：R1-05）。
+  // チュートリアルのあいだは今までどおり（「スキルツリーを開く」の段は、経営企画を押すとスキルツリーが開く）
+  if (!ts && !opensFirst(first.key)) {
+    closeSheet();
+    sfx.play('tap');
+    renderAll();
+    return;
+  }
   openSub(first);
 }
 
@@ -1981,6 +1996,11 @@ function openDigPanel(note?: string) {
         renderAll();
         // 町に戻ったら：復興（土 → 草地）・ダンジョンの入り口が見つかった演出
         setTimeout(() => townFxNow(), 380);
+        // 月をまたいだ作業のまとめ報告を、まだ出していない（札の主のキー以外の出口）：町に戻ったところで出す
+        setTimeout(() => {
+          const due = digSummaryDue;
+          if (due && !digOpen()) showDigSummary(due);
+        }, 0);
       },
       hit: (hits) => digHit(hits),
       make: (key) => makeRelic(key),
@@ -2134,6 +2154,8 @@ function finishDig() {
   if (sheetOpen()) closeSheet();
   if (!digOpen()) openDigPanel();
   const meetFirst = s.flags.digMeet === 'open';
+  // 月をまたいだ作業：まとめ報告を見せるまで覚えておく（札のほかの出口から町に戻っても、必ず出す。束 Q：R7-01・R3-20）
+  digSummaryDue = end.crossed ? end : null;
   showEndCard(end, {
     then: end.crossed ? () => showDigSummary(end) : undefined,
     again: meetFirst ? undefined : () => startDig(end.site),
@@ -2146,7 +2168,9 @@ function finishDig() {
   renderAll();
 }
 /** まとめ報告 1 枚（作業のあいだに締めた月）。閉じたら月末ポーズ（「次の月へ」を押すまで止まる。endRun で monthPause） */
+let digSummaryDue: RunEnd | null = null;
 function showDigSummary(end: RunEnd) {
+  digSummaryDue = null;
   speed = 0;
   closePop();
   const sum = digSummary(s, end.held, end.got);
@@ -2976,7 +3000,7 @@ function tutGo(go: TutGo) {
   else if (go === 'ranking') goSub('marketing', 'ranking');
   else if (go === 'buy') goSub('logistics', 'buy');
   else if (go === 'scm') goSub('logistics', 'flow');
-  else if (go === 'skills') pickMenu('strategy');
+  else if (go === 'skills') goSub('strategy', 'tree');
   renderAll();
 }
 
@@ -3120,9 +3144,17 @@ function tutTick() {
   }
 }
 
-/** 資金が少なくなったら、一度だけマインちゃんが「他店でバイト」を紹介する */
+/**
+ * 資金が少なくなったら、一度だけマインちゃんが「他店でバイト」を紹介する。
+ * 資金が 0 を切っている月は、月に 1 回「立て直す」札（束 Q・R2-04。p1/rescueui.ts）
+ */
 function sideIntro() {
-  if (s.flags.side || s.money > SIDE.rescue || !tutFree() || !myWorkshop(s)) return;
+  if (!tutFree() || !myWorkshop(s)) return;
+  if (s.flags.side && s.money < 0 && !root.querySelector('.isl-picker') && rescueDue(s)) {
+    save();
+    return openRescue(ctx, () => goSub('hr', 'side'));
+  }
+  if (s.flags.side || s.money > SIDE.rescue) return;
   s.flags.side = true;
   save();
   talk(
@@ -3852,7 +3884,7 @@ function openPace() {
 }
 
 function openSaveMenu() {
-  sysSheet(t('セーブ', 'Save'), t('フェーズ 1「新天地で実績を上げろ」。進み具合はこのブラウザに自動で保存されます。', 'Phase 1: “Make your name in the new land”. Progress is saved in this browser automatically.'), () => [
+  sysSheet(t('セーブ', 'Save'), t('新天地 Lime で名を上げる社長の記録。進み具合はこのブラウザに自動で保存されます。', 'Your company’s record in the new land of Lime. Progress is saved in this browser automatically.'), () => [
     [
       t('最初から', 'Start over'),
       () =>
@@ -5467,7 +5499,7 @@ function clearModal() {
   save();
   const acts: UxwAct[] = [[t('関所を見る', 'View the gate'), () => ((speed = 1), showGate(), renderHud()), 'is-on'], [t('続ける', 'Keep going'), () => ((speed = 1), renderHud())]];
   // 段 UIX3w：管制卓のお祝いの札（中身は同じ）
-  return uxw.cheer!({ host: root, kind: 'clear', title: t('フェーズ 1 クリア！', 'Phase 1 cleared!'), say: CLEAR_LINE(gateToll(s)), actions: acts });
+  return uxw.cheer!({ host: root, kind: 'clear', title: t('はじめての町を制覇！', 'First town conquered!'), say: CLEAR_LINE(gateToll(s)), actions: acts });
 }
 
 /**

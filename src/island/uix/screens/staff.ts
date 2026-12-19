@@ -447,6 +447,8 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
       const label = fee > 0 ? t(`雇う（契約金 ${H.money(fee)}・月給 ${H.money(wage)}）`, `Hire (${H.money(fee)} + ${H.money(wage)}/mo)`) : t(`雇う（月給 ${H.money(wage)}）`, `Hire (${H.money(wage)}/mo)`);
       // 今の目印：.isl-hero-card の中の .isl-btn.is-on（チュートリアルが押す）。主役なので前の層へ（ux-front）
       const go = el<HTMLButtonElement>('button.isl-btn.is-on.ux-front.uxh-hire', { type: 'button' }, label);
+      // チュートリアル「調達係を雇う」：おすすめの人の「雇う」に光る枠（.isl-sheet .is-hot）。開いたときにそこまで送る（screens.open。束 Q：K-2）
+      if (rec) go.classList.add('is-hot');
       go.addEventListener('click', () => {
         const e = H.hire(s, id);
         if (e === 'money') {
