@@ -152,3 +152,10 @@ describe('作られるセリフの活用（「要ります」→「要りる」�
     expect(voiceSentence('来月にはあふれます。', 'assert')).toBe('来月にはあふれる。');
   });
 });
+
+describe('K-2：チュートリアル「調達係を雇う」の「雇う」に光る枠', () => {
+  it('おすすめの人の「雇う」に is-hot（GUIDE_SEL の .isl-sheet .is-hot・開いたときに送る）', () => {
+    expect(src('uix/screens/staff.ts')).toContain("if (rec) go.classList.add('is-hot');");
+    expect(src('uix/screens/c-dress.ts')).toContain("'.isl-sheet .is-hot'");
+  });
+});
