@@ -173,6 +173,11 @@ export function makeTicker(root: HTMLElement, hooks: TickerHooks): Ticker {
   el.tabIndex = 0;
   const tag = h('span', 'isl-news-tag');
   const track = h('div', 'isl-news-track');
+  // 束 Q（W1C）R6-06：帯の幅は覚えておき、大きさが変わったときだけ読み直す（毎コマ読むと、前のコマに書いた位置のぶん、
+  // その場でスタイルを計算し直させていた）。ResizeObserver が無い環境では毎回読む
+  let trackW = -1;
+  const trackWidth = () => (trackW >= 0 ? trackW : track.clientWidth);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => (trackW = track.clientWidth)).observe(track);
   /** 読み上げ用（流れる字は読み上げにくいので、新しい知らせをそのまま入れる） */
   const live = h('span', 'isl-news-sr');
   live.setAttribute('aria-live', 'polite');
@@ -249,7 +254,7 @@ export function makeTicker(root: HTMLElement, hooks: TickerHooks): Ticker {
       return;
     }
     if (!held()) {
-      const tw = track.clientWidth;
+      const tw = trackWidth();
       const v = newsSpeed(wide(), queue.length);
       for (const it of onBand) {
         it.x -= v * dt;

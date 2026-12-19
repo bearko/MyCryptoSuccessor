@@ -303,23 +303,32 @@ export function warmFx() {
   warmed = true;
   const ids = Object.keys(EFFECTS) as FxId[];
   const ric = (window as { requestIdleCallback?: Window['requestIdleCallback'] }).requestIdleCallback;
-  const idle = (fn: () => void) => (ric ? ric.call(window, fn, { timeout: 4000 }) : window.setTimeout(fn, 200));
-  const next = () => {
-    const id = ids.shift();
-    if (!id) return;
-    const mod = EFFECTS[id];
-    const [w, h] = mod.meta.size;
-    const inst = createFx(mod, { x: mod.meta.origin[0], y: mod.meta.origin[1] });
-    const f = createFrame(w, h);
-    const out = new Uint8ClampedArray(w * h * 4);
-    for (let k = 0; k < 8; k++) {
-      inst.update(0.1);
-      clearFrame(f);
-      inst.draw(f);
-      ink(f);
-      edgeFade(f);
-      composite(f, out, null);
+  const idle = (fn: (d?: IdleDeadline) => void) => (ric ? ric.call(window, fn, { timeout: 4000 }) : window.setTimeout(fn, 200));
+  // 束 Q（W1C）R6-15：1 回の呼び出しは「暇の残りが 4ms を切るまで」。効果 1 つの 8 コマを、コマ 1 つずつに分けて進める
+  // （前は 1 回で効果 1 つの 8 コマを回して 12〜30ms。初めての人が最初の会話を送っている時間に当たっていた）
+  let cur: { inst: ReturnType<typeof createFx>; f: ReturnType<typeof createFrame>; out: Uint8ClampedArray; k: number } | null = null;
+  const one = (): boolean => {
+    if (!cur) {
+      const id = ids.shift();
+      if (!id) return false;
+      const mod = EFFECTS[id];
+      const [w, h] = mod.meta.size;
+      cur = { inst: createFx(mod, { x: mod.meta.origin[0], y: mod.meta.origin[1] }), f: createFrame(w, h), out: new Uint8ClampedArray(w * h * 4), k: 0 };
     }
+    const { inst, f, out } = cur;
+    inst.update(0.1);
+    clearFrame(f);
+    inst.draw(f);
+    ink(f);
+    edgeFade(f);
+    composite(f, out, null);
+    if (++cur.k >= 8) cur = null;
+    return true;
+  };
+  const next = (d?: IdleDeadline) => {
+    // 少なくとも 1 コマ（期限切れで呼ばれたとき・setTimeout のとき）
+    if (!one()) return;
+    while (d && !d.didTimeout && d.timeRemaining() > 4) if (!one()) return;
     idle(next);
   };
   idle(next);
