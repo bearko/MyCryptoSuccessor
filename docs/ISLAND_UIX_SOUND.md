@@ -132,12 +132,12 @@ uxSfx(name: string, opts?: { pitch?: number; voice?: number; step?: number }): v
 | `levelup` | スキル・ランクが上がった・承認・解放 | `stamp` |
 | `mission` | 依頼の達成 | `rankup` |
 | `report` | 四半期の決算 | `bell` |
-| `win` | エリア 1 位・発表・関所 | `rankup` |
+| `win` | エリア 1 位・発表・関所 | `rankup`（大きさ 0.9 未満の小さい呼び出しは `stamp`） |
 | `check` | 小さなチェック | `lamp` |
 | `clear` | ミッションのクリア | `done` |
 | `drum` | 発表のドラムロール | `roll` |
 | `dig` | 発掘のマスを打つ | `dig`（奥の層ほど低い） |
-| `treasure` | エクステの出土 | `stamp` |
+| `treasure` | エクステの出土 | `deposit`＋`clink`（束 Q・W2D） |
 | `mining` | お題の出土・発表 | `rankup` |
 | `katsun` | つるはしが石に当たる | `clink` |
 | `okay` | 経営会議の承認 | `confirm` |
@@ -146,6 +146,21 @@ uxSfx(name: string, opts?: { pitch?: number; voice?: number; step?: number }): v
 | `jingle` | 一括承認・目標の達成 | `rankup` |
 
 制覇の発表（`showLetter`）だけは、入のとき `mining`＋`clear` の代わりに `conquest` を鳴らす。
+
+### 4-6. 祝いの 4 段（束 Q・W2D）
+
+節目の大きさで音を分ける（表は `p1/cheer.ts` の `CHEER`・`TIER_FEEL`。`docs/ISLAND_FX.md`「祝いの 4 段」と同じ）。
+
+| 段 | 場面 | 耳 | 手 |
+|---|---|---|---|
+| 小 | `sale`・`made`・`find` | `lamp`・`done` | なし |
+| 中 | `level`・`brand`・`skill`・`emblem`・`autoSkill`・`learned`・`rebuilt`・`procLv`・`charisma`・`buildCat`・`revive`・`permit`・`bulk`・`present`・`rareFind` | `stamp`／`streak`（レベル・ブランド力と、1.5 秒以内に続いたとき。続くほど高い） | 短く 1 回 |
+| 大 | `firstSale`・`hire`・`dept`・`areaTop`・`mission`・`trophy`・`lesson`・`landClear`・`gate` | `rankup`＋花火がはじける時刻に `firework` | 2 回 |
+| 特大 | `conquest`・`rankup`・`capital`・`finale` | `conquest`＋祝いの曲 | 長く 1 回 |
+
+- 今の呼び出しの付け替え（4-5 の表）で変えた所：`treasure`（出土）→ `deposit`＋70ms 後に `clink`（前は `stamp`）。`win` の小さい呼び出し（大きさ 0.6・0.7：発掘の許可・復興）→ `stamp`（前は `rankup`）。レベルアップ（`levelNews`）とブランド力は `cheerSfx` で `streak`。
+- 2 度鳴りを外した：制覇でない発表（`rankup` 0ms と 500ms）・めずらしい出土（`stamp` 90ms と 420ms）。
+- 使っていなかった音：`firework` → 花火の絵がはじける時刻（全部の花火）。`streak` → 中の段の続き。`dock`・`leverback` は**未使用**のまま（`dock` は `built` の中で使う。合う場面が無かった）。
 
 ## 5. BGM
 
@@ -162,6 +177,7 @@ uxSfx(name: string, opts?: { pitch?: number; voice?: number; step?: number }): v
 | 発掘 | `dig` ※ | 116・8 小節 | 旋律・低音・分散和音・太鼓 | 発掘の画面 |
 | 経営会議 | `board` ※ | 116・8 小節 | 旋律（幅の広い矩形波）・低音・太鼓・和音の厚み | 経営会議 |
 | タイトル | `title` ※ | 100・16 小節 | 5 層（前半は低音と太鼓が休む） | 題の画面（束 Q・W2G。`uix/screens/title.ts` の `uxScene('title')`） |
+| 災害 | `disaster` ※ | 116・8 小節 | 旋律（幅の広い矩形波）・低音・重い半分の拍・和音の厚み（分散和音なし）・イ短調 | 災害の演出（束 Q・W2D。場面 `'disaster'`。`uix/screens/disaster.ts` の `uxScene('sector')` を `uxScene('disaster')` に替える 1 行は、まとめ役が W4S のあとで入れる） |
 
 ※ はこの段で足した曲。`map`・`report`・`fanfare` は見本の値のまま。
 
@@ -170,8 +186,27 @@ uxSfx(name: string, opts?: { pitch?: number; voice?: number; step?: number }): v
   - `dig`：短く切った動機と休みで、掘る手の拍を作る。太鼓は半分の速さで重く、裏拍につるはしの「チッ」。
   - `board`：歩みの拍。付点の弾みをくり返し、分散和音を入れずに乾いた響きにする。
   - `title`：地図の曲の主題を、ゆっくり・三角波で。
-- **場面の切り替えは小節の頭**。前の曲の残り（伸ばした音の終わり）を 0.3 秒で消し、次の曲は別の出口から頭を鳴らす（短いクロスフェード。やまびこは次の曲へまたがる）。
+- **場面の切り替えは小節の頭**（発掘 `dig` と報告 `report` は、出入りとも**次の拍の頭**：頼んでから 0.5 秒まで。`BEAT_SONGS`・`Music.cueBeat`）。前の曲の残り（伸ばした音の終わり）を 0.3 秒で消し、次の曲は別の出口から頭を鳴らす（短いクロスフェード。やまびこは次の曲へまたがる）。
 - 本体の場面は、`p1/main.ts` の `uxSceneNow()` が出ている画面から読む（1 秒に 4 回）。**新しい画面は `uxScene('report')` のように自分から指定できる**（返り値を呼ぶと元へ戻る。こちらが優先）。
+
+### 5-1b. 曲の色と環境音（束 Q・W2D。所見 R5-14）
+
+曲を増やさずに、場面の色を層と音色で変える（`core.ts` の `colorOf`。本体が `mood`・`ambient` を渡す）。
+
+| いつ | 変えること |
+|---|---|
+| 会話のあいだ（`.isl-talk` が出ている） | 地図の曲を 2 層に落とし、角を丸める（BGM の低域フィルタ 6.2k → 2.5kHz。0.12 秒でなめらかに） |
+| 炎上・赤字（資金がマイナス） | 2 層に落とす |
+| 数え上げ・判定（`uxDuck()`。いまは制覇の判定のあいだ） | 曲を 0.6 倍（−4.4dB）。月次報告の数え上げ・発表の判定は、報告の束（W2C）が `uxDuck()` を呼ぶ |
+
+環境音（`ambient.ts`。環境のバス。音量は設定の「環境音」0〜10・はじめ 6。BGM・効果音とは別のつまみ）：
+
+| 環境音 | いつ | 作り |
+|---|---|---|
+| 波 | 地図（画面を開いていないとき） | 低くしたノイズ → 低域フィルタ 520Hz。音量 7.3 秒・フィルタ 11.1 秒の 2 つの揺れで寄せては返す |
+| 槌 | 工房（作業台の画面）・発掘の画面 | 曲の 2 拍に 1 回「コン」（帯域ノイズ 2.3〜2.7kHz の頭＋三角波の胴）。左右に振る |
+
+曲との差は `tools/R5/audio-measure.cjs` の描き出しで測る（表は `impl/W2D.md`）。**耳では聞いていない。**
 
 ### 5-2. 地図の曲の層（会社の勢い）
 
@@ -205,7 +240,7 @@ uxSfx(name: string, opts?: { pitch?: number; voice?: number; step?: number }): v
 
 ## 6. 設定
 
-- 入のとき、設定の音の欄は「BGM の音量」「効果音の音量」「消音」。押すたびに次の段へ（0 → 2 → 4 → 6 → 8 → 10 → 0）。値は 0〜10 で持つ（見本のつまみと同じ目盛り）。
+- 入のとき、設定の音の欄は「BGM の音量」「効果音の音量」「環境音」（束 Q・W2D。保存は `uxAmb`。動かすまで項目を作らない）「消音」。押すたびに次の段へ（0 → 2 → 4 → 6 → 8 → 10 → 0）。値は 0〜10 で持つ（見本のつまみと同じ目盛り）。
 - はじめの値は見本と同じ **BGM 7・効果音 8**。音量は 2 乗で効く。
 - 保存先は今の音の設定と同じ鍵（`mycryptoisland.p1.sound`）。省略できる項目 `uxBgm`・`uxSe`・`uxMute` を足すだけで、今の項目（`bgm`・`se`）は書き換えない。セーブの版は上げていない。
 - **古い設定では、今の入り切りを引き継ぐ**：BGM を消していたら BGM 0、流していたら 7。効果音も同じ（消していたら 0、出していたら 8）。

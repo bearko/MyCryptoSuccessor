@@ -77,6 +77,8 @@ export interface Ctx {
   sfx?: (k: Sfx, gain?: number, rate?: number) => void;
   /** スキルツリーを開く（focus：枝の key かスキルの id。そのパネルを真ん中に） */
   skills?: (focus?: string) => void;
+  /** 束 Q（W2D）：雇った（その月のはじめての採用ならお祝いの札。出したら true＝「仲間になりました」のお知らせは出さない） */
+  hired?: (hero: number) => boolean;
   /** ほかのランドセクタへ移った（land.ts の moveTo のあと） */
   moved?: (target: string, fresh: boolean, manager: number | null) => void;
   /** 被災した町の復興を任せた（ランドマップ。マインちゃんの一言・1 回だけ） */

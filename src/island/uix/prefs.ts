@@ -18,8 +18,10 @@ export interface UxPrefs {
   crt: boolean;
   /** 振動（振動の無い端末では何も起きない）。束 Q・W1E（所見 R5-16） */
   buzz: boolean;
+  /** 演出の長さ：ふつう（2 回目・3 つ目から短い版）／短く（1 回目から短い版）。束 Q・W2D（所見 R5-08） */
+  cut: 'normal' | 'short';
 }
-export const PREFS_DEF: UxPrefs = { text: 100, calm: 'auto', cvd: false, talk: 2, crt: true, buzz: true };
+export const PREFS_DEF: UxPrefs = { text: 100, calm: 'auto', cvd: false, talk: 2, crt: true, buzz: true, cut: 'normal' };
 /** 吹き出しの速さ（1 秒あたりの字数。0：すぐ全部） */
 export const TALK_CPS: Record<UxPrefs['talk'], number> = { 1: 16, 2: 26, 3: 48, 4: 0 };
 
@@ -38,6 +40,7 @@ export function cleanPrefs(raw: unknown): UxPrefs {
     talk: r.talk === 1 || r.talk === 3 || r.talk === 4 ? r.talk : 2,
     crt: r.crt !== false,
     buzz: r.buzz !== false,
+    cut: r.cut === 'short' ? 'short' : 'normal',
   };
 }
 /** 動きを減らすか：設定が入、または自動で端末の設定が「減らす」 */

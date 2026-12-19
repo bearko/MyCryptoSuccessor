@@ -125,7 +125,7 @@ describe('復興（掘りきった荒れ地）', () => {
 
   it('20 セクタとも（Rare の町 ①：Rare の 4 つ・段 H1：Epic の 3 つも）、復興した土地へ小道が通る（町の建物で塞がれない）', () => {
     for (const id of Object.keys(DIG_SITES)) {
-      const s = newP1(7, id.startsWith('e') ? 'E' : id.startsWith('r') ? 'R' : id.startsWith('u') ? 'U' : 'C', id);
+      const s = newP1(7, id.startsWith('l') ? 'L' : id.startsWith('e') ? 'E' : id.startsWith('r') ? 'R' : id.startsWith('u') ? 'U' : 'C', id);
       s.money = 1e8;
       setLevel(s, 'dig_deep', 5);
       setLevel(s, 'dig_power', 5);

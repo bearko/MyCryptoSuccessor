@@ -88,7 +88,8 @@ describe('方針の表（data.ts の POLICIES）', () => {
   it('全社 10〜14（はじめから 7）・事業別は部門ごとに 2〜3（経営企画は全社方針）。名前は重ならない', () => {
     const corp = POLICIES.filter((p) => p.kind === 'corp');
     expect(corp.length).toBeGreaterThanOrEqual(10);
-    expect(corp.length).toBeLessThanOrEqual(14);
+    // 束 Q・W4C：Legendary の都の石板 2 枚で「後継者の育成計画」（全社方針 15 枚目）
+    expect(corp.length).toBeLessThanOrEqual(15);
     expect(corp.filter((p) => p.open.k === 'start').map((p) => p.id)).toEqual(['balance', 'profit', 'growth', 'brand', 'people', 'customer', 'research']);
     for (const d of DEPTS) {
       const n = POLICIES.filter((p) => p.kind === 'dept' && p.dept === d.id).length;
@@ -101,8 +102,8 @@ describe('方針の表（data.ts の POLICIES）', () => {
     expect(new Set(POLICIES.map((p) => p.name)).size).toBe(POLICIES.length);
     expect(new Set(POLICIES.map((p) => p.id)).size).toBe(POLICIES.length);
   });
-  it('32 枚の石板はどれも、ちょうど 1 つの方針を開く（ノウハウの一節つき）。部門の「経営方針」パネルも 1 つずつ', () => {
-    expect(TABLETS.length).toBe(32);
+  it('34 枚の石板はどれも、ちょうど 1 つの方針を開く（ノウハウの一節つき）。部門の「経営方針」パネルも 1 つずつ', () => {
+    expect(TABLETS.length).toBe(34);
     for (const tab of TABLETS) {
       const xs = POLICIES.filter((p) => p.open.k === 'tablet' && p.open.ids.includes(tab.id));
       expect(xs.length, tab.id).toBe(1);

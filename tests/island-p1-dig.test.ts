@@ -127,8 +127,9 @@ const findIn = (L: DigLayout, f: (it: DigItem) => boolean) => L.finds.find((x) =
 const digSectors = Object.keys(DIG_SITES);
 
 describe('荒れ地（未開拓エリア）の配置', () => {
-  it('発掘場のある 20 セクタ（C 8・U 5・R 4・E 3）に 2 × 2 の荒れ地が 4 か所（合計 16 マス）。重ならない・地図の内側・道路に面していない。Legendary は無し', () => {
-    expect(digSectors).toHaveLength(20);
+  it('発掘場のある 21 セクタ（C 8・U 5・R 4・E 3・L 1）に 2 × 2 の荒れ地が 4 か所（合計 16 マス）。重ならない・地図の内側・道路に面していない', () => {
+    // 束 Q・W4C：Legendary の都にも荒れ地
+    expect(digSectors).toHaveLength(21);
     for (const id of digSectors) {
       const sp = wasteSpots(id);
       expect(sp, id).toHaveLength(WASTE.count);
@@ -146,7 +147,9 @@ describe('荒れ地（未開拓エリア）の配置', () => {
       // 4 つの象限に 1 つずつ（画面で見た向きの名前が全部ちがう）
       expect(new Set(sp.map((_, k) => wasteName(id, k))).size, id).toBe(4);
     }
-    expect(wasteSpots('l1')).toEqual([]);
+    // 束 Q・W4C：Legendary の都にも荒れ地 4 か所（発掘場の無いセクタは無い）
+    expect(wasteSpots('l1')).toHaveLength(4);
+    expect(wasteSpots('zz')).toEqual([]);
     expect(wasteName('c1', 0)).toBe('北の荒れ地');
   });
 
@@ -202,8 +205,10 @@ describe('荒れ地の正面の壁（発掘場）', () => {
     for (const L of u) expect([L.tier, L.w, L.h, L.depth]).toEqual(['U', 7, 9, 4]);
     for (const L of digLayouts('r1')) expect([L.tier, L.w, L.h, L.depth]).toEqual(['R', 7, 9, 5]);
     for (const L of digLayouts('e1')) expect([L.tier, L.w, L.h, L.depth]).toEqual(['E', 7, 9, 6]);
-    expect(digLayout('l1')).toBeNull();
-    expect(newP1(1, 'L', 'l1').dig).toBeNull();
+    // 束 Q・W4C：Legendary の都の壁は Epic と同じ 6 層
+    for (const L of digLayouts('l1')) expect([L.tier, L.w, L.h, L.depth]).toEqual(['L', 7, 9, 6]);
+    expect(newP1(1, 'L', 'l1').dig?.sector).toBe('l1');
+    expect(digLayout('zz')).toBeNull();
   });
 
   it('配置はセクタの種から決まり、ゲームの種が違っても同じ（何度遊んでも同じ配置）', () => {
@@ -225,7 +230,7 @@ describe('荒れ地の正面の壁（発掘場）', () => {
         if (topics.length) {
           const tid = (topics[0].item as { id: number }).id;
           expect(L.topic).toBe(tid);
-          expect(topics[0].layer, `${id} ${tid}`).toBe(DIG_BALANCE.topicLayer[id.startsWith('e') ? 'E' : id.startsWith('r') ? 'R' : id.startsWith('u') ? 'U' : 'C'][DIG_SITES[id].topics.indexOf(tid)]);
+          expect(topics[0].layer, `${id} ${tid}`).toBe(DIG_BALANCE.topicLayer[id.startsWith('l') ? 'L' : id.startsWith('e') ? 'E' : id.startsWith('r') ? 'R' : id.startsWith('u') ? 'U' : 'C'][DIG_SITES[id].topics.indexOf(tid)]);
           all.push(tid);
         } else expect(L.topic).toBeNull();
         // お題以外の出土品は、そのセクタの finds から（何度も出る）
@@ -245,7 +250,7 @@ describe('荒れ地の正面の壁（発掘場）', () => {
       // 1 か所の出土品の数は、v10 の断面（Common 140 マス・Uncommon 168 マス × エクステ 24%・素材 14%）と同じくらい
       const per = (k: DigItem['kind']) => Ls.flatMap((L) => L.finds).filter((f) => f.item.kind === k).length / Ls.length;
       // Epic（段 H1）は層が 6 枚で、1 枚あたりの割合を少し下げた（1 か所の数は Rare より少し多い）
-      const old = Ls[0].tier === 'C' ? 140 : Ls[0].tier === 'E' ? 190 : 168;
+      const old = Ls[0].tier === 'C' ? 140 : Ls[0].tier === 'E' || Ls[0].tier === 'L' ? 190 : 168;
       expect(per('ext'), id).toBeGreaterThan(old * 0.24 * 0.75);
       expect(per('ext'), id).toBeLessThan(old * 0.24 * 1.3);
       expect(per('mat'), id).toBeGreaterThan(old * 0.14 * 0.65);
@@ -260,10 +265,10 @@ describe('荒れ地の正面の壁（発掘場）', () => {
     for (const t of topics) expect(finds.has(t)).toBe(false);
     for (const [id, x] of Object.entries(DIG_SITES)) {
       expect([x.topics.length, x.finds.length], id).toEqual(id.startsWith('c') ? [3, 8] : [4, 10]);
-      for (const e of [...x.topics, ...x.finds]) expect(Math.floor(e / 1000), `${id} ${e}`).toBe(id.startsWith('c') ? 1 : id.startsWith('u') ? 2 : id.startsWith('r') ? 3 : 4);
+      for (const e of [...x.topics, ...x.finds]) expect(Math.floor(e / 1000), `${id} ${e}`).toBe(id.startsWith('c') ? 1 : id.startsWith('u') ? 2 : id.startsWith('r') ? 3 : id.startsWith('e') ? 4 : 5);
     }
-    // 石板は C 8 枚・U 10 枚・R 8 枚（Rare の町 ①）・E 6 枚（段 H1）
-    expect(TABLETS.filter((x) => !x.soon)).toHaveLength(32);
+    // 石板は C 8 枚・U 10 枚・R 8 枚（Rare の町 ①）・E 6 枚（段 H1）・L 2 枚（束 Q・W4C）
+    expect(TABLETS.filter((x) => !x.soon)).toHaveLength(34);
     expect(TABLETS.filter((x) => x.soon)).toHaveLength(0);
   });
 
@@ -630,6 +635,7 @@ describe('発掘隊（仕事「発掘」）', () => {
 
   it('発掘場の無いセクタでも、発掘の仕事には就けない（段 DIG3：no-task）', () => {
     const s = newP1(1, 'L', 'l1');
+    s.dig = null;
     expect(assign(s, 10001, 'dig')).toBe('no-task');
   });
 });
