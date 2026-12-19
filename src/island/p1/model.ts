@@ -168,7 +168,12 @@ import type { StoryState } from './story';
 import { capitalConquer, capitalDay, capitalMonth, capitalMoveMul, capitalPull, capitalWon, inCapital, type CapDay, type CapitalState, type DuelLog } from './capital';
 import type { FinaleState } from './finale';
 import { deptLevel } from './dept';
+import { landslideOf } from './goallamps';
+import { tplTick, type TownShape, type TplRun } from './template';
+import type { SurplusRun } from './surplus';
+import type { VoiceState } from './townvoice';
 import { repairTop, saveBroken } from './savefix';
+import { unit } from './slice';
 
 export type Ground = 'grass' | 'road';
 export type Owner = 'me' | 'town' | string;
@@ -401,6 +406,10 @@ export interface Report {
   stall?: Stall;
   /** 締めの時点で続けて 1 位の月の数（制覇の「いま 1 / 2」）。以前のセーブには無い */
   streak?: number;
+  /** 束 Q（W3A）：圧勝（1 位で、売上が 2 位の MARKET.landslide 倍以上）。2 位の何倍か。この月で「1 位を守る」を満たした */
+  landslide?: number;
+  /** 束 Q（W3A）：この月の締めで、余った資金を割り振った結果（p1/surplus.ts の allocate。無くてよい項目） */
+  alloc?: SurplusRun;
   /** この月に他社の反撃が始まった（宣伝を始めた他社＝その月の 2 位・月数） */
   rally?: { by: string; months: number };
   /**
@@ -475,6 +484,16 @@ export interface Report {
 export interface Flags {
   /** 市場データを開いた */
   data: boolean;
+  /** 束 Q（W3A）：前の町の最後の形（land.ts の moveTo が町を離れる直前に。template.ts。無くてよい項目） */
+  tplShape?: TownShape;
+  /** 束 Q（W3A）：型で開業の予約（工事待ち・あとでの手。template.ts の tplTick が毎日打つ。無くてよい項目） */
+  tpl?: TplRun;
+  /** 束 Q（W3A）：型で開業した町（2 度出さない。無くてよい項目） */
+  tplDone?: string[];
+  /** 束 Q（W3A）：余った資金の毎月の割り振り（%。0〜50・既定 0＝しない。p1/surplus.ts。無くてよい項目） */
+  surplusPct?: number;
+  /** 束 Q（W3A）：町の声（月に出した本数・最近の文。p1/townvoice.ts。無くてよい項目） */
+  voice?: VoiceState;
   /** 束 Q（W2C）：設定「小さな提案も自分で決める」（入なら、部長は小さな提案を実行せずにカードで上げる。headrun.ts。無くてよい項目・既定は切） */
   selfDecide?: boolean;
   /** 束 Q（W3C）：はじめて Rare の町に出店した日と、知らせた段（unlock.ts。無くてよい項目：無いセーブで Rare 以上にいれば全部開いた状態） */
@@ -1757,6 +1776,19 @@ export function tutSpot(s: P1State, id: string): [number, number, Dir] | null {
   return pick;
 }
 
+/**
+ * 束 Q（W1C2）：建てられる区画（上の行から、左から）と、その最初の向き。allowedDirs(s, id, i, j) を全部のマスで見たものと同じ。
+ * 重い日の小分け（slice.ts）の単位（打ち手の見込みが、やり直しのたびに全部のマスを見直さないように）
+ */
+export const lotsFor = unit('lotsFor', (s: P1State, id: string): [number, number, Dir][] => {
+  const out: [number, number, Dir][] = [];
+  for (let j = 0; j < s.n; j++)
+    for (let i = 0; i < s.n; i++) {
+      const dirs = allowedDirs(s, id, i, j);
+      if (dirs.length) out.push([i, j, dirs[0]]);
+    }
+  return out;
+}, (s, id) => `${s.day}|${s.buildings.length}|${id}`, { memo: true });
 /** ignore：動かす建物（その建物のマスは空いているとみなし、形はその建物の段の形。段 FACTORY1a） */
 export function allowedDirs(s: P1State, id: string, i: number, j: number, ignore?: number): Dir[] {
   const mv = ignore != null ? s.buildings.find((b) => b.uid === ignore) : undefined;
@@ -3570,7 +3602,9 @@ export interface Offer {
  * 段 SALES1：自社のお店が 2 軒以上なら、重なった所の引きを SALES1.overlap だけ足し合わせ（ドミナント出店で全部）、通りがかりの客（SALES1.walk）は
  * お店ごとに他社とだけ比べる（splitHome）。同じ所に自社のお店を固めると取り合いは残るが、前（いちばん来やすい 1 軒ぶんだけ）よりは増える。
  */
-export function capture(s: P1State, key: string, offers: Offer[]): number[] {
+// 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
+export const capture = unit('capture', capture0, (s, key, offers) => `${s.day}|${key}|${offers.length}`);
+function capture0(s: P1State, key: string, offers: Offer[]): number[] {
   // Rare の町 ②：店ごとの商圏（距離の重みが強く、その商品を売らない他社の店もお客さんを引き寄せる）
   if (s.area) return captureR(s, key, offers);
   const out = offers.map(() => 0);
@@ -3873,7 +3907,9 @@ function captureR(s: P1State, key: string, offers: Offer[]): number[] {
  * 町の店ごとの取り分（商品によらない「お客さんがどの店に来るか」）：自社の店（myStorePull）・他社の店（rivalStorePull）・extra（下見の店。自社）。
  * noMine：自社の店を入れない（開店のときの取り分）
  */
-export function areaShares(s: P1State, extra: { i: number; j: number; w: number }[] = [], noMine = false): { mine: Record<number, number>; stores: Record<number, number>; extra: number[]; me: number } {
+// 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
+export const areaShares = unit('areaShares', areaShares0, (s, extra = [], noMine = false) => `${s.day}|${s.buildings.length}|${extra.length}|${noMine}`);
+function areaShares0(s: P1State, extra: { i: number; j: number; w: number }[] = [], noMine = false): { mine: Record<number, number>; stores: Record<number, number>; extra: number[]; me: number } {
   const mine = noMine ? [] : myShops(s).map((b) => ({ b, w: myStorePull(s, b) })).filter((x) => x.w > 0);
   const rs = rivalStores(s);
   const offers: AreaOffer[] = [...mine.map((x) => ({ i: x.b.i, j: x.b.j, w: x.w, g: 'me' })), ...extra.map((x) => ({ ...x, g: 'me' })), ...rs.map((b) => ({ i: b.i, j: b.j, w: rivalStorePull(s, b.owner, b.uid), g: b.owner }))];
@@ -3890,7 +3926,9 @@ export function areaShares(s: P1State, extra: { i: number; j: number; w: number 
  * 答えは areaShares(s, [x]).me・.extra[0] とまったく同じ：同じ並び（自社の店 → 下見 → 他社の店）・同じ式・同じ足し算の順。
  * 変わらない店の来やすさ（住む場所 × 店）を 1 回だけ計算して使い回す（前は候補ごとに全部計算し直していた）
  */
-export function areaSharesEach(s: P1State, extras: { i: number; j: number; w: number }[]): { me: number; extra: number }[] {
+// 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
+export const areaSharesEach = unit('areaSharesEach', areaSharesEach0, (s, xs) => `${s.day}|${s.buildings.length}|${xs.length}|${xs[0]?.i},${xs[0]?.j}`);
+function areaSharesEach0(s: P1State, extras: { i: number; j: number; w: number }[]): { me: number; extra: number }[] {
   if (!extras.length) return [];
   const mine = myShops(s).map((b) => ({ b, w: myStorePull(s, b) })).filter((x) => x.w > 0);
   const rs = rivalStores(s);
@@ -4445,6 +4483,8 @@ export function step(s: P1State): DayResult {
     }
   }
 
+  // 束 Q（W3A）：前の町の型で開業の予約（工事の終わった手・払えるようになった手）
+  if (s.flags.tpl) tplTick(s);
   // 段 FACTORY1a：工房の建て替え（そのあいだも前の形で作り続ける。終わった日に形と台の数が替わる）
   for (const b of s.buildings)
     if (b.owner === 'me' && b.up && b.left <= 0 && --b.up.left <= 0) {
@@ -5166,6 +5206,12 @@ export function endMonth(s: P1State): Report {
   const top = rank === 1 && revenue > 0;
   const wasTop = (s.topStreak ?? 0) > 0;
   s.topStreak = top ? (s.topStreak ?? 0) + 1 : 0;
+  // 束 Q（W3A・R1-09）：圧勝なら、その月で「1 位を守る」を満たす（2 か月目を待たない。都には当てない。p1/goallamps.ts）
+  const ls = top ? landslideOf(s, area) : null;
+  if (ls != null) {
+    s.topStreak = Math.max(s.topStreak, TOP_STREAK);
+    report.landslide = ls;
+  }
   report.streak = s.topStreak;
   s.rally = Math.max(0, (s.rally ?? 0) - 1);
   if (top && !wasTop) {
@@ -6001,7 +6047,9 @@ function haulDays(s: P1State, st: Staff): number {
 
 /** お店の棚に商品があるとして、ひと月に売れそうな数（いまの売り場の強さ・認知度・ライバルで） */
 /** その商品を自社のお店（無ければ区画の真ん中のお店 1 軒）に並べたときの、ひと月に売れる見込みの数 */
-export function sellEstimate(s: P1State, key: string, r: Rar = 'C'): number {
+// 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
+export const sellEstimate = unit('sellEstimate', sellEstimate0, (s, key, r = 'C') => `${s.day}|${key}|${r}`, { memo: true });
+function sellEstimate0(s: P1State, key: string, r: Rar = 'C'): number {
   const rv = rivalOffers(s, key);
   const shops = myShops(s);
   const g = goodsMul(s, key, r) * knownOf(s, key);
@@ -6016,7 +6064,9 @@ export function sellEstimate(s: P1State, key: string, r: Rar = 'C'): number {
  * 重なりの足し合わせ・通りがかりの客のぶん増える）。
  * mul：自社の売り場の強さに掛ける倍率（打ち手の見込み用）
  */
-function potentialOf(s: P1State, mul = 1) {
+// 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
+const potentialOf = unit('potentialOf', potentialOf0, (s, mul = 1) => `${s.day}|${s.buildings.length}|${mul}`, { memo: true });
+function potentialOf0(s: P1State, mul = 1) {
   let units = 0;
   let yen = 0;
   const byKey: Record<string, number> = {};
@@ -6299,7 +6349,9 @@ export interface WhatIf {
 }
 
 /** 販売の数字と売上（処理力で頭打ちなら、その割合で売上も縮める） */
-export function sellNow(s: P1State, mul = 1): { units: number; yen: number } {
+// 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
+export const sellNow = unit('sellNow', sellNow0, (s, mul = 1) => `${s.day}|${s.buildings.length}|${mul}`, { memo: true });
+function sellNow0(s: P1State, mul = 1): { units: number; yen: number } {
   const pot = potentialOf(s, mul);
   const cap = displayCap(s);
   const units = Math.min(pot.units, cap);
@@ -6313,7 +6365,9 @@ const withShops = (s: P1State, shops: Record<number, ShopState>): P1State => ({ 
  * 打ち手ごとの見込み：候補を状態の写しに仮に当てて、販売の数字（salesPotential と処理力の小さいほう）を計算し直す。
  * 純粋関数（s は書き換えない）。効き目の大きい順
  */
-export function sellWhatIf(s: P1State): WhatIf[] {
+// 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
+export const sellWhatIf = unit('sellWhatIf', sellWhatIf0, (s) => `${s.day}|${s.buildings.length}`, { memo: true });
+function sellWhatIf0(s: P1State): WhatIf[] {
   const base = sellNow(s);
   const out: WhatIf[] = [];
   const add = (w: Omit<WhatIf, 'units' | 'yen' | 'ok'>, after: { units: number; yen: number }) => {
@@ -6364,12 +6418,9 @@ export function sellWhatIf(s: P1State): WhatIf[] {
     const shelves = top.slice(0, P1B[id].shelves ?? 1).map(pick);
     const hot = hotCells(s);
     let best: { at: [number, number]; r: { units: number; yen: number }; hot: boolean } | null = null;
-    for (let j = 0; j < s.n; j++)
-      for (let i = 0; i < s.n; i++) {
-        const dirs = allowedDirs(s, id, i, j);
-        if (!dirs.length) continue;
+    for (const [i, j, dir] of lotsFor(s, id)) {
         const uid = s.nextUid;
-        const b: PBuilding = { uid, id, i, j, dir: dirs[0], left: 0, owner: 'me' };
+        const b: PBuilding = { uid, id, i, j, dir, left: 0, owner: 'me' };
         const sh: ShopState = { uid, shelves, staff: from.staff, part: from.part, storage: {}, shelf: {}, sat: 1, carry: {}, rev: 0, cost: 0, last: null, aw: 1 };
         const r = sellNow({ ...withShops(s, { [uid]: sh }), buildings: [...s.buildings, b] });
         const isHot = hot.has(j * s.n + i);
@@ -6449,7 +6500,9 @@ export function buyMonthAll(s: P1State): number {
 }
 
 /** exact：数字を丸めない（監査・見込みの比べ用）。noSell：④ 販売を計算しない（見込みの比べで、ほかの段だけ要るとき） */
-export function stageCaps(s: P1State, exact = false, noSell = false): Record<Stage, StageCap> {
+// 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
+export const stageCaps = unit('stageCaps', stageCaps0, (s, exact = false, noSell = false) => `${s.day}|${s.buildings.length}|${exact}|${noSell}`, { memo: true });
+function stageCaps0(s: P1State, exact = false, noSell = false): Record<Stage, StageCap> {
   const R = (v: number) => (exact ? v : Math.round(v));
   const plan = craftPlan(s);
   // 調達：調達係の月の量で、作業台の要る素材をどれだけまかなえるか（調達係がいなければ手元の素材だけ）。
@@ -6656,7 +6709,9 @@ function putPerson(c: P1State, p: { hero: number; hire: boolean }, task: Task, t
  * 段ごとの打ち手の見込み（効き目の大きい順）：設備投資の次の段・取れるスキル・人を置く を写しに当てて、stageCaps を計算し直す。
  * ④ 販売は sellWhatIf（直前の販売の内訳と同じ）。純粋関数（s は書き換えない）。docs/ISLAND_PHASE1.md「見込みつきの打ち手」
  */
-export function whatIf(s: P1State, stage: Stage): StageIf[] {
+// 束 Q（W1C2）：重い日の小分け（slice.ts）の単位
+export const whatIf = unit('whatIf', whatIf0, (s, stage) => `${s.day}|${stage}`, { memo: true });
+function whatIf0(s: P1State, stage: Stage): StageIf[] {
   if (stage === 'sell') return sellWhatIf(s).map((w) => ({ stage, move: { kind: 'sell', w } as StageMove, units: w.units, ok: w.ok }));
   const base = stageCaps(s, true, true)[stage];
   const b0 = base.stopped ? 0 : base.perMonth;

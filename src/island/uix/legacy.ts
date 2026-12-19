@@ -9,7 +9,7 @@
  */
 import { t } from '../../i18n';
 import { el } from './dom';
-import { coinsFly, lastPress, pressMark, pressOrigin, ripple, wipe } from './fx';
+import { coinsFly, lastPress, pressMark, pressOrigin, ripple, wipe, WIPE_QUICK } from './fx';
 import { ux } from './hooks';
 import { uxIcon } from './icons';
 import { KEY_ATTR, PRESS_MIN_MS, uxLever, vibrate } from './parts';
@@ -140,13 +140,15 @@ export function installLegacy() {
         e.classList.remove('ux-wait');
         syncDim();
       },
-      { label: wipeLabel(title) },
+      // 束 Q（W1C2）：ふだんの出入りは短い幕（字の札なし。行き先の名前は札の見出しで分かる）
+      { ...WIPE_QUICK.open, label: '' },
     );
+    void title;
   };
   ux.sheetLeave = (e, fn) => {
     const started = deferClose(
       e,
-      (mid) => void wipe(pressOrigin(), mid, { reverse: true, label: t('地図', 'Map') }),
+      (mid) => void wipe(pressOrigin(), mid, { reverse: true, ...WIPE_QUICK.close }),
       fn,
     );
     if (started) uxSfx('close');

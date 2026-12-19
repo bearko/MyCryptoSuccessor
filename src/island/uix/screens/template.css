@@ -1,0 +1,60 @@
+/* 束 Q（W3A）：前の町の型で開業の 1 枚（docs/ISLAND_UIX.md「画面：前の町の型で開業」）。
+   セレクタはすべて html.is-uxc の内側。class の接頭辞は uxb-tpl-。角は丸めない・字は 12px 以上（日本語 16px）・押せる物は 44px 以上。
+   行と費用の並びは確かめの 1 枚（moveconfirm.css の uxb-mv-）と同じ部品。 */
+html.is-uxc .uxb-tpl-host {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+html.is-uxc .uxb-tpl-town {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-k0);
+}
+html.is-uxc .uxb-tpl-tag {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--ux-paper, #f4ecd4);
+}
+html.is-uxc .uxb-tpl-pic {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-k0);
+}
+html.is-uxc .uxb-tpl-pic img {
+  max-width: 40px;
+  max-height: 40px;
+  image-rendering: pixelated;
+}
+html.is-uxc .uxb-tpl-card {
+  min-height: 52px;
+}
+html.is-uxc .uxb-tpl-card .uxp-card-desc {
+  white-space: normal;
+}
+html.is-uxc .uxb-tpl-self {
+  min-height: 44px;
+}
+/* 地図を見せる：スマホは 1 枚を下 6 割に（上に選んだ置き場所が光る）、PC は右に寄せる（左に地図） */
+html.is-uxc #isl-ui .uxp-drawer.uxb-tpl {
+  background: rgba(9, 11, 24, 0.28);
+}
+@media (max-width: 599px) {
+  html.is-uxc #isl-ui .uxp-drawer.uxb-tpl {
+    padding-top: calc(var(--ux-safe-t) + 38vh);
+  }
+}
+@media (min-width: 600px) {
+  html.is-uxc #isl-ui .uxp-drawer.uxb-tpl {
+    justify-content: flex-end;
+  }
+  html.is-uxc #isl-ui .uxp-drawer.uxb-tpl .uxp-drawer-box {
+    max-width: 480px;
+  }
+}

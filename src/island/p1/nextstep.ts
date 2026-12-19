@@ -14,6 +14,8 @@ import { DEF } from '../defs';
 import { clearGoal, gateToll, has, myShops, recipeOf, type P1State } from './model';
 import { digDue, planMoves, type Move } from './planmoves';
 import { capitalLine, duelLast } from './capital';
+import { lampItems, lampsOf } from './goallamps';
+import { surplusOf } from './surplus';
 
 export type NextState = 'done' | 'booked' | 'todo';
 export interface NextItem {
@@ -35,7 +37,9 @@ export type NextGo =
   | { k: 'gate' }
   | { k: 'land' }
   /** 束 Q（所見 W5Q1-04）：発掘との出会いの途中：光っている荒れ地へ寄って吹き出しを開く／スキルツリーを開く */
-  | { k: 'meet' };
+  | { k: 'meet' }
+  /** 束 Q（W3A）：余った資金の行き先の 1 枚 */
+  | { k: 'surplus' };
 export interface NextStep {
   kind: 'learn' | 'rescue' | 'move' | 'goal';
   title: string;
@@ -86,6 +90,9 @@ export function learnItems(s: P1State): NextItem[] {
 
 /** 町の制覇までの残り（R1-08）：1 位 N / 2 か月・発表の準備（お題）N / M */
 export function goalItems(s: P1State): NextItem[] {
+  // 束 Q（W3A）：手引きのあとは「3 つの灯」（1 位を取る・1 位を守る・研究成果を発表する）
+  const lp = lampsOf(s);
+  if (lp) return lampItems(lp);
   const g = clearGoal(s);
   const out: NextItem[] = [{ label: t(`エリア 1 位を ${TOP_STREAK} か月（いま ${Math.min(g.streak, TOP_STREAK)} / ${TOP_STREAK}）`, `#1 for ${TOP_STREAK} months (${Math.min(g.streak, TOP_STREAK)} / ${TOP_STREAK})`), st: g.top ? 'done' : 'todo' }];
   if (g.all > 0) out.push({ label: g.present ? t('研究成果を発表した', 'Findings presented') : t(`発表の準備：お題 ${g.got} / ${g.all}`, `Findings: targets ${g.got} / ${g.all}`), st: g.present ? 'done' : g.got >= g.all ? 'booked' : 'todo' });
@@ -138,6 +145,15 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     }
     return { kind: 'goal', title: t('ランドマップで、次の町を選ぶ', 'Pick the next town on the land map'), items: [{ label: t('この町は制覇しました', 'This town is conquered'), st: 'done' as NextState }, ...more], go: { k: 'land' } };
   }
+  // 束 Q（W3A・R1-09）：1 位は守ったのに発表がまだ（発表待ち）：「あと お題 N つ：荒れ地へ」（案内の層の発表への手 stage 'goal' へ）
+  const lp = lampsOf(s);
+  if (lp?.wait && lp.left > 0) {
+    const gm = ms.find((m) => m.stage === 'goal') ?? ms[0];
+    return { kind: 'goal', title: t(`あと お題 ${lp.left} つ：荒れ地へ`, `${lp.left} more targets: to the wasteland`), items: lampItems(lp), go: gm ? { k: 'move', move: gm } : { k: 'ranking' } };
+  }
+  // 束 Q（W3A）：余っている資金（3 か月ぶんの費用＋いちばん高い次の一手をこえた分）の行
+  const spare = surplusOf(s, Math.max(0, ...ms.map((m) => m.cost.money)));
+  const spareItem: NextItem[] = spare > 0 ? [{ label: t(`余っている資金 ${spare.toLocaleString('en-US')} G`, `Spare funds ${spare.toLocaleString('en-US')} G`), st: 'todo' }] : [];
   if (ms.length) {
     const top = ms[0];
     const items: NextItem[] = ms.slice(1, 3).map((m) => ({ label: m.title, st: 'todo' as NextState }));
@@ -145,7 +161,7 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     const digSoon = !!s.monthPause && (meetDig || digDue({ ...s, monthPause: false } as P1State));
     const list = [...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : []), ...items].slice(0, digSoon ? 2 : 3);
     if (digSoon) list.push({ label: t('月が始まったら、荒れ地を掘る（今月の発掘）', 'Once the month starts: dig at a wasteland (this month’s dig)'), st: 'todo' });
-    return { kind: 'move', title: top.title, items: list, go: { k: 'move', move: top } };
+    return { kind: 'move', title: top.title, items: list.concat(spareItem), go: { k: 'move', move: top } };
   }
   // 束 Q（所見 W5Q1-06）：打てる手が無く、最初の建物が工事中：「完成を待つ（あと N 日）」。時間が止まっていれば、押すと月が始まる
   const wait = !myShops(s).length ? s.buildings.filter((b) => b.owner === 'me' && b.left > 0).sort((a, b) => a.left - b.left)[0] : undefined;
@@ -154,6 +170,8 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     const days = Math.max(1, Math.ceil(wait.left));
     return { kind: 'goal', title: t(`${nm}の完成を待つ（あと ${days} 日）`, `Waiting for the ${nm} (${days} days)`), items: s.monthPause ? [{ label: t('押すと時間が進み、工事が進みます', 'Press to let time run; construction continues'), st: 'todo' as NextState }] : [], go: s.monthPause ? { k: 'month' } : null, plain: true };
   }
+  // 打てる手が無く、お金が余っている：行き先を選ぶ 1 枚へ（月末ポーズのあいだは次の月が先）
+  if (spare > 0 && !s.monthPause) return { kind: 'goal', title: t(`余っている資金 ${spare.toLocaleString('en-US')} G：行き先を選ぶ`, `Spare funds ${spare.toLocaleString('en-US')} G: choose where`), items: goalItems(s), go: { k: 'surplus' } };
   const g = clearGoal(s);
   const items = goalItems(s);
   if (s.monthPause) return { kind: 'goal', title: t('次の月へ進む', 'Start the next month'), items, go: { k: 'month' } };

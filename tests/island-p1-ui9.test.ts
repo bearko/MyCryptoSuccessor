@@ -151,7 +151,9 @@ describe('①提案書を開いた時点で承認でなくなっていれば取�
 describe('①短期が損でも承認を推すときは、理由に投資回収期間', () => {
   it('契約金・導入費用で短期がマイナスの承認の提案書は、理由の 1 行に「投資回収期間」か「か月では上回る」', () => {
     let n = 0;
-    for (const seed of [1, 2])
+    // 束 Q（W3A）：圧勝で早く制覇するぶん、最初の町の月が減って、シード 1・2 だけではこの形の提案書が出なくなった。シードをいくつか見る（見つかったら、そこまで）
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      if (n > 0 && seed > 2) break;
       for (const x of months('normal', seed, seed === 1)) {
         const s = load(x);
         s.cards = newCards();
@@ -170,6 +172,7 @@ describe('①短期が損でも承認を推すときは、理由に投資回収�
           }
         }
       }
+    }
     expect(n).toBeGreaterThan(0);
   });
 });

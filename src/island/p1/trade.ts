@@ -5,7 +5,7 @@
 import { t } from '../../i18n';
 import { DEF } from '../defs';
 import { RARE_AREA, rivalDef, P1B, SALES_SKILLS } from './data';
-import { AR, allowedDirs, areaShares, areaSharesEach, has, isVacant, myShops, myShare, myStorePull, newStorePull, reachR, rivalStorePull, rivalStores, roadMul, storeRisk, vacantCost, type AreaStore, type AreaVacant, type P1State, type PBuilding } from './model';
+import { AR, areaShares, areaSharesEach, has, isVacant, lotsFor, myShops, myShare, myStorePull, newStorePull, reachR, rivalStorePull, rivalStores, roadMul, storeRisk, vacantCost, type AreaStore, type AreaVacant, type P1State, type PBuilding } from './model';
 import type { Dir } from '../sim';
 
 /** 支店の名前（1 軒目は本店。ほかは駅・公園の近くか、町の方角で） */
@@ -106,6 +106,8 @@ export interface Candidate {
   gain: number;
   cost: number;
 }
+/** 束 Q（W1C2）：出店の候補地の取り分を、何か所ずつまとめて計算するか */
+const SITE_CHUNK = 24;
 /**
  * 出店の候補地（上位 n）：空き地（道路に面した、よろず屋の置ける所）と空き店舗のうち、新しい店で自社の取り分の合計がいちばん増える所。
  * 近すぎる候補は 1 つにまとめる（2 マス以内）
@@ -117,13 +119,11 @@ export function siteCandidates(s: P1State, n = 3, kind = 'general_store'): Candi
   const all: Candidate[] = [];
   // 束 Q（W1C）R6-02：候補ごとの取り分は、まとめて計算する（areaSharesEach。答えは areaShares(s, [x]) と同じ）
   const vac = s.buildings.filter(isVacant);
-  const lots: { i: number; j: number; dir: Dir }[] = [];
-  for (let j = 0; j < s.n; j++)
-    for (let i = 0; i < s.n; i++) {
-      const dirs = allowedDirs(s, kind, i, j);
-      if (dirs.length) lots.push({ i, j, dir: dirs[0] });
-    }
-  const sh = areaSharesEach(s, [...vac.map((b) => ({ i: b.i, j: b.j, w })), ...lots.map((x) => ({ i: x.i, j: x.j, w }))]);
+  const lots: { i: number; j: number; dir: Dir }[] = lotsFor(s, kind).map(([i, j, dir]) => ({ i, j, dir }));
+  // 束 Q（W1C2）：24 か所ずつ（候補ごとの答えは、ほかの候補に寄らない。重い日の小分けの単位を小さく）
+  const xs = [...vac.map((b) => ({ i: b.i, j: b.j, w })), ...lots.map((x) => ({ i: x.i, j: x.j, w }))];
+  const sh: { me: number; extra: number }[] = [];
+  for (let k = 0; k < xs.length; k += SITE_CHUNK) sh.push(...areaSharesEach(s, xs.slice(k, k + SITE_CHUNK)));
   vac.forEach((b, k) => all.push({ i: b.i, j: b.j, dir: b.dir, vacant: b.uid, own: sh[k].extra, gain: sh[k].me - base, cost: vacantCost(s, kind) }));
   lots.forEach((x, k) => all.push({ i: x.i, j: x.j, dir: x.dir, vacant: null, own: sh[vac.length + k].extra, gain: sh[vac.length + k].me - base, cost: P1B[kind]?.cost ?? 0 }));
   // 空き店舗は工期が短く安いので、同じくらいなら先に

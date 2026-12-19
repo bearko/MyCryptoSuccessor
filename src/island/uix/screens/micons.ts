@@ -90,7 +90,7 @@ export const DEPT_ICO: Record<string, string> = {
 /** 地図の印（困りごと）のアイコン */
 export const MARK_ICO: Record<string, string> = { sell: 'cart', mats: 'box', make: 'hammer', people: 'person', tired: 'zzz', full: 'shelf', vacant: 'shop', cs: 'bubble' };
 /** テロップの種類のアイコン（今の絵文字 → ドット絵） */
-export const NEWS_ICO: Record<string, string> = { '💰': 'coin', '📦': 'box', '⭐': 'star', '🏗': 'hammer', '📣': 'horn', '⚠': 'warn' };
+export const NEWS_ICO: Record<string, string> = { '💰': 'coin', '📦': 'box', '⭐': 'star', '🏗': 'hammer', '📣': 'horn', '⚠': 'warn', '💬': 'bubble' };
 /** キーの字の頭の絵文字 → ドットの絵（今の文言は変えずに、頭の絵だけ替える） */
 export const LABEL_ICO: Record<string, string> = { '🔨': 'hammer', '📜': 'mail', '⛏': 'pick', '🏛': 'office', '🤝': 'tag', '🔒': 'lock', '📖': 'list', '📦': 'box', '🏪': 'shop', '🏚': 'warn', '🌱': 'flag' };
 /** 流れの段（課題の札）のアイコン */

@@ -353,7 +353,8 @@ export function fromPlan(s: P1State, m: Move): Guide {
   if (m.block && s.money >= m.cost.money && (s.rp ?? 0) >= m.cost.rp) return g('fix', `${name}（${m.block}）`, 0, 0, null);
   // 確かめの 1 枚に「払うと、手元がひと月の給料と維持費の半分を切ります」と出る手：立ち上げ・止まりの手でなければ、貯まるまで待つ
   if (m.thin && m.src !== 'setup' && m.src !== 'stall') return g('fix', `${name}（払うと手元が薄い）`, m.cost.money + s.money, 0, () => 'thin');
-  if (m.plan || m.proc) return g('fix', name, m.cost.money, m.cost.rp, () => { const r = runMove(s, m); return r.ok ? null : (r.err ?? 'gone'); });
+  // 束 Q（W3A）：前の町の型で開業（m.tpl）も同じ runMove で打つ
+  if (m.plan || m.proc || m.tpl) return g('fix', name, m.cost.money, m.cost.rp, () => { const r = runMove(s, m); return r.ok ? null : (r.err ?? 'gone'); });
   const go = m.go;
   if (go?.k === 'build') {
     const dir = go.at ? (allowedDirs(s, go.id, go.at[0], go.at[1])[0] as Dir | undefined) : undefined;

@@ -54,6 +54,7 @@ import { bestSell } from './moves';
 import { applyPlan, manualPlan } from './plan';
 import { FLOW_NAME, STAGE_BRANCH, STAGE_HINT, STAGE_HINT_SHORT, STAGE_NAME, levelUpText, reportJam, reportTitle } from './report';
 import { moveGo, moveSub, moveUp, openMove, sellBigUp } from './scm';
+import { noteGo } from './notego';
 import { boughtAsGoods, monthNote, planMoves, planStage } from './planmoves';
 import { monthSum } from './monthsum';
 import { CRAFT_ERR, chooseMake, closeSheet, craftErr, craftable, mineTip, open } from './screens';
@@ -156,6 +157,7 @@ export const uxsDeps = {
   moveUp,
   sellBigUp,
   moveGo,
+  noteGo,
   moveSub,
   openMove,
   planMoves,
