@@ -294,6 +294,26 @@ const WORDS: Partial<Record<Register, [string, string][]>> = {
 };
 /** 文末の記号（！で終える型は「。」を「！」に） */
 const BANG: Partial<Record<Register, boolean>> = { genki: true };
+/** 五段の動詞の連用形の終わり → [終止形の終わり, 未然形の終わり]（要り → 要る・要ら） */
+const GODAN_I: Record<string, [string, string]> = { り: ['る', 'ら'], ち: ['つ', 'た'], み: ['む', 'ま'], び: ['ぶ', 'ば'], ぎ: ['ぐ', 'が'], き: ['く', 'か'], に: ['ぬ', 'な'], い: ['う', 'わ'] };
+const E_ROW = /[えけげせぜてでねべめれへ]$/;
+/** い段で終わる一段の動詞（足ります → 足りる・足りない。五段とまちがえない） */
+const ICHIDAN_I = ['足り', '借り', '降り', '下り', '伸び', '延び', '浴び', '落ち', '満ち', '過ぎ', '起き', '生き', '尽き', '飽き'];
+/**
+ * 「〜ます」「〜ません」の前（連用形）を、終止形（neg=false）か「ない」の前（neg=true）にする（束 Q：「要ります」→「要りる」の崩れ）。
+ * 一段（え段・漢字で終わる：見・居）は そのまま＋る、する（〜し）・来る（〜てき）、五段（り・ち・み…）は活用する
+ */
+export function plainStem(stem: string, neg: boolean): string {
+  if (stem.endsWith('でき')) return neg ? stem : `${stem}る`;
+  if (stem.endsWith('し')) return neg ? stem : `${stem.slice(0, -1)}する`;
+  if (stem.endsWith('てき') || stem === 'き') return `${stem.slice(0, -1)}${neg ? 'こ' : 'くる'}`;
+  if (E_ROW.test(stem) || /[\u4e00-\u9fff]$/.test(stem) || ICHIDAN_I.some((w) => stem.endsWith(w))) return neg ? stem : `${stem}る`;
+  // 居る（「人がいます」「来ています」は前の表で済む）
+  if (stem.endsWith('い') && (stem.length === 1 || /[がはもにて]い$/.test(stem))) return neg ? stem : `${stem}る`;
+  const g = GODAN_I[stem.slice(-1)];
+  if (g) return stem.slice(0, -1) + g[neg ? 1 : 0];
+  return neg ? stem : `${stem}る`;
+}
 /** 1 文の語尾を置き換える（「。」「！」で区切った文ごと） */
 export function voiceSentence(x: string, reg: Register): string {
   if (reg === 'polite' || isEn) return x;
@@ -306,7 +326,11 @@ export function voiceSentence(x: string, reg: Register): string {
         if (body.endsWith(a)) {
           // archaic の「です」→「でござる」は名詞のあとだけ（ひらがなの活用語のあとは「でございます」）
           const b2 = reg === 'archaic' && a === 'です' && /[\u3040-\u309f]$/.test(body.slice(0, -a.length)) ? 'でございます' : b;
-          body = body.slice(0, -a.length) + b2;
+          const stem = body.slice(0, -a.length);
+          // 残りの「〜ます」「〜ません」は動詞の活用に合わせる（「要ります」→「要る」「要らない」。そのまま付けると「要りる」「要りない」）
+          if (a === 'ます' && b2.startsWith('る')) body = plainStem(stem, false) + b2.slice(1);
+          else if (a === 'ません' && reg !== 'archaic') body = plainStem(stem, true) + b2;
+          else body = stem + b2;
           break;
         }
       }

@@ -4,12 +4,12 @@
  * - SIM_SHARD=i/n と SIM_OUT=ファイル があるとき：n 台のうち i 番目の分を回して書き出す
  * - SIM_MERGE=フォルダ があるとき：書き出した結果をまとめて docs/ISLAND_BALANCE.md を書き直す
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SEEDS, tables, observations, writeDoc } from '../scripts/island/sim';
 import { collect, decode, encode, loadShards, merge, saveShard } from '../scripts/island/simshard';
-import { runJob, weakPlan, weakTables, writeWeakDoc, type WeakRun } from '../scripts/island/weak';
+import { guideDocText, guidePlan, GUIDE_BEGIN, GUIDE_END, runJob, weakPlan, weakTables, writeWeakDoc, type WeakRun } from '../scripts/island/weak';
 
 const SHARD = process.env.SIM_SHARD;
 const MERGE = process.env.SIM_MERGE;
@@ -35,6 +35,38 @@ describe('計測を分けて回す道具', () => {
     expect(back.e[3]).toBe(Infinity);
     expect(back.f).toEqual({ g: 'x', h: [] });
     expect(back.i).toBeNull();
+  });
+
+  it('物差しの表（R2-12）は、いつもの計測の後ろに書き、2 回目は同じ所を書き換える', () => {
+    const run = (kind: string, seed: number, months: number | null): WeakRun => ({
+      kind,
+      seed,
+      months: [
+        { sector: 'c1', m: 1, money: -5, stagnant: true } as WeakRun['months'][number],
+        { sector: 'c1', m: 2, money: 10, stagnant: false } as WeakRun['months'][number],
+      ],
+      towns: [{ id: 'c1', arrived: 0, months, first: 1, clearedDay: months != null ? 60 : null, left: null }],
+      done: false,
+      stop: '',
+      days: 60,
+      redMonths: 1,
+      minMoney: -5,
+      quit: 0,
+      side: 0,
+      bySrc: {},
+      ms: 1,
+    });
+    const doc0 = 'head\n<!-- island:sim:begin -->\nX\n<!-- island:sim:end -->\ntail\n';
+    const doc1 = guideDocText([run('guided', 1, 11), run('guided', 2, null)], doc0);
+    expect(doc1.indexOf(GUIDE_BEGIN)).toBeGreaterThan(doc1.indexOf('island:sim:end'));
+    expect(doc1.indexOf(GUIDE_BEGIN)).toBeLessThan(doc1.indexOf('tail'));
+    expect(doc1).toContain('| 1/2 | 11（できず 1/2） | 11 |');
+    const doc2 = guideDocText([run('guided', 1, 12)], doc1);
+    expect(doc2.split(GUIDE_BEGIN).length).toBe(2);
+    expect(doc2.split(GUIDE_END).length).toBe(2);
+    expect(doc2).toContain('| 1/1 | 12 |');
+    expect(guidePlan().filter((j) => j.kind === 'guided')).toHaveLength(9);
+    expect(guidePlan().filter((j) => j.kind === 'normal-real')).toHaveLength(9);
   });
 
   it.runIf(!!SHARD && WEAK)(
@@ -74,6 +106,11 @@ describe('計測を分けて回す道具', () => {
       const runs = collect(i, n);
       saveShard(process.env.SIM_OUT ?? `sim-shard-${i}.json`, runs);
       console.log(`分けた計測 ${i + 1}/${n}：${runs.length} 回・${(runs.reduce((a, x) => a + x.ms, 0) / 1000).toFixed(1)} 秒`);
+      // 常設の物差し（R2-12）：案内に従う人と見習い明けの通常。sim-guide/<i>.json に書き、まとめで island:guide の表にする
+      const guide = guidePlan().map((j, k) => ({ j, k })).filter((x) => x.k % n === i).map((x) => ({ k: x.k, r: runJob(x.j) }));
+      mkdirSync('sim-guide', { recursive: true });
+      writeFileSync(`sim-guide/${i}.json`, JSON.stringify(guide));
+      console.log(`物差し ${i + 1}/${n}：${guide.length} 回・${(guide.reduce((a, x) => a + x.r.ms, 0) / 1000).toFixed(1)} 秒`);
       expect(runs.every((x) => x.k % n === i)).toBe(true);
     },
     10_800_000,
@@ -85,6 +122,17 @@ describe('計測を分けて回す道具', () => {
       const rep = merge(loadShards(MERGE!));
       const path = 'docs/ISLAND_BALANCE.md';
       writeDoc(path, rep, existsSync(path) ? readFileSync(path, 'utf8') : null);
+      // 常設の物差し（R2-12）：分けた台が sim-guide/<i>.json に書いた分
+      const gdir = join(MERGE!, 'sim-guide');
+      if (existsSync(gdir)) {
+        const guide = readdirSync(gdir)
+          .filter((f) => f.endsWith('.json'))
+          .flatMap((f) => JSON.parse(readFileSync(join(gdir, f), 'utf8')) as { k: number; r: WeakRun }[])
+          .sort((a, b) => a.k - b.k)
+          .map((x) => x.r);
+        writeFileSync(path, guideDocText(guide, readFileSync(path, 'utf8')));
+        expect(guide.length).toBe(guidePlan().length);
+      }
       console.log(tables(rep));
       console.log(observations(rep));
       expect(rep.runs.length).toBe(3 * SEEDS.length);

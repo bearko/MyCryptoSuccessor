@@ -242,7 +242,7 @@ export function propsBody(ctx: Ctx, body: HTMLElement) {
   body.append(uxpHead(t('部長の提案', 'Proposals from your heads'), { kind: 'amber', ico: 'people', right: el('span.ux-num.uxd-dl-cnt', String(inbox.length)) }));
   if (!inbox.length) {
     const hasHead = Object.keys(Q.DEPT).some((d) => K.headOf(s, d as DeptId));
-    body.append(uxpEmpty(hasHead ? t('いまは提案がありません（月の締めで届きます）', 'No proposals right now (they arrive at the monthly close)') : t(`事業部長を置くと（部門の理解度 ${K.DELEG.headAt} から。部門の画面の上の「担当」）、ここに提案が届きます`, `Place a division head (from understanding ${K.DELEG.headAt}, via “Lead” on a department’s band) to get proposals here`), { ico: 'note' }));
+    body.append(uxpEmpty(hasHead ? t('いまは提案がありません（月の締めで届きます）', 'No proposals right now (they arrive at the monthly close)') : t(`事業部長を置くと（${K.stageName(K.L0.headFrom)} の町から。部門の画面の上の「担当」）、ここに提案が届きます`, `Place a division head (from a ${K.stageName(K.L0.headFrom)} town, via “Lead” on a department’s band) to get proposals here`), { ico: 'note' }));
   }
   const grid = el('div.uxd-pp-grid');
   for (const p of K.policySort(s, inbox)) grid.append(propCardUx(ctx, s, p));

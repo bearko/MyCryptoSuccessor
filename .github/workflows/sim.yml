@@ -77,7 +77,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: sim-shard-${{ matrix.i }}
-          path: sim-shard-${{ matrix.i }}.json
+          # sim-guide/：常設の物差し（案内に従う人・見習い明けの通常。R2-12）。weak の計測では作られない
+          path: |
+            sim-shard-${{ matrix.i }}.json
+            sim-guide/${{ matrix.i }}.json
+          if-no-files-found: ignore
           retention-days: 3
 
   merge:
@@ -121,5 +125,6 @@ jobs:
             echo ""
             echo "ブランチ \`sim-out/${NAME}\` に push しました。"
             echo ""
+            sed -n '/island:guide:begin/,/island:guide:end/p' docs/ISLAND_BALANCE.md
             sed -n '/island:sim:begin/,/island:sim:end/p' docs/ISLAND_BALANCE.md | head -400
           } >> "$GITHUB_STEP_SUMMARY"

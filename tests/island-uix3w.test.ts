@@ -306,7 +306,7 @@ describe('発掘', () => {
     expect(MAIN).toContain("if (digOpen() || bgmKey === 'bgmDig') return 'dig';");
   });
   it('出土の報告：出す中身と選択肢が今の札とそろう（数字・出土品・爆弾・最深・掘りきった・新レシピ・おすすめ・月次報告へ／もう一度／町に戻る）', () => {
-    for (const k of ['lines: gotLines(end.got)', 'finds: finds.map(', 'bombs: end.got.bombs ?? 0', 'deep: end.isDungeon ?', 'recipes: recipes.flatMap(', 'rec: rec ?', "t('▶ 月次報告へ', '▶ Monthly report')", "t('町に戻る', 'Back to town')", 'shown: () => o.after?.()', 'read: it.kind ===']) expect(DIGUI, k).toContain(k);
+    for (const k of ['lines: gotLines(end.got)', 'finds: finds.map(', 'bombs: end.got.bombs ?? 0', 'deep: end.isDungeon ?', 'recipes: recipes.flatMap(', 'rec: rec && !cross ?', "t('▶ 月次報告へ', '▶ Monthly report')", "t('町に戻る', 'Back to town')", 'shown: () => o.after?.()', 'read: it.kind ===']) expect(DIGUI, k).toContain(k);
     for (const k of ['e.lines', 'e.finds', 'e.bombs', 'e.deep', 'e.note', 'e.recipes', 'e.rec', 'e.acts', 'e.shown()', 'e.auto', 'f.read', 'r.make', 'f.note', 'f.recipe', 'f.rp']) expect(DG, k).toContain(k);
     // 選択肢は 1.2 秒後・何も出なかったら 6 秒で町へ（今と同じ）
     expect([END_KEYS_MS, END_AUTO_MS, FIND_STEP_MS]).toEqual([1200, 6000, 70]);

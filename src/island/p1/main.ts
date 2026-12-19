@@ -28,13 +28,13 @@ import { bandText } from './deleg';
 import { headHooks, openDeleg, openProps } from './delegui';
 import { openHeadTalk } from './headtalkui';
 import { HEAD_OPEN_TALK, HEAD_PICK_TALK, headTalkDue, talkMode } from './headtalk';
-import { openTrophies, syncTrophies, trophyEl, trophyTick } from './trophyui';
+import { openTrophies, resetTrophyBook, syncTrophies, trophyEl, trophyTick } from './trophyui';
 import { lessonPopEl, openLessons } from './lessonui';
 import { takeFresh } from './lesson';
 import { craftedText, makeTicker, type NewsOpt } from './ticker';
 import { openBudget } from './budgetui';
 import { budgetOpen } from './budget';
-import type { TrophyDef } from './trophy';
+import { saveTrophies, type TrophyDef } from './trophy';
 import { autoText, cardInbox, cardsCompany, cardsDay, cardsMonth, demoDraft, diploDraft, stockCard, enqueue, eventDraft, markSeen, nextPop, takeAuto } from './card';
 import { duoPages } from './duo';
 import { cardNav, showCard } from './cardui';
@@ -170,7 +170,10 @@ import { openOrg } from './orgui';
 import { openSkills } from './tree';
 import { goalSeen, goalStep } from './goal';
 import { openSide } from './side';
-import { resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
+import { loadKeep } from './savekeep';
+import { openRescue } from './rescueui';
+import { rescueDue } from './rescue';
+import { opensFirst, resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
 import { openGrowth } from './growthui';
 import { openCharisma } from './hrui';
 import { openGa, openTax } from './acctui';
@@ -216,24 +219,29 @@ import { borderAt, crossRoute, tradeNeighbors } from './tariff';
 import { activeFeeds, feedNext, feedPrice, feedReady, feedRoute, feedSkus, weekPlan } from './feed';
 import { TRADE } from './data';
 import { onChatToggle, onPlatformReady, openChat, platformOn, startPlatform, toastPlace, tutStep as pfStep } from '../platform';
+import { GUIDE_KEY, SAVE_KEY, pending as qaPending, settle as qaSettle, trophyBookOf, type SettleOpt } from './qa';
 
 const q = new URLSearchParams(location.search);
 const TEST = q.get('test') === '2';
 // 経済の数字を大きく変えたので v2（v1 のセーブは使わない）
-const SAVE = 'mycryptoisland.p1.v2';
-const GUIDE = 'mycryptoisland.p1.guide';
+const SAVE = SAVE_KEY;
+const GUIDE = GUIDE_KEY;
 
+/** 読めなかったセーブの控えのキー（読めたとき・無いときは null） */
+let brokenSave: string | null = null;
 function load(): P1State {
   try {
-    const raw = localStorage.getItem(SAVE);
-    const s = raw ? deserializeP1(raw) : null;
-    if (s) return s;
+    // 読めないセーブは控えへ写してから新しく始める（すぐあとの save() で上書きして消さない。束 Q：R7-03）
+    const r = loadKeep(localStorage, SAVE, deserializeP1, Date.now());
+    brokenSave = r.broken;
+    if (r.state) return r.state;
   } catch {
     // 保存先が使えないときは新しく始める
   }
   return newP1();
 }
 let s = load();
+if (brokenSave) setTimeout(() => toast(t('前のセーブを読めなかったので、新しく始めました（前のセーブは控えに残してあります）', 'Could not read your previous save, so a new game started (a backup of it was kept)')), 2500);
 // チュートリアルの段の並びが変わっていたら、今いるべき段に置き直す
 tutFix(s);
 function save() {
@@ -1039,6 +1047,14 @@ function pickMenu(m: Menu) {
     return;
   }
   const first = target ?? subsOf(m).find((x) => !needsOff(x) && !subLocked(m, x.key)) ?? subsOf(m)[0];
+  // 全画面の札（スキルツリー）は最初に開かない：サブタブの行（建築・ランド・決算書・受け箱）を覆って、ほかへ行けなくなる（束 Q：R1-05）。
+  // チュートリアルのあいだは今までどおり（「スキルツリーを開く」の段は、経営企画を押すとスキルツリーが開く）
+  if (!ts && !opensFirst(first.key)) {
+    closeSheet();
+    sfx.play('tap');
+    renderAll();
+    return;
+  }
   openSub(first);
 }
 
@@ -1992,6 +2008,11 @@ function openDigPanel(note?: string) {
         renderAll();
         // 町に戻ったら：復興（土 → 草地）・ダンジョンの入り口が見つかった演出
         setTimeout(() => townFxNow(), 380);
+        // 月をまたいだ作業のまとめ報告を、まだ出していない（札の主のキー以外の出口）：町に戻ったところで出す
+        setTimeout(() => {
+          const due = digSummaryDue;
+          if (due && !digOpen()) showDigSummary(due);
+        }, 0);
       },
       hit: (hits) => digHit(hits),
       make: (key) => makeRelic(key),
@@ -2145,6 +2166,8 @@ function finishDig() {
   if (sheetOpen()) closeSheet();
   if (!digOpen()) openDigPanel();
   const meetFirst = s.flags.digMeet === 'open';
+  // 月をまたいだ作業：まとめ報告を見せるまで覚えておく（札のほかの出口から町に戻っても、必ず出す。束 Q：R7-01・R3-20）
+  digSummaryDue = end.crossed ? end : null;
   showEndCard(end, {
     then: end.crossed ? () => showDigSummary(end) : undefined,
     again: meetFirst ? undefined : () => startDig(end.site),
@@ -2157,7 +2180,9 @@ function finishDig() {
   renderAll();
 }
 /** まとめ報告 1 枚（作業のあいだに締めた月）。閉じたら月末ポーズ（「次の月へ」を押すまで止まる。endRun で monthPause） */
+let digSummaryDue: RunEnd | null = null;
 function showDigSummary(end: RunEnd) {
+  digSummaryDue = null;
   speed = 0;
   closePop();
   const sum = digSummary(s, end.held, end.got);
@@ -2979,7 +3004,7 @@ function tutGo(go: TutGo) {
   else if (go === 'ranking') goSub('marketing', 'ranking');
   else if (go === 'buy') goSub('logistics', 'buy');
   else if (go === 'scm') goSub('logistics', 'flow');
-  else if (go === 'skills') pickMenu('strategy');
+  else if (go === 'skills') goSub('strategy', 'tree');
   renderAll();
 }
 
@@ -3123,9 +3148,17 @@ function tutTick() {
   }
 }
 
-/** 資金が少なくなったら、一度だけマインちゃんが「他店でバイト」を紹介する */
+/**
+ * 資金が少なくなったら、一度だけマインちゃんが「他店でバイト」を紹介する。
+ * 資金が 0 を切っている月は、月に 1 回「立て直す」札（束 Q・R2-04。p1/rescueui.ts）
+ */
 function sideIntro() {
-  if (s.flags.side || s.money > SIDE.rescue || !tutFree() || !myWorkshop(s)) return;
+  if (!tutFree() || !myWorkshop(s)) return;
+  if (s.flags.side && s.money < 0 && !root.querySelector('.isl-picker') && rescueDue(s)) {
+    save();
+    return openRescue(ctx, () => goSub('hr', 'side'));
+  }
+  if (s.flags.side || s.money > SIDE.rescue) return;
   s.flags.side = true;
   save();
   talk(
@@ -3857,7 +3890,7 @@ function openPace() {
 }
 
 function openSaveMenu() {
-  sysSheet(t('セーブ', 'Save'), t('フェーズ 1「新天地で実績を上げろ」。進み具合はこのブラウザに自動で保存されます。', 'Phase 1: “Make your name in the new land”. Progress is saved in this browser automatically.'), () => [
+  sysSheet(t('セーブ', 'Save'), t('新天地 Lime で名を上げる社長の記録。進み具合はこのブラウザに自動で保存されます。', 'Your company’s record in the new land of Lime. Progress is saved in this browser automatically.'), () => [
     [
       t('最初から', 'Start over'),
       () =>
@@ -5417,7 +5450,7 @@ function clearModal() {
   save();
   const acts: UxwAct[] = [[t('関所を見る', 'View the gate'), () => ((speed = 1), showGate(), renderHud()), 'is-on'], [t('続ける', 'Keep going'), () => ((speed = 1), renderHud())]];
   // 段 UIX3w：管制卓のお祝いの札（中身は同じ）
-  return uxw.cheer!({ host: root, kind: 'clear', title: t('フェーズ 1 クリア！', 'Phase 1 cleared!'), say: CLEAR_LINE(gateToll(s)), actions: acts });
+  return uxw.cheer!({ host: root, kind: 'clear', title: t('はじめての町を制覇！', 'First town conquered!'), say: CLEAR_LINE(gateToll(s)), actions: acts });
 }
 
 /**
@@ -5535,8 +5568,177 @@ void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, roo
 // ドット絵のエフェクトを暇なときに温めておく（初めて鳴らしたときに引っかからないように）
 window.setTimeout(() => warmFx(), 3000);
 
+// ---------------------------------------------------------------- 束 Q（QA キット）：確かめ用の口（本番の動きは変えない。docs/QA_KIT.md）
+
+/** 開いている窓・会話・演出と、その場かぎりの覚え（待たせている会話・お知らせ・地図の上の動き）を片付ける（セーブを読み替える前に） */
+function qaCalm() {
+  if (digOpen()) closeDig();
+  closeSheet();
+  closePop();
+  menu = null;
+  sub = null;
+  drawer = null;
+  footGuide = null;
+  placing = null;
+  selected = null;
+  tour = null;
+  tourEl.hidden = true;
+  tourEl.replaceChildren();
+  tourUnpaid = 0;
+  tourReport = null;
+  talkQ.length = 0;
+  trophyQ.length = 0;
+  lessonQ.length = 0;
+  cardToasts.length = 0;
+  heldToasts = [];
+  heldNews = [];
+  townFx = [];
+  pendingShutter.length = 0;
+  pendingClear = null;
+  cleared = null;
+  tutSeen = new Set();
+  tutOpen = null;
+  tutIntro = -1;
+  tutIntroAfter = 0;
+  meetPing = false;
+  idleDays = 0;
+  moving = false;
+  moneyAnim = null;
+  tween = null;
+  ticker.closeList();
+  // 出ている効果（花火・紙ふぶき・金貨）も消す
+  clearFx();
+  for (const e of root.querySelectorAll('.isl-modal, .isl-talk, .isl-cardm, .isl-rp-reveal, .isl-disaster, .isl-newdept, .isl-praise, .isl-picker')) e.remove();
+  toasts.replaceChildren();
+  anim.walkers = [];
+  anim.crowd = [];
+  anim.coins.clear();
+  anim.plus = [];
+  anim.buyer = null;
+  anim.revive = null;
+  pathCache.clear();
+  roadCells = [];
+  closedTold.clear();
+  acc = 0;
+}
+/** その場かぎりの「見た」の覚えを、いまの状態に合わせる（読み替えたとたんに「資金が減った」「エンブレムを獲得」が出ないように） */
+function qaSync() {
+  shownMoney = s.money;
+  brandSeen = s.brandLog?.[0] ?? null;
+  emblemSeen = s.emblem ?? 0;
+  rpSeen = s.rp ?? 0;
+  itemSeen = { ...s.heroItems };
+  shownSector = null;
+  trophyKey = '';
+  cam.x = 0;
+  cam.y = (s.n - 1) * 55;
+  cam.zoom = innerWidth < 600 ? 0.3 : 0.5;
+  speed = 1;
+}
+/**
+ * セーブ（JSON の文字列か、その中身）を読み込んで画面を描き直す。読めなければ false。
+ * reload：localStorage に書いてページを読み直す（起動と同じ道。いちばん確か）。既定はその場で読み替える（「最初から」と同じやり方）
+ */
+function qaLoad(json: string | object, opt: { reload?: boolean } = {}): boolean {
+  const raw = typeof json === 'string' ? json : JSON.stringify(json);
+  const next = deserializeP1(raw);
+  if (!next) return false;
+  qaCalm();
+  s = next;
+  tutFix(s);
+  qaSync();
+  save();
+  // 読み直す道：いまの状態も読み替えてから（読み直すまでのあいだの自動のセーブが、前の状態で上書きしないように）
+  if (opt.reload) {
+    location.reload();
+    return true;
+  }
+  renderAll();
+  // 始めたばかりのセーブなら、起動のときと同じく建築の一覧を開いておく
+  if (!s.buildings.some((b) => b.owner === 'me')) openBuildTab();
+  return true;
+}
+/**
+ * いまの状態を「ふつうに遊んできた人の状態」にそろえる（qa.ts の settle）。セーブの外の印（トロフィーの記録）も、いま取れているぶんをお知らせ済みにする。
+ * 開いている会話・窓は閉じる。何を「見た」にしたかの一覧を返す。既定では、開くのを待っている経営会議も推奨で決める（board: false で残す）
+ */
+function qaSettleNow(opt: SettleOpt = {}): string[] {
+  qaCalm();
+  const did = qaSettle(s, { board: true, ...opt });
+  saveTrophies(trophyBookOf(s));
+  resetTrophyBook();
+  qaSync();
+  save();
+  renderAll();
+  return did;
+}
+
+/**
+ * 下の帯の画面の一覧（開いている部門 × サブタブ × まとめた画面の部分。menus.ts の SUB_DEFS から）。
+ * id は `tab.<部門>.<サブタブ>`（まとめた画面の 2 つ目からの部分は、うしろに `.<部分>`）。off：まだ使えない（needs の条件）
+ */
+function qaScreens() {
+  const out: { id: string; dept: Menu; sub: string; part: ScreenId; name: string; deptName: string; off: string | null }[] = [];
+  for (const m of menuDepts(s))
+    for (const x of subsOf(m)) {
+      const parts = x.def.parts.filter((p) => p !== 'test' || TEST);
+      parts.forEach((p, k) => out.push({ id: k === 0 ? `tab.${m}.${x.key}` : `tab.${m}.${x.key}.${p}`, dept: m, sub: x.key, part: p, name: x.name, deptName: DEPT[m].name, off: needsOff(x) ? (x.needs ?? 'off') : null }));
+    }
+  return out;
+}
+/**
+ * 画面を id で開く（目録・撮影用）。開けたら true、開けなければ理由（英数字の短い名前）。
+ * - `tab.<部門>.<サブタブ>[.<部分>]`：下の帯の画面（部長との会話に替わる部門も、詳しい画面のほうを開く）
+ * - `shop`（1 軒目）・`shop.<uid>`：お店の画面／`deleg.<部門>`：担当の任命／`headtalk.<部門>`：部長との会話（人事）／`brand`：ブランド力
+ */
+function qaOpen(id: string): true | string {
+  const [kind, a, b, c] = id.split('.');
+  if (s.digRun) return 'digging';
+  if (kind === 'tab') {
+    const m = a as Menu;
+    if (!menuDepts(s).includes(m)) return 'dept-closed';
+    const x = subsOf(m).find((y) => y.key === b);
+    if (!x) return 'no-sub';
+    if (c && !x.def.parts.includes(c as ScreenId)) return 'no-part';
+    if (needsOff(x)) return `needs-${x.needs ?? 'x'}`;
+    if (subLocked(m, x.key)) return 'tutorial-lock';
+    closePop();
+    drawer = null;
+    menu = m;
+    openSub(x, (c as ScreenId | undefined) ?? null);
+    return true;
+  }
+  closePop();
+  closeSheet();
+  menu = null;
+  sub = null;
+  if (kind === 'shop') {
+    const shop = a ? myShops(s).find((x) => x.uid === Number(a)) : myShops(s)[0];
+    if (!shop) return 'no-shop';
+    openShop(ctx, shop.uid);
+  } else if (kind === 'deleg') {
+    if (!menuDepts(s).includes(a as Menu)) return 'dept-closed';
+    openDeleg(ctx, a as Menu);
+  } else if (kind === 'headtalk') {
+    const m = a as Menu;
+    if (!talkMode(s, m)) return 'no-talk-mode';
+    menu = m;
+    openHeadTalk(ctx, m, { detail: (key) => goSub(m, key) });
+  } else if (kind === 'brand') openBrand(ctx);
+  else return 'unknown';
+  renderAll();
+  return true;
+}
+
 (window as unknown as { islandDebug: unknown }).islandDebug = {
   state: () => s,
+  /** 束 Q（QA キット。docs/QA_KIT.md）：セーブを読み込んで描き直す・「ふつうに遊んできた人の状態」にそろえる・いま画面に出るもの */
+  load: qaLoad,
+  settle: qaSettleNow,
+  pending: () => qaPending(s),
+  /** 束 Q：下の帯の画面の一覧・画面を id で開く（`tab.<部門>.<サブタブ>[.<部分>]`・`shop`・`deleg.<部門>`・`headtalk.<部門>`・`brand`） */
+  screens: qaScreens,
+  open: qaOpen,
   /** 段 N1（撮影・確かめ用）：テロップの最近の知らせ・知らせを流す・一覧を開く */
   news: () => ticker.list(),
   newsPush: (text: string, opt?: NewsOpt) => news(text, opt),

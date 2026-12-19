@@ -838,6 +838,8 @@ html.is-uxc #isl-ui.uxm-on .isl-next-month small {
   color: #6b3a05;
 }
 html.is-uxc #isl-ui.uxm-on .isl-next-month b {
+  /* 主の字は琥珀の地の上で墨（もとの明るい黄 #ffd257 のままだと 1.23:1。束 Q：R3-15） */
+  color: var(--ux-ink);
   font-size: 1rem;
   font-weight: 400;
   text-shadow: 1px 0 currentColor;

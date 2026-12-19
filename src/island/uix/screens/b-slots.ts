@@ -9,6 +9,7 @@ import type { TradeCmp } from '../../p1/tariffui';
 import type { Sku } from '../../p1/data';
 import type { Plan } from '../../p1/plan';
 import type { OneShelf, ShelfPick } from '../../p1/stock';
+import type { RescueView } from '../../p1/rescueui';
 
 export interface UxbScreens {
   /** 調達 */
@@ -40,6 +41,8 @@ export interface UxbScreens {
   shelfChoice?: (ctx: Ctx, plan: Plan, gate: OneShelf[], go: (p: Plan | null, pick: ShelfPick) => void) => void;
   /** 商品のランクアップ（Common → Uncommon） */
   rankUp?: (ctx: Ctx, x: Sku, worker: number | null, onMake: (u: Sku) => void, closeParent?: () => void) => void;
+  /** 資金が 0 を切った月の「立て直す」札（束 Q・R2-04） */
+  rescue?: (ctx: Ctx, v: RescueView) => void;
 }
 // 入れ物は uix/hooks.ts に置く（理由はそこに）。ここは型と、同じ物の名前だけ
 export { uxbSlots as uxb } from '../hooks';
