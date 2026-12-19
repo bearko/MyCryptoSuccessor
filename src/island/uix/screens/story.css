@@ -194,12 +194,10 @@ html.is-uxc .uxs-tab-mine {
 }
 html.is-uxc .uxs-tab-face {
   flex: none;
-  width: 72px;
-  height: 96px;
+  width: 96px;
+  height: 128px;
   max-width: none;
   image-rendering: pixelated;
-  object-fit: cover;
-  object-position: 50% 0;
 }
 html.is-uxc .uxs-tab-say {
   flex: 1;

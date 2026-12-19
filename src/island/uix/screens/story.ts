@@ -117,7 +117,7 @@ export function tabletUx(o: TabletCall) {
     el('h2.uxs-tab-title', o.title),
     el('div.uxs-tab-stone', el('p.uxs-tab-text', ...rich(o.text))),
     o.know ? el('div.uxs-tab-know', el('p', `「${o.know.text}」`), el('small', { class: o.know.open ? 'is-open' : '' }, o.know.line)) : null,
-    o.rp ? el('div.uxs-tab-rp', uxIcon('note', { color: '#ffb81f' }), el('b', t(`研究 +${o.rp} RP・研究ノートに残りました`, `RP +${o.rp} · saved to your notebook`))) : el('div.uxs-tab-rp', uxIcon('note', { color: '#ffb81f' }), el('b', t('研究ノートに残りました', 'Saved to your notebook'))),
+    o.rp ? el('div.uxs-tab-rp', uxIcon('flask', { color: '#ffb81f' }), el('b', t(`研究 +${o.rp} RP・研究ノートに残りました`, `RP +${o.rp} · saved to your notebook`))) : el('div.uxs-tab-rp', uxIcon('flask', { color: '#ffb81f' }), el('b', t('研究ノートに残りました', 'Saved to your notebook'))),
     o.say ? el('div.uxs-tab-mine', mineFace(), say) : null,
     el('div.uxs-tab-keys', uxKey(t('ノートにしまう', 'Put it in the notebook'), close, { kind: 'main', big: true, ico: 'check', cls: 'uxs-tab-go' })),
   );

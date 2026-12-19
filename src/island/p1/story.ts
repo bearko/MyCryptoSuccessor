@@ -102,7 +102,7 @@ const due: string[] = [];
 /** 場面を登録する（id がぶつかったら止める）。p1/scenes.ts の SCENES をここへ */
 export function addScenes(list: StoryScene[]) {
   for (const sc of list) {
-    if (REG.has(sc.id)) throw new Error(`story: 場面の id がぶつかっている：${sc.id}`);
+    if (REG.has(sc.id)) throw new Error(`story: duplicate scene id ${sc.id}`);
     REG.set(sc.id, sc);
   }
 }

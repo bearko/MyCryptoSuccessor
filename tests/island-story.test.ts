@@ -15,7 +15,7 @@ afterEach(() => resetStory());
 describe('登録', () => {
   it('id がぶつかったら止める', () => {
     addScenes([sc('a', { k: 'month' })]);
-    expect(() => addScenes([sc('a', { k: 'month' })])).toThrow(/a/);
+    expect(() => addScenes([sc('a', { k: 'month' })])).toThrow(/duplicate scene id a/);
   });
   it('中身を読む前に来た出来事は、読めてから照らし合わせる', () => {
     const s = newP1(1);

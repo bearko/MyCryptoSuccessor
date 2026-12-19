@@ -4522,7 +4522,7 @@ function openAyumi() {
       id: scene.id,
       chapter: chapterName(scene.chapter),
       title: scene.title(),
-      date: [seen.sec ? sectorDef(seen.sec).name : '', seen.at ? t(`${seen.at[0]} 年目 ${seen.at[1]} 月 ${seen.at[2]} 日`, `Y${seen.at[0]} M${seen.at[1]} D${seen.at[2]}`) : t('開業準備', 'Before opening')].filter(Boolean).join('・'),
+      date: [seen.sec ? sectorDef(seen.sec).name : '', seen.at ? t(`${seen.at[0]} 年目 ${seen.at[1]} 月 ${seen.at[2]} 日`, `Y${seen.at[0]} M${seen.at[1]} D${seen.at[2]}`) : t('開業準備', 'Before opening')].filter(Boolean).join(t('・', ' · ')),
     })),
     play: (id) => {
       const sc = sceneOf(id);
