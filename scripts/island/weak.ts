@@ -586,6 +586,20 @@ function digSiteOf(s: P1State): number | null {
   return open.find((k) => siteTopic(s, k) === 'hidden') ?? (open.includes(d.cur) ? d.cur : open[0]);
 }
 
+/** 他社が始めた追随（真似）を取り消す（noCopy の比べ用） */
+export function dropCopies(s: P1State, keep = 0): number {
+  let n = 0;
+  for (const r of s.rivals) {
+    for (const key of Object.keys(r.follow ?? {}).slice(keep)) {
+      delete r.sells[key];
+      delete r.follow![key];
+      if (r.pull0) delete r.pull0[key];
+      n++;
+    }
+  }
+  return n;
+}
+
 // ---------------------------------------------------------------- 1 回の自動プレイ（idle・guided）
 
 export interface WeakOpts {
@@ -604,6 +618,20 @@ export interface WeakOpts {
   strict?: boolean;
   /** guided：資金が少ない会話（10,000 G 以下・1 回だけ）のあとも、他店でバイトに出さない */
   noSide?: boolean;
+  /**
+   * guided：直す案の確かめ（ゲームは変えない。案内がこうなっていたら、と仮に置いた遊び方）。
+   * - 立ち上げ（その町の最初の締めの前）から地図の印が出ているものとして、毎日いちばん強い印を 1 つ押す
+   * - 月の締めは、流れが止まっている印（人がいない・作る物が無い・倉庫がいっぱい）を「いちばんの改善案」より先に押す
+   * - 空いた作業台があって手の空いた人がいれば、職人に置く（工房の吹き出しの「職人を置く」が印になっているものとして）
+   */
+  plus?: boolean;
+  /**
+   * 仕組みの効きの確かめ（ゲームは変えない。計測の中で状態を戻す）：月の締めのたびに、他社が始めた追随（真似。r.follow に載っている商品）を取り消す。
+   * 「他社の追随が無かったら」の比べ用
+   */
+  noCopy?: boolean;
+  /** 数字の案の確かめ：他社 1 社が真似できる商品の数の上限（超えたぶんは、月の締めに新しい物から取り消す）。noCopy は 0 と同じ */
+  copyCap?: number;
   /** 調べもの：打ち切りの月の締めの状態を渡す（今月の手を打つ前） */
   dbg?: (s: P1State) => void;
   /** 調べもの：毎日（その日の手を打ったあと・日を進める前） */
@@ -612,7 +640,9 @@ export interface WeakOpts {
 
 export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {}): WeakRun {
   const t0 = performance.now();
-  const out = newRun(o.wake != null ? `${kind}→guided(${o.wake})` : o.strict ? 'guided-strict' : kind, seed);
+  const out = newRun(o.wake != null ? `${kind}→guided(${o.wake})` : o.strict ? 'guided-strict' : o.plus ? 'guided-plus' : kind, seed);
+  if (o.noCopy) out.kind += '+nocopy';
+  else if (o.copyCap != null) out.kind += `+copy${o.copyCap}`;
   const s = newP1(seed);
   const route = (o.route ?? routeOf('normal')).slice(0, o.towns ?? 99);
   const cap = o.monthCap ?? MONTH_CAP;
@@ -631,6 +661,23 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
   const did = (x: Guide) => {
     moves.push(`${x.src}:${x.label}`);
     count(x.src);
+  };
+  /** 直す案の確かめ：その町の最初の締めの前でも、地図の印を出す（印の中身は同じ marksOf） */
+  const marksNow = (): MapMark[] => {
+    if (!o.plus || s.reports.length) return marksOf(s);
+    const keep = s.reports;
+    s.reports = [{} as Report];
+    try {
+      return marksOf(s);
+    } finally {
+      s.reports = keep;
+    }
+  };
+  /** 直す案の確かめ：空いた作業台に、手の空いた人を置く */
+  const benchGuide = (): Guide | null => {
+    const free = s.slots.findIndex((sl) => sl.worker == null);
+    const st = s.staff.filter((x) => x.task == null && !x.resting).sort((a, b) => aptitude(b.stats, 'craft') - aptitude(a.stats, 'craft'))[0];
+    return free >= 0 && st ? g('mark', '印（案）:空いた作業台に職人を置く', 0, 0, () => putPerson(s, { hero: st.hero, hire: false }, 'craft', free)) : null;
   };
   /** 案内を 1 つ試す：打てたら true。打てない理由は notes に */
   const tryGuide = (x: Guide | null): boolean => {
@@ -692,6 +739,7 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
   for (let guard = 0; guard < 30 * 1300; guard++) {
     const monthEnd = pending as Report | null;
     if (monthEnd) {
+      if (o.noCopy || o.copyCap != null) dropCopies(s, o.noCopy ? 0 : o.copyCap);
       // 月の締め（月末ポーズ）：まず記録、そのあと今月の手
       shown = brain === 'guided' ? (fixOf(s)?.label ?? '') : '';
       closeMonth();
@@ -732,6 +780,11 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
         // 立ち上げ（その町の最初の締めの前）：上の帯の札を 1 日 1 手（工房 → お店 → 止まっている段の改善案）
         const fx = fixOf(s);
         if (fx && (fx.run == null || afford(s, fx)) && (jamStopped(s) || !myWorkshop(s) || !myShops(s).length)) tryGuide(fx);
+        if (o.plus && myWorkshop(s) && myShops(s).length) {
+          const mk = marksNow().find((x) => x.pri >= 76);
+          if (mk) tryGuide(fromMark(s, mk));
+          else tryGuide(benchGuide());
+        }
         // 2 つ目からの町：到着の案内の「市場データを開く」→ おすすめの商品の準備（工房ができたら 1 回）
         if (town.id !== 'c1' && !introDone && myWorkshop(s)) {
           introDone = true;
@@ -739,6 +792,12 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
         }
       } else if (monthEnd) {
         let n = 0;
+        if (o.plus) {
+          // 直す案の確かめ：流れが止まっている印（倉庫・人・作る物）を先に、次に空いた作業台
+          const mk = marksOf(s).find((x) => x.pri >= 62 && x.kind !== 'tired' && x.kind !== 'sell');
+          if (mk && tryGuide(fromMark(s, mk))) n++;
+          else if (tryGuide(benchGuide())) n++;
+        }
         // ① いちばんの改善案（月次報告の 1 行・上の帯の札 → SCM）
         const fx = fixOf(s);
         if (n < cap2 && tryGuide(fx)) n++;
@@ -950,6 +1009,7 @@ export function runNormal(variant: ClumsyId | 'real' | null, seed: number, o: We
       out.minMoney = Math.min(out.minMoney, s.money);
     },
     onMonth: (s, sector, month) => {
+      if (o.noCopy || o.copyCap != null) dropCopies(s, o.noCopy ? 0 : o.copyCap);
       // 変種は、実際のゲームと同じく見習い期間を終えた状態で回す（棚は製造に合わせて自動で並ぶ・地図の印が出る）
       if (real && typeof s.tut === 'number' && s.tut < 99) s.tut = 99;
       if (sector !== cur) {
@@ -1006,18 +1066,20 @@ export function runNormal(variant: ClumsyId | 'real' | null, seed: number, o: We
 
 // ---------------------------------------------------------------- 遊び方の名前から回す
 
-export type WeakKind = 'idle' | 'idle-wake' | 'guided' | 'guided-strict' | 'guided-nodig' | 'guided1' | 'normal' | 'normal-real' | `clumsy:${string}`;
+export type WeakKind = 'idle' | 'idle-wake' | 'guided' | 'guided-strict' | 'guided-nodig' | 'guided1' | 'guided-plus' | 'guided1-plus' | 'normal' | 'normal-real' | `clumsy:${string}`;
 export const WEAK_NAME: Record<string, string> = {
   idle: '何もしない（月を進めるだけ）',
   'idle-wake': '12 か月何もしない → 案内に従う',
   guided: '案内に従う（月 2 手・発掘 月 1 回）',
   guided1: '案内に従う（月 1 手・発掘 月 1 回）',
   'guided-strict': '案内に従う（案内に無い手は打たない）',
-  'guided-nodig': '案内に従う（発掘は出会いの 1 回だけ）',
+  'guided-nodig': '案内に従う（発掘はしない）',
+  'guided-plus': '案内に従う（直す案の確かめ：止まりの印を先に・立ち上げから印・空いた作業台）',
+  'guided1-plus': '案内に従う（月 1 手。直す案の確かめ）',
   normal: '通常（基準。sim.ts のまま）',
   'normal-real': '通常（見習い期間を終えた状態）',
 };
-export const weakName = (k: string) => WEAK_NAME[k] ?? (k.startsWith('clumsy:') ? `通常から：${CLUMSY[k.slice(7)]?.name ?? k}` : k);
+export const weakName = (k: string): string => (/\+copy\d+$/.test(k) ? `${weakName(k.replace(/\+copy\d+$/, ''))}［他社 1 社の追随は ${k.match(/\+copy(\d+)$/)![1]} 品まで］` : k.endsWith('+nocopy') ? `${weakName(k.slice(0, -7))}［他社の追随なし］` : (WEAK_NAME[k] ?? (k.startsWith('clumsy:') ? `通常から：${CLUMSY[k.slice(7)]?.name ?? k}` : k)));
 
 export function runKind(kind: WeakKind, seed: number, o: WeakOpts = {}): WeakRun {
   let r: WeakRun;
@@ -1025,12 +1087,14 @@ export function runKind(kind: WeakKind, seed: number, o: WeakOpts = {}): WeakRun
   else if (kind === 'idle-wake') r = runWeak('idle', seed, { ...o, wake: 12 });
   else if (kind === 'guided') r = runWeak('guided', seed, o);
   else if (kind === 'guided1') r = runWeak('guided', seed, { ...o, perMonth: 1 });
+  else if (kind === 'guided-plus') r = runWeak('guided', seed, { ...o, plus: true });
+  else if (kind === 'guided1-plus') r = runWeak('guided', seed, { ...o, plus: true, perMonth: 1 });
   else if (kind === 'guided-strict') r = runWeak('guided', seed, { ...o, strict: true });
   else if (kind === 'guided-nodig') r = runWeak('guided', seed, { ...o, digs: 0 });
   else if (kind === 'normal') r = runNormal(null, seed, o);
   else if (kind === 'normal-real') r = runNormal('real', seed, o);
   else r = runNormal(kind.slice(7) as ClumsyId, seed, o);
-  r.kind = kind;
+  r.kind = o.noCopy ? `${kind}+nocopy` : o.copyCap != null ? `${kind}+copy${o.copyCap}` : kind;
   return r;
 }
 
@@ -1111,15 +1175,28 @@ export interface WeakJob {
   seed: number;
   towns: number;
   cap: number;
+  /** 数字の案の確かめ：他社 1 社が真似できる商品の数の上限 */
+  copyCap?: number;
 }
 const seq = (n: number) => Array.from({ length: n }, (_, k) => k + 1);
 /**
  * まとめて回す中身：案内に従う人は通常の道順（8 町）を 9 シード、通常からの変種は 3 シード、
  * 最初の町で止まる遊び方（何もしない・発掘しない・倉庫を建てない…）は最初の町だけ
  */
-export function weakPlan(): WeakJob[] {
+export function weakPlan(ref = ''): WeakJob[] {
   const out: WeakJob[] = [];
-  const add = (kind: WeakKind, seeds: number[], towns: number, cap: number) => seeds.forEach((seed) => out.push({ kind, seed, towns, cap }));
+  // ブランチ名に copy<N>：直す案の確かめ（他社 1 社の追随は N 品まで）。plus：案内の直す案の確かめ。どちらも、案内に従う人と通常を通しで
+  const copy = /copy(\d+)/.exec(ref);
+  const copyCap = copy ? Number(copy[1]) : undefined;
+  const add = (kind: WeakKind, seeds: number[], towns: number, cap: number) => seeds.forEach((seed) => out.push({ kind, seed, towns, cap, ...(copyCap != null ? { copyCap } : {}) }));
+  if (copyCap != null || /plus/.test(ref)) {
+    add('guided', seq(9), 8, 36);
+    add('guided-plus', seq(9), 8, 36);
+    add('guided1-plus', seq(5), 8, 36);
+    add('normal-real', seq(5), 8, 60);
+    add('normal', seq(3), 8, 60);
+    return out;
+  }
   add('guided', seq(9), 8, 36);
   add('guided1', seq(5), 8, 36);
   add('normal-real', seq(5), 8, 60);
@@ -1132,7 +1209,7 @@ export function weakPlan(): WeakJob[] {
   add('guided-nodig', seq(3), 1, 36);
   return out;
 }
-export const runJob = (j: WeakJob): WeakRun => runKind(j.kind, j.seed, { towns: j.towns, monthCap: j.cap });
+export const runJob = (j: WeakJob): WeakRun => runKind(j.kind, j.seed, { towns: j.towns, monthCap: j.cap, ...(j.copyCap != null ? { copyCap: j.copyCap } : {}) });
 
 /** 1 位の他社の売上の伸び（その町の最初の月 → 最後の月。倍） */
 const topGrowth = (ms: WeakMonth[]) => (ms.length > 1 && ms[0].top > 0 ? ms[ms.length - 1].top / ms[0].top : NaN);
@@ -1140,7 +1217,7 @@ const topGrowth = (ms: WeakMonth[]) => (ms.length > 1 && ms[0].top > 0 ? ms[ms.l
 export const WEAK_BEGIN = '<!-- island:weak:begin（下手な人の自動プレイ。scripts/island/weak.ts が書き換える。手で直さない） -->';
 export const WEAK_END = '<!-- island:weak:end -->';
 /** まとめの文（表・町ごとの表・1 位の他社の伸び・月ごとの記録の見本） */
-export function weakDoc(runs: WeakRun[], logs: [string, number][] = [['guided', 1], ['guided', 3], ['idle', 1], ['clumsy:nostore', 1]]): string {
+export function weakDoc(runs: WeakRun[], logs: [string, number][] = [['guided', 1], ['guided', 3], ['idle', 1], ['clumsy:nostore', 1], ['guided+copy1', 1], ['guided-plus', 1], ['guided-plus+copy1', 1]]): string {
   const out: string[] = ['## 下手な人の自動プレイ（束 Q・担当 R2）', '', `回した数：${runs.length} 回・計測 ${(runs.reduce((a, r) => a + r.ms, 0) / 1000).toFixed(1)} 秒。遊び方の中身は scripts/island/weak.ts の頭。`, '', '### 表 W1：遊び方ごとの結果（最初の町）と、町ごとの結果', '', weakTables(runs), ''];
   out.push('### 表 W2：1 位の他社の売上の伸び（着いた月 → 離れた月・打ち切りの月。倍）と、いた月数', '', '| 遊び方 | 町 | シードごと（倍・月数） |', '|---|---|---|');
   for (const k of [...new Set(runs.map((r) => r.kind))]) {

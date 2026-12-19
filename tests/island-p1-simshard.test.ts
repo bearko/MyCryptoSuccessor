@@ -41,7 +41,7 @@ describe('計測を分けて回す道具', () => {
     '下手な人の自動プレイ：分けた分を回して書き出す',
     () => {
       const [i, n] = SHARD!.split('/').map(Number);
-      const jobs = weakPlan().map((j, k) => ({ j, k })).filter((x) => x.k % n === i);
+      const jobs = weakPlan(process.env.REF_NAME ?? '').map((j, k) => ({ j, k })).filter((x) => x.k % n === i);
       const runs = jobs.map((x) => ({ k: x.k, r: runJob(x.j) }));
       writeFileSync(process.env.SIM_OUT ?? `sim-shard-${i}.json`, JSON.stringify(runs));
       console.log(`下手な人の自動プレイ ${i + 1}/${n}：${runs.length} 回・${(runs.reduce((a, x) => a + x.r.ms, 0) / 1000).toFixed(1)} 秒`);
@@ -62,7 +62,7 @@ describe('計測を分けて回す道具', () => {
       const path = 'docs/ISLAND_BALANCE.md';
       writeWeakDoc(path, runs, existsSync(path) ? readFileSync(path, 'utf8') : null, writeFileSync);
       console.log(weakTables(runs));
-      expect(runs.length).toBe(weakPlan().length);
+      expect(runs.length).toBe(weakPlan(process.env.REF_NAME ?? '').length);
     },
     3_600_000,
   );
