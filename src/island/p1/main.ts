@@ -225,10 +225,8 @@ import { STRIP, corners, overviewScale, worldOf } from './worldrender';
 import { landCleared, letterLockOf, letterLocked, playable } from './land';
 import { prologueStage, PRO_SCENE } from './prologue';
 import { awayMark, hasBuyer, learnDue, learnOn, learnPart, nextStep, welcomeText, type AwayMark, type NextGo, type NextStep } from './nextstep';
-import { nextLineEl } from '../uix/screens/nextline';
-import { openSignUx } from '../uix/screens/prologue';
 import { defaultName, fitName, NAME_MAX, nameWidth } from './disaster';
-import { actOf, FIRST_SKU, hlOf, LEARN_TALK, pointOf, TRY_RP, TUT, TUT_DONE, TUT_END, tutFix, tutOf, type TutGo, type TutPage, type TutStep } from './tut';
+import { actOf, FIRST_SKU, hlOf, keepMats, LEARN_TALK, LEARN_TIPS, pointOf, TRY_RP, TUT, TUT_DONE, TUT_END, tutFix, tutOf, type TutGo, type TutPage, type TutStep } from './tut';
 import { btn, h, heroIcon, heroName, matIcon, money, plain, rich, signed, skuIcon, skuName } from './ui';
 import { mapGesture } from './gesture';
 import { mapSetOn, openMapSet } from './mapsetui';
@@ -532,6 +530,7 @@ const ctx: Ctx = {
     startPresent();
   },
   step: () => (tutOf(s) < TUT_DONE ? (TUT[tutOf(s)]?.id ?? null) : null),
+  learn: () => (learnOn(s) ? (learnPart(s) === 'skill' ? 'recruit' : 'hire') : null),
   dismissed: () => {
     menu = null;
     sub = null;
@@ -3015,7 +3014,7 @@ function renderMissions() {
   }
   const active = activeMissions(s);
   // 束 Q（W2A）：手引きのあとは、先頭に「次の一手」の 1 行（受けた依頼は ▾ で開く）
-  const nx = !st && !showCleared ? nextNow() : null;
+  const nx = !st && !showCleared && uxc.nextLine ? nextNow() : null;
   const hello = nx && welcomeUntil > now ? welcomeLine : null;
   const items: unknown[] = [missionFold, pendingClear, showCleared ? cleared : null, st && !showCleared ? [st.id, st.goal(s), (st.checks ?? []).map(([l, ok]) => [l, ok(s, seenNow())])] : null, active.map((m) => [m.id, s.missions[m.id], missionProgress(s, m.id)]), [...justChecked], nx ? [nx.title, nx.items, nextOpen, hello, isEn] : null];
   const key = JSON.stringify(items);
@@ -3023,7 +3022,7 @@ function renderMissions() {
   if (key === missionKey) return;
   missionKey = key;
   if (nx) {
-    const line = nextLineEl({
+    const line = uxc.nextLine!({
       title: nx.title,
       items: nx.items,
       open: nextOpen,
@@ -3241,21 +3240,23 @@ function prologueDue(): boolean {
   root.classList.toggle('is-prologue', st === 'wait' || st === 'scene');
   if (st === 'sign' && !signUp && tutFree() && !root.querySelector('.isl-talk')) {
     signUp = true;
-    openSignUx({
+    const pick = (name: string) => {
+      signUp = false;
+      s.storeName = name;
+      sfx.play('win', 0.6);
+      save();
+      const sp = tutSpot(s, 'workshop');
+      if (sp) tweenTo(sp[0], sp[1]);
+      renderAll();
+    };
+    if (!uxc.sign) return (pick(defaultName()), true);
+    uxc.sign({
       root,
       defaultName: s.storeName || defaultName(),
       fitName,
       nameWidth,
       nameMax: NAME_MAX,
-      done: (name) => {
-        signUp = false;
-        s.storeName = name;
-        sfx.play('win', 0.6);
-        save();
-        const sp = tutSpot(s, 'workshop');
-        if (sp) tweenTo(sp[0], sp[1]);
-        renderAll();
-      },
+      done: pick,
     });
   }
   return st !== null;
@@ -3272,7 +3273,8 @@ spotEl.addEventListener('click', (e) => {
 });
 function updateSpot() {
   const sp = mapSpotNow();
-  setHidden(spotEl, !sp || !!pop || sheetOpen());
+  // カメラが動いているあいだは出さない（押すつもりの所から逃げない）
+  setHidden(spotEl, !sp || !!pop || sheetOpen() || !!tween);
   if (!sp || spotEl.hidden) return;
   const p = toScreen(sp[0] + 0.5, sp[1] + 0.5);
   spotEl.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y - 70 * cam.zoom)}px) translate(-50%, -100%)`;
@@ -3370,6 +3372,8 @@ function startTryDig() {
 /** 画面の上のマインちゃんの一言。その段に決まった一言が無ければ、いまやることを言う */
 function tutTip(screen: string): string | null {
   const k = tutOf(s);
+  // 束 Q（W2A）：2 か月目の「買う人を雇おう」の途中は、その画面でいまやること
+  if (k >= TUT_DONE && learnOn(s)) return LEARN_TIPS[screen]?.(s) ?? null;
   if (k >= TUT_DONE || !TUT[k]) return null;
   if (tutOpen && tutOpen !== screen) tutSeen.add(tutOpen);
   tutOpen = screen;
@@ -3408,6 +3412,8 @@ function tutTick() {
     learnTick();
     return;
   }
+  // 束 Q（W2A）：見習い期間の素材は、マインちゃんが頼み足す（1 か月目の作る量を変えない）
+  if (keepMats(s)) save();
   if (tour) return;
   if (s.tut !== k) s.tut = k;
   if (tutOpen && !sheetOpen()) {

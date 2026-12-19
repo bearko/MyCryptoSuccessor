@@ -6,7 +6,6 @@
   ],
   "js": [
     "boot.js",
-    "hooks.js",
     "index.js",
     "main.js",
     "mapui.js",

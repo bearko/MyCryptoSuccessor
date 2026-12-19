@@ -68,7 +68,7 @@ describe('チュートリアルの段の決まり', () => {
 
   it('公開した番号と id は変えない（変えるときはこのテストも直す前に、docs/PLATFORM.md の決まりを読む）', async () => {
     const { TUT_STEPS } = await fresh();
-    expect(Object.values(TUT_STEPS).map(([n, id]) => `${n}:${id}`)).toEqual(['0:start', '3:intro_done', '10:ws_wait', '15:craft', '20:mats', '25:shop', '30:shop_wait', '35:sell', '40:haul', '45:first_sale', '50:scm', '55:recruit', '60:hire', '65:month', '75:ranking', '90:done']);
+    expect(Object.values(TUT_STEPS).map(([n, id]) => `${n}:${id}`)).toEqual(['0:start', '3:intro_done', '10:ws_wait', '15:craft', '20:mats', '25:shop', '30:shop_wait', '35:sell', '40:haul', '45:first_sale', '47:dig_try', '50:scm', '55:recruit', '60:hire', '65:month', '75:ranking', '90:done']);
   });
 });
 

@@ -97,9 +97,10 @@ describe('始まり方（p1/main.ts）', () => {
     expect(MAIN).toContain("if (s.buildings.some((b) => b.owner === 'me') || tutOf(s) === 0) return;");
     expect(TUT[0].id).toBe('workshop');
     expect(TUT[0].intro?.pages.length).toBeGreaterThan(0);
-    // 最初の会話の最後のキーは「建てる場所を選ぶ」→ 建築を開く
+    // 束 Q（W2A）：最初の会話の最後のキーは「空き地を見る」→ 地図の光る空き地へ（建築の一覧は開かない。押すとその場で建つ）
     const act = TUT[0].act;
-    expect(Array.isArray(act) && act[1]).toBe('build');
+    expect(Array.isArray(act) && act[1]).toBe('spot');
+    expect(TUT[0].spot).toBe('workshop');
   });
   it('題の画面を出さない印（?title=0）・いつも出す印（?title=1）・同じタブの読み直し・確かめ用の口', () => {
     expect(MAIN).toContain("if (v === '0') return true;");

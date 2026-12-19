@@ -73,6 +73,8 @@ export interface Ctx {
   build?: (id: string, at?: [number, number]) => void;
   /** チュートリアルのいまの段（tut.ts の id。終わっていれば null） */
   step?: () => string | null;
+  /** 束 Q（W2A）：2 か月目の「買う人を雇おう」の途中（研究＝'recruit'・雇う／置く＝'hire'。手引きの段と同じ光らせ方） */
+  learn?: () => 'recruit' | 'hire' | null;
   /** 効果音 */
   sfx?: (k: Sfx, gain?: number, rate?: number) => void;
   /** スキルツリーを開く（focus：枝の key かスキルの id。そのパネルを真ん中に） */

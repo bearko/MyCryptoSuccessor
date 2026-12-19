@@ -131,9 +131,11 @@ describe('場面の中身（p1/scenes.ts）', () => {
       expect(x.title().length, x.id).toBeGreaterThan(0);
     }
   });
-  it('見本の 1 場面（序章 P-1）は、ふだんの遊びではまだ出さない（確かめの口からだけ）', () => {
+  it('序章 P-1（束 Q・W2A：scenes-pro.ts）は、新しく始めたときだけ出す（手引きの最初の段）', () => {
     const p1 = SCENES.find((x) => x.id === 'p1')!;
-    expect(p1.dev).toBe(true);
+    expect(p1.dev).toBeFalsy();
+    expect(p1.on).toEqual({ k: 'tut', step: 'workshop' });
+    expect(p1.when?.(newP1(1))).toBe(true);
     expect(p1.card?.no()).toBe('序章');
     expect(p1.card?.title()).toBe('看板を掲げる日');
     expect(p1.pages(newP1(1)).length).toBe(3);

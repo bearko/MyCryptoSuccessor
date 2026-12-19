@@ -177,12 +177,12 @@ describe('開く部門とメニュー', () => {
     expect([...all.groups.flatMap((g) => g.depts), all.center].sort()).toEqual(DEPTS.map((d) => d.id).sort());
   });
 
-  it('チュートリアルの光らせる場所は部門のメニュー（物流 → 調達・人事 → 配置・マーケ → 企業ランキング）と ⏩（束 Q・W2A の並び）', () => {
+  it('チュートリアルの光らせる場所は部門のメニュー（人事 → 配置・マーケ → 企業ランキング）と ⏩。素材はマインちゃんが頼む（束 Q・W2A の並び）', () => {
     const s = newP1(1);
     const hl = TUT.map((x) => (typeof x.hl === 'function' ? x.hl(s) : x.hl) ?? '');
     // 束 Q（W2A）：工房とお店は地図の光る空き地（spot）。サプライチェーン・スキルツリー・人材登用は 2 か月目の「買う人を雇おう」へ
     expect(TUT.map((x) => x.id)).toEqual(['workshop', 'wsWait', 'craft', 'mats', 'shop', 'shopWait', 'sell', 'haul', 'firstSale', 'digTry', 'month', 'ranking']);
-    expect(hl.filter(Boolean)).toEqual(['speed', 'logistics:buy', 'speed', 'hr:staff', 'speed', 'marketing:ranking']);
+    expect(hl.filter(Boolean)).toEqual(['speed', 'speed', 'hr:staff', 'speed', 'marketing:ranking']);
     for (const x of hl.filter((v) => v && v !== 'speed')) expect(DEPT[x.split(':')[0] as keyof typeof DEPT], x).toBeTruthy();
   });
 });

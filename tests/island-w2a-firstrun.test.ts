@@ -275,8 +275,11 @@ describe('おかえり', () => {
 describe('本体のつなぎ（ソースの決まり）', () => {
   const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
   it('次の一手の行・序章の看板・発掘の下見・おかえりは、新しい画面とファイルへ（本体は差し込むだけ）', () => {
-    expect(main).toContain("from '../uix/screens/nextline'");
-    expect(main).toContain("from '../uix/screens/prologue'");
+    expect(main).toContain('uxc.nextLine!({');
+    expect(main).toContain('uxc.sign({');
+    const boot = readFileSync(new URL('../src/island/uix/screens/c-boot.ts', import.meta.url), 'utf8');
+    expect(boot).toContain('uxc.nextLine = nextLineEl;');
+    expect(boot).toContain('uxc.sign = openSignUx;');
     expect(main).toContain("from './nextstep'");
     expect(main).toContain('startTryDig');
     expect(main).toContain('welcomeBack()');

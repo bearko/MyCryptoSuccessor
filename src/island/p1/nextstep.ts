@@ -52,7 +52,8 @@ export function matsLow(s: P1State): boolean {
  * きっかけは素材が減ってきた日（2 か月目の締めを過ぎても減らなければ、そこで）
  */
 export function learnDue(s: P1State): boolean {
-  if (inTut(s) || s.flags.learn || hasBuyer(s) || !myShops(s).length) return false;
+  // 月末ポーズ（1 か月目の締めのすぐあと）では出さない：次の月が動きだしてから
+  if (inTut(s) || s.flags.learn || hasBuyer(s) || !myShops(s).length || s.monthPause) return false;
   return matsLow(s) || s.reports.length >= 2;
 }
 /** 流れの途中（会話を見たが、まだ調達係がいない） */

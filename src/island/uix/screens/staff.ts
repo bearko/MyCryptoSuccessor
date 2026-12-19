@@ -147,7 +147,7 @@ function staffScreen(ctx: Ctx, body: HTMLElement) {
             label: t('調達係', 'Buyer'),
             task: 'buy',
             hero: buyer?.hero ?? null,
-            hot: hot || (ctx.step?.() === 'hire' && !buyer),
+            hot: hot || ((ctx.step?.() ?? ctx.learn?.()) === 'hire' && !buyer),
             onTap: put('buy', null, t('調達の担当', 'Buyer'), buyer?.hero ?? null),
             onRemove: buyer ? () => (H.assign(s, buyer.hero, null), redraw()) : undefined,
           }),
@@ -352,7 +352,7 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
     const free = s.staff.filter((x) => x.task == null).length;
     // ---- 待機中の人を配置する（今の目印：.isl-btn.is-on。チュートリアルの段では is-guide）
     if (free) {
-      const go = el<HTMLButtonElement>(`button.isl-btn.is-on.uxh-go${ctx.step?.() === 'hire' ? '.is-guide' : ''}`, { type: 'button' }, t(`待機中のヒーロー ${free} 人を配置する`, `Assign ${free} free hero(es)`));
+      const go = el<HTMLButtonElement>(`button.isl-btn.is-on.uxh-go${(ctx.step?.() ?? ctx.learn?.()) === 'hire' ? '.is-guide' : ''}`, { type: 'button' }, t(`待機中のヒーロー ${free} 人を配置する`, `Assign ${free} free hero(es)`));
       go.addEventListener('click', () => openStaffUx(ctx));
       out.push(el('div.uxh-gorow', go));
     }
@@ -376,7 +376,7 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
     if (later && opts.charisma !== false) out.push(charismaPanel(s));
     if (later) for (const x of H.charismaNeeds(s)) out.push(el('p.uxh-warn.uxh-need', hIcon('warn', { ...lite, color: '#ff9a3c' }), el('span', x)));
     // ---- 候補の札
-    const recBuy = ctx.step?.() === 'hire' && !s.staff.some((x) => !APPRENTICES.includes(x.hero)) ? [...s.hirePool].sort((a, b) => H.aptitude(H.heroStats(b), 'buy') - H.aptitude(H.heroStats(a), 'buy'))[0] : null;
+    const recBuy = (ctx.step?.() ?? ctx.learn?.()) === 'hire' && !s.staff.some((x) => !APPRENTICES.includes(x.hero)) ? [...s.hirePool].sort((a, b) => H.aptitude(H.heroStats(b), 'buy') - H.aptitude(H.heroStats(a), 'buy'))[0] : null;
     const pool = [...s.hirePool].sort((x, y) => (x === recBuy ? -1 : y === recBuy ? 1 : 0));
     // はじめにめくっておく札：チュートリアルなら調達にいちばん向いている人・ほかは並びの先頭（候補が替わったら、めくり直す）
     const key = pool.join(',');

@@ -4,6 +4,7 @@
 
 | 物 | 場所 |
 |---|---|
+| 序章（束 Q・W2A） | `src/island/p1/scenes-pro.ts`（場面 `p1`）・出す順 `p1/prologue.ts`（場面 → 看板 → 手引き）・看板の画面 `uix/screens/prologue.ts` |
 | 場面の中身（ここに足す） | `src/island/p1/scenes.ts` の `SCENES`（起動のあとで読む束。章ごとに長くなったら `p1/scenes/<章>.ts` に分けて、ここで並べる） |
 | 型・登録・きっかけ・見た記録（DOM なし） | `src/island/p1/story.ts` |
 | 出す順番・題のカード → 会話 → 見たあと | `src/island/p1/main.ts` の `storyCheck`・`playScene`・`storyThen` |
