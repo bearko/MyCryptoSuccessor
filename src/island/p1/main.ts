@@ -2898,11 +2898,16 @@ function tplOffer(): boolean {
 }
 TPL_OPEN.fn = () => tplOffer();
 /** 到着の案内を出す。最初の一手が工房なら、閉じたら建築を開く。2 枚目（リサーチ）には「市場データを開く」ボタン、お題の枚にはお題の絵 */
+/** いま待っている・出している到着の案内の町（同じ町の案内を 2 度並べない。所見 W5Q1-07 の 8：着いた流れと見回りの両方が呼ぶと、建築を閉じたあとに同じ会話がもう 1 度出た） */
+let introOn: string | null = null;
 function showIntro(pages: ArrivePage[]) {
   const id = s.sector ?? 'c1';
+  if (introOn === id) return;
+  introOn = id;
   const ws = s.buildings.some((b) => b.owner === 'me' && b.id === 'workshop');
   s.flags.talkDay = s.day;
   const seen = () => {
+    introOn = null;
     s.flags.sectorIntro = [...new Set([...(s.flags.sectorIntro ?? []), id])];
     save();
     renderAll();
@@ -5159,7 +5164,10 @@ const trophyQ: TrophyDef[] = [];
 let trophyWait = 0;
 function trophyFlush() {
   if (!trophyQ.length || trophyWait) return;
-  if (toasts.querySelector('.isl-toast') || holdToasts() || digOpen()) {
+  // 束 Q（所見 W5Q1-07 の 1・13）：物語の場面・章の題のカード・流れの案内・町への到着のあいだも待つ
+  //（題のカードの上にトロフィーの知らせが出て、押すと棚が開いて場面が隠れた。流れの案内の最後の一言にお祝いが重なって読めなかった）
+  const scene = storyPlaying || storyCard || !!tour || moving || arriveBusy || talkQ.length > 0 || !!root.querySelector('.uxs-title');
+  if (scene || toasts.querySelector('.isl-toast') || holdToasts() || digOpen()) {
     trophyWait = window.setTimeout(() => {
       trophyWait = 0;
       trophyFlush();
