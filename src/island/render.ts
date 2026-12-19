@@ -7,16 +7,51 @@ import { cells, frontCell, groundAt, type Building, type Dir, type State } from 
 
 const BASE = `${import.meta.env.BASE_URL}island/`;
 const cache = new Map<string, HTMLImageElement>();
+/** 読み込み中の絵の数（毎コマ全部の絵を調べないように数で持つ） */
+let pending = 0;
 export function image(path: string): HTMLImageElement {
   let im = cache.get(path);
   if (!im) {
     im = new Image();
+    pending++;
+    const done = () => {
+      pending--;
+      im!.removeEventListener('load', done);
+      im!.removeEventListener('error', done);
+    };
+    im.addEventListener('load', done);
+    im.addEventListener('error', done);
     im.src = BASE + path;
     cache.set(path, im);
   }
   return im;
 }
-const ok = (im: HTMLImageElement) => im.complete && im.naturalWidth > 0;
+/** 絵（読み込んだ画像か、作っておいた canvas） */
+export type Pic = HTMLImageElement | HTMLCanvasElement;
+const isImg = (im: Pic): im is HTMLImageElement => 'naturalWidth' in im;
+const ok = (im: Pic) => (isImg(im) ? im.complete && im.naturalWidth > 0 : im.width > 0);
+const picW = (im: Pic) => (isImg(im) ? im.naturalWidth : im.width);
+const picH = (im: Pic) => (isImg(im) ? im.naturalHeight : im.height);
+const tints = new Map<string, HTMLCanvasElement>();
+/**
+ * 色を加工した絵を 1 度だけ作って覚える（R6-22：空き店舗・廃墟に、描くたびに filter をかけていた）。
+ * 読み込み前は元の絵を返す（その回は加工なし）
+ */
+export function tinted(im: HTMLImageElement, filter: string): Pic {
+  if (!ok(im) || typeof document === 'undefined') return im;
+  const key = `${im.src}|${filter}`;
+  let cv = tints.get(key);
+  if (!cv) {
+    cv = document.createElement('canvas');
+    cv.width = im.naturalWidth;
+    cv.height = im.naturalHeight;
+    const g = cv.getContext('2d')!;
+    g.filter = filter;
+    g.drawImage(im, 0, 0);
+    tints.set(key, cv);
+  }
+  return cv;
+}
 
 export const art = (id: string, dir: Dir) => image(`b/${artId(id)}/${dir === 'rd' || dir === 'ld' ? 'rd' : 'lu'}.png`);
 /** 建物の絵（段で絵が替わる建物は def.art。段 FACTORY1a） */
@@ -58,10 +93,10 @@ export function pick(cam: Camera, w: number, h: number, sx: number, sy: number):
 export const ART_W4 = 400;
 
 /** 絵を基準点で置く。dir が左下・右上なら左右反転 */
-export function drawArt(ctx: CanvasRenderingContext2D, im: HTMLImageElement, def: Def, b: { i: number; j: number; dir: Dir }, sx = 0, sw?: number) {
+export function drawArt(ctx: CanvasRenderingContext2D, im: Pic, def: Def, b: { i: number; j: number; dir: Dir }, sx = 0, sw?: number) {
   if (!ok(im)) return;
-  const w = sw ?? im.naturalWidth;
-  const h = im.naturalHeight;
+  const w = sw ?? picW(im);
+  const h = picH(im);
   // 段 FACTORY1a：2×2 の建物に 2×2 の絵がまだ無い（1×2 の絵を借りている）ときは、1×2 の絵を奥と手前に 2 棟並べる（仮の絵。docs/ISLAND_ART_TODO.md）
   if (def.size === 4 && w < ART_W4) {
     const half: Def = { ...def, size: 2 };
@@ -218,6 +253,6 @@ export function drawBuilding(ctx: CanvasRenderingContext2D, b: Pick<Building, 'u
 export const effectDone = (e: Effect, now: number) => now - e.start > SPARKLE_FRAMES * SPARKLE_MS;
 
 /** 絵が読み込み途中か（読み終わるまでは毎フレーム描き直す） */
-export const loading = () => [...cache.values()].some((im) => !im.complete);
+export const loading = () => pending > 0;
 /** 海の揺れのコマ（変わったときだけ描き直す） */
 export const waterFrame = (now: number) => Math.floor(now / 700) % 2;

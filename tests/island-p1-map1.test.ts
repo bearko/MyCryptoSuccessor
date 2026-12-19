@@ -198,6 +198,8 @@ describe('5. ランドの段階ズーム', () => {
     expect(zs.slice(-4)).toEqual([0.25, 0.5, 1, 2]);
     for (let k = 1; k < 5; k++) expect(zs[k] / zs[k - 1]).toBeCloseTo(Math.pow(0.25 / 0.05, 1 / 5), 1);
     expect(landZoomSteps(0.3)).toEqual([0.25, 0.3, 0.5, 1, 2]);
-    expect(src('main.ts')).toContain('return s.land ? landZoomSteps(lo) :');
+    // R10-04：町の段は、くっきりの段（crispSteps。1 ドット＝端末の整数の画素）を渡す
+    expect(src('main.ts')).toContain('const town = crispSteps(DPR);');
+    expect(src('main.ts')).toContain('return s.land ? landZoomSteps(lo, town) :');
   });
 });

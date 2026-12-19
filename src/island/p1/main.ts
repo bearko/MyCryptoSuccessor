@@ -126,7 +126,8 @@ import {
 import type { LevelUp } from './hero';
 import { openMuseum } from './museumui';
 import { along, newAnim, type Walker } from './anim';
-import { areaOverlay, drawP1, shutterFx, type MapViz, type P1Ghost } from './render';
+import { areaOverlay, drawP1, invalidateGround, shutterFx, type MapViz, type P1Ghost } from './render';
+import { crispDpr, crispSteps, homeZoom, snapZoom } from './crisp';
 import { daysHeat, popPlace, shopHeat, shopHeatAt, landZoomSteps, type Heat } from './mapviz';
 import { openTrade } from './tradeui';
 import { storeName, surveyed } from './trade';
@@ -279,6 +280,11 @@ addEventListener(
 
 const canvas = document.getElementById('isl-map') as HTMLCanvasElement;
 const ctx2 = canvas.getContext('2d')!;
+/** R6-05：地面の層（地図の canvas の下に重ねる。地面・海・奥の町。カメラが動いたときだけ描き直す） */
+const groundCv = document.createElement('canvas');
+groundCv.id = 'isl-ground';
+canvas.before(groundCv);
+const groundCtx = groundCv.getContext('2d')!;
 const root = document.getElementById('isl-ui')!;
 let W = 0;
 let H = 0;
@@ -286,7 +292,7 @@ let DPR = 1;
 let dirty = true;
 /** 撤退した他社の店（シャッターの演出を待っている）。月次報告を閉じたら、その店へ地図を寄せてシャッターを下ろす（playShutters） */
 const pendingShutter: number[] = [];
-const cam: Camera = { x: 0, y: (s.n - 1) * 55, zoom: innerWidth < 600 ? 0.3 : 0.5 };
+const cam: Camera = { x: 0, y: (s.n - 1) * 55, zoom: homeZoom(crispDpr(devicePixelRatio), innerWidth < 600) };
 let speed = 1;
 // 共通基盤（bearko.games）：つなぐ。読めなくても遊べる（src/island/platform.ts）。全体チャットの窓を開いているあいだは時間を止める
 startPlatform();
@@ -314,13 +320,19 @@ let popSector: string | null = null;
 const fx: Effect[] = [];
 
 function resize() {
-  DPR = Math.min(2, devicePixelRatio || 1);
+  // R10-04：端末の画素の比が 3 の端末も 3 のまま（1 ドット＝1 画素にできるように。端数の端末は以前どおり 2 まで）
+  DPR = crispDpr(devicePixelRatio);
   W = Math.round(visualViewport?.width ?? innerWidth);
   H = Math.round(visualViewport?.height ?? innerHeight);
   canvas.style.width = `${W}px`;
   canvas.style.height = `${H}px`;
   canvas.width = Math.round(W * DPR);
   canvas.height = Math.round(H * DPR);
+  groundCv.style.width = canvas.style.width;
+  groundCv.style.height = canvas.style.height;
+  groundCv.width = canvas.width;
+  groundCv.height = canvas.height;
+  invalidateGround();
   dirty = true;
   if (root.childElementCount) layout();
 }
@@ -1311,7 +1323,7 @@ function openBuildSheet() {
       buildAt = null;
       startPlacing(id, { at, dir: sp?.[2] });
       // チュートリアル：建ててもらう場所を大きく
-      if (sp) tween = { x0: cam.x, y0: cam.y, x1: (sp[0] - sp[1]) * 100, y1: (sp[0] + sp[1]) * 55, t0: performance.now(), z0: cam.zoom, z1: innerWidth < 600 ? 0.6 : 0.85, dur: 700 };
+      if (sp) tween = { x0: cam.x, y0: cam.y, x1: (sp[0] - sp[1]) * 100, y1: (sp[0] + sp[1]) * 55, t0: performance.now(), z0: cam.zoom, z1: snapZoom(innerWidth < 600 ? 0.6 : 0.85, DPR), dur: 700 };
     };
     // 段 UIX4r：管制卓の札で組む（中身・押した先・チュートリアルの目印は同じ）
     if (uxr.build) {
@@ -1912,7 +1924,7 @@ function wasteMid(k: number): [number, number] | null {
 function focusWaste(k: number) {
   const m = wasteMid(k);
   if (!m) return;
-  tween = { x0: cam.x, y0: cam.y, x1: (m[0] - m[1]) * 100, y1: (m[0] + m[1]) * 55, t0: performance.now(), z0: cam.zoom, z1: innerWidth < 600 ? 0.75 : 1, dur: 800 };
+  tween = { x0: cam.x, y0: cam.y, x1: (m[0] - m[1]) * 100, y1: (m[0] + m[1]) * 55, t0: performance.now(), z0: cam.zoom, z1: snapZoom(innerWidth < 600 ? 0.75 : 1, DPR), dur: 800 };
 }
 /** 発掘許可を申請する（荒れ地の吹き出し）：許可が下りたら判子がポンと押される */
 function askPermit(k: number) {
@@ -2529,7 +2541,7 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
   anim.buyer = null;
   cam.x = 0;
   cam.y = (s.n - 1) * 55;
-  cam.zoom = innerWidth < 600 ? 0.3 : 0.5;
+  cam.zoom = homeZoom(DPR, innerWidth < 600);
   speed = 1;
   save();
   // ランクアップの災害と徴収（発掘 v2 の 7 段目）：演出（災害 → 被害 → 通知 → サインとハンコ → 支度金）のあと、行き先の町の案内へ
@@ -2948,7 +2960,7 @@ function focusOn(what: 'workshop' | 'shop') {
   if (!b) return;
   const z = innerWidth < 600 ? 0.75 : 1;
   // 建物の絵は基準のマスより上に伸びるので、少し上を真ん中に
-  tween = { x0: cam.x, y0: cam.y, x1: (b.i - b.j) * 100, y1: (b.i + b.j) * 55 - 40, t0: performance.now(), z0: cam.zoom, z1: z, dur: 900 };
+  tween = { x0: cam.x, y0: cam.y, x1: (b.i - b.j) * 100, y1: (b.i + b.j) * 55 - 40, t0: performance.now(), z0: cam.zoom, z1: snapZoom(z, DPR), dur: 900 };
 }
 
 function tutGo(go: TutGo) {
@@ -3168,7 +3180,7 @@ function tourStage() {
     const mat = (s.slots.find((x) => x.sku)?.sku ? (Object.keys(recipeOf(s.slots.find((x) => x.sku)!.sku!))[0] as Mat) : 'wood') ?? 'wood';
     tour.deliver = { t0: 0, dur: 4200, hero: GUESTS[3] ?? 1004, mat };
     const wh = wholesaler(s);
-    if (wh) tween = { x0: cam.x, y0: cam.y, x1: (wh.i - wh.j) * 100, y1: (wh.i + wh.j) * 55 - 40, t0: performance.now(), z0: cam.zoom, z1: innerWidth < 600 ? 0.7 : 0.95, dur: 900 };
+    if (wh) tween = { x0: cam.x, y0: cam.y, x1: (wh.i - wh.j) * 100, y1: (wh.i + wh.j) * 55 - 40, t0: performance.now(), z0: cam.zoom, z1: snapZoom(innerWidth < 600 ? 0.7 : 0.95, DPR), dur: 900 };
   } else {
     tour.deliver = undefined;
     if (st.key === 'haul') forceHaul(s);
@@ -3271,7 +3283,7 @@ function tourEnd() {
 function tourLookStart() {
   const shop = myShops(s)[0];
   if (!shop) return;
-  tween = { x0: cam.x, y0: cam.y, x1: (shop.i - shop.j) * 100, y1: (shop.i + shop.j) * 55 - 40, t0: performance.now(), z0: cam.zoom, z1: innerWidth < 600 ? 1.05 : 1.25, dur: 1100 };
+  tween = { x0: cam.x, y0: cam.y, x1: (shop.i - shop.j) * 100, y1: (shop.i + shop.j) * 55 - 40, t0: performance.now(), z0: cam.zoom, z1: snapZoom(innerWidth < 600 ? 1.05 : 1.25, DPR), dur: 1100 };
   tourGuests(shop);
 }
 
@@ -4153,7 +4165,7 @@ function badgeClick(b: SectorBadge) {
   else if (b.state === 'open') openSectorCard(b.id);
   else if (b.state === 'here') {
     const c = (s.n - 1) / 2;
-    tween = { x0: cam.x, y0: cam.y, x1: 0, y1: c * 110, t0: performance.now(), z0: cam.zoom, z1: innerWidth < 600 ? 0.3 : 0.5, dur: 600 };
+    tween = { x0: cam.x, y0: cam.y, x1: 0, y1: c * 110, t0: performance.now(), z0: cam.zoom, z1: homeZoom(DPR, innerWidth < 600), dur: 600 };
   } else toast(needLine(s, sectorDef(b.id)) ?? '');
 }
 
@@ -4592,7 +4604,9 @@ if (!s.buildings.some((b) => b.owner === 'me')) openBuildTab();
 /** 段 MAP1：関所のあと（つながった地図）は、いちばん縮小から 0.25 までを 5 段に（最大と最小しか無かった） */
 const zoomSteps = () => {
   const lo = minZoom();
-  return s.land ? landZoomSteps(lo) : [...new Set([lo, 0.25, 0.5, 1, 2])].sort((a, b) => a - b);
+  // R10-04：町の中の段は、1 ドットが端末の整数の画素（か 1/2・1/4）になる値
+  const town = crispSteps(DPR);
+  return s.land ? landZoomSteps(lo, town) : [...new Set([lo, ...town.filter((z) => z > lo)])].sort((a, b) => a - b);
 };
 const clampZoom = (z: number) => Math.max(minZoom(), Math.min(2, z));
 /** 地図のマスを押した（1 本の指・マウスで canvas を押して、動かさずに離した） */
@@ -4648,6 +4662,9 @@ const gesture = mapGesture({
   },
   tap: (x, y) => tapMap(x, y),
   pinchEnd: (zoom0) => {
+    // R10-04：指を離したら、近いくっきりの段へ 0.15 秒で吸いつく（全体表示まで縮めたときはそのまま）
+    const zs = snapZoom(cam.zoom, DPR);
+    if (zs !== cam.zoom) tween = { x0: cam.x, y0: cam.y, x1: cam.x, y1: cam.y, z0: cam.zoom, z1: zs, t0: performance.now(), dur: 150 };
     // ピンチで全体まで縮小したら、階層のまんなかへ寄せる（はじめから全体だったときは寄せない）
     centerOverview(!!s.land && s.n * 200 * zoom0 < W * 0.6);
   },
@@ -5385,6 +5402,23 @@ function clearModal() {
 }
 
 /**
+ * R10-12：開いた直後のカメラは、自社の建物（本店とお店）の重心を、地図の見えている範囲（上の帯の下〜下の帯の上）の真ん中に。
+ * チュートリアルの途中と、すでにカメラを動かしたあとは動かさない
+ */
+function homeCam() {
+  if (tutOf(s) < TUT_DONE || tween || gesture.quiet()) return;
+  const mine = s.buildings.filter((b) => b.owner === 'me');
+  if (!mine.length) return;
+  const cx = mine.reduce((a, b) => a + (b.i - b.j) * 100, 0) / mine.length;
+  const cy = mine.reduce((a, b) => a + (b.i + b.j) * 55, 0) / mine.length - 40;
+  const top = newsBottom();
+  const bottom = foot.getBoundingClientRect().top || H;
+  cam.x = cx;
+  cam.y = cy - ((top + bottom) / 2 - H / 2) / cam.zoom;
+  dirty = true;
+}
+
+/**
  * 時間を止める：建てているとき・メニュー・画面・吹き出し・窓を開いているとき。
  * 見習い期間（1 か月目のチュートリアル）は、放っておいても月が終わらないように、
  * 「⏩ で待つ」段（工事・初売上・締め）と流れの案内の見守り以外は時間を止める。
@@ -5398,6 +5432,21 @@ function tutHold(): boolean {
 /** 発掘作業のあいだは止めない（研究ノートを開いていても流れる。憲章 1-2 の例外） */
 const uiHold = () => !s.digRun && (!!placing || !!menu || !!pop || sheetOpen() || !!root.querySelector('.isl-modal') || tutHold() || !!s.monthPause || meetPing);
 let lastHeld = false;
+
+/**
+ * R6-18：札（シート）が地図を覆いきっているあいだは、地図を描かない（覆いが外れたコマで 1 回描く）。
+ * 札が落ち着いているとき（uxm-rest）だけ、0.5 秒に 1 回、画面の 5 点に地図が出ているかを調べる
+ */
+let coverAt = -1e9;
+let covered = false;
+function mapCovered(now: number): boolean {
+  if (!root.classList.contains('uxm-rest')) return (covered = false);
+  if (now - coverAt < 500) return covered;
+  coverAt = now;
+  const pts: [number, number][] = [[0.5, 0.5], [0.15, 0.3], [0.85, 0.3], [0.15, 0.75], [0.85, 0.75]];
+  covered = pts.every(([fx, fy]) => document.elementFromPoint(W * fx, H * fy) !== canvas);
+  return covered;
+}
 
 function frame(now: number) {
   const dt = Math.min(250, now - last);
@@ -5448,7 +5497,8 @@ function frame(now: number) {
     }
   }
   if (tween) {
-    const k = Math.min(1, (now - tween.t0) / (tween.dur ?? 320));
+    // rAF の時刻は、tween を作った performance.now() より前のことがある（混んだ端末）。負にしない（拡大率が負になっていた）
+    const k = Math.max(0, Math.min(1, (now - tween.t0) / (tween.dur ?? 320)));
     const e = 1 - (1 - k) ** 3;
     cam.x = tween.x0 + (tween.x1 - tween.x0) * e;
     cam.y = tween.y0 + (tween.y1 - tween.y0) * e;
@@ -5475,7 +5525,7 @@ function frame(now: number) {
   if (anim.trucks?.length && overviewOn() && now - lastDraw > 33) dirty = true;
   lastWater = wf;
   // 発掘作業のあいだは画面全体が発掘画面なので、町（地図・人・荷車・建物）は描かない（ゲームの計算は上で進めている）
-  if (dirty && !digOpen()) {
+  if (dirty && !digOpen() && !mapCovered(now)) {
     dirty = false;
     // チュートリアル：建ててもらう場所に「ここに建ててみて！」
     const sp = tutSpotNow();
@@ -5484,7 +5534,7 @@ function frame(now: number) {
     const ghost: P1Ghost | null = placing ? { id: placing.id, i: placing.i, j: placing.j, dir: placing.dir, ok: !placeErr(), area: P1B[placing.id]?.kind === 'shop', hot: has(s, 'flow') && !placing.move ? hotCells(s) : undefined, up: placing.up && un ? { lv: placing.up, spots: un.glow } : undefined } : null;
     lastDraw = now;
     const ov = overviewOn() ? overviewScale(cam.zoom, DPR) : null;
-    drawP1(ctx2, s, cam, W, H, DPR, now, fx, ghost, placing?.move ?? selected, pop && selected == null ? pop : null, placeable(), anim, worldOf(s), ov, vizNow());
+    drawP1(ctx2, s, cam, W, H, DPR, now, fx, ghost, placing?.move ?? selected, pop && selected == null ? pop : null, placeable(), anim, worldOf(s), ov, vizNow(), groundCtx);
     placePop();
     placeWorldUi();
     placeGhostUi();
@@ -5493,7 +5543,7 @@ function frame(now: number) {
 }
 requestAnimationFrame(frame);
 // 段 UIX2m：上と下の帯・建物の吹き出しを新しい画面（方向 C）に入れ替える
-void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf, activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }));
+void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf, activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } })).then(() => homeCam());
 // ドット絵のエフェクトを暇なときに温めておく（初めて鳴らしたときに引っかからないように）
 window.setTimeout(() => warmFx(), 3000);
 
@@ -5561,7 +5611,7 @@ function qaSync() {
   trophyKey = '';
   cam.x = 0;
   cam.y = (s.n - 1) * 55;
-  cam.zoom = innerWidth < 600 ? 0.3 : 0.5;
+  cam.zoom = homeZoom(DPR, innerWidth < 600);
   speed = 1;
 }
 /**
@@ -5791,6 +5841,7 @@ function qaOpen(id: string): true | string {
   notesOpen: () => openNotes(ctx),
   tablet: (id: string) => debugTablet(id),
   tick: () => renderAll(),
+
   /** 段 UIX3a（撮影・確かめ用）：お知らせ・トロフィーのお知らせ・窓・ミッションの一覧・設定を出す */
   toast: (text: string, img?: string) => toast(text, img),
   trophyDemo: (d: TrophyDef) => {

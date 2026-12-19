@@ -6,7 +6,7 @@
  * 縮小したときは、セクタごとに一度だけ小さな canvas に描いて使い回す（重くならないように）。
  * docs/ISLAND_PHASE1.md「つながった地図」。
  */
-import { center, depthOf, drawBuilding, drawCell, image, loading } from '../render';
+import { art, artOf, center, depthOf, drawArt, drawBuilding, drawCell, image, loading, tinted } from '../render';
 import { cells, frontCell } from '../sim';
 import { TIERS, type Tier } from './data';
 import { sectorDef, sectorState } from './company';
@@ -222,10 +222,7 @@ function drawRegion(ctx: CanvasRenderingContext2D, s: P1State, w: World, r: Regi
     const at = { ...b, i: b.i + r.oi, j: b.j + r.oj };
     // 廃墟（ランクアップの災害。発掘 v2 の 7 段目）：となりの町からも、暗く色あせて見える（仮の絵）
     if (b.owner === 'ruin') {
-      ctx.save();
-      ctx.filter = 'grayscale(0.75) brightness(0.5) sepia(0.35)';
-      drawBuilding(ctx, { ...at, left: 0 }, def, now);
-      ctx.restore();
+      drawArt(ctx, tinted(def.art ? artOf(def, at.dir) : art(at.id, at.dir), 'grayscale(0.75) brightness(0.5) sepia(0.35)'), def, at);
       continue;
     }
     if (b.owner !== 'town') for (const [x, y] of cells(def, at.i, at.j, at.dir)) outline(ctx, x, y, b.owner === 'me' ? '#3fd6c4' : '#f0565a');

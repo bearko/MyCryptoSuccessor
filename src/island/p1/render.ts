@@ -5,7 +5,8 @@
 import { t } from '../../i18n';
 import { drawRef } from '../../render/images';
 import { DEF, artId } from '../defs';
-import { artOf, center, depthOf, diamond, drawArt, drawBuilding, drawCell, image, scaffoldAt, type Camera, type Effect } from '../render';
+import { art, artOf, center, depthOf, diamond, drawArt, drawBuilding, drawCell, image, loading, scaffoldAt, tinted, type Camera, type Effect } from '../render';
+import { blitGround } from './groundcache';
 import { cells, frontCell, type Dir } from '../sim';
 import { PRODUCT, skuParts, type Sku } from './data';
 import { COIN_KEEP, COIN_MS, PLUS_MS, along, drawRing, drawWalker, floatText, type Anim } from './anim';
@@ -121,53 +122,124 @@ function edge(ctx: CanvasRenderingContext2D, i: number, j: number, color: string
 }
 
 /**
- * world：つながった地図（関所を開けたあと。隣のセクタを描く）。
- * overview：縮小して全体を見ているとき（隣のセクタは覚えておいた絵の細かさ。人・荷車・吹き出しは描かない）
+ * 地面の層（R6-05）：rect（ワールド座標）にかかる地面・道路・砂浜・海と、動かない荒れ地を描く。海を描いたら true。
+ * groundcache.ts がチャンクごとに 1 度だけ呼ぶ（覚えられないときは drawP1 がその場で呼ぶ）
  */
-export function drawP1(ctx: CanvasRenderingContext2D, s: P1State, cam: Camera, w: number, h: number, dpr: number, now: number, fx: Effect[], ghost: P1Ghost | null, selected: number | null, cell: [number, number] | null = null, placeable: Set<number> | null = null, anim: Anim | null = null, world: World | null = null, overview: number | null = null, viz: MapViz | null = null) {
-  ctx.save();
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#2f6fae';
-  ctx.fillRect(0, 0, w, h);
-  ctx.translate(w / 2, h / 2);
-  ctx.scale(cam.zoom, cam.zoom);
-  ctx.translate(-cam.x, -cam.y);
-  ctx.imageSmoothingEnabled = cam.zoom < 1;
-  const pad = 400;
-  const left = cam.x - w / 2 / cam.zoom - pad;
-  const right = cam.x + w / 2 / cam.zoom + pad;
-  const top0 = cam.y - h / 2 / cam.zoom - pad;
-  const bottom = cam.y + h / 2 / cam.zoom + pad;
-  const visible = (i: number, j: number) => {
-    const c = center(i, j);
-    return c.x > left && c.x < right && c.y > top0 && c.y < bottom;
-  };
-  const water = image(`tiles/water${Math.floor(now / 700) % 2}.png`);
+function paintGround(ctx: CanvasRenderingContext2D, s: P1State, world: World | null, rect: { x0: number; y0: number; x1: number; y1: number }, wf: number, live: boolean[]): boolean {
+  const water = image(`tiles/water${wf}.png`);
   const grass = image('tiles/grass.png');
   const sand = image('tiles/sand.png');
-  // つながった地図：いまのセクタより奥のセクタを先に
-  const regionVis = (r: { oi: number; oj: number; n: number }) => {
-    const b = bounds(r);
-    return b.x0 < right && b.x0 + b.w > left && b.y0 < bottom && b.y0 + b.h > top0;
-  };
-  if (world) drawWorld(ctx, s, world, 'back', visible, regionVis, now, overview, cacheScale(cam.zoom, dpr));
+  // タイルの絵（200×200）はマスの真ん中から 左右 100・上 114・下 86
+  const hit = (cx: number, cy: number, l: number, r: number, t: number, b: number) => cx + r > rect.x0 && cx - l < rect.x1 && cy + b > rect.y0 && cy - t < rect.y1;
+  let wet = false;
   for (let d = -4; d < s.n * 2 + 4; d++) {
     for (let i = -2; i <= d + 2; i++) {
       const j = d - i;
-      if (i < -2 || j < -2 || i >= s.n + 2 || j >= s.n + 2 || !visible(i, j)) continue;
+      if (i < -2 || j < -2 || i >= s.n + 2 || j >= s.n + 2) continue;
+      const c = center(i, j);
+      if (!hit(c.x, c.y, 100, 100, 114, 86)) continue;
       const g = ground(s, i, j);
       // まわりの砂浜・水は、隣のセクタがあれば描かない（地図がつながって見える）
       if (!g && covered(world, i, j)) continue;
       if (g === 'road') drawCell(ctx, image(`tiles/road${roadMask(s, i, j, world)}.png`), i, j);
       else if (g === 'grass') drawCell(ctx, grass, i, j);
       else if (i === -1 || j === -1 || i === s.n || j === s.n) drawCell(ctx, sand, i, j);
-      else drawCell(ctx, water, i, j);
+      else {
+        drawCell(ctx, water, i, j);
+        wet = true;
+      }
     }
   }
-  // 荒れ地（2 × 2）：乾いた土・小石・石垣のかけら・枯れ草。発掘中は杭とロープ（仮の絵。docs/ISLAND_ART_TODO.md）
+  // 荒れ地（動かない物だけ。光っている・復興の演出中は drawP1 がその場で描く）。絵の範囲：左右 210・上 100・下 175
   const wastes = s.dig ? wasteSpots(s.dig.sector) : [];
   wastes.forEach((sp, k) => {
-    if (visible(sp[0], sp[1]) || visible(sp[0] + 1, sp[1] + 1)) drawWaste(ctx, s, k, sp, now, anim?.wasteGlow === k, anim?.revive?.site === k ? anim.revive.t0 : null);
+    const c = center(sp[0], sp[1]);
+    if (!live[k] && hit(c.x, c.y, 210, 210, 100, 175)) drawWaste(ctx, s, k, sp, 0, false, null);
+  });
+  return wet;
+}
+
+/** 地面の層の作り直しの鍵：町・隣の町・道路・荒れ地の状態（掘った・復興・ダンジョン・発掘中）・その場で描く荒れ地 */
+function groundKey(s: P1State, world: World | null, live: boolean[]): string {
+  let h = 0;
+  const g = s.ground;
+  for (let k = 0; k < g.length; k++) if (g[k] === 'road') h = (Math.imul(h, 31) + k + 1) | 0;
+  const sites = (s.dig?.sites ?? []).map((st, k) => `${st?.done ? 1 : 0}${st?.revived ? 1 : 0}${s.dig?.dungeon?.site === k ? 1 : 0}${s.digRun?.site === k ? 1 : 0}${live[k] ? 1 : 0}`).join('');
+  return `${s.seed}:${s.sector ?? ''}:${s.n}:${world?.key ?? ''}:${h}:${s.dig?.sector ?? ''}:${sites}`;
+}
+
+/** 地面の層を最後に描いたときの鍵（同じなら bg を描き直さない） */
+let lastBg = '';
+/** 地面の層の canvas を作り直した（大きさを変えた）ときに呼ぶ：次の描き直しで必ず描く */
+export const invalidateGround = () => void (lastBg = '');
+/**
+ * world：つながった地図（関所を開けたあと。隣のセクタを描く）。
+ * overview：縮小して全体を見ているとき（隣のセクタは覚えておいた絵の細かさ。人・荷車・吹き出しは描かない）
+ */
+export function drawP1(ctx: CanvasRenderingContext2D, s: P1State, cam: Camera, w: number, h: number, dpr: number, now: number, fx: Effect[], ghost: P1Ghost | null, selected: number | null, cell: [number, number] | null = null, placeable: Set<number> | null = null, anim: Anim | null = null, world: World | null = null, overview: number | null = null, viz: MapViz | null = null, bg: CanvasRenderingContext2D | null = null) {
+  // R10-04：1 ドットが端末の何画素か（z）。平行移動は端末の画素にそろえる（絵の画素が画素の格子に乗る）。
+  // z が 1・2・3… のときは補間なし（整数倍）。1/2・1/4 は補間ありでちょうど 2×2・4×4 の平均。途中の拡大率（ピンチ中）は補間あり
+  const z = cam.zoom * dpr;
+  const tx = Math.round((w / 2) * dpr - cam.x * z);
+  const ty = Math.round((h / 2) * dpr - cam.y * z);
+  const smooth = !(z >= 1 && Math.abs(z - Math.round(z)) < 1e-6);
+  // 見えている範囲（ワールド座標）
+  const vx0 = cam.x - w / 2 / cam.zoom;
+  const vx1 = cam.x + w / 2 / cam.zoom;
+  const vy0 = cam.y - h / 2 / cam.zoom;
+  const vy1 = cam.y + h / 2 / cam.zoom;
+  // R6-05：画面の外を先に切る。物の基準（手前のマスの真ん中）から、絵は上へ高く・左右と下へは少しだけはみ出す
+  // （以前は 4 方向に 400 の余白：拡大したときは描いた絵の 7 割が画面の外だった）
+  const pad = 400;
+  const left = vx0 - 220;
+  const right = vx1 + 220;
+  const top0 = vy0 - 120;
+  const bottom = vy1 + 380;
+  const visible = (i: number, j: number) => {
+    const c = center(i, j);
+    return c.x > left && c.x < right && c.y > top0 && c.y < bottom;
+  };
+  // つながった地図：いまのセクタより奥のセクタを先に
+  const regionVis = (r: { oi: number; oj: number; n: number }) => {
+    const b = bounds(r);
+    return b.x0 < vx1 && b.x0 + b.w > vx0 && b.y0 < vy1 && b.y0 + b.h > vy0;
+  };
+  // 荒れ地（2 × 2）：乾いた土・小石・石垣のかけら・枯れ草。発掘中は杭とロープ（仮の絵。docs/ISLAND_ART_TODO.md）
+  const wastes = s.dig ? wasteSpots(s.dig.sector) : [];
+  // 光っている・復興の演出中の荒れ地は、毎回その場で描く（ほかは地面の層に焼く）
+  const reviveT0 = (k: number) => (anim?.revive?.site === k ? anim.revive.t0 : null);
+  const live = wastes.map((_, k) => anim?.wasteGlow === k || (reviveT0(k) != null && now - reviveT0(k)! < 2000));
+  const wf = Math.floor(now / 700) % 2;
+  const gk = groundKey(s, world, live);
+  // R6-05：地面の層。bg（地図の下に重ねた別の canvas）があれば、地面・海・奥の町はそちらに描き、
+  // カメラ・地面・海のコマが変わったときだけ描き直す（人や荷車だけが動くコマでは地面を描かない）
+  const bgKey = `${gk}|${wf}|${tx},${ty},${z}|${w},${h}|${overview ?? ''}|${world ? world.key : ''}`;
+  const g = bg ?? ctx;
+  if (bg) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.restore();
+  }
+  if (!bg || bgKey !== lastBg || loading()) {
+    g.save();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#2f6fae';
+    g.fillRect(0, 0, w, h);
+    g.setTransform(z, 0, 0, z, tx, ty);
+    g.imageSmoothingEnabled = smooth;
+    if (world) drawWorld(g, s, world, 'back', visible, regionVis, now, overview, cacheScale(cam.zoom, dpr));
+    // 地面（覚えておいたチャンクを貼る）。読み込み中などで覚えられないときは、その場で描く
+    if (!blitGround(g, z, { x0: vx0, y0: vy0, x1: vx1, y1: vy1 }, gk, wf, (c, r, f) => paintGround(c, s, world, r, f, live), () => !loading()))
+      paintGround(g, s, world, { x0: left, y0: top0, x1: right, y1: bottom }, wf, live);
+    g.restore();
+    lastBg = bg && !loading() ? bgKey : '';
+  }
+  ctx.save();
+  ctx.setTransform(z, 0, 0, z, tx, ty);
+  ctx.imageSmoothingEnabled = smooth;
+  wastes.forEach((sp, k) => {
+    if (live[k] && (visible(sp[0], sp[1]) || visible(sp[0] + 1, sp[1] + 1))) drawWaste(ctx, s, k, sp, now, anim?.wasteGlow === k, reviveT0(k));
   });
   // 置くとき：置けないマスは暗く、置く場所は緑（置ける）か赤（置けない）
   if (placeable)
@@ -548,18 +620,28 @@ function bubble(ctx: CanvasRenderingContext2D, tipX: number, tipY: number, bw: n
   return { x, y };
 }
 
+type BubbleAt = { b: P1State['buildings'][number]; st: NonNullable<ReturnType<typeof facilityStatus>>; def: ReturnType<typeof defOf>; wx: number };
+let bubbleMemo: { s: P1State | null; n: number; t: number; list: BubbleAt[] } = { s: null, n: -1, t: 0, list: [] };
 function drawBubbles(ctx: CanvasRenderingContext2D, s: P1State, cam: Camera, w: number, h: number, dpr: number, anim: Anim | null) {
   ctx.save();
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
   const tileW = 200 * cam.zoom;
   const maxW = tileW * 0.92;
-  for (const b of s.buildings) {
-    const st = facilityStatus(s, b);
-    if (!st) continue;
-    const def = defOf(b);
-    const cs = cells(def, b.i, b.j, b.dir).map(([x, y]) => center(x, y));
-    const wx = cs.reduce((a, c) => a + c.x, 0) / cs.length;
+  // R6-05：止まっている理由と吹き出しの位置は 0.25 秒に 1 回だけ計算し直す（描き直しのたびに全部の建物を調べていた）
+  const nowMs = typeof performance !== 'undefined' ? performance.now() : 0;
+  if (bubbleMemo.s !== s || bubbleMemo.n !== s.buildings.length || nowMs - bubbleMemo.t > 250 || nowMs < bubbleMemo.t) {
+    const list: BubbleAt[] = [];
+    for (const b of s.buildings) {
+      const st = facilityStatus(s, b);
+      if (!st) continue;
+      const def = defOf(b);
+      const cs = cells(def, b.i, b.j, b.dir).map(([x, y]) => center(x, y));
+      list.push({ b, st, def, wx: cs.reduce((a, c) => a + c.x, 0) / cs.length });
+    }
+    bubbleMemo = { s, n: s.buildings.length, t: nowMs, list };
+  }
+  for (const { b, st, def, wx } of bubbleMemo.list) {
     const [fi, fj] = frontCell(def, b.i, b.j, b.dir);
     const im = image(`b/${def.art ?? artId(b.id)}/rd.png`);
     const ah = im.naturalHeight || 200;
@@ -682,10 +764,15 @@ export function drawVacant(ctx: CanvasRenderingContext2D, b: { uid: number; id: 
   ctx.restore();
   // t0 が Infinity：報告を閉じるのを待っている（まだ開いている店のまま）
   const k = t0 == null ? 1 : t0 === Infinity ? 0 : Math.max(0, Math.min(1, (now - t0) / SHUTTER_MS));
-  ctx.save();
-  ctx.filter = `grayscale(${(0.3 + 0.6 * k).toFixed(2)}) brightness(${(1 - 0.35 * k).toFixed(2)})`;
-  drawBuilding(ctx, { ...b, left: 0 }, def, now);
-  ctx.restore();
+  const tone = `grayscale(${(0.3 + 0.6 * k).toFixed(2)}) brightness(${(1 - 0.35 * k).toFixed(2)})`;
+  if (k >= 1 || k <= 0) drawArt(ctx, tinted(def.art ? artOf(def, b.dir) : art(b.id, b.dir), tone), def, b);
+  else {
+    // シャッターが下りているあいだだけ、その場で加工（R6-22：下りきった絵は覚えておく）
+    ctx.save();
+    ctx.filter = tone;
+    drawBuilding(ctx, { ...b, left: 0 }, def, now);
+    ctx.restore();
+  }
   const [fi, fj] = frontCell(def, b.i, b.j, b.dir);
   const c = center(fi, fj);
   // シャッター（入口のあたりの四角。上から k の割合まで下りる）
@@ -767,8 +854,11 @@ function areaEdge(ctx: CanvasRenderingContext2D, s: P1State, cells: Map<number, 
  * 段 MAP1：サプライチェーンの線。調達（問屋 → 工房）は橙の点線、輸送（工房／拠点 → 店）は青の点線に「N 日」の小さな札（片道）。
  * 荷が動いている線だけ点線が流れる（reduced-motion では流さない）。線はマスの真ん中を結ぶ（道路の上）
  */
+let routeMemo: { s: P1State | null; t: number; lines: ReturnType<typeof routeLines> } = { s: null, t: 0, lines: [] };
 function drawRoutes(ctx: CanvasRenderingContext2D, s: P1State, zoom: number, now: number, visible: (i: number, j: number) => boolean) {
-  const lines = routeLines(s);
+  // R6-05：線の形と動きの旗は 0.25 秒に 1 回だけ（routeLines は毎回、鍵の文字列を作って調べていた）
+  if (routeMemo.s !== s || now - routeMemo.t > 250 || now < routeMemo.t) routeMemo = { s, t: now, lines: routeLines(s) };
+  const lines = routeMemo.lines;
   if (!lines.length) return;
   const flow = !reducedMotion();
   ctx.save();
@@ -1385,7 +1475,7 @@ function wasteFlag(ctx: CanvasRenderingContext2D, i: number, j: number, now: num
  * 廃墟（仮の絵）：元の建物の絵を暗く・色あせさせて少し傾け、足もとに瓦礫（石のかけら・折れた板）と地面のひびを重ねる。
  * 持ち主の縁は灰色の点線。docs/ISLAND_ART_TODO.md「廃墟」
  */
-export function drawRuin(ctx: CanvasRenderingContext2D, b: { uid: number; id: string; i: number; j: number; dir: Dir; left: number }, def: (typeof DEF)[string], now: number) {
+export function drawRuin(ctx: CanvasRenderingContext2D, b: { uid: number; id: string; i: number; j: number; dir: Dir; left: number }, def: (typeof DEF)[string], _now: number) {
   const cs = cells(def, b.i, b.j, b.dir);
   // 縁：灰色の点線
   ctx.save();
@@ -1401,8 +1491,7 @@ export function drawRuin(ctx: CanvasRenderingContext2D, b: { uid: number; id: st
   ctx.translate(c.x, c.y + 40);
   ctx.rotate(tilt);
   ctx.translate(-c.x, -(c.y + 40));
-  ctx.filter = 'grayscale(0.75) brightness(0.5) sepia(0.35)';
-  drawBuilding(ctx, { ...b, left: 0 }, def, now);
+  drawArt(ctx, tinted(def.art ? artOf(def, b.dir) : art(b.id, b.dir), 'grayscale(0.75) brightness(0.5) sepia(0.35)'), def, b);
   ctx.restore();
   // ひび（地面）と瓦礫
   for (const [x, y] of cs) {
