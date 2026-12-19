@@ -169,6 +169,7 @@ import type { FinaleState } from './finale';
 import { deptLevel } from './dept';
 import { landslideOf } from './goallamps';
 import { tplTick, type TownShape, type TplRun } from './template';
+import type { SurplusRun } from './surplus';
 import { repairTop, saveBroken } from './savefix';
 
 export type Ground = 'grass' | 'road';
@@ -402,6 +403,8 @@ export interface Report {
   streak?: number;
   /** 束 Q（W3A）：圧勝（1 位で、売上が 2 位の MARKET.landslide 倍以上）。2 位の何倍か。この月で「1 位を守る」を満たした */
   landslide?: number;
+  /** 束 Q（W3A）：この月の締めで、余った資金を割り振った結果（p1/surplus.ts の allocate。無くてよい項目） */
+  alloc?: SurplusRun;
   /** この月に他社の反撃が始まった（宣伝を始めた他社＝その月の 2 位・月数） */
   rally?: { by: string; months: number };
   /**
@@ -482,6 +485,8 @@ export interface Flags {
   tpl?: TplRun;
   /** 束 Q（W3A）：型で開業した町（2 度出さない。無くてよい項目） */
   tplDone?: string[];
+  /** 束 Q（W3A）：余った資金の毎月の割り振り（%。0〜50・既定 0＝しない。p1/surplus.ts。無くてよい項目） */
+  surplusPct?: number;
   /** 束 Q（W2C）：設定「小さな提案も自分で決める」（入なら、部長は小さな提案を実行せずにカードで上げる。headrun.ts。無くてよい項目・既定は切） */
   selfDecide?: boolean;
   /** 最初の月の報告のあとのランキングの紹介を見た */

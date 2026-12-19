@@ -14,6 +14,7 @@ import { clearGoal, has, myShops, recipeOf, type P1State } from './model';
 import { planMoves, type Move } from './planmoves';
 import { capitalLine } from './capital';
 import { lampItems, lampsOf } from './goallamps';
+import { surplusOf } from './surplus';
 
 export type NextState = 'done' | 'booked' | 'todo';
 export interface NextItem {
@@ -30,7 +31,9 @@ export type NextGo =
   | { k: 'chief' }
   /** 束 Q（W4C・W4D）：都の総力戦の札を開く／物語を読み返す（あゆみ） */
   | { k: 'capital' }
-  | { k: 'ayumi' };
+  | { k: 'ayumi' }
+  /** 束 Q（W3A）：余った資金の行き先の 1 枚 */
+  | { k: 'surplus' };
 export interface NextStep {
   kind: 'learn' | 'rescue' | 'move' | 'goal';
   title: string;
@@ -113,11 +116,16 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     const gm = ms.find((m) => m.stage === 'goal') ?? ms[0];
     return { kind: 'goal', title: t(`あと お題 ${lp.left} つ：荒れ地へ`, `${lp.left} more targets: to the wasteland`), items: lampItems(lp), go: gm ? { k: 'move', move: gm } : { k: 'ranking' } };
   }
+  // 束 Q（W3A）：余っている資金（3 か月ぶんの費用＋いちばん高い次の一手をこえた分）の行
+  const spare = surplusOf(s, Math.max(0, ...ms.map((m) => m.cost.money)));
+  const spareItem: NextItem[] = spare > 0 ? [{ label: t(`余っている資金 ${spare.toLocaleString('en-US')} G`, `Spare funds ${spare.toLocaleString('en-US')} G`), st: 'todo' }] : [];
   if (ms.length) {
     const top = ms[0];
     const items: NextItem[] = ms.slice(1, 3).map((m) => ({ label: m.title, st: 'todo' as NextState }));
-    return { kind: 'move', title: top.title, items: [...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : []), ...items].slice(0, 3), go: { k: 'move', move: top } };
+    return { kind: 'move', title: top.title, items: [...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : []), ...items].slice(0, 3).concat(spareItem), go: { k: 'move', move: top } };
   }
+  // 打てる手が無く、お金が余っている：行き先を選ぶ 1 枚へ（月末ポーズのあいだは次の月が先）
+  if (spare > 0 && !s.monthPause) return { kind: 'goal', title: t(`余っている資金 ${spare.toLocaleString('en-US')} G：行き先を選ぶ`, `Spare funds ${spare.toLocaleString('en-US')} G: choose where`), items: goalItems(s), go: { k: 'surplus' } };
   const g = clearGoal(s);
   const items = goalItems(s);
   if (s.monthPause) return { kind: 'goal', title: t('次の月へ進む', 'Start the next month'), items, go: { k: 'month' } };

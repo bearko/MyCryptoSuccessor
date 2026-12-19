@@ -12,6 +12,7 @@ import { didCount, didLines } from './headrun';
 import { budgetOpen } from './budget';
 import { quarterNow } from './acct';
 import { landslideNote } from './goallamps';
+import { allocLine, nextMax, surplusLine } from './surplus';
 
 export const STAGES: Stage[] = ['buy', 'craft', 'haul', 'sell'];
 export type Tone = 'good' | 'bad' | 'even';
@@ -62,6 +63,16 @@ export const monthNoteHooks: ((s: P1State, r: Report, latest: boolean) => MonthN
   (s, r) => {
     const x = landslideNote(r, s);
     return x ? { text: x, tone: 'good' } : null;
+  },
+  // 余った資金（いちばん新しい報告だけ）と、毎月の割り振りの結果
+  (_s, r) => {
+    const x = allocLine(r.alloc);
+    return x ? { text: x, tone: 'even' } : null;
+  },
+  (s, _r, latest) => {
+    if (!latest || (typeof s.tut === 'number' && s.tut < 99)) return null;
+    const x = surplusLine(s, nextMax(s));
+    return x ? { text: x, tone: 'even', key: { label: t('行き先を選ぶ', 'Choose where'), go: 'surplus' } } : null;
   },
 ];
 

@@ -178,6 +178,9 @@ import { uxw, type UxwAct } from '../uix/screens/w-slots';
 import { goalStat } from './goalui';
 import { TPL_OPEN, openTpl } from './templateui';
 import { tplDue } from './template';
+import { allocate, nextMax } from './surplus';
+import { openSurplus } from './surplusui';
+import { NOTE_GO } from './notego';
 import { autoAccept, missionDot } from './goallamps';
 import { cheerAreaTop, cheerDept, cheerFirstSale, cheerHire, cheerInit, cheerSfx, cheerTrophy, cheerTrophyTap, cutShortNow, townShow } from './cheerfx';
 import { openOrg } from './orgui';
@@ -3376,7 +3379,19 @@ function nextGo(g: NextGo | null) {
   if (g.k === 'chief') return startPresent();
   if (g.k === 'capital') return openCapital(ctx, money, ctx.showShop!);
   if (g.k === 'ayumi') return openAyumi();
+  if (g.k === 'surplus') return void surplusOpen();
 }
+/** 束 Q（W3A）：余った資金の行き先の 1 枚（p1/surplusui.ts。月次報告の行のキーからも：notego.ts） */
+function surplusOpen() {
+  openSurplus(ctx, {
+    build: () => {
+      buildCat = 'big';
+      openBuildTab();
+    },
+    after: () => (save(), renderAll()),
+  });
+}
+NOTE_GO.surplus = () => surplusOpen();
 /**
  * 束 Q（W2A）：2 か月目の「買う人を雇おう」（もとの段 scm・recruit・hire）。研究 → 雇う → 置く の画面へ。
  * 研究：本社を開け（無料）、研究ポイントが足りなければ研究ノートから 1 回だけ足す（もとの段の rpTalk と同じ。行き止まりにしない）
@@ -6128,6 +6143,8 @@ function advance(days: number) {
     }
     if (r.report) {
       const rep = r.report;
+      // 束 Q（W3A）：余った資金の毎月の割り振り（決めていれば。p1/surplus.ts）
+      if (s.flags.surplusPct) rep.alloc = allocate(s, nextMax(s)) ?? undefined;
       // 発掘作業のあいだ：月の締めは行うが、月末ポーズと月次報告の画面・ニュースのトーストは作業のあとにまとめて（finishDig）
       if (holdReport(s)) {
         heldNews.push(() => reportNews(rep));
@@ -6840,6 +6857,8 @@ function qaOpen(id: string): true | string {
     ayumi: () => openAyumi(),
   },
   state: () => s,
+  /** 束 Q（W3A）：余った資金の行き先の 1 枚・前の町の型で開業の 1 枚（出す町なら）を開く */
+  w3a: { surplus: () => surplusOpen(), tpl: () => tplOffer() },
   /**
    * 束 Q・W4C：Legendary の都。open()：準備中（soon）を外し、依頼状 'L' を足す（このページのあいだだけ。セーブは変えない）・
    * go()：都へ進出（セクター長は手の空いた人）・panel()：都の総力戦の札を開く
