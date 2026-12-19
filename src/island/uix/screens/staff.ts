@@ -352,7 +352,7 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
     const free = s.staff.filter((x) => x.task == null).length;
     // ---- 待機中の人を配置する（今の目印：.isl-btn.is-on。チュートリアルの段では is-guide）
     if (free) {
-      const go = el<HTMLButtonElement>(`button.isl-btn.is-on.uxh-go${(ctx.step?.() ?? ctx.learn?.()) === 'hire' ? '.is-guide' : ''}`, { type: 'button' }, t(`待機中のヒーロー ${free} 人を配置する`, `Assign ${free} free hero(es)`));
+      const go = el<HTMLButtonElement>(`button.isl-btn.is-on.uxh-go${(ctx.step?.() ?? ctx.learn?.()) === 'hire' ? '.is-guide' : ''}`, { type: 'button' }, t(`待機中の ${free} 人を配置する`, `Assign ${free} free hero(es)`));
       go.addEventListener('click', () => openStaffUx(ctx));
       out.push(el('div.uxh-gorow', go));
     }
@@ -461,7 +461,7 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
         uxSfx(fee > 0 ? 'cash' : 'confirm');
         const pic = card.querySelector<HTMLElement>('.uxh-cand-pic .uxp-face');
         justHired = { hero: id, from: pic?.getBoundingClientRect() ?? null, ghost: pic ? (pic.cloneNode(true) as HTMLElement) : null, fee };
-        ctx.toast(t(`${H.heroName(id)}が仲間になりました`, `${H.heroName(id)} joined`));
+        if (!ctx.hired?.(id)) ctx.toast(t(`${H.heroName(id)}が仲間になりました`, `${H.heroName(id)} joined`));
         H.after(ctx);
       });
       const bars = aptBars(stats);

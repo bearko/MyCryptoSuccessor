@@ -6,7 +6,8 @@
 import { UxSound, browserEnv, isSfxName, type UxScene, type UxSoundHost } from './audio/core';
 import type { UxVol } from './audio/prefs';
 
-export type { UxScene, UxSoundHost } from './audio/core';
+export type { UxScene, UxSoundHost, UxMood } from './audio/core';
+export type { AmbKind } from './audio/ambient';
 export type { UxVol } from './audio/prefs';
 export type { Momentum } from './audio/level';
 export { UX_SFX, UX_SFX_MORE } from './audio/bank';
@@ -41,6 +42,9 @@ export function uxSoundInit(host: UxSoundHost): void {
 
 /** 今の効果音の呼び出しを付け替える（IslandSfx.route に入れる）。切のときは false（今の音がそのまま鳴る） */
 export const uxLegacy = (k: string, gain?: number, rate?: number): boolean => uxSound().legacy(k, gain, rate);
+
+/** 束 Q（W2D）：曲を少し下げる（数え上げ・判定のあいだ）。返り値を呼ぶと戻る */
+export const uxDuck = (): (() => void) => uxSound().duck();
 
 /** 場面を指定する（BGM が小節の頭で替わる）。返り値を呼ぶと、元の場面へ戻る */
 export const uxScene = (scene: UxScene): (() => void) => uxSound().hold(scene);

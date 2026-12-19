@@ -15,6 +15,7 @@ import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
 import { uxpReplay } from '../sparts';
 import { bIcon } from './b-icons';
+import { edgeHint } from './hscroll';
 import './together.css';
 
 /** 開いた所へ送ったときの合図の長さ */
@@ -89,6 +90,8 @@ export function togetherUx(body: HTMLElement, focus: number) {
     });
     jump.prepend(top);
     jump.classList.add('uxb-part-jump');
+    // 束 Q（R4-05）：右（左）に隠れた部分があることを、端のぼかしと矢印で見せる
+    edgeHint(jump);
   }
   // いま見ている部分：キーとランプが点く（送っているあいだ。1 コマに 1 回だけ数える）
   const box = typeof getComputedStyle === 'function' ? scroller(body) : null;

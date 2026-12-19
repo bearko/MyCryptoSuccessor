@@ -386,10 +386,20 @@ html.is-uxc .uxd-foot-note {
 }
 html.is-uxc .uxd-card > .uxp-foot {
   padding-left: 8px;
+  /* 束 Q（R4-09）：注記はキーの上の 1 行、主のキーは幅いっぱいの 1 行（注記に幅を取られて「これ／に決／める」と折れていた） */
+  flex-wrap: wrap;
+}
+html.is-uxc .uxd-card > .uxp-foot > .uxd-foot-note {
+  flex: 1 1 100%;
+  min-height: 0;
+  padding: 0 8px;
 }
 html.is-uxc .uxd-card > .uxp-foot .uxp-foot-main {
-  flex: 0 1 auto;
-  margin-left: auto;
+  flex: 1 1 100%;
+  margin-left: 0;
+}
+html.is-uxc .uxd-card > .uxp-foot .uxp-foot-main .ux-cap {
+  white-space: nowrap;
 }
 /* 判：選んだ札の右上に大きく打たれる */
 html.is-uxc .uxp-card.uxd-ch {

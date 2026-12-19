@@ -972,10 +972,9 @@ function showHits(hits: DigHit[], wasBlast: boolean, wasDrill = false) {
   const deep = Math.max(0, ...hits.map((x) => x.layer));
   p.ctx.sfx?.('dig', 1 + deep * 0.18, 1 - deep * 0.13);
   if (big === 'topic' || big === 'epic') window.setTimeout(() => p.ctx.sfx?.('mining'), 120);
-  else if (big === 'rare') {
-    window.setTimeout(() => p.ctx.sfx?.('treasure'), 90);
-    window.setTimeout(() => p.ctx.sfx?.('levelup'), 420);
-  } else if (big === 'ext' || big === 'tablet') window.setTimeout(() => p.ctx.sfx?.('treasure'), 90);
+  // 束 Q（W2D）：めずらしい出土も出土の音 1 つ（前は 420ms 後に stamp を重ねていた。出土の音は deposit＋clink）
+  else if (big === 'rare') window.setTimeout(() => p.ctx.sfx?.('treasure'), 90);
+  else if (big === 'ext' || big === 'tablet') window.setTimeout(() => p.ctx.sfx?.('treasure'), 90);
   else if (big === 'mat') window.setTimeout(() => p.ctx.sfx?.('check'), 90);
   if (wasBlast) p.el.classList.add('is-boom');
   window.setTimeout(() => P?.el.classList.remove('is-boom'), 400);

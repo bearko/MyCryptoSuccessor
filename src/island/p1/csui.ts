@@ -39,7 +39,7 @@ export function flameCard(ctx: Ctx, s: P1State, hooks: CsHooks = {}): HTMLElemen
     box.append(h('small', 'isl-dim', t(`月の締めごとに熱さが ${pct(1 / FLAME.months)} ずつ下がり、${FLAME.months} か月でおさまります。下げたブランド力（−${F.lost}）は熱さに合わせて戻ります。合う返事 1 件で熱さ −${pct(FLAME.reply)}。`, `Heat drops ${pct(1 / FLAME.months)} each close and is gone in ${FLAME.months} months. The lost brand (−${F.lost}) returns as it cools. Each fitting reply cuts heat ${pct(FLAME.reply)}.`)));
     const lock = putLock(s);
     const b = btn(t(`📣 火消し（熱さ −${pct(putPower(s))}・${money(putCost(s))}）`, `📣 Damage control (heat −${pct(putPower(s))}, ${money(putCost(s))})`), () => {
-      if (putOut(s) == null) ctx.toast(t('🧯 釈明と対策を発表した。炎上の熱さが下がった', '🧯 You announced an explanation and a fix. The heat is down'));
+      if (putOut(s) == null) ctx.toast(t('釈明と対策を発表した。炎上の熱さが下がった', 'You announced an explanation and a fix. The heat is down'));
       after(ctx);
     }, lock ? '' : 'is-on');
     b.disabled = !!lock;
@@ -66,8 +66,8 @@ export function flameCard(ctx: Ctx, s: P1State, hooks: CsHooks = {}): HTMLElemen
   else {
     box.append(h('small', 'isl-dim', W.cause === 'out' ? t('手の打ち方：今月の品切れを減らす（作る・運ぶ・品出しを増やす）か、お詫びの告知を出す。', 'Fix it: cut sell-outs this month (make, haul, shelve more) or post an apology.') : t('手の打ち方：受け箱の問い合わせに返事をするか、お詫びの告知を出す。', 'Fix it: answer the inquiries in your inbox or post an apology.')));
     const cost = noticeCost(s);
-    const b = btn(t(`🙇 お詫びの告知（${money(cost)}）`, `🙇 Post an apology (${money(cost)})`), () => {
-      if (apologize(s) == null) ctx.toast(t('🙇 お詫びの告知を出した。炎上のおそれがおさまった', '🙇 Apology posted. The backlash risk has passed'));
+    const b = btn(t(`お詫びの告知（${money(cost)}）`, `Post an apology (${money(cost)})`), () => {
+      if (apologize(s) == null) ctx.toast(t('お詫びの告知を出した。炎上のおそれがおさまった', 'Apology posted. The backlash risk has passed'));
       after(ctx);
     }, 'is-on');
     b.disabled = s.money < cost;

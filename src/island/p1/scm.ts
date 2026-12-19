@@ -476,7 +476,7 @@ export function scmIssues(ctx: Ctx, s: P1State, caps: ReturnType<typeof stageCap
   const tripLeft = s.buyTrip ? Math.max(1, Math.ceil(s.buyTrip.left)) : null;
   if (days != null && days < 4) {
     if (tripLeft != null) worse('buy', 'warn', t(`素材が残り少なめ。調達係があと ${tripLeft} 日で買い付けから戻ります。`, `Materials are low; the buyer returns in ${tripLeft} d.`));
-    else worse('buy', days < 1 ? 'stop' : 'warn', t(`素材があと約 ${Math.max(0, Math.floor(days))} 日ぶんしかありません。`, `Only ~${Math.max(0, Math.floor(days))} days of materials left.`));
+    else worse('buy', days < 1 ? 'stop' : 'warn', days < 1 ? t('素材が切れています。', 'Out of materials.') : t(`素材があと約 ${Math.floor(days)} 日ぶんしかありません。`, `Only ~${Math.floor(days)} days of materials left.`));
   }
   if (poolFree(s) <= 2) {
     worse('buy', 'stop', t('置き場所がいっぱいで、これ以上買えません。倉庫を建てましょう。', 'Storage is full; build a warehouse to buy more.'));

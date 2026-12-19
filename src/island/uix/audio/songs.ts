@@ -68,8 +68,8 @@ export interface Song {
   mods: (BarMod | undefined)[];
 }
 
-export type SongName = 'map' | 'report' | 'fanfare' | 'sector' | 'dig' | 'board' | 'title';
-export const SONG_NAMES: SongName[] = ['map', 'report', 'fanfare', 'sector', 'dig', 'board', 'title'];
+export type SongName = 'map' | 'report' | 'fanfare' | 'sector' | 'dig' | 'board' | 'title' | 'disaster';
+export const SONG_NAMES: SongName[] = ['map', 'report', 'fanfare', 'sector', 'dig', 'board', 'title', 'disaster'];
 
 const PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const midi = (name: string): number => {
@@ -220,6 +220,15 @@ const DEFS: Record<SongName, SongDef> = {
     lead: ['A4:3 A4:1 C5:4 E5:4 C5:4', 'B4:3 B4:1 E5:4 G5:4 E5:4', 'A4:3 A4:1 C5:4 F5:6 E5:2', 'E5:8 -:4 G4:2 C5:2', 'D5:3 D5:1 F5:4 A5:4 F5:4', 'E5:3 E5:1 C5:4 A4:8', 'D5:4 F5:4 E5:2 D5:2 A4:4', 'B4:6 D5:2 G5:4 -:4'],
     leadWave: 'p50',
     drums: 'board',
+    layers: ['lead', 'bass', 'drums', 'pad'],
+  },
+  // 災害（束 Q・W2D）：8 小節・イ短調・分散和音なし。低い所で長く伸ばす旋律と、重い半分の拍。最後は E の和音で止めて、次（被害の札）を待つ
+  disaster: {
+    bpm: 116,
+    chords: ['Am', 'Am', 'F', 'Em', 'Dm', 'Am', 'Em', 'Em'],
+    lead: ['A4:6 C5:2 B4:8', 'A4:4 E4:4 A4:8', 'F4:6 A4:2 C5:8', 'B4:8 G4:4 E4:4', 'D4:6 F4:2 A4:8', 'C5:4 B4:4 A4:8', 'G4:6 B4:2 E5:8', 'E5:4 D5:4 B4:8'],
+    leadWave: 'p50',
+    drums: 'dig',
     layers: ['lead', 'bass', 'drums', 'pad'],
   },
   // タイトル：地図の曲の主題を、ゆっくり・三角波で。前半は低音と太鼓が休み、後半で入る

@@ -1,0 +1,32 @@
+/* 束 Q（R4-05）：横に送れる列の端の印（hscroll.ts）。列の中で端に貼りつく 32px の帯：地の色へのぼかしと矢印。押しても列の中身に届く */
+html.is-uxc #isl-ui .uxs-edge::before,
+html.is-uxc #isl-ui .uxs-edge::after {
+  position: sticky;
+  z-index: 5;
+  flex: none;
+  display: none;
+  place-items: center;
+  width: 32px;
+  align-self: stretch;
+  color: var(--ux-amber);
+  font-family: var(--ux-num);
+  font-size: 2rem;
+  line-height: 1;
+  pointer-events: none;
+}
+html.is-uxc #isl-ui .uxs-edge.is-more-l::before {
+  content: '‹';
+  display: grid;
+  left: 0;
+  order: -999;
+  margin-right: -32px;
+  background: linear-gradient(to left, transparent, var(--edge-bg, var(--ux-k2)) 55%);
+}
+html.is-uxc #isl-ui .uxs-edge.is-more-r::after {
+  content: '›';
+  display: grid;
+  right: 0;
+  order: 999;
+  margin-left: -32px;
+  background: linear-gradient(to right, transparent, var(--edge-bg, var(--ux-k2)) 55%);
+}
