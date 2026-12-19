@@ -1240,3 +1240,5 @@ html.is-uxc #isl-ui.uxm-on .uxm-delta.has-why.is-on-b { animation-duration: 1800
 /* 束 Q（W3A）：スマホの行動の帯では「制覇まで」の字を畳み、灯 3 つだけ（町の札と主のキーのあいだに収める。読み上げは今の札） */
 html.is-uxc #isl-ui.uxm-on .uxm-act .uxm-tag--goal .uxm-w { display: none; }
 html.is-uxc #isl-ui.uxm-on .uxm-act .uxm-tag--goal .uxm-tag-in { gap: 4px; }
+/* 町の名前が長いと灯が押し出されるので、行動の帯では灯の札を町の札より前に（町の名前のほうを縮める） */
+html.is-uxc #isl-ui.uxm-on .uxm-act .uxm-tag--goal { order: -1; flex: none; }

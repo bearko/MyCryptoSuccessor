@@ -322,9 +322,10 @@ export function buildHud(host: UxmHost) {
       const on = (statGoal.dataset.lamps ?? '000').split('').map((x) => x === '1');
       const tag = statGoal.dataset.tag ?? '';
       const word = tag === 'done' ? t('制覇', 'Won') : tag === 'landslide' ? t('圧勝', 'Landslide') : tag === 'wait' ? t('発表待ち', 'Present') : '';
-      tGoal.box.classList.toggle('is-wait', tag === 'wait');
+      const wait = on[0] && on[1] && !on[2];
+      tGoal.box.classList.toggle('is-wait', wait);
       tGoal.box.classList.toggle('is-win', tag === 'done' || tag === 'landslide');
-      return [el('small.uxm-w', t('制覇まで', 'Goal')), el('span.uxm-goal-lamps', on.map((x, i) => uxLamp('good', x, tag === 'wait' && i === 2 && !isCalm()))), word ? el('b', word) : null];
+      return [el('small.uxm-w', t('制覇まで', 'Goal')), el('span.uxm-goal-lamps', on.map((x, i) => uxLamp('good', x, wait && i === 2 && !isCalm()))), word ? el('b', word) : null];
     });
     const c = api.chipOf(s);
     paintTag(tJam, c ? `${c.k}|${c.k === 'jam' ? c.stage : ''}|${isEn}` : '', () => {

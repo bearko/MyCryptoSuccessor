@@ -112,7 +112,7 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   }
   // 束 Q（W3A・R1-09）：1 位は守ったのに発表がまだ（発表待ち）：「あと お題 N つ：荒れ地へ」（案内の層の発表への手 stage 'goal' へ）
   const lp = lampsOf(s);
-  if (lp?.wait && lp.left > 0 && !s.monthPause) {
+  if (lp?.wait && lp.left > 0) {
     const gm = ms.find((m) => m.stage === 'goal') ?? ms[0];
     return { kind: 'goal', title: t(`あと お題 ${lp.left} つ：荒れ地へ`, `${lp.left} more targets: to the wasteland`), items: lampItems(lp), go: gm ? { k: 'move', move: gm } : { k: 'ranking' } };
   }

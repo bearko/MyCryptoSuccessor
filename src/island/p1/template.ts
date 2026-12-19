@@ -13,7 +13,7 @@ import { DEF } from '../defs';
 import { INVEST, MATS, P1B, PRODUCT, aptitude, skuParts, type Mat, type Sku, type Task, type Tier } from './data';
 import type { Dir } from '../sim';
 import { sectorProfile } from './company';
-import { LOT, allowedDirs, assign, build, canPlaceAt, craftCheck, hasRoute, invLv, invest, market, makeSku, myShops, myWorkshop, order, partMax, recipeOf, unitPrice, wsAny, type P1State, type PBuilding } from './model';
+import { LOT, allowedDirs, assign, build, canBuild, canPlaceAt, craftCheck, hasRoute, invLv, invest, market, makeSku, myShops, myWorkshop, order, partMax, recipeOf, unitPrice, wsAny, type P1State, type PBuilding } from './model';
 import { shopHeatAt } from './mapviz';
 import { partMonthly } from './moves';
 import { runnerOf } from './deleg';
@@ -73,8 +73,8 @@ export const TPL = {
   keepDays: 90,
   /** 素材の最初の注文（ロット。作業台ごと） */
   lots: 2,
-  /** 型で建てるお店の数の上限（1 軒目を含む） */
-  shops: 4,
+  /** 型で建てるお店の数の上限（1 軒目を含む。町のランクごと：Common の町は小さいので 2 軒まで） */
+  shops: { C: 2, U: 4, R: 4, E: 4, L: 1 } as Record<Tier, number>,
 };
 
 const inTut = (s: Pick<P1State, 'tut'>) => typeof s.tut === 'number' && s.tut < 99;
@@ -106,7 +106,8 @@ export function tplDue(s: P1State): boolean {
   if (inTut(s) || s.tier === 'L') return false;
   const sh = s.flags.tplShape;
   if (!sh || sh.from === s.sector) return false;
-  if (s.flags.tpl || (s.flags.tplDone ?? []).includes(s.sector ?? 'c1')) return false;
+  // 前の町の予約（町を移った日のまま残っている）は数えない（次の日の tplTick が消す）
+  if ((s.flags.tpl && s.flags.tpl.sector === (s.sector ?? 'c1')) || (s.flags.tplDone ?? []).includes(s.sector ?? 'c1')) return false;
   return !s.buildings.some((b) => b.owner === 'me' && (b.id === 'workshop' || P1B[b.id]?.kind === 'shop'));
 }
 
@@ -154,17 +155,19 @@ export function spotsFor(s: P1State, id: string, max = 3): Spot[] {
 
 /** 主力の候補（この町の売れ筋：まだ誰も売っていない品を先に・いま作れる物だけ。最大 3） */
 export function mainOptions(s: P1State, max = 3): Sku[] {
-  // 作れる物（Uncommon からの町の「魔法の釜・商品開発」は Uncommon 版の要るもの：コモン版は作れる）
+  // 作れる物。並びは「何も要らない → Uncommon 版だけが釜・開発の要る物（コモン版は作れる）→ 素材のルートが要る物
+  // （ルートを開くまで素材が届かない：Uncommon の 2 つ目からの町）」の順。同じ段の中は、まだ誰も売っていない品・需要の順
   const ok = (x: Sku) => [null, 'mats', 'full'].includes(craftCheck(s, x, null));
-  const rows = market(s).filter((r) => (!r.need || r.need.kind === 'pot' || r.need.kind === 'dev') && ok(makeSku(r.p.key)));
-  rows.sort((a, b) => Number(b.gap) - Number(a.gap) || Number(a.saturated) - Number(b.saturated) || b.demand - a.demand);
+  const tier = (n: ReturnType<typeof market>[number]['need']) => (!n ? 0 : n.kind === 'pot' || n.kind === 'dev' ? 1 : n.kind === 'route' ? 2 : 9);
+  const rows = market(s).filter((r) => tier(r.need) < 9 && ok(makeSku(r.p.key)));
+  rows.sort((a, b) => tier(a.need) - tier(b.need) || Number(b.gap) - Number(a.gap) || Number(a.saturated) - Number(b.saturated) || b.demand - a.demand);
   return rows.slice(0, max).map((r) => makeSku(r.p.key));
 }
 
 /** 自動プレイ・打ち手の層の決め方：工房は町の真ん中、お店は見込み客のいちばん多い所、主力は売れ筋の 1 つ目 */
 export function autoPick(s: P1State): TplPick | null {
   const ws = spotsFor(s, 'workshop', 1)[0];
-  const id = s.flags.tplShape?.shop?.id && P1B[s.flags.tplShape.shop.id] ? s.flags.tplShape.shop.id : 'general_store';
+  const id = s.flags.tplShape ? shopIdOf(s, s.flags.tplShape) : 'general_store';
   // お店は工房と重ならない所（工房を置いたとして見る）
   const shop = ws ? spotsFor(s, id, 6).find((x) => !overlaps(s, 'workshop', ws.at, id, x.at)) : undefined;
   const main = mainOptions(s, 1)[0];
@@ -182,13 +185,18 @@ function overlaps(s: P1State, a: string, at: [number, number, Dir], b: string, b
 
 // ---------------------------------------------------------------- 型 → 手の並び
 
-/** 1 軒目のお店の種類（前の町のいちばん大きいお店。この町で建てられなければよろず屋） */
-const shopIdOf = (sh: TownShape) => (sh.shop && P1B[sh.shop.id]?.kind === 'shop' ? sh.shop.id : 'general_store');
+/** 1 軒目のお店の種類（前の町のいちばん大きいお店。この町で建てられなければ（ランク・パネル）よろず屋） */
+export function shopIdOf(s: P1State, sh: TownShape): string {
+  const id = sh.shop?.id;
+  if (!id || P1B[id]?.kind !== 'shop') return 'general_store';
+  const e = canBuild(s, id);
+  return e == null || e === 'money' ? id : 'general_store';
+}
 
 /** 前の町の形 → この町の手の並び（作る物は主力 → 前の町の物のうち、この町で作れる物 → 主力） */
 export function tplSteps(s: P1State, sh: TownShape, pick: TplPick): TplStep[] {
   const out: TplStep[] = [];
-  const shopId = shopIdOf(sh);
+  const shopId = shopIdOf(s, sh);
   out.push({ k: 'build', id: 'workshop', at: pick.ws, cost: P1B.workshop.cost });
   out.push({ k: 'build', id: shopId, at: pick.shop, cost: P1B[shopId].cost });
   const nb = Math.max(1, sh.benches.length);
@@ -214,7 +222,7 @@ export function tplSteps(s: P1State, sh: TownShape, pick: TplPick): TplStep[] {
   }
   // 人：調達係・運搬係は前の町と同じ数（少なくとも 1 人）・1 軒目の店員
   // お店：前の町と同じ数まで（上限 TPL.shops）。2 軒目からは見込み客の多い所へ、店員つき
-  const nShops = Math.max(1, Math.min(TPL.shops, sh.shops));
+  const nShops = Math.max(1, Math.min(TPL.shops[s.tier ?? 'C'] ?? 1, sh.shops));
   for (let k = 1; k < nShops; k++) out.push({ k: 'shop2', id: shopId, cost: P1B[shopId].cost });
   for (let k = 0; k < Math.max(1, sh.buyers); k++) out.push({ k: 'buyer' });
   // 運ぶ人：前の町と同じ数（お店 2 軒に 1 人は）
@@ -393,6 +401,7 @@ function stepRun(s: P1State, run: TplRun, x: TplStep, keep: number): 'wait' | 'm
 export function tplStart(s: P1State, sh: TownShape, pick: TplPick): { ok: boolean; did: number; later: TplStep[] } {
   const steps = tplSteps(s, sh, pick);
   const run: TplRun = { q: steps, at: s.day, sector: s.sector ?? 'c1' };
+  delete s.flags.tpl;
   // 建てる 2 つは、いまの資金で（手元を残す決まりは使わない：開業そのもの）
   let did = 0;
   const built = new Set<TplStep>();

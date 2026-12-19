@@ -9,7 +9,7 @@ import type { Dir } from '../sim';
 import { DEF } from '../defs';
 import { market, type P1State } from './model';
 import { sectorDef } from './company';
-import { autoPick, mainOptions, spotsFor, stepText, tplCost, tplDue, tplStart, tplSteps, townLook, type TplPick, type TplStep } from './template';
+import { autoPick, mainOptions, shopIdOf, spotsFor, stepText, tplCost, tplDue, tplStart, tplSteps, townLook, type TplPick, type TplStep } from './template';
 import { uxb } from '../uix/screens/b-slots';
 import { skuIcon } from './ui';
 import type { Ctx } from './screens';
@@ -39,7 +39,7 @@ export function openTpl(ctx: Ctx, host: TplHost): boolean {
   const auto = autoPick(s);
   if (!auto) return false;
   const ws = spotsFor(s, 'workshop', 3);
-  const shopId = sh.shop?.id ?? 'general_store';
+  const shopId = shopIdOf(s, sh);
   // お店の候補は、工房の候補と重ならない所（工房を A〜C のどこに置いても建てられる）
   const shops = spotsFor(s, shopId, 12)
     .filter((x) => !ws.some((w) => near(w.at, x.at)))
@@ -61,7 +61,7 @@ export function openTpl(ctx: Ctx, host: TplHost): boolean {
     shop: shops.map((x, i) => ({ label: t(`${DEF[shopId]?.name ?? shopId} ${ABC[i]}`, `${DEF[shopId]?.name ?? shopId} ${ABC[i]}`), est: t(`見込み客 ${Math.round(x.est)} 軒`, `Est. ${Math.round(x.est)} homes`) })),
     mains: mains.map((x) => {
       const r = rows.find((y) => y.p.key === skuParts(x)[0]);
-      const why = r?.gap ? t('まだ誰も売っていない（この町の勝ち筋）', 'No one sells it yet (this town’s opening)') : r?.saturated ? t('他社も扱っている（売れにくい）', 'Rivals sell it too (harder to sell)') : x === sh.benches[0] ? t('前の町の主力', 'Main product last town') : t('いま作れて、よく売れる', 'Makeable now and sells well');
+      const why = r?.need?.kind === 'route' ? t('素材のルートを開くと作れる', 'Makeable once you open the material route') : r?.gap ? t('まだ誰も売っていない（この町の勝ち筋）', 'No one sells it yet (this town’s opening)') : r?.saturated ? t('他社も扱っている（売れにくい）', 'Rivals sell it too (harder to sell)') : x === sh.benches[0] ? t('前の町の主力', 'Main product last town') : t('いま作れて、よく売れる', 'Makeable now and sells well');
       return { name: pname(x), why, pic: skuIcon(x, 40) };
     }),
     plan: (k) => planView(s, tplSteps(s, sh, pickOf(k))),

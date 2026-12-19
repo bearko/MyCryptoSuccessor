@@ -69,7 +69,8 @@ export function lampItems(l: Lamps): { label: string; st: 'done' | 'booked' | 't
 }
 /** 札の短い字（「制覇まで ●●○」の添え：圧勝・発表待ち・制覇） */
 export function lampTag(l: Lamps): 'done' | 'landslide' | 'wait' | '' {
-  return l.done ? 'done' : l.wait ? 'wait' : l.landslide != null ? 'landslide' : '';
+  // 圧勝の月は「圧勝」を先に（発表がまだなら 3 つ目の灯が点滅して待つ：画面の側が灯から読む）
+  return l.done ? 'done' : l.landslide != null ? 'landslide' : l.wait ? 'wait' : '';
 }
 /** 月次報告の 1 枚に足す行（圧勝の月だけ） */
 export function landslideNote(r: { landslide?: number }, s: Pick<P1State, 'cleared'>): string | null {
