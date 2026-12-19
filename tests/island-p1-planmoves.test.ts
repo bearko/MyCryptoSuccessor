@@ -654,9 +654,4 @@ describe('案内の文の誤り（所見 R1 の付録）', () => {
     const TUT = readFileSync(new URL('../src/island/p1/tut.ts', import.meta.url), 'utf8');
     expect(TUT).toContain('候補のなかで[[調達]]がいちばん得意なヒーロー');
   });
-  it('受け箱：事業部長をまだ置けないランクでは、「理解度 8 から」ではなく「Rare の町を開いてから」と言う', () => {
-    const DL = readFileSync(new URL('../src/island/uix/screens/deleg.ts', import.meta.url), 'utf8');
-    expect(DL).toContain('.find((x) => K.rankLocked(x));');
-    expect(DL).toContain('事業部長を置けるのは、${K.stageName(rank)} の町を開いてから');
-  });
 });

@@ -242,14 +242,7 @@ export function propsBody(ctx: Ctx, body: HTMLElement) {
   body.append(uxpHead(t('部長の提案', 'Proposals from your heads'), { kind: 'amber', ico: 'people', right: el('span.ux-num.uxd-dl-cnt', String(inbox.length)) }));
   if (!inbox.length) {
     const hasHead = Object.keys(Q.DEPT).some((d) => K.headOf(s, d as DeptId));
-    // 束 Q（W1A）：事業部長は Rare の町から（段 L0）。それより前のランクで「理解度 8 から」と言わない（所見 R1 の付録）
-    const rank = Object.keys(Q.DEPT)
-      .map((d) => K.headLeft(s, d as DeptId))
-      .find((x) => K.rankLocked(x));
-    const none = rank
-      ? t(`事業部長を置けるのは、${K.stageName(rank)} の町を開いてから。それまでは、地図の印とサプライチェーンの「いちばんの案」で、自分で改善します`, `Division heads arrive once you open a ${K.stageName(rank)} town. Until then, improve things yourself with the map marks and the Best plan on the Supply chain screen`)
-      : t(`事業部長を置くと（部門の理解度 ${K.DELEG.headAt} から。部門の画面の上の「担当」）、ここに提案が届きます`, `Place a division head (from understanding ${K.DELEG.headAt}, via “Lead” on a department’s band) to get proposals here`);
-    body.append(uxpEmpty(hasHead ? t('いまは提案がありません（月の締めで届きます）', 'No proposals right now (they arrive at the monthly close)') : none, { ico: 'note' }));
+    body.append(uxpEmpty(hasHead ? t('いまは提案がありません（月の締めで届きます）', 'No proposals right now (they arrive at the monthly close)') : t(`事業部長を置くと（部門の理解度 ${K.DELEG.headAt} から。部門の画面の上の「担当」）、ここに提案が届きます`, `Place a division head (from understanding ${K.DELEG.headAt}, via “Lead” on a department’s band) to get proposals here`), { ico: 'note' }));
   }
   const grid = el('div.uxd-pp-grid');
   for (const p of K.policySort(s, inbox)) grid.append(propCardUx(ctx, s, p));

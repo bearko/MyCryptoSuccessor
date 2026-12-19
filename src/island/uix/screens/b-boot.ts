@@ -4,6 +4,7 @@
  */
 import type { UxbDeps } from '../../p1/uxb';
 import { setB } from './b-deps';
+import { openMoveConfirmUx } from './moveconfirm';
 import { uxb } from './b-slots';
 import { openAdsUx, openBomUx, openDataUx, openSalesUx } from './biz';
 import { openBuyUx } from './buy';
@@ -11,7 +12,6 @@ import { togetherUx } from './together';
 import { openClearUx, openRankUpUx, openShelfChoiceUx } from './stock';
 import { openForecastUx, openInboxUx, openPrUx, openSatUx } from './cs';
 import { openShopUx } from './shop';
-import { openMoveConfirmUx } from './moveconfirm';
 import { openSupplyUx } from './supply';
 import { tradeCmpUx } from './tariff';
 import { openTradeUx } from './trade';
@@ -20,6 +20,7 @@ import { openTradeUx } from './trade';
 export function installB(d: UxbDeps) {
   setB(d);
   uxb.buy = openBuyUx;
+  uxb.moveConfirm = openMoveConfirmUx;
   uxb.shop = openShopUx;
   uxb.supply = openSupplyUx;
   uxb.bom = openBomUx;
@@ -36,5 +37,4 @@ export function installB(d: UxbDeps) {
   uxb.clear = openClearUx;
   uxb.shelfChoice = openShelfChoiceUx;
   uxb.rankUp = openRankUpUx;
-  uxb.moveConfirm = openMoveConfirmUx;
 }
