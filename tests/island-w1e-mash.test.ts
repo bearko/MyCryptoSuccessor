@@ -61,3 +61,11 @@ describe('束 Q・W1E（R5-20）：売れたら、お店から資金へ金貨が
     expect(src('p1/main.ts')).toContain('ux.coinsIn?.({ x: sx, y: sy - 20 })');
   });
 });
+
+describe('束 Q・W1E（R3-14）：画面の「▶ N 月へ」は、画面を閉じて月を始める', () => {
+  it('nextMini は nextMonth のあと、吹き出しと画面を閉じる', () => {
+    const m = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
+    const def = m.slice(m.indexOf('const nextMini = btn('), m.indexOf("'isl-next-mini',"));
+    expect(def).toMatch(/nextMonth\(\);\s+closePop\(\);\s+closeMenu\(\);/);
+  });
+});

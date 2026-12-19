@@ -2750,7 +2750,17 @@ function nextMonth(v = 1) {
  */
 const nextShown = () => !!s.monthPause && !placing && !tour && !sheetOpen() && !root.querySelector('.isl-modal:not(.has-focus), .isl-rp-reveal');
 /** 段 UX1（A-2）：画面（シート）を開いているあいだは、見出しの ✕ の横に小さく「▶ N 月へ」（懐中時計は画面の中身に重ねない） */
-const nextMini = btn('', () => nextMonth(), 'isl-next-mini');
+// 束 Q・W1E（所見 R3-14）：画面を開いているあいだは時間が止まるので、押したら開いている画面と吹き出しを閉じて、地図で月を始める
+const nextMini = btn(
+  '',
+  () => {
+    if (!s.monthPause) return;
+    nextMonth();
+    closePop();
+    closeMenu();
+  },
+  'isl-next-mini',
+);
 nextMini.title = t('次の月へ（計画中。▶⏩ でも進む）', 'Next month (planning; ▶⏩ also starts it)');
 function renderNext() {
   if (nextLeaving) return;
