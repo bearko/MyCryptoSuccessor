@@ -1,0 +1,248 @@
+/* 束 Q（W3F）：現場の手伝いの小さな窓（画面の下 3 分の 1）と、地図の上の現場の印。
+   角丸なし・日本語は 16px 以上・押せる物は 44px 以上。動きを減らす（html.is-calm）では動かない。
+   現場の印は「良くなる機会」：困りごとの印（赤・橙・青…の丸い札）と見分けるため、空色の四角い札に白い縁・上下に揺れる。 */
+
+html.is-uxc .uxf-win {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + var(--ux-safe-b, 0px));
+  z-index: 11;
+  margin: 0 auto;
+  max-width: 460px;
+  color: var(--ux-paper);
+  font-size: var(--ux-t1, 1rem);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+html.is-uxc .uxf-win.is-in .uxf-plate { animation: uxf-in 220ms steps(5, end) backwards; }
+html.is-uxc .uxf-win.is-out { opacity: 0; transition: opacity 160ms steps(4, end); }
+@keyframes uxf-in {
+  from { transform: translateY(40px); opacity: 0; }
+}
+html.is-uxc .uxf-plate {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 10px;
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 0 4px 0 0 var(--ux-cyan), 4px 4px 0 rgba(4, 6, 14, 0.55);
+}
+html.is-uxc .uxf-plate > * { position: relative; }
+html.is-uxc .uxf-plate > .ux-screws { position: absolute; }
+html.is-uxc .uxf-head { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+html.is-uxc .uxf-tt { flex: 1; min-width: 0; display: grid; gap: 2px; justify-items: start; }
+html.is-uxc .uxf-tt h2 { margin: 0; font-size: var(--ux-t15, 1.25rem); line-height: 1.2; font-weight: 400; }
+html.is-uxc .uxf-lamps { display: flex; gap: 4px; }
+html.is-uxc .uxf-quit { min-width: 64px; min-height: 44px; }
+html.is-uxc .uxf-verb { margin: 0; min-height: 1.4em; font-size: var(--ux-t1, 1rem); line-height: 1.4; color: var(--ux-k5); }
+
+/* 遊ぶ所：ここを押す・なぞる */
+html.is-uxc .uxf-stage {
+  position: relative;
+  height: clamp(132px, 20vh, 190px);
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 0 4px 0 0 rgba(4, 6, 14, 0.4);
+  overflow: hidden;
+  cursor: pointer;
+  outline: none;
+}
+html.is-uxc .uxf-stage:focus-visible { box-shadow: inset 0 0 0 2px var(--ux-amber); }
+html.is-uxc .uxf-pop {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  font-size: var(--ux-t15, 1.25rem);
+  font-weight: 400;
+  color: var(--ux-cyan);
+  text-shadow: 2px 2px 0 var(--ux-k0);
+  animation: uxf-pop 600ms steps(8, end) forwards;
+  pointer-events: none;
+}
+@keyframes uxf-pop {
+  from { transform: translate(-50%, 12px); opacity: 1; }
+  to { transform: translate(-50%, -10px); opacity: 0; }
+}
+
+/* 呼び込み：的・縮む輪・鳴子 */
+html.is-uxc .uxf-target,
+html.is-uxc .uxf-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 64px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+html.is-uxc .uxf-target { box-shadow: inset 0 0 0 4px var(--ux-k4), 0 0 0 2px var(--ux-k0); }
+html.is-uxc .uxf-target.is-hit { animation: uxf-flash-c 240ms steps(4, end); }
+html.is-uxc .uxf-target.is-ok { animation: uxf-flash-a 240ms steps(4, end); }
+@keyframes uxf-flash-c { from { background: var(--ux-cyan); } }
+@keyframes uxf-flash-a { from { background: var(--ux-amber); } }
+html.is-uxc .uxf-ring { box-shadow: inset 0 0 0 2px var(--ux-amber); will-change: auto; }
+html.is-uxc .uxf-ring.is-near { box-shadow: inset 0 0 0 3px var(--ux-cyan); }
+html.is-uxc .uxf-clap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+html.is-uxc .uxf-clap.is-hit { animation: uxf-clap 160ms steps(4, end); }
+@keyframes uxf-clap {
+  0% { transform: translate(-50%, -50%) rotate(-18deg) scale(1.15); }
+  100% { transform: translate(-50%, -50%) rotate(0) scale(1); }
+}
+
+/* 品出し：上の棚・下の箱 */
+html.is-uxc .uxf-shelf {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  padding: 6px 10px 4px;
+  box-shadow: inset 0 -4px 0 0 var(--ux-k4);
+}
+html.is-uxc .uxf-slot { width: 52px; height: 44px; display: grid; place-items: center; box-shadow: inset 0 0 0 2px var(--ux-k3); }
+html.is-uxc .uxf-slot.is-full { background: var(--ux-amber-lo, #8a5a10); box-shadow: inset 0 0 0 2px var(--ux-amber); animation: uxf-flash-a 220ms steps(4, end); }
+html.is-uxc .uxf-box {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+html.is-uxc .uxf-box.is-held { transform: translate(-50%, 4px) scale(0.94); }
+html.is-uxc .uxf-box.is-kick { animation: uxf-kick 160ms steps(4, end); }
+@keyframes uxf-kick { from { transform: translate(-50%, -14px); } }
+html.is-uxc .uxf-box.is-fly { transition: transform 180ms steps(5, end), opacity 180ms steps(5, end); }
+html.is-uxc .uxf-box.is-fly.is-go { transform: translate(calc(-50% + var(--dx, 0px)), var(--dy, -80px)) scale(0.7); opacity: 0.6; }
+
+/* 荷の積み込み：線・荷・荷車 */
+html.is-uxc .uxf-track { position: absolute; left: 12px; right: 12px; top: 50%; height: 64px; transform: translateY(-50%); }
+html.is-uxc .uxf-line { position: absolute; left: 28px; right: 56px; top: 50%; height: 0; border-top: 4px dashed var(--ux-k4); }
+html.is-uxc .uxf-crate {
+  --p: 0;
+  position: absolute;
+  left: calc(4px + (100% - 84px) * var(--p));
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+html.is-uxc .uxf-crate.is-held { transform: translateY(calc(-50% - 6px)); filter: drop-shadow(0 4px 0 var(--ux-k0)); }
+html.is-uxc .uxf-cart { position: absolute; right: 0; top: 50%; transform: translateY(-50%); pointer-events: none; }
+html.is-uxc .uxf-cart.is-go { animation: uxf-cart 520ms steps(8, end) forwards; }
+@keyframes uxf-cart { to { transform: translate(60px, -50%); opacity: 0; } }
+
+/* 仕上げの槌：計器・金床・槌 */
+html.is-uxc .uxf-meter { position: absolute; left: 12px; right: 12px; top: 10px; height: 12px; background: var(--ux-k0); }
+html.is-uxc .uxf-fill { position: absolute; inset: 2px; background: var(--ux-amber); transform: scaleX(0); transform-origin: left; transition: transform 90ms steps(3, end); }
+html.is-uxc .uxf-anvil {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  width: 112px;
+  height: 36px;
+  transform: translateX(-50%);
+  background: var(--ux-k3);
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 0 4px 0 0 var(--ux-k4);
+}
+html.is-uxc .uxf-glow { position: absolute; left: 32px; right: 32px; top: -10px; height: 10px; background: var(--ux-amber); }
+html.is-uxc .uxf-anvil.is-hit { animation: uxf-anvil 120ms steps(3, end); }
+@keyframes uxf-anvil { from { transform: translate(-50%, 4px); } }
+html.is-uxc .uxf-ham { position: absolute; left: calc(50% + 6px); bottom: 50px; transform-origin: 80% 80%; transform: rotate(-30deg); pointer-events: none; }
+html.is-uxc .uxf-ham.is-hit { animation: uxf-ham 140ms steps(3, end); }
+@keyframes uxf-ham {
+  0% { transform: rotate(10deg) translateY(10px); }
+  100% { transform: rotate(-30deg); }
+}
+
+/* 動きを減らす：キー 1 つ */
+html.is-uxc .uxf-calm { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 160px; min-height: 56px; }
+
+/* 終わり：結果の 1 行・部長のひと言 */
+html.is-uxc .uxf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+html.is-uxc .uxf-foot:empty { display: none; }
+html.is-uxc .uxf-result { flex: 1 1 100%; display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--ux-t1, 1rem); line-height: 1.4; color: var(--ux-paper); }
+/* 終わったら窓を低く（遊ぶ所を縮め、手のやり方の行を消す。下 3 分の 1 に収める） */
+html.is-uxc .uxf-win.is-done .uxf-stage { height: 64px; opacity: 0.55; }
+html.is-uxc .uxf-win.is-done .uxf-verb { display: none; }
+html.is-uxc .uxf-say { flex: 1 1 100%; display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; background: var(--ux-paper); color: var(--ux-ink); }
+html.is-uxc .uxf-face { flex: none; width: 48px; height: 48px; overflow: hidden; }
+html.is-uxc .uxf-face img,
+html.is-uxc .uxf-face canvas { width: 48px; height: 48px; image-rendering: pixelated; }
+html.is-uxc .uxf-say-b p { margin: 2px 0 0; font-size: var(--ux-t1, 1rem); line-height: 1.4; }
+html.is-uxc .uxf-ok { margin-left: auto; min-height: 44px; }
+
+/* 地図の上の現場の印（p1/fieldworkui.ts が置く） */
+html.is-uxc .uxf-marks { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+html.is-uxc .uxf-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: var(--ux-cyan);
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 0 0 0 4px var(--ux-white, #fffdf3), 3px 3px 0 rgba(4, 6, 14, 0.55);
+  pointer-events: auto;
+  cursor: pointer;
+}
+html.is-uxc .uxf-mark > .uxf-bob { display: grid; place-items: center; animation: uxf-bob 900ms steps(6, end) infinite alternate; }
+@keyframes uxf-bob { to { transform: translateY(-4px); } }
+html.is-uxc .uxf-mark.is-new { animation: uxf-born 360ms steps(6, end) backwards; }
+@keyframes uxf-born { from { transform: var(--at) scale(0.2); } }
+html.is-uxc .uxf-mark.is-soon { opacity: 0.6; }
+html.is-uxc .uxf-mark.is-down > .uxf-bob { transform: translateY(3px); }
+html.is-uxc .uxf-mark::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  border: 6px solid transparent;
+  border-top-color: var(--ux-cyan);
+  border-bottom: 0;
+  transform: translateX(-50%);
+}
+html.is-uxc .uxf-mark-tag {
+  position: absolute;
+  left: 50%;
+  top: -24px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 0 4px;
+  font-size: 1rem;
+  line-height: 20px;
+  color: var(--ux-ink);
+  background: var(--ux-paper);
+  pointer-events: none;
+}
+/* 地図の上の「+N 人」「荷車が出た」 */
+html.is-uxc .uxf-float {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-size: var(--ux-t15, 1.25rem);
+  color: var(--ux-cyan);
+  text-shadow: 2px 2px 0 var(--ux-k0);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: uxf-float 1400ms steps(14, end) forwards;
+}
+@keyframes uxf-float {
+  from { translate: 0 0; opacity: 1; }
+  to { translate: 0 -40px; opacity: 0; }
+}
+
+html.is-calm .uxf-win *,
+html.is-calm .uxf-mark,
+html.is-calm .uxf-mark *,
+html.is-calm .uxf-float { animation: none !important; transition: none !important; }

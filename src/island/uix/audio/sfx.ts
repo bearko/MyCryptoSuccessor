@@ -430,6 +430,22 @@ export class Sfx {
     this.nz({ t: t + 0.02, dur: 0.16, vol: 0.07 * v, bp: 1400, sweep: 500, q: 0.7, seed: this.rnd() });
     this.tn({ t, m: this.ct(0, 3), dur: 0.03, vol: 0.05 * v, wave: 'tri', r: 0.04, det: this.jit(25) });
   }
+  /** 束 Q（W3F）：鳴子（木の板が鳴る「カカン」。呼び込み）。i が上がるほど高い。g：ぴったり（明るい響きを重ねる） */
+  naruko(i: number, g: boolean): void {
+    const t = this.e.now;
+    [0, 0.045].forEach((dt, n) => {
+      this.nz({ t: t + dt, dur: 0.02, vol: 0.2, bp: 1500 + i * 150 + n * 300, q: 3, seed: this.rnd() });
+      this.tn({ t: t + dt, m: this.sc(i * 2 + n, 5), dur: 0.03, vol: 0.07, wave: 'tri', r: 0.05, pan: this.jit(0.3) });
+    });
+    if (g) this.tn({ t: t + 0.06, m: this.sc(i * 2 + 4, 6), dur: 0.08, vol: 0.06, wave: 'p25', d: 0.08, s: 0.3, r: 0.15, echo: 0.3 });
+  }
+  /** 束 Q（W3F）：仕上げの槌（金床の「カーン」）。i が上がるほど高い */
+  anvil(i: number): void {
+    const t = this.e.now;
+    this.nz({ t, type: 'metal', rate: 2 + i * 0.2, dur: 0.08, vol: 0.14, hp: 2600, seed: 0.3 });
+    this.tn({ t, f: 140, to: 70, toT: 0.05, dur: 0.05, vol: 0.12, wave: 'sin', a: 0.002, r: 0.04 });
+    this.tn({ t, m: this.sc(i * 2, 6), dur: 0.05, vol: 0.06, wave: 'tri', d: 0.1, s: 0.3, r: 0.25, echo: 0.3 });
+  }
   /** つるはしが石に当たる「カツン」：金物のノイズと、高い三角波の響き */
   clink(v = 1): void {
     if (!this.gate('clink', 40)) return;
