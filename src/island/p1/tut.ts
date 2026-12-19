@@ -37,7 +37,17 @@ export interface TutPage {
   el?: () => HTMLElement;
   /** 段 UI4：話す人が使者（ランドの id。顔は仮の絵＝ランドの色と紋、名前は role） */
   crest?: string;
+  /** 束 Q（W2B）：マインちゃんの表情（気持ちに合わせて選ぶ。無ければ、最後の枚は笑顔・ほかは話す絵） */
+  face?: MineFace;
+  /** 束 Q（W2B）：名前と絵を指定した人（役人・他社の店主など）。img：絵のパス（public からの）か、ヒーローの id（その絵を借りる） */
+  npc?: { name: string; img: string | number; role?: string };
+  /** 束 Q（W2B）：声だけ（話す人の絵を出さない。名前の札は出す） */
+  noFace?: boolean;
+  /** 束 Q（W2B）：「とばす」がここで止まる（大事な選択・見せたい 1 枚）。button・focus のある枚でも止まる */
+  stop?: boolean;
 }
+/** 束 Q（W2B）：マインちゃんの表情の名前（絵は uix/screens/talk.ts の MINE_FACE。素材は scripts/sync-assets.mjs で配る） */
+export type MineFace = 'talk' | 'smile' | 'cross' | 'up' | 'wave' | 'face' | 'wink' | 'joy' | 'sparkle' | 'cry' | 'teary' | 'greet';
 
 export interface TutStep {
   id: string;
@@ -336,7 +346,7 @@ export const TUT: TutStep[] = [
       hire: (s) =>
         hired(s)
           ? t('雇えた！ 上のボタンで「ヒーローの配置」へ行こう。', 'Hired! Use the button at the top to go to Assign heroes.')
-          : t('光っているのが、[[調達]]にいちばん向いているヒーロー。グラフの「調達」のランクを見てね。「雇う」を押そう！', 'The glowing card is the best [[buyer]] — check the Buy rank on the chart. Tap Hire!'),
+          : t('光っているのが、候補のなかで[[調達]]がいちばん得意なヒーロー。グラフの「調達」のランクを見てね。「雇う」を押そう！', 'The glowing card is the best [[buyer]] among the candidates — check the Buy rank on the chart. Tap Hire!'),
       staff: () => t('① 調達の光っている四角をタップして、雇ったヒーローを選ぼう！', 'Tap the glowing square under ① Buy and choose your new hero!'),
     },
     done: (s) => s.staff.some((x) => x.task === 'buy'),

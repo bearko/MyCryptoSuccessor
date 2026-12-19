@@ -61,6 +61,7 @@ import {
   rivalAreaMul,
   rivalBase,
   saleBonus,
+  sellNow,
   skillLock,
   skillTier,
   trainDays,
@@ -135,11 +136,14 @@ export type RankingView = ReturnType<typeof rankingView>;
  * 自社の建物（屋台の類は除く）ごとに、その種類の設備：段・値段（最大なら null）・お店は「いま効く順」と見込み（チュートリアルのあいだは並べ替えない）
  */
 export function investView(s: P1State, tut: boolean) {
+  // 束 Q（W1C）：いまの販売の見込み（sellNow(s)）は全部のお店で同じ。1 回だけ数える
+  let base: number | undefined;
+  const base0 = () => (base ??= sellNow(s).units);
   return s.buildings
     .filter((b) => b.owner === 'me' && P1B[b.id]?.kind !== 'food')
     .map((b) => {
       const kind = P1B[b.id]?.kind;
-      const gains = kind === 'shop' && b.left <= 0 && s.shops[b.uid] && !tut ? shopInvestOrder(s, b) : null;
+      const gains = kind === 'shop' && b.left <= 0 && s.shops[b.uid] && !tut ? shopInvestOrder(s, b, base0) : null;
       const list = INVESTS.filter((v) => v.kind === kind);
       if (gains) list.sort((p, q) => gains.findIndex((g) => g.id === p.id) - gains.findIndex((g) => g.id === q.id));
       return {

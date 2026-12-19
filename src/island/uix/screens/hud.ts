@@ -43,6 +43,16 @@ function ghost(box: HTMLElement, legacy: HTMLElement): HTMLElement {
 }
 
 /** 炎上の札の英語（炎上中／おそれ） */
+/**
+ * 束 Q（W1C）：CSS の動きを頭から始め直す。class を「a ⇄ a-b」（同じ動きの別名。hud.css）と替える。
+ * 前は class を外す → offsetWidth を読む → 付け直す、で毎日 2〜4 回、その場でレイアウトをやり直させていた
+ */
+export function restart(e: Element, a: string) {
+  const b = `${a}-b`;
+  const on = e.classList.contains(a);
+  e.classList.remove(on ? a : b);
+  e.classList.add(on ? b : a);
+}
 const isEnRisk = (fire: boolean) => (fire ? 'Backlash' : 'Risk');
 
 export function buildHud(host: UxmHost) {
@@ -180,15 +190,9 @@ export function buildHud(host: UxmHost) {
   const showDelta = (n: number) => {
     fundsD.replaceChildren(n < 0 ? mIcon('down', { color: '#ff5964', scale: 1 }) : '', `${n < 0 ? '-' : '+'}${fmtN(Math.abs(n))}`);
     fundsD.classList.toggle('is-down', n < 0);
-    fundsD.classList.remove('is-on');
-    void fundsD.offsetWidth;
-    fundsD.classList.add('is-on');
+    restart(fundsD, 'is-on');
   };
-  const flip = (e: HTMLElement) => {
-    e.classList.remove('is-flip');
-    void e.offsetWidth;
-    e.classList.add('is-flip');
-  };
+  const flip = (e: HTMLElement) => restart(e, 'is-flip');
 
   /** 今の状態を帯に写す（renderHud のたび） */
   function sync() {
@@ -290,8 +294,8 @@ export function buildHud(host: UxmHost) {
       if (!c) return [];
       tJam.box.classList.toggle('is-build', c.k !== 'jam');
       const name = statJam.querySelector('b')?.textContent?.replace(/^\S+\s/, '') ?? '';
-      const ico = c.k === 'jam' ? STAGE_ICO[c.stage] : c.k === 'ws' ? 'hammer' : 'shop';
-      return [uxLamp(c.k === 'jam' ? 'bad' : '', true, true), el('small.uxm-w', c.k === 'jam' ? t('課題', 'Issue') : t('次の一手', 'Next')), mIcon(ico, { color: '#1a1c2e', hi: '#f4ecd4', lo: '#1a1c2e', scale: 1 }), el('b', name)];
+      const ico = c.k === 'jam' ? STAGE_ICO[c.stage] : c.k === 'ws' ? 'hammer' : c.k === 'goal' ? 'pin' : 'shop';
+      return [uxLamp(c.k === 'jam' ? 'bad' : '', true, true), el('small.uxm-w', c.k === 'jam' ? t('課題', 'Issue') : c.k === 'goal' ? t('制覇まで', 'Goal') : t('次の一手', 'Next')), mIcon(ico, { color: '#1a1c2e', hi: '#f4ecd4', lo: '#1a1c2e', scale: 1 }), el('b', name)];
     });
     const fxs = statEv.hidden ? [] : api.activeFx(s);
     paintTag(tEv, fxs.length ? `${fxs.length}|${Math.max(...fxs.map((f) => f.until - s.day))}|${statEv.classList.contains('is-bad')}|${isEn}` : '', () => {

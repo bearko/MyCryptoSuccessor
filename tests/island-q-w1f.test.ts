@@ -127,7 +127,8 @@ describe('R7-08：横持ちの札', () => {
     const css = readFileSync(new URL('../src/island/uix/screens/rotate.css', import.meta.url), 'utf8');
     expect(css).toContain(`@media ${ROTATE_QUERY}`);
     const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
-    expect(main).toMatch(/const uiHold = \(\) => !s\.digRun && \(rotateHeld\(\) \|\|/);
+    // 題の画面・石板を読んでいるあいだの止め方（束 Q-2g・2b）が前に付いても、横持ちの札は同じ組の頭にいる
+    expect(main).toMatch(/const uiHold = \(\) => (titleUp \|\| tabletOpen\(\) \|\| \()?!s\.digRun && \(rotateHeld\(\) \|\|/);
   });
 });
 

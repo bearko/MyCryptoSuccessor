@@ -33,9 +33,12 @@
   "lazy": [
     "duotalk.js",
     "lesson.js",
+    "lessonfix.js",
     "plan.js",
     "rotate.js",
     "savestop.js",
+    "scenes.js",
+    "story.js",
     "voice.js"
   ],
   "bodyOrder": [

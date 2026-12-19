@@ -1091,3 +1091,41 @@ html.is-uxc #isl-ui .isl-sheet.uxs-rp .isl-sheet-head > .isl-btn.isl-next-mini {
 html.is-uxc #isl-ui .isl-sheet.uxs-rp .isl-sheet-head > .isl-btn.isl-next-mini + .isl-btn {
   margin-left: 0;
 }
+
+/* ---------- 束 Q（W1A）：下がった月の理由の 1 行・先月の一手 → 結果・流れの棒（課題の段だけを強く） */
+html.is-uxc .uxs-rp-why {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 8px;
+  box-shadow: inset 4px 0 0 0 #9c2238;
+  line-height: 1.5;
+}
+html.is-uxc.is-cvd .uxs-rp-why {
+  box-shadow: inset 4px 0 0 0 #8a4408;
+}
+html.is-uxc .uxs-rp-why > .ux-ico {
+  flex: none;
+  margin-top: 6px;
+}
+html.is-uxc .uxs-rp-last {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  line-height: 1.5;
+}
+html.is-uxc .uxs-rp-last.is-bad > span:last-child {
+  color: #9c2238;
+}
+html.is-uxc.is-cvd .uxs-rp-last.is-bad > span:last-child {
+  color: #8a4408;
+}
+/* 課題の段でない棒は、数字を小さく・棒を薄く（課題の段の 1 つだけを読ませる） */
+html.is-uxc .uxs-flow-col:not(.is-bn) .uxs-flow-n {
+  font-size: var(--ux-n15);
+  opacity: 0.7;
+}
+html.is-uxc .uxs-flow-col:not(.is-bn) .uxs-flow-bar i {
+  opacity: 0.55;
+}

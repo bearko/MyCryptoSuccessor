@@ -53,7 +53,8 @@ import {
 import { bestSell } from './moves';
 import { applyPlan, manualPlan } from './plan';
 import { FLOW_NAME, STAGE_BRANCH, STAGE_HINT, STAGE_HINT_SHORT, STAGE_NAME, levelUpText, reportJam, reportTitle } from './report';
-import { moveUp, sellBigUp } from './scm';
+import { moveGo, moveSub, moveUp, openMove, sellBigUp } from './scm';
+import { boughtAsGoods, monthNote, planMoves, planStage } from './planmoves';
 import { CRAFT_ERR, chooseMake, closeSheet, craftErr, craftable, mineTip, open } from './screens';
 import { propsOpen } from './stage';
 import { pickMake } from './stockui';
@@ -153,6 +154,13 @@ export const uxsDeps = {
   reportTitle,
   moveUp,
   sellBigUp,
+  moveGo,
+  moveSub,
+  openMove,
+  planMoves,
+  planStage,
+  monthNote,
+  boughtAsGoods,
   CRAFT_ERR,
   chooseMake,
   closeSheet,

@@ -38,7 +38,8 @@ describe('入のときだけ、新しい画面に分かれる', () => {
       const runtime = [...body.matchAll(/^import (type )?[^;]*from '(?:\.\.\/){2}(?:p1\/[a-z]+|render|defs)';$/gm)].filter((m) => !m[1]);
       expect(runtime.map((m) => m[0]), f).toEqual([]);
     }
-    expect(MAIN).toMatch(/api: \{ DAYS, date, daysToClose, monthRevenue, moveCost, chipOf, activeFx, sectorDef, tierLabel, tierColor: /);
+    // 束 Q（W1C）：chipOf は renderHud の 1 回ぶんを使い回す包み（`chipOf: (st) => …`）でもよい
+    expect(MAIN).toMatch(/api: \{ DAYS, date, daysToClose, monthRevenue, moveCost, chipOf(?:: \(st\) => [^,]*chipOf\(st\)\))?, activeFx, sectorDef, tierLabel, tierColor: /);
     // 足した行は 20 行まで
     const added = MAIN.split('\n').filter((l) => /uxm\.|UIX2m/.test(l)).length;
     expect(added).toBeLessThanOrEqual(20);

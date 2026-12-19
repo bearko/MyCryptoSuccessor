@@ -11,8 +11,8 @@ import { later, loop } from './loop';
 import { TALK_CPS, isCalm, prefs } from './prefs';
 import { uxSfx } from './sound';
 
-export function vibrate(ms: number) {
-  if (isCalm()) return;
+export function vibrate(ms: number | number[]) {
+  if (isCalm() || !prefs.buzz) return;
   try {
     navigator.vibrate?.(ms);
   } catch {
@@ -616,7 +616,8 @@ export function uxBubble(o: BubbleOpts & { flow?: boolean }) {
     sayNow(o.lines[idx], first);
   };
   const advance = () => {
-    uxSfx('page');
+    // 送る音は会話の「つぎへ」と同じ短い 3 段（所見 R5-10）
+    uxSfx('page', { step: 3 });
     if (o.onTap) {
       const skipped = !!typing && !typing.done;
       if (skipped) typing?.skip();

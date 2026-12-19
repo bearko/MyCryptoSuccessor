@@ -6,7 +6,7 @@
 //
 // Source directory: $MCH_ASSETS_DIR, else vendor/mycryptoheroes (git submodule).
 // Outputs: public/mch/** (copied assets), public/mch-atlas/*.png (sprite sheets),
-// public/icons/*.png (app icons) and src/generated/catalog.json.
+// public/icons/*.png (app icons, drawn from public/island/b/workshop/rd.png) and src/generated/catalog.json.
 // Only what the island (src/island/) shows is copied; the rest of the database stays out of dist/.
 
 import { createHash } from 'node:crypto';
@@ -227,11 +227,74 @@ function windowCrop(relPath, key) {
 // Scenery seen through the shop screen's window.
 const windowView = windowCrop('Image/Backgrounds/1056.png', 'default');
 
+// The story's title card (src/island/uix/screens/story.ts): a battle background box-filtered down by 5
+// and reduced to 16 colours (median cut), so it reads as pixel art behind the chapter title.
+const TITLE_SCALE = 5;
+const TITLE_COLORS = 16;
+function quantize(px, n) {
+  let boxes = [px];
+  while (boxes.length < n) {
+    let bi = -1;
+    let bc = 0;
+    let br = -1;
+    boxes.forEach((b, i) => {
+      if (b.length < 2) return;
+      for (let c = 0; c < 3; c++) {
+        let lo = 255;
+        let hi = 0;
+        for (const p of b) {
+          if (p[c] < lo) lo = p[c];
+          if (p[c] > hi) hi = p[c];
+        }
+        if (hi - lo > br) [br, bi, bc] = [hi - lo, i, c];
+      }
+    });
+    if (bi < 0 || br <= 0) break;
+    const b = boxes[bi].sort((x, y) => x[bc] - y[bc]);
+    const mid = b.length >> 1;
+    boxes.splice(bi, 1, b.slice(0, mid), b.slice(mid));
+  }
+  return boxes.map((b) => [0, 1, 2].map((c) => Math.round(b.reduce((a, p) => a + p[c], 0) / b.length)));
+}
+function titleCard(relPath, key) {
+  const png = PNG.sync.read(readFileSync(join(src, relPath)));
+  const w = Math.floor(png.width / TITLE_SCALE);
+  const h = Math.floor(png.height / TITLE_SCALE);
+  const px = [];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const acc = [0, 0, 0];
+      for (let v = 0; v < TITLE_SCALE; v++) {
+        for (let u = 0; u < TITLE_SCALE; u++) {
+          const i = ((y * TITLE_SCALE + v) * png.width + x * TITLE_SCALE + u) * 4;
+          for (let c = 0; c < 3; c++) acc[c] += png.data[i + c];
+        }
+      }
+      px.push(acc.map((a) => Math.round(a / TITLE_SCALE / TITLE_SCALE)));
+    }
+  }
+  const pal = quantize(px.slice(), TITLE_COLORS);
+  const out = new PNG({ width: w, height: h });
+  px.forEach((p, i) => {
+    let best = pal[0];
+    let bd = Infinity;
+    for (const q of pal) {
+      const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+      if (d < bd) [bd, best] = [d, q];
+    }
+    out.data.set([...best, 255], i * 4);
+  });
+  return writeHashed(`title-${key}`, PNG.sync.write(out, { deflateLevel: 9 }));
+}
+const titleBg = titleCard('Image/Backgrounds/2405.png', '2405');
+
 // Files the island refers to by path (src/island/): the guide's portraits, the workshop screen's
 // background, the GUM coin and emblem, the land sector art of Lime, and sounds.
 const FILES = [
   'Image/Characters/navi_ain_speak_00_talk.png',
   'Image/Characters/navi_ain_cross_01_smile.png',
+  // The guide's faces in conversations (src/island/uix/screens/talk.ts MINE_FACE) and the mouth/blink frames of the talking pose
+  ...['01_arms_crossed', '02_both_arms_up', '03_wave', '04_hands_to_face', '05_wink', '06_smile', '08_sparkle', '09_cry', '10_teary', 'greeting_02_greet', 'speak_01_talk', 'speak_02_blink'].map((f) => `Image/Characters/navi_ain_${f}.png`),
   'Image/CraftBackgrounds/Base/100.webp',
   'Image/CraftBackgrounds/Base/200.gif',
   'Image/CraftBackgrounds/Stages/201.gif',
@@ -267,6 +330,7 @@ const catalog = {
   series,
   heroes,
   windowView,
+  titleBg,
   audio,
 };
 
@@ -274,25 +338,70 @@ mkdirSync(dirname(outCatalog), { recursive: true });
 writeFileSync(outCatalog, JSON.stringify(catalog, null, 1));
 
 // ---------------------------------------------------------------- app icons (PWA / home screen)
-// The GUM coin (64px pixel art) scaled up without smoothing onto the island's night blue (theme-color). The
-// coin stays inside the central 80% so the same file works as a maskable icon.
+// 束 Q・W2G（R10-17）：工房の絵（public/island/b/workshop/rd.png）をドットのまま（512＝2 倍・192＝等倍。縮める・にじませるはしない）、
+// 板の色 #0b0d17 の地に琥珀の縁。丸く切られる用（maskable）は縁なしで別のファイル。仮の絵（docs/ISLAND_ART_TODO.md）
 const outIcons = join(root, 'public', 'icons');
 mkdirSync(outIcons, { recursive: true });
-const coin = PNG.sync.read(readFileSync(join(src, 'Image/Icons/gum.png')));
-for (const size of [192, 512]) {
-  const scale = Math.floor((size * 0.72) / coin.width);
-  const offset = Math.floor((size - coin.width * scale) / 2);
+const ICON_BG = [0x0b, 0x0d, 0x17, 0xff];
+const ICON_AMBER = [0xff, 0xb8, 0x1f, 0xff];
+const ICON_AMBER_LO = [0x7a, 0x3f, 0x06, 0xff];
+/** 絵の透明でない所の外枠 */
+function iconBox(png) {
+  let x0 = png.width, y0 = png.height, x1 = -1, y1 = -1;
+  for (let y = 0; y < png.height; y++)
+    for (let x = 0; x < png.width; x++)
+      if (png.data[(y * png.width + x) * 4 + 3] > 0) {
+        x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+      }
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+const iconCanvas = (size) => {
   const out = new PNG({ width: size, height: size });
-  for (let i = 0; i < size * size; i++) out.data.set([0x1d, 0x2a, 0x44, 0xff], i * 4);
-  for (let y = 0; y < coin.height * scale; y++) {
-    for (let x = 0; x < coin.width * scale; x++) {
-      const si = (Math.floor(y / scale) * coin.width + Math.floor(x / scale)) * 4;
-      const a = coin.data[si + 3] / 255;
-      const di = ((y + offset) * size + x + offset) * 4;
-      for (let c = 0; c < 3; c++) out.data[di + c] = Math.round(coin.data[si + c] * a + out.data[di + c] * (1 - a));
+  for (let i = 0; i < size * size; i++) out.data.set(ICON_BG, i * 4);
+  return out;
+};
+/** 縁：外から inset の所に、内向きに太さ w の四角 */
+function iconFrame(out, inset, w, color) {
+  const n = out.width;
+  for (let y = inset; y < n - inset; y++)
+    for (let x = inset; x < n - inset; x++) {
+      const d = Math.min(x - inset, y - inset, n - 1 - inset - x, n - 1 - inset - y);
+      if (d < w) out.data.set(color, (y * n + x) * 4);
     }
+}
+/** 絵の (sx, sy, w, h) を scale 倍（最近傍）で (dx, dy) に重ねる（半透明は地と混ぜる） */
+function iconPut(out, art, sx, sy, w, h, scale, dx, dy) {
+  for (let y = 0; y < h * scale; y++)
+    for (let x = 0; x < w * scale; x++) {
+      const si = ((sy + Math.floor(y / scale)) * art.width + sx + Math.floor(x / scale)) * 4;
+      const a = art.data[si + 3] / 255;
+      if (!a) continue;
+      const di = ((y + dy) * out.width + x + dx) * 4;
+      for (let c = 0; c < 3; c++) out.data[di + c] = Math.round(art.data[si + c] * a + out.data[di + c] * (1 - a));
+    }
+}
+const shop = PNG.sync.read(readFileSync(join(root, 'public', 'island', 'b', 'workshop', 'rd.png')));
+const box = iconBox(shop);
+for (const [name, frame] of [['icon-512.png', true], ['icon-512-maskable.png', false]]) {
+  const out = iconCanvas(512);
+  if (frame) {
+    iconFrame(out, 16, 12, ICON_AMBER);
+    iconFrame(out, 28, 6, ICON_AMBER_LO);
   }
-  writeFileSync(join(outIcons, `icon-${size}.png`), PNG.sync.write(out));
+  iconPut(out, shop, box.x, box.y, box.w, box.h, 2, Math.floor((512 - box.w * 2) / 2), Math.floor((512 - box.h * 2) / 2) + 8);
+  writeFileSync(join(outIcons, name), PNG.sync.write(out, { deflateLevel: 9 }));
+}
+{
+  // 192：等倍。縁の内側（166px）に入るよう、土台の外の角を左右で少し切る
+  const out = iconCanvas(192);
+  iconFrame(out, 4, 6, ICON_AMBER);
+  iconFrame(out, 10, 3, ICON_AMBER_LO);
+  const inner = 192 - 2 * (4 + 6 + 3);
+  const cx = Math.max(0, Math.floor((box.w - inner) / 2));
+  const w = Math.min(inner, box.w);
+  const h = Math.min(inner, box.h);
+  iconPut(out, shop, box.x + cx, box.y, w, h, 1, Math.floor((192 - w) / 2), Math.floor((192 - h) / 2) + 2);
+  writeFileSync(join(outIcons, 'icon-192.png'), PNG.sync.write(out, { deflateLevel: 9 }));
 }
 console.log(
   `[sync-assets] ${series.length} series / ${extensions.length} extensions, ${heroes.length} heroes, ` +

@@ -140,6 +140,7 @@ import { PORTER_ID } from './walkers';
 import { addXp, baseStats, heroRarityOf, initGrowth, levelForXp, passiveMul, passiveSum, promoteStaff, syncGrowth, type LevelUp, type PromoErr } from './hero';
 import { delegDay, delegMiss, delegMonth, headFx, newDeleg, roleXp, sectorApprove, type DelegReport, type DelegState } from './deleg';
 import { cardsCompany, cardsDay, cardsMonth, type CardReport, type CardState } from './card';
+import { noteStops } from './planmoves';
 import { acctMonth, deduct, panelKind, priceMul, type AcctState, type TaxRec } from './acct';
 import { fatigueMul } from './ga';
 import { csDay, csMonth, visitMul, type CsReport, type CsState } from './cs';
@@ -157,6 +158,8 @@ import { noteRp, r2Month, type RpSrc, type StudyKind } from './r2';
 import { boardQuarter, sectorPush, type BoardClose, type BoardState } from './board';
 import { migratePol, migrateSlots, polFx, polSync, type PolState } from './policy';
 import { lessonFx, lessonMonth, type LessonState } from './lesson';
+import { lessonMilestones } from './lessonms';
+import type { StoryState } from './story';
 import { deptLevel } from './dept';
 import { repairTop, saveBroken } from './savefix';
 
@@ -577,6 +580,10 @@ export interface Flags {
   goalMonths?: number;
   /** 段 ST1：目標の道で自動で取ったパネル（下の帯の経営企画のタブの数字・経営企画を開いたときの一覧。見たら消す） */
   goalGot?: string[];
+  /** 束 Q（W1A）：実行した打ち手の記録（planmoves.ts。新しい順に 4 つまで。「先月の一手 → 結果」と、効かなかった手を外す判断に使う。無くてよい項目） */
+  planLog?: { id: string; title: string; at: string; rep: number; sold: number; units: number }[];
+  /** 束 Q（W1A）：作業台が止まっていた日数（planmoves.ts の noteStops。今月と先月・理由ごと。月次報告の「下がった理由」と課題の判定に使う。無くてよい項目） */
+  stops?: { at: string; rep: number; days: number; all: number; by: Record<string, number>; last?: { days: number; all: number; by: Record<string, number> } };
 }
 
 export interface P1State {
@@ -823,6 +830,11 @@ export interface P1State {
    * 無くてよい項目なのでセーブの版は上げない（古いセーブは教えなしから）
    */
   lessons?: LessonState;
+  /**
+   * 束 Q（W2B・story.ts）：物語の場面の見た記録（あゆみ）。会社のもの（災害でも残る・SECTOR_KEYS に入れない）。
+   * 無くてよい項目なのでセーブの版は上げない（古いセーブは何も見ていないから）
+   */
+  story?: StoryState;
 }
 
 /** ランクアップの災害 1 回の記録（演出・自動プレイの計測） */
@@ -2330,9 +2342,11 @@ export function fullUse(s: P1State, withRest = false): Partial<Record<Mat, numbe
 }
 
 /** 素材の月の量（指定が無ければ、先月の消費と、いつもの体制（職人の休みも入れる）での消費の多いほう） */
-export function procQty(s: P1State, m: Mat): number {
+export function procQty(s: P1State, m: Mat, fu?: () => Partial<Record<Mat, number>>): number {
   const q = s.proc.qty[m];
   if (q && !q.auto) return q.n;
+  // 束 Q（W1C）：fu：同じ状態で素材ごとに続けて呼ぶとき、fullUse(s, true) を 1 回だけ数える入れ物（stageCaps）。答えは同じ
+  if (fu) return has(s, 'abc') ? (fu()[m] ?? 0) : Math.max(s.matUsedLast?.[m] ?? 0, fu()[m] ?? 0);
   // 自動：先月の消費と、工房がいつもの体制で動いたときの量の多いほう
   // （先月が素材不足で少なかったときに、買う量まで減って抜け出せなくなるのを防ぐ）
   const last = s.matUsedLast?.[m] ?? 0;
@@ -3501,6 +3515,12 @@ export function capture(s: P1State, key: string, offers: Offer[]): number[] {
   // 段 SALES1：自社のお店どうしの商圏の重なりは、引きを overlap だけ足し合わせる（同じお店の棚は 1 軒ぶん）・通りがかりの客（walk）は取り合わない
   const ov = overlapOf(s);
   const walk = SALES1.walk;
+  // 束 Q（W1C）：同じ入力（お客さんの住む場所・需要・倍率・お店の位置と強さ）なら同じ答え。覚えておく（上の帯の札・任せた担当・
+  // 打ち手の見込みが、同じ日に同じ取り合いを何度も計算していた）。キーはループが読む値を全部並べた物なので、答えはまったく同じ
+  const memo = CAP_MEMO.on ? capMemoOf(list) : null;
+  const mk = memo ? `${demand}|${total}|${+ec}|${ecFloor}|${meMul}|${ov}|${walk}|${MARKET.d0}|${MARKET.outside}|${offerKey(offers)}` : '';
+  const hit = memo?.get(mk);
+  if (hit) return hit.slice();
   const ml = meLocs(offers);
   const H = homeBuf(offers.length, ml.n);
   for (const k of list) {
@@ -3515,8 +3535,26 @@ export function capture(s: P1State, key: string, offers: Offer[]): number[] {
       if (H.frac[n] > 0) out[n] += dk * H.frac[n] * (o.g === 'me' ? meMul : 1);
     });
   }
+  if (memo) {
+    if (memo.size >= 2048) memo.clear();
+    memo.set(mk, out.slice());
+  }
   return out;
 }
+/** 束 Q（W1C）：capture の覚え（止めると毎回計算する。テストで「覚えても答えが同じ」を確かめる） */
+export const CAP_MEMO = { on: true };
+const capMemo = new WeakMap<Source[], Map<string, number[]>>();
+function capMemoOf(list: Source[]): Map<string, number[]> {
+  let m = capMemo.get(list);
+  if (!m) capMemo.set(list, (m = new Map()));
+  return m;
+}
+/** offers の覚えのキー（位置・強さ・会社。順番も含める） */
+const offerKey = (offers: Offer[]) => {
+  let k = '';
+  for (const o of offers) k += `${o.i},${o.j},${o.w},${o.g};`;
+  return k;
+};
 
 /**
  * 段 SALES1：自社のお店どうしの商圏の重なりで、引きをどれだけ足し合わせるか（0＝いちばん来やすい 1 軒ぶんだけ＝前の取り合い・1＝全部足す）。
@@ -3775,6 +3813,53 @@ export function areaShares(s: P1State, extra: { i: number; j: number; w: number 
   out.me = f.slice(0, mine.length + extra.length).reduce((a, x) => a + x, 0);
   return out;
 }
+/**
+ * 束 Q（W1C）R6-02：下見の店を 1 つずつ足したときの areaShares(s, [x]) を、たくさんの x についてまとめて（出店の候補地）。
+ * 答えは areaShares(s, [x]).me・.extra[0] とまったく同じ：同じ並び（自社の店 → 下見 → 他社の店）・同じ式・同じ足し算の順。
+ * 変わらない店の来やすさ（住む場所 × 店）を 1 回だけ計算して使い回す（前は候補ごとに全部計算し直していた）
+ */
+export function areaSharesEach(s: P1State, extras: { i: number; j: number; w: number }[]): { me: number; extra: number }[] {
+  if (!extras.length) return [];
+  const mine = myShops(s).map((b) => ({ b, w: myStorePull(s, b) })).filter((x) => x.w > 0);
+  const rs = rivalStores(s);
+  const pre: AreaOffer[] = mine.map((x) => ({ i: x.b.i, j: x.b.j, w: x.w, g: 'me' }));
+  const post: AreaOffer[] = rs.map((b) => ({ i: b.i, j: b.j, w: rivalStorePull(s, b.owner, b.uid), g: b.owner }));
+  const A = pre.length;
+  const N = A + 1 + post.length;
+  const { list, total } = sources(s);
+  const ov = overlapOf(s);
+  const walk = SALES1.walk;
+  const ec = has(s, 'ec');
+  const ecFloor = Math.min(1, MARKET_EC.floor * lvMul(s, 'ec'));
+  const road = roadMul(s);
+  const d0 = AR(s).d0;
+  const wOf = (o: AreaOffer, k: Source) => {
+    const d = Math.abs(o.i - k.i) + Math.abs(o.j - k.j);
+    const r0 = reachR(o.g === 'me' ? d / road : d, d0);
+    return o.w * (o.g === 'me' && ec ? Math.max(ecFloor, r0) : r0);
+  };
+  // 候補ごとの offers（areaFrac に渡すのと同じ並び）・自社の場所の番号・会社の並び
+  const offs = extras.map((x) => [...pre, { ...x, g: 'me' }, ...post] as AreaOffer[]);
+  const mls = offs.map((o) => meLocs(o));
+  const groups = [...new Set(offs[0].map((o) => o.g))];
+  const Hs = mls.map((ml) => homeBuf(N, ml.n));
+  const outs = extras.map(() => new Array<number>(N).fill(0));
+  const w = new Array<number>(N).fill(0);
+  for (const k of list) {
+    for (let n = 0; n < A; n++) w[n] = wOf(pre[n], k);
+    for (let n = 0; n < post.length; n++) w[A + 1 + n] = wOf(post[n], k);
+    const kp = k.pop / total;
+    for (let c = 0; c < extras.length; c++) {
+      const offers = offs[c];
+      w[A] = wOf(offers[A], k);
+      const H = Hs[c];
+      splitHome(offers, w, groups, mls[c], ov, walk, H);
+      const out = outs[c];
+      for (let n = 0; n < N; n++) if (H.frac[n] > 0) out[n] += kp * H.frac[n];
+    }
+  }
+  return outs.map((f) => ({ me: f.slice(0, A + 1).reduce((a, x) => a + x, 0), extra: f[A] }));
+}
 /** 町を作ったとき（と、古いセーブで Rare にいるとき）：いまの他社の店から商圏を作る（開店のときの取り分＝自社の店を入れない） */
 export function initArea(s: P1State) {
   // 本店：その会社のいちばん先に建った店（uid の小さい店）
@@ -3992,6 +4077,28 @@ function myOffers(s: P1State, key: string, stocked: boolean, away = false) {
       if (stocked && (sh.shelf[x] ?? 0) <= 0) continue;
       const w = pull(s, b, sh, x, stocked ? 'now' : away ? 'out' : 'in') * (sh.aw ?? 1);
       if (w > 0) out.push({ i: b.i, j: b.j, w, g: 'me', b, sh, x });
+    }
+  }
+  return out;
+}
+
+/**
+ * 束 Q（W1C）：自社の棚（並んでいるとして見込む＝myOffers(s, key, false, away)）を、全部の商品について 1 回で。商品の key → offers。
+ * 商品ごとの並び・強さは myOffers とまったく同じ（同じ順に回り、同じ式で強さを出す）
+ */
+function myOffersByKey(s: P1State, away: boolean) {
+  const out = new Map<string, (Offer & { b: PBuilding; sh: ShopState; x: Sku })[]>();
+  for (const b of myShops(s)) {
+    const sh = s.shops[b.uid];
+    for (const x of sh.shelves) {
+      if (!x) continue;
+      const c = x.indexOf(':');
+      const key = c < 0 ? x : x.slice(0, c);
+      const w = pull(s, b, sh, x, away ? 'out' : 'in') * (sh.aw ?? 1);
+      if (!(w > 0)) continue;
+      let l = out.get(key);
+      if (!l) out.set(key, (l = []));
+      l.push({ i: b.i, j: b.j, w, g: 'me', b, sh, x });
     }
   }
   return out;
@@ -4408,6 +4515,8 @@ export function step(s: P1State): DayResult {
       sl.progress = 0;
     }
   });
+  // 束 Q（W1A）：止まっていた作業台と理由を数える（月次報告の「下がった理由」・課題の判定。planmoves.ts）
+  if (ws) noteStops(s);
 
   // 運搬：運搬係ごとに、荷車の数まで便を出す（段 TRADE1b：工房を建てる前でも、物流拠点があれば輸入の商品を運ぶ）
   if (ws || myDepots(s).length) {
@@ -4756,6 +4865,8 @@ export function step(s: P1State): DayResult {
   }
   // 段 K：新しく開いた経営方針（石板を読んだ・パネルを取った）を、開いた順に残す
   polSync(s);
+  // 束 Q（W4T）：節目の教え（はじめての制覇・リーダー・部長・経営会議・使者との約束。lessonms.ts。画面は s.lessons.fresh を 1 回だけ知らせる）
+  lessonMilestones(s);
   return res;
 }
 
@@ -5830,8 +5941,10 @@ function potentialOf(s: P1State, mul = 1) {
     [true, 1 - u],
   ] as [boolean, number][]) {
     if (k <= 0) continue;
+    // 束 Q（W1C）：自社の棚は 1 回だけ回って商品ごとに分ける（前は商品ごとに全部の棚を回っていた。並びも中身も myOffers と同じ）
+    const byKey0 = myOffersByKey(s, away);
     for (const p of productsOf(s)) {
-      const mine = myOffers(s, p.key, false, away).map((o) => ({ ...o, w: o.w * mul }));
+      const mine = (byKey0.get(p.key) ?? []).map((o) => ({ ...o, w: o.w * mul }));
       if (!mine.length) continue;
       const month = capture(s, p.key, [...mine, ...rivalOffers(s, p.key)]);
       for (let n = 0; n < mine.length; n++) {
@@ -6251,14 +6364,18 @@ export function stageCaps(s: P1State, exact = false, noSell = false): Record<Sta
   const buyer = s.staff.find((x) => x.task === 'buy') ?? null;
   let ratio = Infinity;
   let f = 1;
+  // 束 Q（W1C）：素材ごとの月の量は、いつもの体制の消費（fullUse）を 1 回だけ数えて使い回す。手で決めた量・ルートの判定も 1 回
+  let fu0: Partial<Record<Mat, number>> | null = null;
+  const fu = () => (fu0 ??= fullUse(s, true));
+  const pm = buyer ? procMats(s) : [];
   if (buyer) {
-    const total = procMats(s).reduce((a, o) => a + procQty(s, o.m), 0);
+    const total = pm.reduce((a, o) => a + procQty(s, o.m, fu), 0);
     // 休んだ日のぶんは次の買い付けで取り戻すので、稼働率は 1 往復で運べる量（buyTripMonth）の回数にだけ効く。
     // 段 UI5a：交代要員（2 人目の調達係）がいれば、1 人目が休む日も出られる（稼働率は合わせて 1 まで）
     if (total > 0) f = Math.min(1, procCap(s) / total, buyMonthAll(s) / total);
   }
   for (const [m, q] of Object.entries(plan.need)) {
-    const have = buyer ? (hasRoute(s, m as Mat) && procMats(s).some((o) => o.m === m) ? procQty(s, m as Mat) * f : 0) : s.mats[m as Mat] ?? 0;
+    const have = buyer ? (hasRoute(s, m as Mat) && pm.some((o) => o.m === m) ? procQty(s, m as Mat, fu) * f : 0) : s.mats[m as Mat] ?? 0;
     ratio = Math.min(ratio, (q ?? 0) > 0 ? have / (q ?? 1) : Infinity);
   }
   if (!Number.isFinite(ratio)) ratio = plan.units > 0 ? 1 : 0;

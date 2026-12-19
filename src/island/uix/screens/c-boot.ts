@@ -16,6 +16,10 @@ export function installC(d: UxcDeps) {
   uxc.drawer = drawerUx;
   uxc.pickHero = pickHeroUx;
   uxc.pickExt = pickExtUx;
+  // 束 Q（W2B）：物語の画面（題のカード・石板・あゆみ）は、はじめて開くときに読む（起動の束に入れない）
+  uxc.title = (o) => void import('./story').then((m) => m.titleCardUx(o));
+  uxc.tablet = (o) => void import('./story').then((m) => m.tabletUx(o));
+  uxc.ayumi = (o) => void import('./story').then((m) => m.ayumiUx(o));
   // 今の要素のまま着せ替える画面（お知らせ・窓・チュートリアル ほか）：絵文字をドットの絵に・主役のボタンを前の層へ
   const root = typeof document !== 'undefined' ? document.getElementById('isl-ui') : null;
   if (root && !dressed) {

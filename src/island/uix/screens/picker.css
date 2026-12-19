@@ -243,3 +243,24 @@ html.is-uxc #isl-ui .uxc-drawer-legacy .uxp-drawer-body .isl-row {
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* ---------- 束 Q（W1A）：手の空いた人がいないときの道しるべ（人材登用へ） */
+html.is-uxc .uxc-pick-nofree {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  background: var(--ux-k1);
+  box-shadow: inset 4px 0 0 0 var(--ux-amber);
+  color: var(--ux-paper);
+  line-height: 1.5;
+}
+html.is-uxc .uxc-pick-nofree > span {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+html.is-uxc .uxc-pick-hire {
+  min-height: 44px;
+}

@@ -205,7 +205,7 @@ describe('人材登用', () => {
     expect(ST).toContain('flipped = recBuy ?? pool[0] ?? null;');
   });
   it('出す中身：契約金と月給・能力（6 つの仕事のランクと数）・候補が 0 人の理由・カリスマ度（1 か月目は出さない）・足りないときは「あと N G」', () => {
-    for (const x of ['H.signFee(s, id)', 'H.wageOf(id)', 'aptBars(stats)', 'H.hireEmptyLines(s)', 'charismaPanel(s)', 'H.charismaNeeds(s)', 'uxpGap(s.money, fee)', "if (e === 'money') {", 'gap.nudge();', "t('調達にいちばん向いている', 'Best buyer')", "t('スキル「人材の募集」（人材）を習得すると、ヒーローを雇えるようになります。'"]) expect(ST, x).toContain(x);
+    for (const x of ['H.signFee(s, id)', 'H.wageOf(id)', 'aptBars(stats)', 'H.hireEmptyLines(s)', 'charismaPanel(s)', 'H.charismaNeeds(s)', 'uxpGap(s.money, fee)', "if (e === 'money') {", 'gap.nudge();', "t('候補のなかで調達がいちばん得意', 'Best buyer here')", "t('スキル「人材の募集」（人材）を習得すると、ヒーローを雇えるようになります。'"]) expect(ST, x).toContain(x);
     expect(ST).toContain("const later = s.reports.length || (s.sector ?? 'c1') !== 'c1';");
     expect(ST).toContain('if (later && opts.charisma !== false) out.push(charismaPanel(s));');
   });

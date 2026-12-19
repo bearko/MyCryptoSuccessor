@@ -3,6 +3,7 @@
  * （docs/ISLAND_UIX.md「画面：調達」ほか）。切のときは何も入っていない（呼ぶ側は `if (uxb.x) return uxb.x(...)` と書く：今の画面がそのまま開く）。
  * 入のときだけ、b-boot.ts（s-boot.ts の install から呼ぶ）が中身を入れる。型だけを読むので、切のときも増えるのは数行ぶん。
  */
+import type { Move } from '../../p1/planmoves';
 import type { CsHooks } from '../../p1/csui';
 import type { Ctx } from '../../p1/screens';
 import type { TradeCmp } from '../../p1/tariffui';
@@ -14,6 +15,11 @@ import type { RescueView } from '../../p1/rescueui';
 export interface UxbScreens {
   /** 調達 */
   buy?: (ctx: Ctx) => void;
+  /**
+   * 束 Q（W1A）：実行の前の確かめ 1 枚（uix/screens/moveconfirm.ts）。moves：見くらべる手（先頭が選んである手。別の道・ほかの手を並べる）。
+   * run：「この案を実行」を押した・go：その手の画面へ行く（実行できない手）
+   */
+  moveConfirm?: (ctx: Ctx, moves: Move[], hooks: { run: (m: Move) => void; go: (m: Move) => void }) => void;
   /** お店の札 */
   shop?: (ctx: Ctx, uid: number) => void;
   /** サプライチェーン（breakdown：④ 販売の内訳を開いた状態で） */

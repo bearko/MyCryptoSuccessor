@@ -156,7 +156,8 @@ describe('土台の直し', () => {
     expect(src('uix/parts.ts')).toContain("b.setAttribute(KEY_ATTR, '');");
     expect(src('uix/base.css')).toMatch(/button\[class\*=' ux-'\], button\[data-ux-key\]/);
     expect(src('uix/legacy.ts')).toMatch(/b\.hasAttribute\(KEY_ATTR\)/);
-    expect(src('uix/legacy.css')).toMatch(/button\.is-ux-down:not\(\.isl-btn\):not\(\[class\*='ux-'\]\):not\(\[data-ux-key\]\)/);
+    // 束 Q・W1E（R5-01）：[class*='ux-'] は印の is-ux-down 自身に当たって効かなかった。「ux- で始まる class」で見る
+    expect(src('uix/legacy.css')).toMatch(/\.is-ux-down:is\(button, \[role='button'\]\):where\(:not\(\.isl-btn\):not\(\[class\^='ux-'\]\):not\(\[class\*=' ux-'\]\):not\(\[data-ux-key\]\)\)/);
   });
 });
 
@@ -244,8 +245,8 @@ describe('会話', () => {
     expect(tapAct({ typing: false, k: 2, n: 3, button: false })).toBe('done');
     expect(tapAct({ typing: false, k: 2, n: 3, button: true })).toBe('stay');
     expect(tapAct({ typing: true, k: 2, n: 3, button: true })).toBe('skip');
-    // キー（つぎへ・最後の枚のキー）からは、喋っている途中でもすぐ進む
-    expect(src('uix/screens/talk.ts')).toMatch(/tapAct\(\{ typing: !viaKey && bubble\.typing, k, n: pages\.length, button: !viaKey && !!pages\[k\]\.button \}\)/);
+    // 束 Q（W2B・R3-05）：キー（つぎへ）からも、喋っている途中なら 1 回目は全部出す（読まずに次へ飛ばない）。最後の枚のキーは、その枚だけのキーがあっても閉じる
+    expect(src('uix/screens/talk.ts')).toMatch(/tapAct\(\{ typing: bubble\.typing, k, n: pages\.length, button: !viaKey && !!pages\[k\]\.button \}\)/);
   });
   it('強調（[[ ]]）は今と同じ書き方。暗幕を薄くするのは、囲む所も絵も無い 1 枚だけの会話', () => {
     expect(richParts('ここが[[新天地]]のランド！')).toEqual([{ text: 'ここが', em: false }, { text: '新天地', em: true }, { text: 'のランド！', em: false }]);

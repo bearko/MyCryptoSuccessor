@@ -2,6 +2,7 @@
  * 地図のマスを押したときの吹き出しの中身：名前・説明・建築者・所有者。
  * 自社の建物はデータと移転・撤去・設備投資、他社の店は調査（段階的にデータが分かる）。
  */
+import { townLooks } from './townlook';
 import { t } from '../../i18n';
 import { DEF } from '../defs';
 import { INTEL, INVEST, MATS, P1B, PRODUCT, SELF_RUN, rivalDef, sku, skuParts, type Sku } from './data';
@@ -12,6 +13,10 @@ import { DUNGEON, dungeonDepth, museumMarks, museumOpen, museumSlots, museumValu
 import { pickExt, pickHero } from './heroui';
 import { ackOf, benchToChange, craftable, directOrder, fieldPick, inTut, mainCands, ordersOf, shelfPicks, swapGain, weakShelf, type Order, type OrderBox } from './orders';
 import { stockMsg, stockPlan } from './moves';
+import { moveOfPlan } from './planmoves';
+import { openMove } from './scm';
+import { propsOpen } from './stage';
+import { uxb } from '../uix/screens/b-slots';
 import { execute, quality, type PropAct } from './deleg';
 import { applyPlan, manualPlan, planOf } from './plan';
 import { openProposal } from './proposalui';
@@ -206,6 +211,8 @@ const unitsN = (u: number) => {
   return v >= 10 ? Math.round(v).toLocaleString('en-US') : String(Math.round(v * 10) / 10);
 };
 const unitsText = (u: number) => t(`+${unitsN(u)} 個／月`, `+${unitsN(u)}/mo`);
+/** 指示の添え書きの区切り（「・」「 · 」）。確かめの 1 枚の題には、先頭の 1 つ（何を入れるか）だけ */
+const SEP_RE = /・| · /;
 /** 指示を受けた担当のひと言をトーストで（「ガリレオ「承知！鋏に切り替えます」」） */
 function ack(ctx: Ctx, hero: number | null, core: string) {
   if (hero == null) return ctx.toast(core);
@@ -321,6 +328,13 @@ function runOrder(ctx: Ctx, box: OrderBox, o: Order, b: PBuilding, hooks: TileHo
       if (!act) return;
       const st = box.hero != null ? s.staff.find((x) => x.hero === box.hero) : null;
       const plan = planOf(s, [act], { hero: box.hero, q: st ? quality(st, 'logistics') : undefined, dept: 'logistics' });
+      // 束 Q（W1A）：Rare より前は、確かめの 1 枚（変わること・費用・止まる商品を全部ならべて「この案を実行（N G）」）を通す。
+      // 前は押した瞬間に実行していた（作業台の切り替えの予約が黙って入った。所見 R1-02・R3-03）
+      if (!propsOpen(s) && uxb.moveConfirm) {
+        hooks.close();
+        const why = say.replace(/\[\[|\]\]/g, '');
+        return openMove(ctx, moveOfPlan(s, plan, { id: `${o.k}:${uid}`, title: o.k === 'staff' ? o.label : `${o.label}${o.sub ? t(`（${o.sub.split(SEP_RE)[0]}）`, ` (${o.sub.split(SEP_RE)[0]})`) : ''}`, why, units: o.units ?? 0 }), done);
+      }
       // 段 L0：Rare より前は提案書を挟まず、押した手をそのまま行う（お金の確認は残す）
       const res = directOrder(s, plan);
       if (res) {
@@ -524,6 +538,9 @@ export function tileContent(ctx: Ctx, i: number, j: number, hooks: TileHooks): {
     body.append(meta(isHome ? [[t('建築者', 'Builder'), t('地元の工務店', 'Local builders')], [t('所有者', 'Owner'), t('住民', 'Residents')]] : [[t('建築者', 'Builder'), t('エリアの自治体', 'Local government')], [t('所有者', 'Owner'), t('エリアの自治体', 'Local government')]]));
     body.append(h('p', '', isHome ? HOME : (DESC[b.id] ?? '')));
     if (isHome) body.append(h('p', 'isl-dim', t(`${DEF[b.id].homes} 世帯が暮らしています。`, `${DEF[b.id].homes} households live here.`)));
+    // R10-03：見た目を町並み・目印に替えた住宅は、題を見た目の名前に（住まいとして数えるのは同じ）
+    const look = isHome ? townLooks(s.sector ?? 'c1', s.tier ?? 'C', s.n, s.buildings, (x) => isChiefHome(s, x as PBuilding)).get(b.uid) : undefined;
+    if (look && DEF[look]) return { title: DEF[look].name, body };
     return { title: name, body };
   }
   if (isVacant(b)) return { title: t('□ 空き店舗', '□ Vacant store'), body: vacantPop(ctx, b, body, hooks) };

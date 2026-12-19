@@ -13,6 +13,7 @@ import fitRaw from './heroes/fit.json';
 import { DELEG, LESSON, type LessonType } from './data';
 import { baseId } from './voice';
 import type { P1State, Report } from './model';
+import type { LessonFix } from './lessonfix';
 
 // ---------------------------------------------------------------- 型
 
@@ -51,20 +52,32 @@ export function lessonTypeOf(hero: number): LessonType | null {
 
 type LessonText = { n: string; b: string; r: string };
 let TEXT: Record<string, LessonText> | null = null;
+/** 束 Q（W4T）：終章でよく出る偉人の文の手直し（lessonfix.ts。日本語と英語。あとから読む） */
+let FIX: Record<string, LessonFix> | null = null;
 let loading: Promise<void> | null = null;
-/** lesson.json を読み込む（日本語の表示のときだけ。読めなかったら型の文のまま） */
+/** lesson.json（日本語の表示のときだけ）と手直し（lessonfix.ts）を読み込む（読めなかったら型の文のまま） */
 export function loadLessons(): Promise<void> {
-  if (TEXT) return Promise.resolve();
-  return (loading ??= import('./heroes/lesson.json').then((m) => {
-    TEXT = (m.default ?? m) as unknown as Record<string, LessonText>;
-  }));
+  if (FIX && (TEXT || isEn)) return Promise.resolve();
+  return (loading ??= Promise.all([
+    isEn
+      ? Promise.resolve()
+      : import('./heroes/lesson.json').then((m) => {
+          TEXT = (m.default ?? m) as unknown as Record<string, LessonText>;
+        }),
+    import('./lessonfix').then((m) => {
+      FIX = m.LESSON_FIX;
+    }),
+  ]).then(() => undefined));
 }
+/** 束 Q（W4T）：人ごとの文を読み込んだか */
+export const lessonsLoaded = () => !!FIX && (isEn || !!TEXT);
 /** テスト：読み込みを捨てる（型の文に戻す） */
 export const unloadLessons = () => {
   TEXT = null;
+  FIX = null;
   loading = null;
 };
-if (!isEn) void loadLessons().catch(() => undefined);
+void loadLessons().catch(() => undefined);
 
 /** 型ごとの文（英語の表示・読み込む前）。名前と、型の考え方の 1 文 */
 const GENERIC: Record<LessonType, () => { n: string; b: string }> = {
@@ -81,10 +94,11 @@ const GENERIC: Record<LessonType, () => { n: string; b: string }> = {
 export function lessonText(hero: number): { type: LessonType; name: string; body: string; root: string } | null {
   const type = lessonTypeOf(hero);
   if (!type) return null;
-  const x = !isEn ? TEXT?.[String(baseId(hero))] : undefined;
-  if (x) return { type, name: x.n, body: x.b, root: x.r };
-  const g = GENERIC[type]();
-  return { type, name: g.n, body: g.b, root: '' };
+  const k = String(baseId(hero));
+  const x = !isEn ? TEXT?.[k] : undefined;
+  const f = FIX?.[k];
+  const g = x ? null : GENERIC[type]();
+  return { type, name: f?.n?.() ?? x?.n ?? g!.n, body: f?.b() ?? x?.b ?? g!.b, root: x?.r ?? '' };
 }
 
 // ---------------------------------------------------------------- 記録（セーブ）
@@ -94,7 +108,13 @@ export interface LessonGot {
   hero: number;
   day: number;
   month: number;
-  via: 'prop' | 'meet';
+  /** 束 Q（W4T）：ms＝節目（はじめての制覇・リーダー・部長・経営会議・使者との約束・都。lessonms.ts） */
+  via: 'prop' | 'meet' | 'ms';
+  /** 束 Q（W4T）：どの節目か（via 'ms'）・受け継いだ町（セクタの id）。古いセーブには無い */
+  ms?: string;
+  sec?: string;
+  /** 束 Q（W4T）：古いセーブを開いたときに、前に過ぎていた節目のぶんとして受け取った */
+  late?: boolean;
 }
 /**
  * 段 S1（s.lessons。無くてよい項目なのでセーブの版は上げない。古いセーブは教えなしから）：受け継いだ教え（調査の id → 記録）・
@@ -106,6 +126,13 @@ export interface LessonState {
   last: Record<string, number>;
   fresh: number[];
   n: number;
+  /**
+   * 束 Q（W4T。どれも無くてよい項目）：節目ごとに渡した教え（節目の名前 → ヒーロー。lessonms.ts）・
+   * いっしょに働いた月数（調査の id → 月の締めの回数。終章の「長く働いた順」）・時間を止めて見せた受け取りの場面の数
+   */
+  ms?: Record<string, number>;
+  tog?: Record<string, number>;
+  big?: number;
 }
 export const newLessons = (): LessonState => ({ got: {}, met: {}, last: {}, fresh: [], n: 0 });
 const L = (s: P1State): LessonState => (s.lessons ??= newLessons());
@@ -146,7 +173,9 @@ export function meetHero(s: P1State, hero: number | null | undefined) {
  * 候補：先月承認した提案の結果が見込みの向きに動いた人（先）・かかわった回数が LESSON.need に届いた人（多い順）。どちらも、いま会社にいる人だけ
  */
 export function lessonMonth(s: P1State, r: Report): number[] {
-  if (LESSON_OFF.on || early(s) || s.reports.length < LESSON.first) return [];
+  if (LESSON_OFF.on) return [];
+  togMonth(s);
+  if (early(s) || s.reports.length < LESSON.first) return [];
   const S = L(s);
   const here = new Set(s.staff.map((x) => x.hero));
   const seen = new Set<string>();
@@ -166,7 +195,7 @@ export function lessonMonth(s: P1State, r: Report): number[] {
   const out: number[] = [];
   for (const c of cands.sort((a, b) => b.k - a.k || a.hero - b.hero).slice(0, LESSON.perMonth)) {
     const k = String(baseId(c.hero));
-    S.got[k] = { hero: c.hero, day: s.day, month: r.month, via: c.via };
+    S.got[k] = { hero: c.hero, day: s.day, month: r.month, via: c.via, ...(s.sector ? { sec: s.sector } : {}) };
     delete S.met[k];
     delete S.last[k];
     S.n = Object.keys(S.got).length;
@@ -174,6 +203,17 @@ export function lessonMonth(s: P1State, r: Report): number[] {
     out.push(c.hero);
   }
   return out;
+}
+/** 束 Q（W4T）：いっしょに働いた月数を 1 つ足す（月の締めごと。いま会社にいる人。効き目には使わない：終章の「長く働いた順」） */
+function togMonth(s: P1State) {
+  const seen = new Set<number>();
+  for (const st of s.staff) {
+    const b = baseId(st.hero);
+    if (b == null || seen.has(b)) continue;
+    seen.add(b);
+    const T = (L(s).tog ??= {});
+    T[String(b)] = (T[String(b)] ?? 0) + 1;
+  }
 }
 /** まだ知らせていない教え（画面が 1 回だけ出す。取り出したら空に） */
 export function takeFresh(s: P1State): number[] {

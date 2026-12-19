@@ -28,8 +28,17 @@ let off: (() => void) | null = null;
 const parts: Part[] = [];
 /** 幕（いま動いているもの。1 つだけ） */
 let wipeDraw: ((c: CanvasRenderingContext2D, dt: number) => boolean) | null = null;
-const vw = () => Math.round(window.visualViewport?.width ?? innerWidth);
-const vh = () => Math.round(window.visualViewport?.height ?? innerHeight);
+// 束 Q（W1C）：画面の大きさは覚えておき、大きさが変わったときだけ読み直す（毎コマ読むと、そのたびにスタイルとレイアウトをその場でやり直させる。
+// 画面を開いた直後は 1 コマ 10ms 前後）
+let VW = 0;
+let VH = 0;
+const vw = () => VW || (VW = Math.round(window.visualViewport?.width ?? innerWidth));
+const vh = () => VH || (VH = Math.round(window.visualViewport?.height ?? innerHeight));
+const forget = () => (VW = VH = 0);
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('resize', forget);
+  window.visualViewport?.addEventListener('resize', forget);
+}
 
 function size() {
   if (!cv) return;
@@ -51,7 +60,7 @@ export function initFx(): HTMLCanvasElement {
   addEventListener('resize', size);
   return cv;
 }
-function tick(dtMs: number) {
+function tick(dtMs: number, _now = 0, wallMs = dtMs) {
   if (!ctx || !cv) return;
   const dt = Math.min(0.05, dtMs / 1000);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -67,7 +76,8 @@ function tick(dtMs: number) {
     }
     p.draw(ctx, p);
   }
-  if (wipeDraw && !wipeDraw(ctx, dtMs)) wipeDraw = null;
+  // 束 Q（W1C）R6-12：幕は壁時計で進める（遅いコマでも 0.53 秒＋重い仕事の時間で終わる。前は 1 コマ 100ms までしか進まず間延びした）
+  if (wipeDraw && !wipeDraw(ctx, wallMs)) wipeDraw = null;
   if (!parts.length && !wipeDraw) {
     // 動かすものが無くなったら、止める（待機のときの負荷は 0）
     ctx.clearRect(0, 0, vw(), vh());
@@ -109,7 +119,7 @@ function coin(c: CanvasRenderingContext2D, x: number, y: number, f: number) {
 }
 
 /** 金貨が from から to へ飛ぶ（買う＝資金から品物へ／入金＝店から資金へ） */
-export function coinsFly(from: Pt, to: Pt, n = 8, onHit?: () => void) {
+export function coinsFly(from: Pt, to: Pt, n = 8, onHit?: () => void, life = 0.52) {
   if (isCalm()) {
     onHit?.();
     return;
@@ -120,7 +130,7 @@ export function coinsFly(from: Pt, to: Pt, n = 8, onHit?: () => void) {
     const my = Math.min(from.y, to.y) - 30 - Math.random() * 50 + Math.abs(to.y - from.y) * 0.2;
     push({
       t: -k * 0.045,
-      life: 0.52,
+      life,
       end: k === n - 1 ? onHit : null,
       draw(c, p) {
         const u = p.t / p.life;

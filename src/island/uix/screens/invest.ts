@@ -88,7 +88,7 @@ interface CardView {
 }
 interface Inst {
   struct: string;
-  sync: () => void;
+  sync: (v?: InvestView) => void;
 }
 const insts = new WeakMap<HTMLElement, Inst>();
 const structOf = (v: InvestView) => v.map((b) => `${b.uid}:${b.id}:${b.items.map((x) => x.id).join(',')}`).join('|');
@@ -101,7 +101,7 @@ export function openInvestUx(ctx: Ctx) {
     (body) => {
       const v = K.investView(ctx.s(), !!ctx.step?.());
       const cur = insts.get(body);
-      if (cur && cur.struct === structOf(v)) return cur.sync();
+      if (cur && cur.struct === structOf(v)) return cur.sync(v);
       body.replaceChildren();
       const inst = build(ctx, body, v);
       insts.set(body, inst);
@@ -123,8 +123,8 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
 
   const cards: CardView[] = [];
   const heads = new Map<number, { note: HTMLElement; lamp: HTMLElement }>();
-  /** 「導入済」を打っている途中のカード（そのあいだは描き直さない） */
-  const stamping = new Set<string>();
+  /** 「導入済」を打っている途中のカード（そのあいだは描き直さない）。続けて買ったら数を重ねる（所見 R5-19） */
+  const stamping = new Map<string, number>();
 
   if (!v0.length) root.append(uxpEmpty(t('まだ建物がありません。', 'No buildings yet.'), { ico: 'shop' }));
   for (const b of v0) {
@@ -153,7 +153,7 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
     let cur = { b: b0, it: it0 };
 
     function buy() {
-      if (stamping.has(tag)) return;
+      // 演出の途中でも次を受ける（押した回数だけ買う）。資金と段の判定は本体（K.invest）がする
       const s = S();
       const st = buyState(cur.it, s.money, cur.b.left);
       if (st === 'max' || st === 'busy') return uxSfx('flap');
@@ -175,13 +175,15 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
       funds.set(Math.max(0, s.money), 700);
       uxpReplay(c, 'is-bought');
       shake(c);
-      stamping.add(tag);
+      stamping.set(tag, (stamping.get(tag) ?? 0) + 1);
       ctx.save();
       ctx.refresh();
       const name = cur.it.name;
       const lvNow = K.investView(S(), !!ctx.step?.()).find((x) => x.uid === cur.b.uid)?.items.find((x) => x.id === cur.it.id)?.lv ?? 0;
       later(isCalm() ? 0 : BUY_MS, () => {
-        stamping.delete(tag);
+        const n = (stamping.get(tag) ?? 1) - 1;
+        if (n > 0) stamping.set(tag, n);
+        else stamping.delete(tag);
         uxSfx('stamp');
         ctx.toast(t(`「${name}」を導入しました`, `Installed: ${name}`));
         sync();
@@ -232,10 +234,11 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
   }
   const keyTextOf = (st: BuyState) => (st === 'max' ? t('導入済', 'Installed') : t('工事中', 'Under construction'));
 
-  function sync() {
+  /** v：いまの状態で計算したばかりの中身（開いたその場。束 Q（W1C）：見込みの計算を 2 回しない） */
+  function sync(v1?: InvestView) {
     if (!root.isConnected) return;
     const s = S();
-    const v = K.investView(s, !!ctx.step?.());
+    const v = v1 ?? K.investView(s, !!ctx.step?.());
     const money = s.money;
     const main = mainPick(v, money);
     for (const b of v) {
@@ -249,7 +252,7 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
     if (!stamping.size) funds.set(Math.max(0, money));
     lvs.set(have(v));
   }
-  // カードの見え方を、組んだその場で合わせる
-  sync();
+  // カードの見え方を、組んだその場で合わせる（中身は開いたときに計算した v0）
+  sync(v0);
   return { struct: structOf(v0), sync };
 }

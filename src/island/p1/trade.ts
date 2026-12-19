@@ -5,7 +5,7 @@
 import { t } from '../../i18n';
 import { DEF } from '../defs';
 import { RARE_AREA, rivalDef, P1B, SALES_SKILLS } from './data';
-import { AR, allowedDirs, areaShares, has, isVacant, myShops, myShare, myStorePull, newStorePull, reachR, rivalStorePull, rivalStores, roadMul, storeRisk, vacantCost, type AreaStore, type AreaVacant, type P1State, type PBuilding } from './model';
+import { AR, allowedDirs, areaShares, areaSharesEach, has, isVacant, myShops, myShare, myStorePull, newStorePull, reachR, rivalStorePull, rivalStores, roadMul, storeRisk, vacantCost, type AreaStore, type AreaVacant, type P1State, type PBuilding } from './model';
 import type { Dir } from '../sim';
 
 /** 支店の名前（1 軒目は本店。ほかは駅・公園の近くか、町の方角で） */
@@ -115,18 +115,17 @@ export function siteCandidates(s: P1State, n = 3, kind = 'general_store'): Candi
   const w = newStorePull(s);
   const base = areaShares(s).me;
   const all: Candidate[] = [];
-  for (const b of s.buildings)
-    if (isVacant(b)) {
-      const sh = areaShares(s, [{ i: b.i, j: b.j, w }]);
-      all.push({ i: b.i, j: b.j, dir: b.dir, vacant: b.uid, own: sh.extra[0], gain: sh.me - base, cost: vacantCost(s, kind) });
-    }
+  // 束 Q（W1C）R6-02：候補ごとの取り分は、まとめて計算する（areaSharesEach。答えは areaShares(s, [x]) と同じ）
+  const vac = s.buildings.filter(isVacant);
+  const lots: { i: number; j: number; dir: Dir }[] = [];
   for (let j = 0; j < s.n; j++)
     for (let i = 0; i < s.n; i++) {
       const dirs = allowedDirs(s, kind, i, j);
-      if (!dirs.length) continue;
-      const sh = areaShares(s, [{ i, j, w }]);
-      all.push({ i, j, dir: dirs[0], vacant: null, own: sh.extra[0], gain: sh.me - base, cost: P1B[kind]?.cost ?? 0 });
+      if (dirs.length) lots.push({ i, j, dir: dirs[0] });
     }
+  const sh = areaSharesEach(s, [...vac.map((b) => ({ i: b.i, j: b.j, w })), ...lots.map((x) => ({ i: x.i, j: x.j, w }))]);
+  vac.forEach((b, k) => all.push({ i: b.i, j: b.j, dir: b.dir, vacant: b.uid, own: sh[k].extra, gain: sh[k].me - base, cost: vacantCost(s, kind) }));
+  lots.forEach((x, k) => all.push({ i: x.i, j: x.j, dir: x.dir, vacant: null, own: sh[vac.length + k].extra, gain: sh[vac.length + k].me - base, cost: P1B[kind]?.cost ?? 0 }));
   // 空き店舗は工期が短く安いので、同じくらいなら先に
   all.sort((p, q) => q.gain + (q.vacant != null ? 0.004 : 0) - (p.gain + (p.vacant != null ? 0.004 : 0)));
   const out: Candidate[] = [];

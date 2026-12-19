@@ -130,6 +130,9 @@ function build(ctx: Ctx, uid: number) {
         const b = here();
         host.append(bHead(t('棚', 'Shelves'), { ico: 'shop' }), dim(auto ? t('左が主力商品。並ぶのは、工房で作っている商品です。', 'Left is the main item; shelves follow the workshop.') : t('左が主力商品です。', 'Left is the main product.')));
         const grid = el('div.uxb-shelves');
+        // 束 Q（W1A）：空いた棚に、これから並ぶ商品（作業台で作っている・替わる予約がある）を出す（「まだ並べていません」だけにしない）
+        const coming = auto ? B.shelfComing(st, uid) : [];
+        let free = 0;
         x.shelves.forEach((y, k) => {
           const on = y ? (x.shelf[y] ?? 0) : 0;
           const back = y ? (x.storage[y] ?? 0) : 0;
@@ -148,7 +151,15 @@ function build(ctx: Ctx, uid: number) {
               el('span.uxb-shelf-body', el('b.uxb-shelf-name', B.skuName(y)), uxpPrice(B.skuPrice(y)), el('span.uxb-shelf-n', el('span', t('棚', 'Shelf')), shelfOdo.el, el('span', t('裏', 'Back')), backOdo.el), sm.el, look === 'out' ? state('bad', t('品切れ。工房から届くのを待っています', 'Sold out. Waiting for the workshop'), true) : look === 'back' ? state('', t('裏から棚へ並べています', 'Restocking from the back')) : null),
               pick,
             );
-          } else card.append(el('span.uxb-shelf-pic.is-none', bIcon('plus', { color: '#4a5486', scale: 3 })), el('span.uxb-shelf-body', el('span.ux-t-dim', t('まだ並べていません', 'Nothing here yet'))), pick);
+          } else {
+            const c = coming[free++];
+            const note = c
+              ? el('span.uxb-shelf-coming', { 'data-coming': c.x }, el('b', B.skuName(c.x)), el('span.ux-t-dim', c.later ? t(`作業台 ${c.bench + 1} で次のロットから（できしだい並びます）`, `Bench ${c.bench + 1} from the next lot (shelved once made)`) : t(`作業台 ${c.bench + 1} で作っています（できしだい並びます）`, `Being made on bench ${c.bench + 1} (shelved once made)`)))
+              : auto && !ctx.step?.()
+                ? el('span.uxb-shelf-coming', el('span.ux-t-dim', t('まだ並べていません。工房で作ると並びます', 'Nothing here yet. Craft an item and it gets shelved')), uxKey(t('工房へ', 'To the workshop'), () => B.openWorkshop(ctx), { cls: 'uxb-shelf-go', ico: 'next', attrs: { 'data-go': 'workshop' } }))
+                : el('span.ux-t-dim', t('まだ並べていません', 'Nothing here yet'));
+            card.append(c ? el('span.uxb-shelf-pic', skuPic(c.x, 64)) : el('span.uxb-shelf-pic.is-none', bIcon('plus', { color: '#4a5486', scale: 3 })), el('span.uxb-shelf-body', note), pick);
+          }
           grid.append(card);
         });
         host.append(grid);
