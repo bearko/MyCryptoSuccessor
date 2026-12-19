@@ -171,7 +171,7 @@ export const RIVAL = { pullCap: 1.3, weakShare: 0.15, weakMonths: 3 };
  */
 export const UNCOMMON_RIVAL = {
   base: 3,
-  town: { u2: 7.5, u3: 7.5, u4: 7.5, u5: 7.5 } as Record<string, number>,
+  town: { u2: 4.5, u3: 7.5, u4: 7.5, u5: 7.5 } as Record<string, number>,
   growth: 0.015,
   baseCap: 1.1,
   entryAfter: 3,
