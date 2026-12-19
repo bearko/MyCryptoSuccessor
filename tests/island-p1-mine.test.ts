@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import raw from '../src/generated/catalog.json';
 import { ACCT_INTRO, CS_INTRO, LEGAL_INTRO, SALES_INTRO, SECTORS, introFirstStep, type Tier } from '../src/island/p1/data';
 import { AGAIN_TIP, DEEP_TIP, MEET_FOUND, MEET_LINES, MEET_WALL, PEEK_TIP, meetTip, presentAfter, topicsPage } from '../src/island/p1/digmeet';
+import { SCENES } from '../src/island/p1/scenes';
 import {
   CLEAR_LINE,
   DONATE_LINE,
@@ -123,11 +124,11 @@ function arrivedU(): P1State {
 }
 
 describe('Uncommon に着いた日', () => {
-  it('到着の案内は 6 枚まで（いままでは 6 枚 ＋ 経理と総務 3 枚 ＋ CS 3 枚の 12 枚）', () => {
+  it('到着の案内は 3 枚（束 Q・W4S：6 枚 → 3 枚。災害のあとの気持ちは物語の場面が言う。いままでは 6 枚 ＋ 経理と総務 3 枚 ＋ CS 3 枚の 12 枚）', () => {
     const s = arrivedU();
     const a = arrivalPages(s, { target: 'u1', fresh: true, manager: longestHero.id, reset: true });
     expect(a.intro).toBe(true);
-    expect(a.pages.length).toBeLessThanOrEqual(6);
+    expect(a.pages.length).toBe(3);
     for (const p of a.pages) expect(talkLen(p.text), p.text).toBeLessThanOrEqual(TALK_MAX);
     // 研究の枚（市場データのボタン）とお題の枚（お題の絵）
     expect(a.pages.filter((p) => p.kind === 'research')).toHaveLength(1);
@@ -169,7 +170,7 @@ describe('Uncommon に着いた日', () => {
   it('部門の紹介は 2 枚ずつ（経理と総務・CS・営業・法務）', () => {
     for (const x of [ACCT_INTRO(), CS_INTRO(), SALES_INTRO(), LEGAL_INTRO()]) expect(x).toHaveLength(2);
   });
-  it('Rare・Epic に着いた日も、町の違いの 1 枚は災害のあとの 1 枚とまとめて 6 枚まで', () => {
+  it('Rare・Epic に着いた日も 3 枚（町の違い：商圏・骨董は、章の頭の場面 c3-1・c4-1 が案内の前に言う）', () => {
     for (const [id, tier] of [
       ['r1', 'R'],
       ['e1', 'E'],
@@ -178,8 +179,10 @@ describe('Uncommon に着いた日', () => {
       s.sector = id;
       s.tier = tier;
       const a = arrivalPages(s, { target: id, fresh: true, manager: longestHero.id, reset: true });
-      expect(a.pages.length).toBeLessThanOrEqual(6);
-      expect(a.pages[0].text).toBe(tier === 'R' ? RESET_RARE() : RESET_EPIC());
+      expect(a.pages.length).toBe(3);
+      expect(a.pages[0].text).toContain('2 か月続けてエリア 1 位');
+      const sc = SCENES.find((x) => x.id === (tier === 'R' ? 'c3-1' : 'c4-1'))!;
+      expect(sc.pages(s).map((p) => p.text).join('')).toContain(tier === 'R' ? '[[商圏]]' : '[[買収]]');
     }
   });
 });

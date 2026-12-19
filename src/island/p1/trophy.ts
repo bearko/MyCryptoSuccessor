@@ -13,6 +13,7 @@ import { inTutorial } from './card';
 import { duoDex } from './duo';
 import { everHead } from './headtalk';
 import { landCleared } from './land';
+import { storySeen } from './story';
 import type { P1State } from './model';
 
 /** タイトルの ID（bearko.games 共通のトロフィーの前につける） */
@@ -68,6 +69,31 @@ export const TROPHIES: TrophyDef[] = [
     cond: () => t('はじめて町を制覇する（2 か月続けてエリア 1 位）', 'Conquer your first town (#1 two months running)'),
     from: () => t('カエサルのパッシブ', 'Caesar’s passive'),
     test: (s) => !!s.cleared || !!s.flags.clearSeen,
+  },
+  // 束 Q（W4S）：章の節目（第 1 章の終わり・第 3 章の真ん中・第 4 章の使者）。名前はその場面にかかわる偉人のパッシブ
+  {
+    id: 'ch1_levy',
+    icon: '📜',
+    name: () => t('大一大万大吉', 'Pull Together'),
+    cond: () => t('はじめての災害のあと、復興協定書にサインする（第 1 章の終わり）', 'Sign your first recovery agreement after the disaster (end of Chapter 1)'),
+    from: () => t('石田三成のパッシブ', 'Ishida Mitsunari’s passive'),
+    test: (s) => (s.resets?.length ?? 0) > 0,
+  },
+  {
+    id: 'ch3_origin',
+    icon: '🌋',
+    name: () => t('種の起源', 'On the Origin of Species'),
+    cond: () => t('世界が 9 つに分かれたわけを知る（第 3 章：問い 1 の答え）', 'Learn why the world split in nine (Chapter 3: answer to Question 1)'),
+    from: () => t('ダーウィンのパッシブ', 'Darwin’s passive'),
+    test: (s) => storySeen(s, 'c3-4'),
+  },
+  {
+    id: 'ch4_envoy',
+    icon: '⛵',
+    name: () => t('海援隊', 'Kaientai'),
+    cond: () => t('霧の向こうから来た使者に、はじめて会う（第 4 章：問い 2 の答え）', 'Meet your first envoy from beyond the mist (Chapter 4: answer to Question 2)'),
+    from: () => t('坂本龍馬のパッシブ', 'Sakamoto Ryoma’s passive'),
+    test: (s) => !!s.diplo?.lands?.length,
   },
   {
     id: 'epic_clear',

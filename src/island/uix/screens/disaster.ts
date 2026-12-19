@@ -20,7 +20,7 @@ import { safe } from './s-press';
 import { W } from './w-deps';
 import { wIcon } from './w-icons';
 import './disaster.css';
-import type { DisasterView, RoadView } from './w-slots';
+import type { DisasterView, DsVoice, RoadView } from './w-slots';
 
 /** 段の長さ（今の演出と同じ値。ms） */
 export const DS = { storm: 2600, hit: 350, hitTail: 300, damage: 2600, notice: 4200, char: 220, charTail: 400, sign: 1200, stampHit: 260, stamp: 2200, out: 350 };
@@ -194,9 +194,12 @@ export function openDisasterUx(v: DisasterView) {
     const r = c.getBoundingClientRect();
     sparks({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, 10, ['#ff5964', '#fffdf3', '#ffb81f']);
   };
+  /** 束 Q（W4S）：話す人の 1 行（顔・名前・言葉） */
+  const voiceEl = (x: DsVoice | undefined) => (x ? el('div.uxw-ds-voice', W.heroIcon(x.hero, 64), el('div', el('b', x.name), el('p', bare(x.text)))) : null);
   const stormPage = () => {
     map = el('div.uxw-ds-map', townCards());
-    show(el('h2.uxw-ds-title', t('ランドを大きな災害が襲った…', 'A great disaster struck the land…')), map);
+    // 束 Q（W4S）：題の下に、町の人の言い伝え（揺れの理由。言い切らない）
+    show(el('h2.uxw-ds-title', t('ランドを大きな災害が襲った…', 'A great disaster struck the land…')), v.voice?.storm ? el('p.uxw-ds-lore', bare(v.voice.storm)) : null, map);
   };
 
   const core = disasterCore(
@@ -223,7 +226,11 @@ export function openDisasterUx(v: DisasterView) {
         const done = () => {
           core.setBusy(false);
           ruinOdo.set(total, { dur: 0 });
-          sum.after(el('p.uxw-ds-sub', t(`開拓した土地は荒れ地に戻り、建物はすべて廃墟に…（${v.towns.length} つの町・${total} 軒）`, `Cleared land went back to wasteland and every building was wrecked… (${v.towns.length} towns · ${total} buildings)`)));
+          const sub = el('p.uxw-ds-sub', t(`開拓した土地は荒れ地に戻り、建物はすべて廃墟に…（${v.towns.length} つの町・${total} 軒）`, `Cleared land went back to wasteland and every building was wrecked… (${v.towns.length} towns · ${total} buildings)`));
+          sum.after(sub);
+          // 束 Q（W4S）：見習いの 1 行（失ったものの中で、人が何を持ち出したか）
+          const vo = voiceEl(v.voice?.damage);
+          if (vo) sub.after(vo);
           wait(DS.damage, () => core.auto('damage'));
         };
         if (calm) {
@@ -254,7 +261,8 @@ export function openDisasterUx(v: DisasterView) {
             el('div.uxw-ds-office', wIcon('office', { color: '#1a1c2e', hi: '#8a7f5c', lo: '#1a1c2e', scale: 3 }), el('b', t('ランド復興局からの通知', 'Notice from the Land Recovery Office'))),
             el('p', t('ランドの復興のため、進出企業の資金を全額徴収します。', 'For the land’s recovery, all funds of companies operating here will be levied.')),
             el('div.uxw-ds-levy', el('span', t('徴収額', 'Levy')), el('span.uxw-ds-levyv', levy.el, el('b.ux-num', 'G'))),
-            el('p.uxw-ds-keep', ico('check', '#14804c'), el('span', t('研究ポイント・ヒーロー・研究で開けたパネルは、そのまま残ります。', 'Research points, heroes and research panels stay with you.'))),
+            // 束 Q（W4S）：何が残るかは、まとめ（支度金の段）の「残ったもの」が先頭に見せる。ここは役人の顔と 1 行に
+            voiceEl(v.voice?.notice),
           ),
         );
         uxSfx('page');
@@ -376,11 +384,7 @@ export function openDisasterUx(v: DisasterView) {
           el('div.uxw-ds-grant', mi, el('div.uxw-ds-granttxt', uxTape(t('ランドから復興の支度金', 'Recovery grant from the land'), 'amber'), el('span.uxw-ds-grantv', el('b.ux-num', '+'), grant.el, el('b.ux-num', 'G')))),
           el(
             'div.uxw-ds-cols',
-            el(
-              'section.uxw-ds-col.is-lose',
-              el('h3', ico('minus', '#ff5964'), t('手放したもの', 'Given up')),
-              el('ul', row('coin', '#ff5964', t('資金（徴収）', 'Funds (levy)'), `-${W.money(v.levy)}`), row('warn', '#ff5964', t(`建物（${v.towns.length} つの町）`, `Buildings (${v.towns.length} towns)`), t(`${total} 軒`, `${total}`))),
-            ),
+            // 束 Q（W4S）：残る物から先に見せる（失うものから始めない）
             el(
               'section.uxw-ds-col.is-keep',
               el('h3', ico('check', '#36e08b'), t('残ったもの', 'Still yours')),
@@ -391,6 +395,11 @@ export function openDisasterUx(v: DisasterView) {
                 v.kept.panels ? row('star', '#36e08b', t('研究で開けたパネル', 'Research panels'), t(`${v.kept.panels} 枚`, `${v.kept.panels}`)) : null,
                 v.kept.antiques ? row('box', '#36e08b', t('運んだ骨董', 'Antiques moved'), t(`${v.kept.antiques} 個`, `${v.kept.antiques}`)) : null,
               ),
+            ),
+            el(
+              'section.uxw-ds-col.is-lose',
+              el('h3', ico('minus', '#ff5964'), t('手放したもの', 'Given up')),
+              el('ul', row('coin', '#ff5964', t('資金（徴収）', 'Funds (levy)'), `-${W.money(v.levy)}`), row('warn', '#ff5964', t(`建物（${v.towns.length} つの町）`, `Buildings (${v.towns.length} towns)`), t(`${total} 軒`, `${total}`))),
             ),
           ),
           el('p.uxw-ds-say', t(`町は、手で直すか、ヒーローに任せて復興できます。${v.to.tierName} の町「${v.to.name}」は、支度金 ${W.money(v.grant)} から始めます。`, `Towns can be rebuilt by hand or left to a hero. ${v.to.name} (${v.to.tierName}) starts with the ${W.money(v.grant)} grant.`)),

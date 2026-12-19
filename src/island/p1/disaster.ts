@@ -9,7 +9,8 @@ import { sectorDef, TIER_NAME } from './company';
 import { sectorIcon } from './landui';
 import type { P1State, ResetRec } from './model';
 import type { Sfx } from './sfx';
-import { uxw } from '../uix/screens/w-slots';
+import { uxw, type DisasterView } from '../uix/screens/w-slots';
+import { heroName } from './ui';
 import { TIERS } from './data';
 import { FX_PAL, fxLevel, playFx } from '../fx/layer';
 
@@ -27,6 +28,34 @@ export function fitName(x: string): string {
 }
 /** 初期値の案 */
 export const defaultName = () => t('マイクリ商会', 'MyCrypto & Co.');
+
+/**
+ * 束 Q（W4S）：災害の演出の中の、世界の理由と人の声（何回めかで替わる）。揺れの理由は町の人の言い伝えとして言い、言い切らない。
+ * 役人はランド復興局の石田三成の影（絵はレプリカ 12012）・見習いは 1 回めウォーリアー → タクティシャン → アーティスト
+ */
+export function disasterVoice(nth: number): NonNullable<DisasterView['voice']> {
+  const officer = (text: string) => ({ name: t('復興局 石田三成', 'Ishida Mitsunari, Recovery Office'), hero: 12012, text });
+  const crew = (hero: number, text: string) => ({ name: heroName(hero), hero, text });
+  if (nth <= 1)
+    return {
+      storm: t('町の年寄り「にぎわいが積もると、Lime の大地は揺れる。昔から、そう言うのさ」', 'An old townsman: “When wealth piles up, Lime’s earth shakes. So it’s always been said.”'),
+      damage: crew(10001, t('看板だけは持ち出したっす！', 'I saved the sign, at least!')),
+      notice: officer(t('支度金は、1 G たりとも削らせませぬ。それがしの役目にござる。', 'Not one G of your grant will be cut. That is my duty.')),
+    };
+  if (nth === 2)
+    return {
+      storm: t('町の人「また、大きな店が上の町へ出た日だ」', 'Townsfolk: “Again — the very day a big shop moved up.”'),
+      damage: crew(10002, t('帳簿は高い所へ移してあります。数字は流させないと存じます。', 'I moved the ledgers up high. The numbers won’t wash away.')),
+      notice: officer(t('書式は前回と同じにござる。お預かりした分は、帳面に残しまする。', 'Same forms as before. What you entrust is kept in the ledger.')),
+    };
+  if (nth === 3)
+    return {
+      storm: t('町の人「見たか。雲の中で、何か大きなものが身じろぎした」', 'Townsfolk: “Did you see? Something huge stirred in the clouds.”'),
+      damage: crew(10003, t('型紙は全部おぼえてるからなあ。また作れるよ。', 'I remember every pattern. We can make it all again.')),
+      notice: officer(t('3 度目にござる。帳面は、1 行も欠かしておりませぬ。', 'The third time. Not one line is missing from the ledger.')),
+    };
+  return { storm: t('町の人「大地が、また鳴っている」', 'Townsfolk: “The earth is rumbling again.”'), notice: officer(t('帳面の上では明らかです。', 'The ledgers are clear.')) };
+}
 
 export interface DisasterHooks {
   sfx: (k: Sfx, gain?: number, rate?: number) => void;
@@ -64,6 +93,7 @@ export function playDisaster(root: HTMLElement, s: P1State, rec: ResetRec, hooks
         const calm = fxLevel() === 'calm';
         return playFx('rain-band', map.offsetLeft + map.offsetWidth / 2, map.offsetTop + map.offsetHeight + 4, { host, keep: true, palette: FX_PAL.rain, ink: false, scale: fs, life: 60000, opts: { count: calm ? 80 : 170, bolt: !calm } });
       },
+      voice: disasterVoice(Math.max(1, (s.resets ?? []).indexOf(rec) + 1)),
       done: () => {
         rec.seen = true;
         hooks.save();

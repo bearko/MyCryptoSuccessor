@@ -43,7 +43,7 @@ import { openDiplo } from './diploui';
 import { openProposal } from './proposalui';
 import { reportProposal, type Speech } from './card';
 import type { Plan } from './plan';
-import { diploOf, hostCost, landDef, meetPages, relOf, reqTerms, tradeTerms, type LandId } from './diplo';
+import { ENVOY, diploOf, hostCost, landDef, meetPages, relOf, reqTerms, tradeTerms, type LandId } from './diplo';
 import { activeFx, evIcon, fxText, isGood, makeEvent, type EvKind } from './events';
 import {
   allowedDirs,
@@ -2245,16 +2245,16 @@ function checkMeet() {
   renderAll();
   // 手紙を見てもらってから、会話（会話のあいだは時間が止まる）
   setTimeout(() => {
-    talk(
-      MEET_LINES().map((text) => ({ text })),
-      t('わかった', 'Got it'),
-      () => {
-        meetPing = false;
-        s.flags.digMeet = 'tap';
-        save();
-        renderAll();
-      },
-    );
+    const done = () => {
+      meetPing = false;
+      s.flags.digMeet = 'tap';
+      save();
+      renderAll();
+    };
+    // 束 Q（W4S）：物語の第 1 章の頭（場面 c1-1：題のカード → 手紙 → マインちゃん）。中身がまだ読めていなければ、今までの会話
+    const sc = sceneOf('c1-1');
+    if (sc && !storySeen(s, sc.id)) playScene(sc, { then: done });
+    else talk(MEET_LINES().map((text) => ({ text })), t('わかった', 'Got it'), done);
   }, 1600);
 }
 
@@ -2298,7 +2298,7 @@ const meetEl = h('button', 'isl-meet');
 meetEl.type = 'button';
 meetEl.hidden = true;
 const meetIcon = h('span', 'isl-meet-pick', '📜');
-const meetSay = h('b', 'isl-meet-say', t('国の役所から手紙！', 'A letter from the office!'));
+const meetSay = h('b', 'isl-meet-say', t('復興局から手紙！', 'A letter from the Recovery Office!'));
 meetEl.append(meetIcon, meetSay);
 meetEl.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -2319,7 +2319,7 @@ function updateMarks() {
     meetEl.classList.toggle('is-tap', !ping);
     const ic = ping ? '📜' : '👆';
     if (meetIcon.textContent !== ic) meetIcon.textContent = ic;
-    const say = ping ? t('国の役所から手紙！', 'A letter from the office!') : t('タップ！', 'Tap!');
+    const say = ping ? t('復興局から手紙！', 'A letter from the Recovery Office!') : t('タップ！', 'Tap!');
     if (meetSay.textContent !== say) meetSay.textContent = say;
     const p = toScreen(m[0], m[1]);
     meetEl.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y - 60 * cam.zoom)}px) translate(-50%, -100%)`;
@@ -2583,7 +2583,8 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
     storyThen({ k: 'rankup', tier: sectorDef(target).tier, at: 'before' }, () =>
       playDisaster(root, s, rs, { sfx: (k, g, r) => sfx.play(k, g, r), toast: (x) => toast(x), save }, () => {
         moving = false;
-        arrive(target, fresh, manager, true);
+        // 束 Q（W4S）：ランクアップの「あと」の場面（章の終わり → 次の章の題のカード）を、到着の案内の前に出す
+        storyThen({ k: 'rankup', tier: sectorDef(target).tier, at: 'after' }, () => arrive(target, fresh, manager, true));
       }),
     );
     return;
@@ -2598,7 +2599,6 @@ function arrive(target: string, fresh: boolean, manager: number | null, reset: b
   if (a.ruin) s.flags.ruinTalk = true;
   // 束 Q（W2B）：物語のきっかけ（到着の案内のあとに出る：会話の列の後ろ）
   if (fresh) storyEmit(s, { k: 'arrive', sector: target, tier: sectorDef(target).tier });
-  if (reset) storyEmit(s, { k: 'rankup', tier: sectorDef(target).tier, at: 'after' });
   moving = false;
   // 部門の紹介は、到着の案内の日には出さない（1 日に 1 つずつ。mine.ts の deptTalkNext）
   s.flags.talkDay = s.day;
@@ -3657,7 +3657,17 @@ function meetTalk(c: NonNullable<ReturnType<typeof nextPop>>): boolean {
   L.told = true;
   markSeen(s, c.id);
   const def = landDef(c.dip.land);
-  const pages = meetPages(c.dip.land).map((pg) => (pg.who === 'envoy' ? { text: pg.text, crest: c.dip!.land, role: t(`${def.name}の使者`, `Envoy of ${def.name}`) } : { text: pg.text }));
+  // 束 Q（W4S）：使者は名前と顔（絵が無いランドは紋）・役人（石田三成の影）は顔つき
+  const ev = ENVOY[c.dip.land];
+  const pages: TutPage[] = meetPages(c.dip.land).map((pg) =>
+    pg.who === 'envoy'
+      ? ev
+        ? { text: pg.text, npc: { name: ev.name(), img: ev.img } }
+        : { text: pg.text, crest: c.dip!.land, role: t(`${def.name}の使者`, `Envoy of ${def.name}`) }
+      : pg.who === 'officer'
+        ? { text: pg.text, npc: { name: t('復興局 石田三成', 'Ishida Mitsunari, Recovery Office'), img: 12012 } }
+        : { text: pg.text },
+  );
   storyEmit(s, { k: 'envoy', land: c.dip.land });
   talk(pages, t('話を聞く', 'Hear them out'), () => showCard(ctx, c, { done: cardDone, open: cardOpen }));
   return true;
@@ -4571,7 +4581,8 @@ function playScene(sc: StoryScene, o: { replay?: boolean; then?: () => void } = 
 function storyThen(ev: StoryEvent, next: () => void) {
   const sc = storyBefore(s, ev);
   if (!sc) return next();
-  playScene(sc, { then: next });
+  // 束 Q（W4S）：同じきっかけの場面が続くときは、並べた順に続けて出す（章の終わり → 次の章の題のカード）
+  playScene(sc, { then: () => storyThen(ev, next) });
 }
 /** あゆみ：見た場面の一覧（研究ノートから）。押すと読み返す */
 function openAyumi() {
