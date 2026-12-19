@@ -1212,6 +1212,7 @@ html.is-uxc #isl-ui .uxh-ltrow {
 }
 html.is-uxc #isl-ui .uxh-lsm.isl-modal {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 12px;
 }

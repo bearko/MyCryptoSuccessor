@@ -33,6 +33,7 @@
   "lazy": [
     "duotalk.js",
     "lesson.js",
+    "lessonfix.js",
     "plan.js",
     "scenes.js",
     "story.js",

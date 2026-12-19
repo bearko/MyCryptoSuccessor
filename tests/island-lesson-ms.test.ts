@@ -4,6 +4,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { LESSON, TABLET_KNOW } from '../src/island/p1/data';
 import { deserializeP1, newP1, serializeP1, step, type P1State, type Report, type Staff } from '../src/island/p1/model';
 import { hasLesson, lessonCounts, lessonMonth, lessonN, lessonTypeOf, LESSON_IDS, LESSON_OFF, loadLessons, takeFresh } from '../src/island/p1/lesson';
+import { LESSON_FIX } from '../src/island/p1/lessonfix';
+import lessonJson from '../src/island/p1/heroes/lesson.json';
+// @ts-expect-error 型の無い .mjs（ビルドの道具）
+import { NOW_NG } from '../scripts/heroes/lessons.mjs';
+import { lessonText } from '../src/island/p1/lesson';
 import { handPick, lessonGrant, lessonHand, lessonMilestones, lessonTotal, lessonTrophy, longestWith, msPassed, togetherOrder, townIds, townLessons } from '../src/island/p1/lessonms';
 
 beforeAll(async () => {
@@ -186,5 +191,24 @@ describe('終章の手札（lessonHand・handPick）', () => {
     expect(h[0].ms).toBe('conquer');
     expect(handPick(s).length).toBe(3);
     expect(handPick(s)[2].kind).toBe('town');
+  });
+});
+
+describe('終章でよく出る偉人の文の手直し（lessonfix.ts）', () => {
+  it('57 人：中身は 40 字まで・今の国や組織の名前なし・英語がある。lessonText は手直しの文を返す（もとの 1 文は lesson.json のまま）', () => {
+    const ids = Object.keys(LESSON_FIX);
+    expect(ids.length).toBeGreaterThanOrEqual(55);
+    for (const id of ids) {
+      const f = LESSON_FIX[id];
+      expect(lessonTypeOf(Number(id)), id).not.toBeNull();
+      expect([...f.b()].length, id).toBeLessThanOrEqual(40);
+      expect(NOW_NG.test(f.b()), id).toBe(false);
+      const x = lessonText(Number(id))!;
+      expect(x.body).toBe(f.b());
+      if (f.n) expect(x.name).toBe(f.n());
+      expect(x.root).toBe((lessonJson as Record<string, { r: string }>)[id].r);
+    }
+    // その場の手の話だった文が、持ち帰れる 1 文に（例：張遼は名前と中身がそろう）
+    expect(lessonText(1003)!.name).toContain('攻める');
   });
 });

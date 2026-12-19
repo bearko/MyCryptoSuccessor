@@ -13,6 +13,7 @@ import fitRaw from './heroes/fit.json';
 import { DELEG, LESSON, type LessonType } from './data';
 import { baseId } from './voice';
 import type { P1State, Report } from './model';
+import type { LessonFix } from './lessonfix';
 
 // ---------------------------------------------------------------- 型
 
@@ -51,22 +52,32 @@ export function lessonTypeOf(hero: number): LessonType | null {
 
 type LessonText = { n: string; b: string; r: string };
 let TEXT: Record<string, LessonText> | null = null;
+/** 束 Q（W4T）：終章でよく出る偉人の文の手直し（lessonfix.ts。日本語と英語。あとから読む） */
+let FIX: Record<string, LessonFix> | null = null;
 let loading: Promise<void> | null = null;
-/** lesson.json を読み込む（日本語の表示のときだけ。読めなかったら型の文のまま） */
+/** lesson.json（日本語の表示のときだけ）と手直し（lessonfix.ts）を読み込む（読めなかったら型の文のまま） */
 export function loadLessons(): Promise<void> {
-  if (TEXT) return Promise.resolve();
-  return (loading ??= import('./heroes/lesson.json').then((m) => {
-    TEXT = (m.default ?? m) as unknown as Record<string, LessonText>;
-  }));
+  if (FIX && (TEXT || isEn)) return Promise.resolve();
+  return (loading ??= Promise.all([
+    isEn
+      ? Promise.resolve()
+      : import('./heroes/lesson.json').then((m) => {
+          TEXT = (m.default ?? m) as unknown as Record<string, LessonText>;
+        }),
+    import('./lessonfix').then((m) => {
+      FIX = m.LESSON_FIX;
+    }),
+  ]).then(() => undefined));
 }
-/** 束 Q（W4T）：人ごとの文を読み込んだか（英語の表示は型の文なので、いつも true） */
-export const lessonsLoaded = () => isEn || !!TEXT;
+/** 束 Q（W4T）：人ごとの文を読み込んだか */
+export const lessonsLoaded = () => !!FIX && (isEn || !!TEXT);
 /** テスト：読み込みを捨てる（型の文に戻す） */
 export const unloadLessons = () => {
   TEXT = null;
+  FIX = null;
   loading = null;
 };
-if (!isEn) void loadLessons().catch(() => undefined);
+void loadLessons().catch(() => undefined);
 
 /** 型ごとの文（英語の表示・読み込む前）。名前と、型の考え方の 1 文 */
 const GENERIC: Record<LessonType, () => { n: string; b: string }> = {
@@ -83,10 +94,11 @@ const GENERIC: Record<LessonType, () => { n: string; b: string }> = {
 export function lessonText(hero: number): { type: LessonType; name: string; body: string; root: string } | null {
   const type = lessonTypeOf(hero);
   if (!type) return null;
-  const x = !isEn ? TEXT?.[String(baseId(hero))] : undefined;
-  if (x) return { type, name: x.n, body: x.b, root: x.r };
-  const g = GENERIC[type]();
-  return { type, name: g.n, body: g.b, root: '' };
+  const k = String(baseId(hero));
+  const x = !isEn ? TEXT?.[k] : undefined;
+  const f = FIX?.[k];
+  const g = x ? null : GENERIC[type]();
+  return { type, name: f?.n?.() ?? x?.n ?? g!.n, body: f?.b() ?? x?.b ?? g!.b, root: x?.r ?? '' };
 }
 
 // ---------------------------------------------------------------- 記録（セーブ）
