@@ -682,6 +682,8 @@ export interface Action {
   run: () => unknown;
   /** v8：お金パネル（開放・レベル上げ）・発掘の道具の支出を数える */
   tag?: 'money' | 'tool';
+  /** 建てる建物の id（下手な遊び方の計測で、建物の種類ごとに手を抜くための札。行動そのものは変えない） */
+  what?: string;
 }
 /** 成功した（null・true・建物） */
 const ok = (r: unknown) => r === null || r === true || (typeof r === 'object' && r !== undefined);
@@ -808,7 +810,7 @@ export function policy(s: P1State, c: Ctx): Action[] {
   const wsAny = s.buildings.find((b) => b.owner === 'me' && b.id === 'workshop');
   if (!wsAny) {
     const lot = pickLot(s, 'workshop', true);
-    if (lot) acts.push({ kind: 'build', run: () => build(s, 'workshop', ...lot) });
+    if (lot) acts.push({ kind: 'build', what: 'workshop', run: () => build(s, 'workshop', ...lot) });
     return acts;
   }
   const ws = myWorkshop(s);
@@ -927,7 +929,7 @@ export function policy(s: P1State, c: Ctx): Action[] {
     if (!lot) return false;
     spend(P1B[kind].cost);
     c.shopsThisMonth++;
-    acts.push({ kind: 'build', run: () => build(s, kind, ...lot) });
+    acts.push({ kind: 'build', what: kind, run: () => build(s, kind, ...lot) });
     return true;
   };
   if (shopsAll.length === 0 && ws) buildShop();
@@ -1101,7 +1103,7 @@ export function policy(s: P1State, c: Ctx): Action[] {
       const lot = nb ? feedLot(s, nb.id) : null;
       if (lot) {
         spend(P1B.logistics.cost);
-        acts.push({ kind: 'build', run: () => build(s, 'logistics', ...lot) });
+        acts.push({ kind: 'build', what: 'logistics', run: () => build(s, 'logistics', ...lot) });
       }
     }
   }
@@ -1120,7 +1122,7 @@ export function policy(s: P1State, c: Ctx): Action[] {
     const lot = pickLot(s, 'warehouse', false);
     if (lot && budget > P1B.warehouse.cost + reserve) {
       spend(P1B.warehouse.cost);
-      acts.push({ kind: 'build', run: () => build(s, 'warehouse', ...lot) });
+      acts.push({ kind: 'build', what: 'warehouse', run: () => build(s, 'warehouse', ...lot) });
     }
   }
   // v17：倉庫が 2 棟とも満杯（使わなくなった素材で埋まり、要る素材が買えない）なら、倉庫の高い棚・工房の物置の整理で置き場所を足す
@@ -1145,7 +1147,7 @@ export function policy(s: P1State, c: Ctx): Action[] {
       const lot = pickLot(s, 'warehouse', false);
       if (lot && budget > P1B.warehouse.cost + reserve) {
         spend(P1B.warehouse.cost);
-        acts.push({ kind: 'build', run: () => build(s, 'warehouse', ...lot) });
+        acts.push({ kind: 'build', what: 'warehouse', run: () => build(s, 'warehouse', ...lot) });
       }
     }
   }
@@ -1350,7 +1352,7 @@ export function policy(s: P1State, c: Ctx): Action[] {
         if (!took && top && top.gain >= A.minGain && c.shopsThisMonth === 0 && shopsAll.every((b) => b.left <= 0) && shopsAll.length < A.maxShops && budget > top.cost + reserve) {
           spend(top.cost);
           c.shopsThisMonth++;
-          acts.push({ kind: 'build', run: () => build(s, 'general_store', top.i, top.j, top.dir) });
+          acts.push({ kind: 'build', what: 'general_store', run: () => build(s, 'general_store', top.i, top.j, top.dir) });
         }
         for (const id of A.ads) {
           const ad = ADS.find((x) => x.id === id)!;
@@ -2047,7 +2049,7 @@ function byWhatIf(s: P1State, c: Ctx, bn: Stage, cap: number, k: WhatIfHooks): n
       k.spend(m.cost);
       cap -= m.cost;
       const id = m.id;
-      k.acts.push({ kind: 'build', run: () => build(s, id, ...lot) });
+      k.acts.push({ kind: 'build', what: id, run: () => build(s, id, ...lot) });
       n++;
     } else {
       const x = m.w;
@@ -2188,7 +2190,7 @@ function knowTarget(s: P1State, c: Ctx): [number, number] | null {
 }
 
 /** 覗き見が出ているマス（お題 → 石板 → エクステ → 素材。手前のものほど先）→ 取りかけ・浅いマス（digNext） */
-function sweepTarget(s: P1State, rule = 0): [number, number] | null {
+export function sweepTarget(s: P1State, rule = 0): [number, number] | null {
   const L = digSite(s);
   if (!L || !s.dig) return null;
   let best: [number, number] | null = null;
@@ -2325,6 +2327,16 @@ export interface RunOpts {
   onMonth?: (s: P1State, sector: string, month: number) => void;
   /** 毎日の step のあとに呼ぶ（調べもの用） */
   onDay?: (s: P1State, sector: string, d: DayResult) => void;
+  /**
+   * 下手な遊び方の計測（scripts/island/weak.ts）のつなぎ口。どれも、渡さなければ今までと同じ通し。
+   * - acts：その日の行動のリストを差し替える（方針が出した手を抜く・足す。atPause＝月の締めの次の日）
+   * - dig：発掘の決まり（SIM_DIG）の差し替えと、ひと月の作業の回数の上限 cap（発表待ちのあいだも超えない。0 なら掘らない）
+   * - route：回るセクタ（最初の n 町で止めるとき）・monthCap：1 セクタの打ち切り（か月）
+   */
+  acts?: (acts: Action[], s: P1State, atPause: boolean) => Action[];
+  dig?: { perMonth?: number | null; pending?: number; cap?: number };
+  route?: string[];
+  monthCap?: number;
 }
 
 /**
@@ -2346,7 +2358,7 @@ export function runOnce(p: PolicyId, seed: number, o: RunOpts = {}): RunResult {
   const s = newP1(seed);
   Object.assign(csLog, { pr: 0, prBrand: 0, put: 0, notice: 0, ads: 0 });
   AD_TIER.auto.upper = SIM_AD[p];
-  const c: Ctx = { policy: p, route: routeOf(p), at: 0, lineup: [], lineupDirty: true, shopsThisMonth: 0, monthEnd: null, lastBn: null, ban: new Set(o.ban ?? []), onlyFirst: !!o.onlyFirst, dayInMonth: 0, handCarry: 0, rpMoves: 0, runLeft: 0, runsMonth: 0, divesMonth: 0, preInv: 0, preG: 0 };
+  const c: Ctx = { policy: p, route: o.route ?? routeOf(p), at: 0, lineup: [], lineupDirty: true, shopsThisMonth: 0, monthEnd: null, lastBn: null, ban: new Set(o.ban ?? []), onlyFirst: !!o.onlyFirst, dayInMonth: 0, handCarry: 0, rpMoves: 0, runLeft: 0, runsMonth: 0, divesMonth: 0, preInv: 0, preG: 0 };
   const res: RunResult = { policy: p, seed, sectors: [], actions: {}, days: 0, done: false, skillsAt: [], spend: { money: 0, tools: 0, fees: 0, end: 0 }, research: { C: 0, U: 0, allC: null }, recipes: 0, rpLeft: { end: 0, afterAll: 0, allAt: null }, v12: { revived: 0, dungeons: 0, dives: 0, best: 0, found: { U: 0, R: 0, E: 0, L: 0 }, got: { U: 0, R: 0, E: 0, L: 0 }, museum: false, income: 0, marks: 0 }, v14: { donations: 0, donateG: 0, donateRp: 0, inf: {}, infRp: 0, rpDug: 0 }, v14b: { levy: 0, grant: 0, preDonate: 0, lost: 0, delegated: 0, doneMonths: [], undone: 0, funds: 0, grow: 0, growHeroes: 0, redigRp: 0, resWaitU: 0 }, v16: { levy: 0, grant: 0, preDonate: 0, lost: 0, hitC: 0, hitU: 0, delegated: 0, delegatedU: 0, resWaitR: 0, comebackR: 0 }, v17: { promos: 0, passives: 0, items: 0, lvEnd: [], rarEnd: [], byTier: {} }, v18: { duties: 0, dutiesEnd: 0, heads: 0, headsEnd: 0, props: 0, approved: 0, sectorOk: 0, acts: 0, firstLead: null, firstHead: null }, v19: { chEnd: {}, ch: 0, hired: {}, morale: [], want: 0, stay: 0, quit: 0, pay: 0, pay0: 0 }, v20: { paid: 0, saved: 0, quarters: 0, preInv: 0, preG: 0, fatigue: [], morale: [], slow: [] }, v21: { rev: 0, wages: 0, months: 0, morale: [], high: [] }, v22: { got: 0, answered: 0, auto: 0, expired: 0, good: 0, sat: [], warns: 0, flames: 0, flameMonths: 0, pr: 0, prBrand: 0, put: 0, notice: 0, ads: 0, brandEnd: {}, gradeEnd: {} }, v23: { levy: 0, grant: 0, preDonate: 0, lost: 0, hitC: 0, hitU: 0, hitR: 0, kept: 0, delegated: 0, delegatedR: 0, resWaitE: 0, comebackE: 0 }, v24: { ma: 0, maG: 0, acqRev: 0, patents: 0, stopped: 0, royalty: 0, suits: 0, won: 0, lost: 0, settled: 0, contracts: 0, saved: 0, penalty: 0, preDonateG: 0 }, v25: { made: {}, pop: {}, boxed: {}, auto: {}, months: {}, src: {} }, v26: { ev: newEventStat(), dip: newDipStat(), rel: {} }, v28: { found: [], made: 0, opt: {} } };
   /** v19：雇ったことのあるヒーロー（はじめの 3 人も入れる。新しく来た人を数える） */
   const heroSeen = new Set(s.staff.map((x) => x.hero));
@@ -2356,7 +2368,7 @@ export function runOnce(p: PolicyId, seed: number, o: RunOpts = {}): RunResult {
   /** v12：復興した荒れ地（セクタを離れるときに足す） */
   let revivedDone = 0;
   const newRun = (id: string): SectorRun => ({ id, tier: sectorDef(id).tier, arrived: s.day, open: null, topDay: null, left: null, months: null, first: null, rev: 0, money: 0, skills: 0, actTop: 0, pauseTop: 0, act: 0, pause: 0, allRev: 0, relicRev: 0, relicRRev: 0, comeback: 0, dig: newDigRec(), log: [] });
-  const D = SIM_DIG[p];
+  const D = o.dig ? { ...SIM_DIG[p], ...(o.dig.perMonth !== undefined ? { perMonth: o.dig.perMonth } : {}), ...(o.dig.pending !== undefined ? { pending: o.dig.pending } : {}) } : SIM_DIG[p];
   const cResearch = SKILLS.filter((k) => skillTier(k) === 'C' && isResearch(k) && !skillSoon(k)).map((k) => k.id);
   /** v13：いま取れる C・U の研究パネル（全部開けたあとに入る RP は、使い道の無い余り） */
   const cuResearch = fullSkills().filter((k) => isResearch(k)).map((k) => k.id);
@@ -2375,7 +2387,7 @@ export function runOnce(p: PolicyId, seed: number, o: RunOpts = {}): RunResult {
     const atPause = c.monthEnd != null;
     const rpStart = s.rp ?? 0;
     let rpSpent = 0;
-    const acts = policy(s, c);
+    const acts = o.acts ? o.acts(policy(s, c), s, atPause) : policy(s, c);
     c.monthEnd = null;
     for (const a of acts) {
       const m0 = s.money;
@@ -2603,7 +2615,7 @@ export function runOnce(p: PolicyId, seed: number, o: RunOpts = {}): RunResult {
       // v13：制覇に研究成果の発表が要るので、お題がまだのセクタでは作業の回数を増やす（通常：月 2 → 3 回。1 位を 2 か月続けて発表を待っているあいだは続けて掘る）
       const goal = clearGoal(s);
       const per = D.perMonth == null ? null : !goal.present && goal.top ? null : !goal.present ? D.perMonth + D.pending : D.perMonth;
-      const due = per == null || (c.runsMonth < per && c.dayInMonth >= c.runsMonth * (30 / per) + 2);
+      const due = (per == null || (c.runsMonth < per && c.dayInMonth >= c.runsMonth * (30 / per) + 2)) && (o.dig?.cap == null || c.runsMonth < o.dig.cap);
       if (!s.digRun && due) {
         const k = pickSite(s, p, c);
         if (k != null && typeof startRun(s, k) !== 'string') {
@@ -2827,8 +2839,8 @@ export function runOnce(p: PolicyId, seed: number, o: RunOpts = {}): RunResult {
           break;
         }
       }
-      if (cur.topDay == null && r.month >= MONTH_CAP) {
-        res.stop = `${cur.id} で ${MONTH_CAP} か月たっても制覇できない`;
+      if (cur.topDay == null && r.month >= (o.monthCap ?? MONTH_CAP)) {
+        res.stop = `${cur.id} で ${o.monthCap ?? MONTH_CAP} か月たっても制覇できない`;
         break;
       }
     }

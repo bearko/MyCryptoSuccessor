@@ -4,13 +4,20 @@
  * - SIM_SHARD=i/n と SIM_OUT=ファイル があるとき：n 台のうち i 番目の分を回して書き出す
  * - SIM_MERGE=フォルダ があるとき：書き出した結果をまとめて docs/ISLAND_BALANCE.md を書き直す
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SEEDS, tables, observations, writeDoc } from '../scripts/island/sim';
 import { collect, decode, encode, loadShards, merge, saveShard } from '../scripts/island/simshard';
+import { runJob, weakPlan, weakTables, writeWeakDoc, type WeakRun } from '../scripts/island/weak';
 
 const SHARD = process.env.SIM_SHARD;
 const MERGE = process.env.SIM_MERGE;
+/**
+ * 下手な人の自動プレイ（scripts/island/weak.ts）をまとめて回す：ブランチ名に weak が入っているとき（例：sim-run/qbal-weak）。
+ * いつもの計測（3 方針）の代わりに weakPlan() を 16 台に分けて回し、結果を docs/ISLAND_BALANCE.md の末尾（island:weak の印のあいだ）に書く
+ */
+const WEAK = /weak/.test(process.env.REF_NAME ?? '') || !!process.env.SIM_WEAK_SHARD;
 
 describe('計測を分けて回す道具', () => {
   it('書き出しと読み込みで Infinity・NaN・undefined・配列の穴を失わない', () => {
@@ -30,7 +37,37 @@ describe('計測を分けて回す道具', () => {
     expect(back.i).toBeNull();
   });
 
-  it.runIf(!!SHARD)(
+  it.runIf(!!SHARD && WEAK)(
+    '下手な人の自動プレイ：分けた分を回して書き出す',
+    () => {
+      const [i, n] = SHARD!.split('/').map(Number);
+      const jobs = weakPlan().map((j, k) => ({ j, k })).filter((x) => x.k % n === i);
+      const runs = jobs.map((x) => ({ k: x.k, r: runJob(x.j) }));
+      writeFileSync(process.env.SIM_OUT ?? `sim-shard-${i}.json`, JSON.stringify(runs));
+      console.log(`下手な人の自動プレイ ${i + 1}/${n}：${runs.length} 回・${(runs.reduce((a, x) => a + x.r.ms, 0) / 1000).toFixed(1)} 秒`);
+      for (const x of runs) console.log(`${x.r.kind} seed ${x.r.seed}: ${x.r.stop}・${x.r.months.length} か月`);
+      expect(runs.length).toBe(jobs.length);
+    },
+    10_800_000,
+  );
+
+  it.runIf(!!MERGE && WEAK)(
+    '下手な人の自動プレイ：分けて回した結果をまとめて docs/ISLAND_BALANCE.md の末尾に書く',
+    () => {
+      const all = readdirSync(MERGE!)
+        .filter((f) => f.endsWith('.json'))
+        .flatMap((f) => JSON.parse(readFileSync(join(MERGE!, f), 'utf8')) as { k: number; r: WeakRun }[])
+        .sort((a, b) => a.k - b.k);
+      const runs = all.map((x) => x.r);
+      const path = 'docs/ISLAND_BALANCE.md';
+      writeWeakDoc(path, runs, existsSync(path) ? readFileSync(path, 'utf8') : null, writeFileSync);
+      console.log(weakTables(runs));
+      expect(runs.length).toBe(weakPlan().length);
+    },
+    3_600_000,
+  );
+
+  it.runIf(!!SHARD && !WEAK)(
     '分けた分を回して書き出す',
     () => {
       const [i, n] = SHARD!.split('/').map(Number);
@@ -42,7 +79,7 @@ describe('計測を分けて回す道具', () => {
     10_800_000,
   );
 
-  it.runIf(!!MERGE)(
+  it.runIf(!!MERGE && !WEAK)(
     '分けて回した結果をまとめて docs/ISLAND_BALANCE.md に書く',
     () => {
       const rep = merge(loadShards(MERGE!));
