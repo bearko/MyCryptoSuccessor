@@ -141,17 +141,25 @@ describe('他社の巻き返し（Uncommon のセール）', () => {
     expect(saleBonus(s, rid)).toBe(0);
     expect(facilityStatus(s, store)).toBeNull();
     expect(s.comeback?.left ?? 0).toBe(0);
-    // 休み（cool）のあとに 1 位を取り返すと、まだセールをしていないほかの会社が始める
-    for (let k = 0; k < UNCOMMON_RIVAL.sale.cool; k++) close(s, 0);
-    const again = close(s, mine * 3);
-    expect(again.rank).toBe(1);
-    expect(again.comeback).toBeTruthy();
-    expect(again.comeback!.rid).not.toBe(rid);
-    expect(s.comeback!.used).toEqual([rid, again.comeback!.rid]);
-    // 1 つの町で max 社まで。そのあとは 1 位を取り返しても始まらない
-    expect(UNCOMMON_RIVAL.sale.max).toBe(2);
-    for (let k = 0; k < UNCOMMON_RIVAL.sale.months + UNCOMMON_RIVAL.sale.cool; k++) close(s, 0);
-    expect(close(s, mine * 10).comeback).toBeUndefined();
+    // 休み（cool）のあとに 1 位を取り返すと、まだセールをしていないほかの会社が始める（max 社まで）。
+    // 束 Q・W3B：max は 2 → 1（2 社が続けてセールをすると、1 位を取ってから 5〜6 か月、1 位と 2 位を行き来した）。
+    // 決まり（ほかの会社が続けて始める）は残っているので、max を 2 にして確かめ、戻す
+    const max0 = UNCOMMON_RIVAL.sale.max;
+    expect(max0).toBe(1);
+    UNCOMMON_RIVAL.sale.max = 2;
+    try {
+      for (let k = 0; k < UNCOMMON_RIVAL.sale.cool; k++) close(s, 0);
+      const again = close(s, mine * 3);
+      expect(again.rank).toBe(1);
+      expect(again.comeback).toBeTruthy();
+      expect(again.comeback!.rid).not.toBe(rid);
+      expect(s.comeback!.used).toEqual([rid, again.comeback!.rid]);
+      // 1 つの町で max 社まで。そのあとは 1 位を取り返しても始まらない
+      for (let k = 0; k < UNCOMMON_RIVAL.sale.months + UNCOMMON_RIVAL.sale.cool; k++) close(s, 0);
+      expect(close(s, mine * 10).comeback).toBeUndefined();
+    } finally {
+      UNCOMMON_RIVAL.sale.max = max0;
+    }
   });
 
   it('セールの会社は、毎月の締めで自社の売上を見て追いかけてくる（自社が伸びれば、足す売上も増える）', () => {

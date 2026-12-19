@@ -169,13 +169,17 @@ export const RIVAL = { pullCap: 1.3, weakShare: 0.15, weakMonths: 3 };
  *   毎月の締めで自社の売上を見て決めなおし、残りの月に比例して弱まって戻る。終わってから cool か月は次のセールをしない
  *   （1 位を取り返した月は、ほかの会社が続けて始める）。1 つの町で max 社まで。ポイントカードなど「他社の反撃」を弱めるパネルで target は 1 に近づく。
  */
+// 束 Q（W3B）：ヤツカノタウン（u2）7.5 → 2.5（Rare の 2 つ目の町と同じ段の上がり方）・巻き返しのセールは 1 つの町で 2 社 → 1 社。
+// 案内に従う人（月 2 手）が u2 を 36 か月たっても制覇できなかった（0/9。1 位の他社 70 万 G に、売上が 25〜55 万 G で届かない）。
+// 2 社が続けてセールをすると、1 位を取ってから 5〜6 か月、1 位と 2 位を行き来した。通常の方針は u2 が 4 か月 → 3〜4 か月（1 位を 2 か月の最短に近い）。
+// u3〜u5（100% の方針だけが行く）は 7.5 のまま
 export const UNCOMMON_RIVAL = {
   base: 3,
-  town: { u2: 7.5, u3: 7.5, u4: 7.5, u5: 7.5 } as Record<string, number>,
+  town: { u2: 2.5, u3: 7.5, u4: 7.5, u5: 7.5 } as Record<string, number>,
   growth: 0.015,
   baseCap: 1.1,
   entryAfter: 3,
-  sale: { target: 1.3, min: 0.15, months: 3, cool: 1, max: 2 },
+  sale: { target: 1.3, min: 0.15, months: 3, cool: 1, max: 1 },
 };
 /**
  * Rare の同業他社の強さ（Rare の町 ①。docs/ISLAND_PHASE1.md「Rare の町」・docs/ISLAND_BALANCE.md の v16）。UNCOMMON_RIVAL と同じ形で、
@@ -2084,6 +2088,11 @@ export const RESET = {
    * （自動プレイで決めた。docs/ISLAND_BALANCE.md の v23）
    */
   grantE: 150000,
+  /**
+   * 束 Q（W3B）：支度金に、連れていく人の給料の wageMonths か月ぶんを足す（reset.ts の grantFor）。人を多く抱えて上の町へ移った会社は、
+   * 着いた月から給料で資金がマイナスになっていた（案内に従う人：Uncommon・Rare に着いた月に 0〜3 か月、最低 −13k）。必要なお金は変えない
+   */
+  wageMonths: 2,
   /** 手で直す：元の建物の値段の rate（最低 min G）・元の工期の days 倍（最低 1 日） */
   repair: { rate: 0.4, min: 1000, days: 0.4 },
   /**

@@ -260,11 +260,13 @@ export function stallNow(s: P1State): Stall | null {
 }
 
 /** 棚がからのお店（売り場に人がいて、並べる品も決まっているのに、どの棚の品も 1 個も無い）があるか */
-export function dryShop(s: P1State): boolean {
+export function dryShop(s: P1State, atWs = false): boolean {
   return myShops(s).some((b) => {
     const sh = s.shops[b.uid];
     if (!sh || (sh.staff == null && sh.part <= 0) || !sh.shelves.some((x) => x)) return false;
-    return sh.shelves.every((x) => !x || (sh.shelf[x] ?? 0) + (sh.storage[x] ?? 0) <= 0);
+    if (!sh.shelves.every((x) => !x || (sh.shelf[x] ?? 0) + (sh.storage[x] ?? 0) <= 0)) return false;
+    // atWs：その棚の品が工房にある（運べば並ぶ）お店だけ。作られなくなった品の棚は、運んでも並ばない（販売の手：並べ替え）
+    return !atWs || sh.shelves.some((x) => !!x && (s.stock[x] ?? 0) > 0);
   });
 }
 /**
@@ -285,7 +287,9 @@ export function realJam(s: P1State): Stage {
     for (const x of sh?.shelves ?? []) if (x) inShops += (sh.shelf[x] ?? 0) + (sh.storage[x] ?? 0);
   }
   const atWs = Object.values(s.stock).reduce<number>((a, n) => a + (n ?? 0), 0);
-  if (atWs >= unitsX(20) && dryShop(s)) return 'haul';
+  // 束 Q（W3B）：棚の品が工房にあるときだけ（前は、作られなくなった品の棚のお店が 1 軒あると、毎月「物流が細い」になり、
+  // 案内が物流のパネルばかり出した。案内に従う人がヤツカノタウンで売上 25 万 G のまま止まった原因の 1 つ）
+  if (atWs >= unitsX(20) && dryShop(s, true)) return 'haul';
   if (bn === 'sell') return bn;
   return inShops >= day * 7 && inShops + atWs >= day * 15 ? 'sell' : bn;
 }
@@ -1150,6 +1154,20 @@ export function digSite(s: P1State): number | null {
   if (!open.length) return null;
   return open.find((k) => siteTopic(s, k) === 'hidden') ?? (open.includes(d.cur) ? d.cur : open[0]);
 }
+/**
+ * 束 Q（W3B）：許可のある荒れ地のお題は見つけ終えたのに、許可の無い荒れ地にまだお題が眠っている → その荒れ地（無ければ null）。
+ * 前は、いまの荒れ地を掘りきる（掘れる所が無くなる）まで次の許可の手が出ず、Uncommon の町では お題の無い荒れ地を 8 か月ほど掘り続けていた
+ * （案内に従う人の ウメコタウン 23〜28 か月の主な原因）
+ */
+export function topicSiteToOpen(s: P1State): number | null {
+  const d = s.dig;
+  if (!d) return null;
+  // 掘りかけの荒れ地が、どれも「お題を見つけ終えた所」のときだけ（お題の無い荒れ地は、今までどおり掘りきってから）
+  const open = d.sites.map((x, k) => ({ x, k })).filter(({ x }) => x.permit && !x.done);
+  if (!open.length || open.some(({ k }) => siteTopic(s, k) !== 'found')) return null;
+  const i = d.sites.findIndex((x, k) => !x.permit && siteTopic(s, k) === 'hidden');
+  return i >= 0 ? i : null;
+}
 /** 深い層の許可へ続くパネルのうち、次に取るもの（発掘の追加申請 → ランタン → 深い層の許可） */
 const deepNext = (s: P1State) => ['dig_ext', 'dig_lamp', 'dig_deep'].find((id) => lvOf(s, id) === 0 && SKILL[id]) ?? null;
 /**
@@ -1166,7 +1184,8 @@ export function goalMoves(s: P1State, first: boolean): Move[] {
   const why = first ? t(`1 位を 2 か月守りました。制覇まで：研究成果の発表（お題 ${gl.got} / ${gl.all}）`, `#1 for 2 months. To conquer: present your findings (${gl.got} / ${gl.all} targets)`) : t(`研究成果の発表まで：お題 ${gl.got} / ${gl.all}`, `Toward presenting: ${gl.got} / ${gl.all} targets`);
   if (presentLock(s) === null) return [mk({ id: 'present', src: 'goal', stage: 'goal', why, title: t('町の長に研究成果を発表する', 'Present your findings to the town head'), go: { k: 'present' }, free: true })];
   const out: Move[] = [];
-  const k = digSite(s);
+  // 束 Q（W3B）：掘れる荒れ地があっても、そこにお題が無く、次の荒れ地の許可を払えるなら、許可の手を出す（下の「掘れる所が無い」と同じ手）
+  const k = topicSiteToOpen(s) != null && s.money >= permitFee(s) ? null : digSite(s);
   if (k != null) {
     if (first) out.push(mk({ id: 'dig', src: 'goal', stage: 'goal', why, title: t(`${wasteName(d.sector, k)}を掘る`, `Dig at the ${wasteName(d.sector, k)}`), go: { k: 'site', site: k }, free: true }));
     return out;
@@ -1223,6 +1242,9 @@ function digRoutine(s: P1State, goals: Move[]): Move[] {
     gl.present || gl.all <= 0
       ? t('今月の発掘がまだです（研究ポイントが貯まります）', 'No dig yet this month (it earns research points)')
       : t(`今月の発掘がまだです（研究ポイントと、発表のお題 ${gl.got} / ${gl.all}）`, `No dig yet this month (research points, and ${gl.got} / ${gl.all} targets to present)`);
+  // 束 Q（W3B）：お題の眠る荒れ地の許可が先（goalMoves がそれを出しているとき）。許可を取れば、その月から そこを掘る
+  const open = topicSiteToOpen(s) != null ? goals.find((m) => m.id === 'permit' && !m.block) : undefined;
+  if (open) return [{ ...open, why }];
   const k = digSite(s);
   if (k != null) return paused ? [] : [mk({ id: 'dig', src: 'goal', stage: 'goal', why, title: t(`${wasteName(d.sector, k)}を掘る`, `Dig at the ${wasteName(d.sector, k)}`), go: { k: 'site', site: k }, free: true })];
   const g = goals.find((m) => !m.block && m.id !== 'present');

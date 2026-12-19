@@ -20,7 +20,7 @@ import { execute, newDeleg, type PropAct } from '../../src/island/p1/deleg';
 import { lightOpt } from '../../src/island/p1/events';
 import { boardAuto, boardDue } from '../../src/island/p1/board';
 import { marksOf, tipPanels, type MapMark } from '../../src/island/p1/mapmarks';
-import { goalMoves, logMove, planAll, runMove, type Move } from '../../src/island/p1/planmoves';
+import { goalMoves, logMove, planAll, runMove, topicSiteToOpen, type Move } from '../../src/island/p1/planmoves';
 import { nextStep } from '../../src/island/p1/nextstep';
 import { FIRSTS_OFF } from '../../src/island/p1/firsts';
 // 束 Q（W3C）：「はじめての手」（誘うだけの手）は出さずに読む（計測の結果を変えない）
@@ -891,7 +891,8 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
         if (!s.digRun && D.runs < digs && !setupTown()) {
           let k = digSiteOf(s);
           // 画面の案内（発表への手：深い層の許可のパネル・次の荒れ地の発掘許可）に従う（パネルは続けて 3 枚まで）
-          for (let n = 0; n < 3 && k == null; n++) {
+          // 束 Q（W3B）：お題の眠る荒れ地の許可の手が出ていれば、それも（いまの荒れ地にお題が無いとき）
+          for (let n = 0; n < 3 && (k == null || topicSiteToOpen(s) != null); n++) {
             const gm = goalMoves(s, false).find((x) => x.plan && !x.block);
             if (!gm || !runMove(s, gm).ok) break;
             moves.push(`fix:${gm.src}:${gm.id}`);
