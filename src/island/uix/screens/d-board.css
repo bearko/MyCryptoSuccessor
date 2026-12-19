@@ -501,3 +501,21 @@ html.is-uxc #isl-ui .uxd-bd .uxd-bd-seat .pc-face.is-sour {
     order: 3;
   }
 }
+
+/* 束 Q（W2C）：ほかの出席者（1 行ずつ。押すとその人の 1 画面） */
+html.is-uxc .uxd-bd-rest {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+html.is-uxc .uxd-bd-row {
+  min-height: 44px;
+  justify-content: flex-start;
+  text-align: left;
+}
+html.is-uxc .uxd-bd-rest-t {
+  font-size: 1rem;
+  line-height: 1.4;
+  white-space: normal;
+}

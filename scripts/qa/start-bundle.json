@@ -6,7 +6,6 @@
   ],
   "js": [
     "boot.js",
-    "events.js",
     "hooks.js",
     "index.js",
     "main.js",
@@ -34,10 +33,15 @@
     "duotalk.js",
     "fieldwork.js",
     "fieldworkui.js",
+    "finale.js",
+    "finalelines.js",
+    "finsfx.js",
     "lesson.js",
     "lessonfix.js",
+    "plan.js",
     "rotate.js",
     "savestop.js",
+    "scenes-fin.js",
     "scenes.js",
     "story.js",
     "voice.js"

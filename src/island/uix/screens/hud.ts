@@ -106,7 +106,9 @@ export function buildHud(host: UxmHost) {
   // 束 Q（R4-19）：文字を大きくしたスマホでは、短い言い方（「5/1」「計画中」）に替える（速さのキーの下に潜らない。hud.css）
   const dateLong = el('span.uxm-long');
   const dateShort = el('span.uxm-short');
-  const dateTxt = el('span.uxm-date-txt', dateLong, dateShort);
+  // 束 Q（W2H）：スマホの地図の 2 段目（★・一覧・日付・速さ）に収まる書き方（「1年 5/1」）
+  const dateMid = el('span.uxm-mid');
+  const dateTxt = el('span.uxm-date-txt', dateLong, dateMid, dateShort);
   const heldIco = mIcon('pause', { color: '#5fe4ff', scale: 1, cls: 'uxm-held' });
   const dayBar = el('i');
   const monthBar = el('i');
@@ -114,8 +116,11 @@ export function buildHud(host: UxmHost) {
   const monthMeter = el('div.uxm-month', monthBar);
   const planLong = el('span.uxm-long');
   const planShort = el('span.uxm-short', t('計画中', 'Planning'));
-  const plan = el('span.ux-tape.ux-tape--amber.uxm-plan', { hidden: true }, planLong, planShort);
-  const gDate = el('div.uxm-date', el('span.uxm-date-row', heldIco, dateTxt), dayMeter, monthMeter, plan);
+  // 束 Q（W2H・R4-04）：計画中の貼り札は字だけ（点滅しない・琥珀の面にしない。「次の月へ」の入口は 1 つ：地図は行動の帯の右端）
+  const plan = el('span.ux-tape.uxm-plan', { hidden: true }, planLong, planShort);
+  // 束 Q（W2H・R4-03）：一時停止は琥珀のキーで示さず、日付の横の字で示す
+  const stopTxt = el('span.uxm-stop', { hidden: true }, el('span.uxm-long', t('止めています', 'Paused')), el('span.uxm-short', t('停止中', 'Paused')));
+  const gDate = el('div.uxm-date', el('span.uxm-date-row', heldIco, dateTxt, stopTxt), dayMeter, monthMeter, plan);
 
   // ---- 速さ（今のボタンに、ドットの絵を入れる。点いているキーは琥珀：その上では絵を濃い色に）
   const SPEED: [string, string][] = [
@@ -187,9 +192,25 @@ export function buildHud(host: UxmHost) {
   let lastBrand: number | null = null;
   let deltaAcc = 0;
   let deltaAt = 0;
+  // 束 Q（W2C・所見 R3-21）：減ったぶんの理由（その月の費用の科目のうち、増えたもの。2 行まで）
+  let costSeen: Record<string, number> | null = null;
+  let costAcc: Record<string, number> = {};
+  const noteCost = (mc: Record<string, number | undefined> | undefined) => {
+    if (!mc) return;
+    const prev = costSeen;
+    costSeen = Object.fromEntries(Object.entries(mc).map(([k, v]) => [k, v ?? 0]));
+    if (!prev) return;
+    for (const [k, v] of Object.entries(costSeen)) {
+      const d = v - (prev[k] ?? 0);
+      if (d > 0) costAcc[k] = (costAcc[k] ?? 0) + d;
+    }
+  };
   const showDelta = (n: number) => {
-    fundsD.replaceChildren(n < 0 ? mIcon('down', { color: '#ff5964', scale: 1 }) : '', `${n < 0 ? '-' : '+'}${fmtN(Math.abs(n))}`);
+    const why = n < 0 ? costWhy(costAcc) : [];
+    costAcc = {};
+    fundsD.replaceChildren(n < 0 ? mIcon('down', { color: '#ff5964', scale: 1 }) : '', `${n < 0 ? '-' : '+'}${fmtN(Math.abs(n))}`, ...why.map((x) => el('span.uxm-delta-why', x)));
     fundsD.classList.toggle('is-down', n < 0);
+    fundsD.classList.toggle('has-why', why.length > 0);
     restart(fundsD, 'is-on');
   };
   const flip = (e: HTMLElement) => restart(e, 'is-flip');
@@ -214,6 +235,7 @@ export function buildHud(host: UxmHost) {
       funds = nf;
       sales = ns;
     }
+    noteCost(s.monthCost as Record<string, number | undefined> | undefined);
     if (fv !== fundsV) {
       // 増えた・減ったぶんは、数字の上に小さく出す（日々の出入りはまとめて、0.9 秒に 1 回まで）
       deltaAcc += fv - fundsV;
@@ -269,15 +291,18 @@ export function buildHud(host: UxmHost) {
       lastDate = dt;
       dateLong.textContent = dt;
       dateShort.textContent = day ? `${day.month}/${day.day}` : dt;
+      dateMid.textContent = day ? t(`${day.year}年 ${day.month}/${day.day}`, `Y${day.year} ${day.month}/${day.day}`) : dt;
     }
     const planOn = !!s.monthPause && !s.digRun;
     if (plan.hidden === planOn) plan.hidden = !planOn;
     gDate.classList.toggle('is-plan', planOn);
     if (planOn) {
-      const d = day;
-      const txt = d ? t(`計画中 ▶ ${d.month}月へ`, `Planning ▶ M${d.month}`) : t('計画中 ▶ 次の月へ', 'Planning ▶ next');
+      const txt = t('計画中', 'Planning');
       if (planLong.textContent !== txt) planLong.textContent = txt;
     }
+    const stopOn = !planOn && !!speedBox.querySelector('.isl-btn.is-on') && speedBox.querySelector('.isl-btn') === speedBox.querySelector('.isl-btn.is-on');
+    if (stopTxt.hidden === stopOn) stopTxt.hidden = !stopOn;
+    gDate.classList.toggle('is-stop', stopOn);
     gDate.classList.toggle('is-held', statDate.classList.contains('is-held'));
     const left = api.daysToClose(s);
     monthMeter.classList.toggle('is-near', !!day && left <= 5);
@@ -330,7 +355,7 @@ export function buildHud(host: UxmHost) {
     }
   }
 
-  return { plate, sync, paintMeters, fundsEl: () => funds.el };
+  return { plate, tags, gDate, gBrand, sync, paintMeters, fundsEl: () => funds.el };
 }
 
 // ---------------------------------------------------------------- ニュースのテロップ
@@ -480,4 +505,23 @@ export function dressMapUi(root: HTMLElement) {
   st.setProperty('--uxm-i-lock', url('lock', '#97a1cf', '#151829'));
   st.setProperty('--uxm-i-unlock', url('unlock', '#ffb81f', '#151829'));
   return { frame };
+}
+
+/** 束 Q（W2C・所見 R3-21）：費用の科目の名前（月次報告の費用の内訳と同じ言葉） */
+const COST_NM: Record<string, () => string> = {
+  materials: () => t('素材', 'materials'),
+  wages: () => t('給料', 'wages'),
+  part: () => t('パート', 'part-timers'),
+  upkeep: () => t('維持費', 'upkeep'),
+  build: () => t('建築・設備', 'building'),
+  ads: () => t('宣伝', 'ads'),
+  duty: () => t('関税', 'duty'),
+};
+/** 減ったぶんの理由（増えた費用の大きい順に 2 行まで：「−2,400 素材」） */
+export function costWhy(acc: Record<string, number>): string[] {
+  return Object.entries(acc)
+    .filter(([k, v]) => v >= 1 && COST_NM[k])
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map(([k, v]) => `−${Math.round(v).toLocaleString('en-US')} ${COST_NM[k]()}`);
 }

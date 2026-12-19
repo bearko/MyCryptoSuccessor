@@ -34,7 +34,10 @@ import {
   type ChooseRes,
   type Speech,
 } from './card';
-import { cardChoose, cardNav, duoNoteOf, showCard, type CardHooks } from './cardui';
+import { cardApprove, cardChoose, cardNav, duoNoteOf, showCard, type CardHooks } from './cardui';
+import { leverOf, type Lever } from './cardlever';
+import * as BB from './boardbet';
+import { callCost, upText } from './headrun';
 import { propModel, propSlides, storeBlock, type PropModel, type ProposalOpts } from './proposalui';
 import { SLIDE_NAME, SRC_NAME, askIcon, shortWhat } from './slides';
 import { askTo } from './brief';
@@ -107,6 +110,8 @@ export interface CardChoiceView {
   monthly: number;
   /** 効き目（月の利益・個／月・宣伝の期間の利益）。無ければ null */
   gain: { v: number; unit: 'G' | 'ad' | 'units' } | null;
+  /** 束 Q（W2C）：カードの上で決める手の引き換え（提案書へ進む手だけ。cardlever.ts） */
+  lever: Lever | null;
 }
 export interface CardView {
   id: number;
@@ -141,6 +146,8 @@ export interface CardView {
   err: number;
   /** 下の一行（右：あと N 件・受け箱 N 件） */
   left: string;
+  /** 束 Q（W2C）：社長に上がった理由（headrun.ts の upText。部長が実行しなかったわけ） */
+  up: string | null;
 }
 /** 今のカードの中身（cardui.ts の panel と同じ計算）を、DOM なしの形で */
 export function cardView(s: P1State, c: Card): CardView {
@@ -212,6 +219,7 @@ export function cardView(s: P1State, c: Card): CardView {
       rp: ch.rp ?? 0,
       monthly: ch.monthly ?? 0,
       gain,
+      lever: goProp && !tut ? leverOf(s, c, k) : null,
     };
   });
   let trust: CardView['trust'] = null;
@@ -253,6 +261,7 @@ export function cardView(s: P1State, c: Card): CardView {
     star: star ?? 0,
     err: Math.round((1 - c.q) * 100),
     left: left > 0 ? t(`あと ${left} 件`, `${left} more`) : box > 0 ? t(`受け箱 ${box} 件`, `${box} in inbox`) : '',
+    up: c.up ? upText(c.up, c.choices[rk >= 0 ? rk : 0] ? callCost(c.choices[rk >= 0 ? rk : 0]) : 0) : null,
   };
 }
 /** 任せる（2 択でないカードの「任せる」の選択肢）：今の画面と同じ（閉じると、任せた一言のお知らせ） */
@@ -335,6 +344,7 @@ export function propDecide(s: P1State, plan: Plan, M: PropModel) {
 export const boardKit = {
   ...{ askLine: BD.askLine, auditLines: BD.auditLines, auditSee: BD.auditSee, boardFinish: BD.boardFinish, boardOf: BD.boardOf, boardSummary: BD.boardSummary, budgetOptText: BD.budgetOptText, budgetWhy: BD.budgetWhy, canRaise: BD.canRaise, decide: BD.decide, isYearOpening: BD.isYearOpening, itemTitle: BD.itemTitle, moraleHint: BD.moraleHint, otherLine: BD.otherLine, planLine: BD.planLine, planOptText: BD.planOptText, reportLine: BD.reportLine, roleOf: BD.roleOf, yearOfBoard: BD.yearOfBoard },
   ...{ STAGE_JA: BP.STAGE_JA, causeChips: BP.causeChips, causeName: BP.causeName, coLive: BP.coLive, forecastHint: BP.forecastHint, leverOpts: BP.leverOpts, leverWhy: BP.leverWhy, styleOfHero: BP.styleOfHero },
+  ...{ speakers: BB.speakers, resultLine: BB.resultLine, betOpts: BB.betOpts, betAsk: BB.betAsk, budgetAsk: BB.budgetAsk, rowLine: BB.rowLine },
   BOARD, DEPT, unitsX, scenes: BOARD_SCENES, itemLines: BOARD_ITEM_LINES, drawSlack, bulletEl, lineOf, styleTags, heroNm, pickHead, fxLevel };
 
 // ---------------------------------------------------------------- 経営方針（決まりと文は policy.ts・policycards.ts）
@@ -346,6 +356,7 @@ export const delegKit = { ...DL, DELEG, L0, DUTY, DEPT_DUTIES, deptAptName, dept
 export const uxdDeps = {
   cardView,
   cardChoose,
+  cardApprove,
   cardTrustPick,
   inboxView,
   goneView,
