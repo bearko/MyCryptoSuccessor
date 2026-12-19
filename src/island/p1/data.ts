@@ -255,7 +255,9 @@ export const LEGEND_RIVAL: typeof UNCOMMON_RIVAL = {
  * - duel：3 幕。rounds か月のうち need 勝で制覇の条件。fit：出した全社方針のカードと王者の手の相性（効く・ふつう・効かない・出さない）が、
  *   その月の勝ち負けの数え（都の売上 × 相性 × 都の声援）に掛かる（束 Q・所見 W5Q1-09：売り場の強さに掛けていたときは、品が足りない月に
  *   カードを出しても売上が 1 G も変わらなかった）。tire：2 敗でやり直すたびに、王者の手の上乗せが ×(1 − tire × やり直した回数)。
- *   cheer：やり直すたびに、都の声援が +25%（数えに掛ける。上限 cheerCap＝+100%。行き止まりを作らない：王者の半分の売上でも、3 回目のやり直しで届く）
+ *   cheer：やり直すたびに、都の声援が +30%（数えに掛ける。上限 cheerCap＝+120%。行き止まりを作らない：王者の半分の売上でも、3 回目のやり直しで届く）。
+ *   fit の幅（効く ×1.15・ふつう ×1.05・効かない ×0.95）：数えに掛けると、売り場の強さに掛けていたとき（×1.3 でも売上は 1 割ほどしか増えなかった）より
+ *   まっすぐ効く。×1.3 のままでは、通常の方針が 3 幕を 2 か月で勝ち抜けた（都にいる月数の中央 6 → 4。計測 fix3）ので、効き目をそろえた
  */
 /** 旗艦店の建物の id（デパート） */
 export const FLAGSHIP = 'department';
@@ -264,7 +266,7 @@ export const CAPITAL = {
   aid: { per: { C: 3, U: 5, R: 8, E: 12, L: 0 } as Record<Tier, number>, half: 0.5, every: 30, retry: 0.25 },
   tasks: 7,
   headDays: [30, 60] as [number, number],
-  duel: { rounds: 3, need: 2, tire: 0.3, cheer: 0.25, cheerCap: 1, fit: { good: 1.3, normal: 1.1, bad: 0.9, none: 1 } },
+  duel: { rounds: 3, need: 2, tire: 0.3, cheer: 0.3, cheerCap: 1.2, fit: { good: 1.15, normal: 1.05, bad: 0.95, none: 1 } },
 };
 /**
  * Epic の町の商圏の取り合い（段 H1。RARE_AREA と同じ式・同じ項目）。Epic の地図は 26 × 26 マスと Rare（21）より広いので、

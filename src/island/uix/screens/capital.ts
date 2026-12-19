@@ -121,7 +121,7 @@ function act3(v: CapitalView): HTMLElement[] {
       el('span', `${d.move.say}${t(`（王者の売上 +${Math.round(d.move.pow * 100)}%）`, ` (champion sales +${Math.round(d.move.pow * 100)}%)`)}`),
     ),
   );
-  out.push(el('p.uxb-dim', t('カードを 1 枚出そう。相性が良いほど、今月の都の売上を大きく数える（効く ×1.3）。王者を上回れば 1 勝。', 'Play one card. A better match counts this month’s capital sales higher (Strong ×1.3). Beat the champion to win the month.')));
+  out.push(el('p.uxb-dim', t(`カードを 1 枚出そう。相性が良いほど、今月の都の売上を大きく数える（効く ×${v.fitMul('good')}）。王者を上回れば 1 勝。`, `Play one card. A better match counts this month’s capital sales higher (Strong ×${v.fitMul('good')}). Beat the champion to win the month.`)));
   if (d.cheer > 1) out.push(el('p.uxb-cap-cheer', t(`都の声援 ×${d.cheer}（やり直すたびに、声援と援軍が増え、王者の手は弱まる）`, `Capital cheer ×${d.cheer} (each retry adds cheer and reinforcements, and tires the champion)`)));
   if (last && !last.win) out.push(el('p.uxb-dim', t('足りないぶんは、都の売上を伸ばそう（地図の「次の一手」）。', 'For the rest, grow your capital sales — see “Next move” on the map.')));
   const grid = el('div.uxb-cap-hand');
