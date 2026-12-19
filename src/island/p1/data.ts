@@ -3103,6 +3103,32 @@ export const EVENT = {
   brand: { C: 4, U: 5, R: 6, E: 8, L: 10 } as Record<Tier, number>,
 };
 /**
+ * 束 Q（W3F）：現場の時間（p1/fieldwork.ts）。月が進むあいだに自社の建物の上に出る「現場の印」と、2〜3 秒の手伝いの効き目。
+ * やらなくても損をしない（罰なし・自動プレイは手伝わない）。追い風は、突発のできごとの倍率（events.ts の evMul）に、その建物だけで乗せる。
+ * - month：ひと月に出す数（min〜max。町のランクで増やさない）・同時に出す数（at）・出す日（月の from〜to 日目）・印が残る日数（life。手引きの月は tutLife）
+ * - fx：種類ごとの追い風（倍率・日数）。呼び込みは、ぴったりが greatAt 回以上で great 日。haul は運ぶ日数の倍率（0.87 ≒ 速さ +15%）
+ * - cap：ひと月の手伝いの効き目の合計の上限（月の売上の見込みの割合。全部やっても +5% まで。手伝いは「おまけの良くなる機会」で、
+ *   経営の判断（建てる・雇う・研究）を上書きしない大きさにする）。見込みは できごとと同じ換算（EVENT.conv）。超えるぶんは日数を削る
+ * - stockUnits：品出しのあとに 1 組が買う数・stockMove：工房の在庫から棚へ運ぶ上限・callPpl：呼び込みで入る人（見せる数）
+ * - taps：手の数・slow：手伝いのあいだの時間の速さ（4 分の 1）
+ */
+export const FIELD = {
+  month: { min: 2, max: 4, at: 2, from: 3, to: 27, life: 10, tutLife: 14 },
+  fx: {
+    stock: { k: 'demand' as const, mul: 1.1, days: 3 },
+    call: { k: 'demand' as const, mul: 1.15, days: 3, great: 4 },
+    load: { k: 'haul' as const, mul: 0.87, days: 3 },
+    hammer: { k: 'craft' as const, mul: 1.1, days: 3 },
+  },
+  greatAt: 3,
+  cap: 0.05,
+  stockUnits: unitsX(0.25),
+  stockMove: unitsX(4),
+  callPpl: [3, 6] as [number, number],
+  taps: { stock: 3, call: 4, load: 1, hammer: 5 },
+  slow: 0.25,
+};
+/**
  * 段 P2：ヒーローの適性（史実の調査の S〜D。voice.ts）の効き目。任せた部門の「出来」（deleg.ts の quality）と、持ち場の速さ（model.ts の speed）・
  * セクター長の売上の倍率に掛ける。C は「ふつう・記録が無い」がいちばん多いので 1（判断。全体を遅くも速くもしすぎない）
  */

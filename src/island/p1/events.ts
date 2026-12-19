@@ -52,7 +52,7 @@ export type EvKind =
 export const GOOD_KINDS: EvKind[] = ['heat', 'festival', 'tourists', 'trend', 'wholesale', 'idea', 'traveler', 'celebrity', 'bigorder', 'sponsor'];
 export const BAD_KINDS: EvKind[] = ['rain', 'matrise', 'breakdown', 'rumor', 'rivalsale', 'scout', 'complaint', 'defect', 'roadwork', 'tired'];
 export const EV_KINDS: EvKind[] = [...GOOD_KINDS, ...BAD_KINDS];
-export const isGood = (k: EvKind) => GOOD_KINDS.includes(k);
+export const isGood = (k: EvKind | 'field') => k === 'field' || GOOD_KINDS.includes(k);
 
 /** 選択肢（データだけ。文は EV_TEXT から見せるときに作る） */
 export interface EvOpt {
@@ -92,7 +92,10 @@ export interface EvData {
 export interface ActiveFx extends Omit<EvFx, 'days'> {
   until: number;
   sector: string;
-  ev: EvKind;
+  /** できごとの種類。'field'＝現場の手伝い（束 Q・W3F。fieldwork.ts） */
+  ev: EvKind | 'field';
+  /** その建物だけに効く（現場の手伝い。無い＝自社の全部） */
+  uid?: number;
 }
 export interface EvLog {
   kind: EvKind;
@@ -133,12 +136,12 @@ export const EVENT_OFF = { on: false };
 // ---------------------------------------------------------------- 倍率（model.ts の計算が使う）
 
 /** いまの町で効いている倍率の積（無ければ 1。自社の店・この町の数字だけ） */
-export function evMul(s: Pick<P1State, 'events' | 'day' | 'sector'>, k: EvFxKind, key?: string): number {
+export function evMul(s: Pick<P1State, 'events' | 'day' | 'sector'>, k: EvFxKind, key?: string, uid?: number): number {
   const fx = s.events?.fx;
   if (!fx || !fx.length) return 1;
   let m = 1;
   const here = s.sector ?? 'c1';
-  for (const f of fx) if (f.k === k && f.until > s.day && f.sector === here && (!f.key || f.key === key)) m *= f.mul;
+  for (const f of fx) if (f.k === k && f.until > s.day && f.sector === here && (!f.key || f.key === key) && (f.uid == null || f.uid === uid)) m *= f.mul;
   return m;
 }
 /** 来店・需要・値段の倍率の効き目：その日の売上の上乗せ（下げ）をお金に（会社の帳簿の売上。町の順位には入れない） */
@@ -608,7 +611,7 @@ const fill = (x: string, d: Pick<EvData, 'key' | 'mat' | 'n'>) =>
     .replace(/\{n\}/g, String(d.n ?? 0));
 export const evTitle = (d: Pick<EvData, 'kind' | 'key' | 'mat' | 'n'>) => fill(EV_TEXT[d.kind].title(), d);
 export const evSay = (d: Pick<EvData, 'kind' | 'key' | 'mat' | 'n'>) => fill(EV_TEXT[d.kind].say(), d);
-export const evIcon = (k: EvKind) => EV_TEXT[k].icon;
+export const evIcon = (k: EvKind | 'field') => (k === 'field' ? '✋' : EV_TEXT[k].icon);
 export const optName = (k: EvKind, id: string) => EV_TEXT[k].opts[id]?.label() ?? id;
 export const optIcon = (k: EvKind, id: string) => EV_TEXT[k].opts[id]?.icon ?? '▶';
 

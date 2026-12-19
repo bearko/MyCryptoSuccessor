@@ -151,6 +151,7 @@ import { canImport, importLead, importPrice, sourceOf } from './tariff';
 import { feedCut, feedDay, feedReady, feedReport, type FeedArrival } from './feed';
 import { gradeArea, gradeHire, prNews } from './mkt';
 import { acqMonth, boughtHere, legalDay, legalMonth, maClose, noteGranted, patentBlocks, patentStopped, supplyCut, type LegalDay, type LegalReport, type LegalState, type TownMA } from './legal';
+import type { FieldState } from './fieldwork';
 import { evMul, evSales, takeEvYen, takeEventLog, activeFx, type ActiveFx, type EvLog, type EventState } from './events';
 import { diploDay, takeDipMonth, tradeClose, type DipMonth, type DiploState, type Req } from './diplo';
 import { canHireRarity, charismaOf, hireCap, initMorale, moraleAdd, moraleAvg, moraleDay, moraleMul, newHrMonth, syncCharisma, wantsToQuit, type HrDay, type HrMonth } from './hr';
@@ -557,6 +558,8 @@ export interface Flags {
   l0Stage?: 'C' | 'U' | 'R';
   /** 段 L0：地図の印（困りごと）のトグル（既定オン。false で消す） */
   issueMarks?: boolean;
+  /** 束 Q（W3F）：現場の印（fieldwork.ts）のトグル（既定オン。false で出さない） */
+  fieldMarks?: boolean;
   /** 段 L0：月の締めで出ていた地図の印の数（種類ごと）・それを無くすパネルごと（💡。mapmarks.ts の noteMarks） */
   markSeen?: Record<string, number>;
   markFix?: Record<string, number>;
@@ -788,6 +791,8 @@ export interface P1State {
   cards?: CardState;
   /** 突発のできごと（段 UI4・版 21。events.ts）：次に出す締め・前の種類・効いている倍率・数え。古いセーブには無い（はじめて出すときに作る） */
   events?: EventState;
+  /** 束 Q（W3F）：現場の時間（fieldwork.ts）：いまの月の出す日・出ている印・月の数え。古いセーブには無い（はじめて使うときに作る） */
+  field?: FieldState;
   /** 外交（段 UI4・版 21。diplo.ts。Epic）：会ったランドと仲の良さ・交易の約束・使者の依頼。古いセーブには無い（仲は初めの値から） */
   diplo?: DiploState;
   /** ヒーローの組み合わせ（段 P2・版 23。duo.ts）：見つけた組み合わせ・選んだ手・効き目の期限。古いセーブには無い（空から） */
@@ -4539,7 +4544,7 @@ export function step(s: P1State): DayResult {
     working.add(st.hero);
     s.util.work += 1;
     // 段 UI4：突発のできごとの作る速さ（その日の進みだけ。見込みの計算には入れない）
-    sl.progress += speed(st, 'craft', s) * evMul(s, 'craft');
+    sl.progress += speed(st, 'craft', s) * evMul(s, 'craft', undefined, ws?.uid);
     if (sl.progress >= craftDays(s, sl.sku)) {
       s.stock[sl.sku] = (s.stock[sl.sku] ?? 0) + batchOf(sl.sku, s);
       s.ws.made += batchOf(sl.sku, s);
@@ -4595,7 +4600,7 @@ export function step(s: P1State): DayResult {
             // 往復の日数：道のりで決まる（遠いお店ほどかかる。物流拠点が近ければそこから）。前の便の日の端数を持ち越す
             const way = oneWay(s, shop, ws);
             // 段 UI4：突発のできごとの運ぶ日数（出す便だけ。見込みの計算には入れない）
-            const days = Math.max(1, (way.days * 2 * evMul(s, 'haul')) / speed(st, 'transport', s));
+            const days = Math.max(1, (way.days * 2 * evMul(s, 'haul', undefined, ws?.uid)) / speed(st, 'transport', s));
             s.trips.push({ hauler: st.hero, from: way.from?.uid, to: shop.uid, cargo, left: Math.max(0.01, days - (st.lag ?? 0)), total: days });
             st.lag = 0;
             working.add(st.hero);
@@ -4759,7 +4764,7 @@ export function step(s: P1State): DayResult {
       const yen = sold * unit;
       // 段 UI4：突発のできごとの来店・需要・値段の倍率は、その日の売上の上乗せ（下げ）としてお金に入る（町の外からのお客さん・特需。
       // 棚の数と町の順位（エリアの売上）は動かさない。見込みの計算にも入れない）
-      const em = evMul(s, 'demand', p.key) * evMul(s, 'price', p.key);
+      const em = evMul(s, 'demand', p.key, o.b.uid) * evMul(s, 'price', p.key, o.b.uid);
       if (em !== 1 && yen > 0) evSales(s, Math.round(yen * (em - 1)));
       if (sold > 0) today[p.key] = (today[p.key] ?? 0) + sold;
       s.money += yen;

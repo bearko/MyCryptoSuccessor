@@ -6,11 +6,11 @@
   ],
   "js": [
     "boot.js",
+    "hooks.js",
     "index.js",
     "main.js",
     "mapui.js",
     "micons.js",
-    "parts.js",
     "render.js",
     "s-boot.js",
     "settings.js",
@@ -31,6 +31,8 @@
   ],
   "lazy": [
     "duotalk.js",
+    "fieldwork.js",
+    "fieldworkui.js",
     "finale.js",
     "finalelines.js",
     "finsfx.js",
