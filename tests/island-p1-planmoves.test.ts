@@ -14,7 +14,7 @@ import { coreOfCard, newCards, type Card } from '../src/island/p1/card';
 import { newDeleg } from '../src/island/p1/deleg';
 import { planOf } from '../src/island/p1/plan';
 import { marksDue, marksOf } from '../src/island/p1/mapmarks';
-import { benchSku, boughtAsGoods, canPay, cashLow, costText, dryShop, lastMoveResult, logMove, makerFor, monthNote, moveChanges, moveOfPlan, noteStops, planAll, planMoves, planReset, planStage, procNeed, realJam, runMove, runnable, shelfComing, staleMoves, stallNow, stopText, topStop, type GoodsBal, type Move } from '../src/island/p1/planmoves';
+import { benchSku, boughtAsGoods, canPay, cashLow, costText, dryShop, lastMoveResult, logMove, makerFor, monthNote, moveChanges, moveOfPlan, noteStops, planAll, planMoves, planReset, planStage, procNeed, realJam, runMove, shopInWork, runnable, shelfComing, staleMoves, stallNow, stopText, topStop, type GoodsBal, type Move } from '../src/island/p1/planmoves';
 import { fixOf, playTutorial } from '../scripts/island/weak';
 
 /** 見習い明け（チュートリアルを案内のとおりに終えた 2 か月目の頭） */
@@ -566,6 +566,23 @@ describe('打ち手の層：建てたお店を開ける・売る棚を増やす�
     expect(runMove(s, m).ok).toBe(true);
     const sh = s.shops[closed[0].uid];
     expect(sh.staff != null || sh.part > 0).toBe(true);
+  });
+  it('工事中のお店があるあいだは、次のお店を建てる手を出さない（建てた直後に同じ「2 軒目のお店を建てる」が出つづけない。所見 W5Q1-01）', () => {
+    const s = fresh(1);
+    const ids = () => {
+      planReset();
+      return planMoves(s, 8).map((m) => m.id);
+    };
+    expect(ids()).toContain('build:general_store');
+    expect(shopInWork(s)).toBe(false);
+    // 2 軒目を建て始めた（工事中）
+    const mine = myShops(s)[0];
+    s.buildings.push({ ...mine, uid: s.nextUid++, i: mine.i + 1, left: 5 });
+    expect(shopInWork(s)).toBe(true);
+    expect(ids()).not.toContain('build:general_store');
+    // 完成したら、また出せる（閉まっているお店に人を置く手が先）
+    s.buildings[s.buildings.length - 1].left = 0;
+    expect(shopInWork(s)).toBe(false);
   });
   it('2 軒目のお店にも、棚を足して、もう作っている商品を並べる手が出る。実行すると、題のとおりの商品が並ぶ', () => {
     const s = fresh(1, false);

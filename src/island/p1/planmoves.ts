@@ -623,6 +623,9 @@ function fromSell(s: P1State, m: SellMove, src: Move['src'], why: string): Move 
       return withPlan(s, mk({ ...base, id, title, trade, ...(swapMove ? { alts: [swapMove] } : {}) }), stockPlanOf(s, act, mkr.steps, null));
     }
     case 'shop': {
+      // 束 Q（所見 W5Q1-01）：工事中のお店があるあいだは、次のお店を勧めない（建てた直後も同じ「2 軒目のお店を建てる」が出つづけた。
+      // 建てれば 3 軒目になる。完成して人を置いてから、次の 1 軒）
+      if (shopInWork(s)) return null;
       const at = m.at;
       const ok = canBuild(s, 'general_store');
       const mv = mk({ ...base, id: 'build:general_store', title: myShops(s).length >= 2 ? t('次のお店を建てる', 'Build another shop') : t('2 軒目のお店を建てる', 'Build a 2nd shop'), cost: { money: m.cost, rp: 0, monthly: m.monthly }, trade: [t('近いお店どうしは、お客さんを取り合います', 'Shops close together share customers'), t(`毎月 ${g(m.monthly)}（維持費と売り場の人）`, `${g(m.monthly)}/mo (upkeep and floor staff)`)], go: { k: 'build', id: 'general_store', ...(at ? { at } : {}) } });
@@ -737,6 +740,7 @@ function fromIf(s: P1State, w: StageIf, src: Move['src'], why: string, bal: () =
       return personMove(s, st, src, why, w.units);
     }
     case 'build': {
+      if (P1B[m.id]?.kind === 'shop' && shopInWork(s)) return null;
       const lot = findLot(s, m.id);
       const mv = mk({ ...base, id: `build:${m.id}`, title: t(`${nameOfB(m.id)}を建てる`, `Build a ${nameOfB(m.id)}`), cost: { money: m.cost, rp: 0, monthly: P1B[m.id]?.upkeep ?? 0 }, trade: P1B[m.id]?.upkeep ? [t(`毎月 ${g(P1B[m.id].upkeep)}（維持費）`, `${g(P1B[m.id].upkeep)}/mo upkeep`)] : [], go: { k: 'build', id: m.id, ...(lot ? { at: [lot[0], lot[1]] as [number, number] } : {}) } });
       if (s.money < m.cost) mv.block = t(`資金があと ${g(m.cost - s.money)} 足りません`, `${g(m.cost - s.money)} short`);
@@ -1022,6 +1026,9 @@ function cashMove(s: P1State, why: string, stopped = false): Move | null {
     free: true,
   };
 }
+
+/** 工事中の自社のお店がある（建てた直後。完成するまで、次のお店は勧めない） */
+export const shopInWork = (s: Pick<P1State, 'buildings'>) => s.buildings.some((b) => b.owner === 'me' && P1B[b.id]?.kind === 'shop' && b.left > 0);
 
 /**
  * 売り場に人のいないお店（建て終わっているのに、店員もアルバイトもいない＝閉まっている）に人を置く手。
