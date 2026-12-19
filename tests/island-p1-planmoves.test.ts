@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { sku } from '../src/island/p1/data';
 import { assign, clearWaiting, deserializeP1, grantFirst, myShops, myWorkshop, newP1, poolUsed, procMats, procQty, serializeP1, setProcQty, stallOf, step, type P1State, type Report } from '../src/island/p1/model';
+import { coreOfCard, newCards, type Card } from '../src/island/p1/card';
 import { newDeleg } from '../src/island/p1/deleg';
 import { planOf } from '../src/island/p1/plan';
 import { marksDue, marksOf } from '../src/island/p1/mapmarks';
@@ -624,5 +625,38 @@ describe('打ち手の層：建てたお店を開ける・売る棚を増やす�
     expect(haul.why).toMatch(/棚がからのお店があります（運ぶのが追いついていません）/);
     const sell = all.findIndex((m) => m.src === 'stall' && m.stage === 'sell' && !!m.block === !!haul.block && !!m.thin === !!haul.thin);
     if (sell >= 0) expect(all.indexOf(haul)).toBeLessThan(sell);
+  });
+});
+
+describe('案内の文の誤り（所見 R1 の付録）', () => {
+  it('提案カードの「原因」は、見せている「対応」に合わせて書く（原因は発掘・対応はチラシ配り、にならない）', () => {
+    const s = fresh();
+    s.cards = newCards();
+    const hero = s.staff[0].hero;
+    // 見込みのいちばん大きい選択肢は発掘（issue.what = permit）だが、見せている選択肢は宣伝
+    const c: Card = { id: 1, src: 'idle', kind: 'idle', hero, q: 0.95, dept: 'marketing', mk: 0, sector: s.sector ?? 'c1', day: s.day, issue: { k: 'idle', what: 'permit' }, pop: false, choices: [
+      { act: { k: 'do', a: { k: 'ad', id: 'flyer' } }, est: 5000, unit: 'ad', cost: 1500, kind: 'ad', rec: true },
+      { act: { k: 'skip' }, cost: 0 },
+    ] };
+    const core = coreOfCard(s, c, 0)!;
+    expect(core).toBeTruthy();
+    expect(core.cause.what).toMatch(/宣伝/);
+    expect(core.cause.what).not.toMatch(/発掘|出土品/);
+    // 発掘の選択肢を見せているときは、発掘の原因のまま
+    const d: Card = { ...c, choices: [{ act: { k: 'do', a: { k: 'permit', site: 1 } }, est: 3, unit: 'finds', cost: 2000, kind: 'permit', rec: true }, { act: { k: 'skip' }, cost: 0 }] };
+    const core2 = coreOfCard(s, d, 0);
+    if (core2) expect(core2.cause.what).toMatch(/発掘/);
+  });
+  it('人材登用：その人の得意な仕事の行と、「候補のなかで調達がいちばん得意」の札で、言い方がぶつからない', () => {
+    const ST = readFileSync(new URL('../src/island/uix/screens/staff.ts', import.meta.url), 'utf8');
+    expect(ST).toContain("t('候補のなかで調達がいちばん得意', 'Best buyer here')");
+    expect(ST).not.toContain("t('いちばん向いている', 'Best at')");
+    const TUT = readFileSync(new URL('../src/island/p1/tut.ts', import.meta.url), 'utf8');
+    expect(TUT).toContain('候補のなかで[[調達]]がいちばん得意なヒーロー');
+  });
+  it('受け箱：事業部長をまだ置けないランクでは、「理解度 8 から」ではなく「Rare の町を開いてから」と言う', () => {
+    const DL = readFileSync(new URL('../src/island/uix/screens/deleg.ts', import.meta.url), 'utf8');
+    expect(DL).toContain('.find((x) => K.rankLocked(x));');
+    expect(DL).toContain('事業部長を置けるのは、${K.stageName(rank)} の町を開いてから');
   });
 });

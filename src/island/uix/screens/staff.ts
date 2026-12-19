@@ -418,12 +418,13 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
       el(
         'span.uxh-cand-body',
         el('span.uxh-name', el('b', H.heroName(id)), rarTag(H.heroRarityOf(id))),
-        el('span.uxh-best', el('span.uxh-best-k', t('いちばん向いている', 'Best at')), el('b', b.name), rankChip(b.apt)),
+        // 束 Q（W1A）：その人のいちばん得意な仕事（下の「候補のなかで調達がいちばん得意」の札と、言い方がぶつからないように。所見 R1 の付録）
+        el('span.uxh-best', el('span.uxh-best-k', t('得意な仕事', 'Best at')), el('b', b.name), rankChip(b.apt)),
         el('span.uxh-cand-pay', el('span', fee > 0 ? t(`契約金 ${H.money(fee)}`, `Fee ${H.money(fee)}`) : t('契約金 なし', 'No fee')), el('span', t(`月給 ${H.money(wage)}`, `${H.money(wage)}/mo`))),
       ),
       el('span.uxh-cand-flip', hIcon(open ? 'up' : 'down', lite)),
     );
-    if (rec) card.append(el('span.uxh-rec.isl-best', t('調達にいちばん向いている', 'Best buyer')));
+    if (rec) card.append(el('span.uxh-rec.isl-best', t('候補のなかで調達がいちばん得意', 'Best buyer here')));
     card.append(front);
     const flip = () => {
       if (flipped === id) return;
@@ -467,7 +468,7 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
           { plain: true, cls: 'uxh-cand-back' },
           el('span.uxh-sheet-k', hIcon('doc', ink), el('b', t('人事票', 'Profile'))),
           bars.el,
-          el('div.uxh-cand-rows', el('span', t('いちばん向いている', 'Best at')), el('b', `${b.name}`), rankChip(b.apt)),
+          el('div.uxh-cand-rows', el('span', t('得意な仕事', 'Best at')), el('b', `${b.name}`), rankChip(b.apt)),
           gap.el,
           go,
         ),
