@@ -1,0 +1,118 @@
+# QA キット（点検と確かめの道具）
+
+画面の点検・撮影・回帰の確かめに使う道具。**ゲームの動きは変えない**（確かめ用の口と道具だけ）。
+
+| 物 | 場所 |
+|---|---|
+| 状態を「ふつうに遊んできた人の状態」にそろえる | `src/island/p1/qa.ts`（`settle`・`pending`・`storageOf`） |
+| 確かめ用の口 | `window.islandDebug` の `load`・`settle`・`pending`（`src/island/p1/main.ts`） |
+| 場面ごとのセーブ一式を作る | `scripts/qa/saves.ts`・`tests/qa-saves.test.ts`（ふだんの `npm test` では何もしない） |
+| セーブ一式を画面で確かめる | `scripts/qa/saves-check.mjs` |
+| 共通の部品（ゲームを開く・セーブを入れる・並べて 1 枚にする） | `scripts/qa/lib.mjs` |
+| テスト | `tests/qa-kit.test.ts` |
+
+道具（`scripts/qa/*.mjs`）は Playwright を使う（`npm i -D playwright` か、`NODE_PATH` に入れる）。どの道具も、共通基盤（`https://bearko.games/**`）への通信を断ち、サービスワーカーを止めて開く。
+
+## 1. なぜ settle が要るか
+
+自動プレイ（`scripts/island/sim.ts` の `runOnce`）は画面を通らないので、「見た」の印が立っていない。チュートリアルの段も 0 のまま進む。
+その状態をセーブにして画面に読ませると、チュートリアルの途中になり、町に着いたときの会話・部門の紹介・災害の演出・トロフィーのお知らせが続けて出て、目当ての画面を開けない。
+
+`settle(s)` は、**いまの状態でもう出ているはずのもの**だけを「見た」にする（これから先に開くもの＝次のランクの町の紹介などは残る）。
+書き換えるのは印だけで、資金・建物・人・在庫・日付・カードの中身は変えない（`tests/qa-kit.test.ts` が確かめる）。2 回かけても同じ。
+
+`pending(s)` は、いま画面に読ませると出るもの（空なら静か）：`tut:<段>`・`buildSheet`（何も建てていないので建築の一覧が開く）・`intro`・`reset`・`roleFix`・`headTalk`・`dept:<紹介>`・`side`・`hireUnlock`・`ranking`・`clear`・`land:<ランク>`・`digMeet:<段>`・`ring:<ランク>`・`board`・`card:<出どころ>`・`lesson`。
+
+### settle が「見た」にする印
+
+| 印（`settle()` の返す名前） | 出るもの | 「見た」にする条件 |
+|---|---|---|
+| `tut`・`tour`・`craftTalk` | 1 か月目のチュートリアル（会話・指さし・流れの案内） | いつも（段を 99＝終わりに。`tutV` も今の版に） |
+| `pfTut` | 共通基盤へチュートリアルの段を送る印 | あれば外す（QA のセーブからは送らない） |
+| `ranking` | 最初の月次報告のあとのランキングの紹介 | 月次報告が 1 つ以上 |
+| `hq`・`hireUnlocked` | スキルツリーの本社の開放・人事タブをはじめて開いたときの「人材登用」の鍵が外れる演出 | パネルを取っている・人材の募集がある |
+| `zoomTip`・`buildCats` | 置くモードの初回のトースト・建築の一覧のカテゴリの鍵が外れる演出 | 自社の建物がある・いま開いているカテゴリ |
+| `sectorIntro` | 町に着いたときの会話（到着の案内） | 出店したことのある町ぜんぶ |
+| `resets:<町>` | ランクアップの災害の演出 | 記録にある災害ぜんぶ |
+| `ruinTalk` | 被災した町に戻ったときの一言 | いまの町に廃墟がある |
+| `clearSeen`・`landCommon`〜`landEpic` | はじめての制覇のお祝い・ランド制覇のお祝い | 制覇している・そのランクの町を全部制覇（印だけ。お祝いで入るブランド力は足さない） |
+| `digMeet`・`digBranch` | 発掘との出会いの途中の案内・スキルツリーで発掘の枝が雲から出る演出 | 出会いが始まっている（始まる前は、そのまま） |
+| `digPeekTip`・`digDeepTip` | 発掘の画面の中の一言 | 掘ったことがある |
+| `reviveTalk`・`dungeonTalk`・`museumTalk`・`relicTalk` | 復興・ダンジョン・展示館・復刻品の一言 | 復興した荒れ地・ダンジョン・展示館を建てられる・レシピがある |
+| `rings:<ランク>` | スキルツリーの外周が開く演出 | そのランクの町に出店している |
+| `side` | 資金が少ないときのバイトの紹介 | 資金が `SIDE.rescue` 以下 |
+| `policyAsked` | はじめて提案書を開くときの経営方針の問い | 月次報告が 2 つ以上（提案のカードが届くのは 2 か月目から） |
+| `roleFix` | 兼任を外したお知らせ | あれば消す |
+| `headTalk`・`headPick` | 部長を置けるようになった一言・はじめて任命するときの一言 | 置けるようになっている・置いたことがある |
+| `footTalk`・`acctTalk`・`csTalk`・`salesTalk`・`budgetTalk`・`legalTalk`・`polKnowTalk`・`polSlotTalk` | 部門の紹介（マインちゃんの会話） | `mine.ts` の `deptTalkNext` で「次に出る」ものが無くなるまで |
+| `depts` | 新しい部門・理解度の節目のお知らせ | お知らせ待ちがあれば（`dept.ts` の `deptNews`） |
+| `pol.news`・`pol.told`・`lessons.fresh`・`cards.auto` | 一度きりのお知らせ（経営方針・全社方針の枠・教え・任せた提案） | たまっていれば |
+| `cards.seen:<枚>` | 時間を止めて出すカード | 受け箱の未読ぶんを既読に（受け箱には残る） |
+| `diplo.told:<ランド>` | はじめての使者の物語の会話 | 会ったランド |
+| `board`（`settle(s, { board: true })` のときだけ） | 開くのを待っている経営会議 | 推奨で決める（自動プレイと同じ `boardAuto`） |
+
+手を付けない印：`redigTalk`・`delegateTalk`・`facNew`・`goalGot`・`flowLines`・`areaShow`・`issueMarks`・`spots`・`firstSale`・`markSeen`・`markFix`・`goal`・`goalMonths`。
+
+**新しい「一度きり」の会話・演出を足したら、`qa.ts` の `settle` と `pending`、この表に足す**（足さないと、セーブ一式を開いたときに出る。`saves-check.mjs` が落ちて気づく）。
+
+### セーブの外の印（localStorage）
+
+| キー | 中身 |
+|---|---|
+| `mycryptoisland.p1.v2` | セーブ本体（`qa.ts` の `SAVE_KEY`） |
+| `successor.trophies` | トロフィーの記録。空のまま進んだセーブを開くと、取れている分のお知らせが続けて出る。`storageOf(s)` が「お知らせ済み・送信済み」の記録を作る |
+| `mycryptoisland.p1.guide` | マインちゃんの地図の吹き出し（`off` で切。無ければ入） |
+| `mycryptoworkshop.lang` | 言語（`ja`／`en`。無ければブラウザの言語） |
+| `isl.uxc.prefs` | 文字の大きさ・動きを減らす・色・会話の速さ・走査線 |
+| `mycryptoisland.p1.sound`・`isl.fxLevel`・`mycryptoisland.p1.crowd`・`isl.chartRange` | 音量・演出の量・人通り・グラフの期間 |
+
+## 2. 確かめ用の口（`window.islandDebug`）
+
+```js
+islandDebug.load(json)                    // セーブ（文字列か中身）を読み込んで描き直す（「最初から」と同じやり方でその場で読み替える）。読めなければ false
+islandDebug.load(json, { reload: true })  // 読み替えてからページを読み直す（起動と同じ道）
+islandDebug.settle()                      // いまの状態をそろえる。「見た」にした印の一覧を返す。トロフィーの記録も合わせ、開くのを待っている経営会議は推奨で決める（{ board: false } で残す）
+islandDebug.pending()                     // いま出るはずのもの（空なら静か）
+```
+
+## 3. 場面ごとのセーブ一式
+
+```bash
+# 自動プレイ（通常の方針・シード 1）を通しで 1 回回して書き出す
+QA_SAVES=<出力先> npx vitest run tests/qa-saves.test.ts
+# 画面で確かめて、1 枚ずつ撮る（本番ビルドを配ってから：npm run build && (cd dist && python3 -m http.server 5411)）
+node scripts/qa/saves-check.mjs --dir <出力先> --url http://localhost:5411/
+```
+
+- `QA_SEED=<数>`・`QA_POLICY=rta|normal|full`・`QA_FIRST=1`（最初の町だけ・数秒）。
+- `QA_RAW=<ファイル>`：通しで取っておいた写しの全部を書いておく／`QA_FROM=<ファイル>`：それを読んで、自動プレイを回し直さずに選び直す。
+- 書き出す物：`<名前>.json`（セーブ本体）・`<名前>.ls.json`（localStorage に入れる値の組）・`index.json`（一覧）。`saves-check.mjs` が `<名前>.png` と確かめの結果（`check`）を足す。
+
+| 名前 | 節目 | 段 |
+|---|---|---|
+| `c1_m2`・`c1_m3`・`c1_m4` | 最初の町の 2・3・4 か月目の頭（`c1_m2` はチュートリアル直後） | 計画 |
+| `c1_clear` | 最初の町を制覇した月 | 計画 |
+| `c2_start` | 2 つ目の町に着いた日（工房を建て始めたところ） | 進行中 |
+| `c_mid` | Common の最後の町・月の途中 | 進行中 |
+| `u1_start`・`r1_start`・`e1_start` | そのランクの最初の町に着いた日（ランクアップの災害のあと） | 進行中 |
+| `u1_mid` | 最初の Uncommon の町のまんなかの月の頭 | 計画 |
+| `r1_mid` | 最初の Rare の町で、受け箱に提案があり、予算と経営会議が動いている月の頭 | 計画 |
+| `e1_mid` | 最初の Epic の町で、法務・M&A・外交がいちばん動いている月の途中 | 進行中 |
+| `e_clear` | 通しの最後（Epic の町を制覇した月の頭） | 計画 |
+
+- **計画**：月の締めの直後。月次報告を閉じたあとと同じく月末ポーズで止まっている。**進行中**：開くと時間が流れる（止めるなら `islandDebug.speed(0)`）。
+- 月の途中のセーブは、月の頭の写しを、そろえたあと手を出さずに 10 日進めたもの（自動プレイは月の 10 日目ごろはいつも発掘作業の途中で、その日の写しは読み込むと作業が終わるため）。進行中のセーブは、そのあと 6 日のあいだ時間を止めて出るものが無いことを確かめてから採る。
+- 取れない節目は、理由つきで `index.json` の `missing` に出る。
+- 自動プレイの進み方は変えない（写しを取るだけ。計測と同じ道を通る）。
+
+`saves-check.mjs` の確かめ：どのセーブも、開いて 3 秒後に ①会話・窓・カード・手引き・画面が出ていない ②地図を指で押すと吹き出しが出る ③下の帯のタブを全部開ける ④JS のエラー 0。
+
+## 4. 自分のスクリプトから使う
+
+```js
+import { openGame, overlays, run } from './scripts/qa/lib.mjs';
+const g = await openGame({ url: 'http://localhost:5411/', save: '<出力先>/r1_mid', w: 390, h: 844, lang: 'ja', wait: 1500 });
+await run(g.page, `islandDebug.sub('strategy', 'props')`);
+console.log(await overlays(g.page), g.errors);
+await g.close();
+```

@@ -28,13 +28,13 @@ import { bandText } from './deleg';
 import { headHooks, openDeleg, openProps } from './delegui';
 import { openHeadTalk } from './headtalkui';
 import { HEAD_OPEN_TALK, HEAD_PICK_TALK, headTalkDue, talkMode } from './headtalk';
-import { openTrophies, syncTrophies, trophyEl, trophyTick } from './trophyui';
+import { openTrophies, resetTrophyBook, syncTrophies, trophyEl, trophyTick } from './trophyui';
 import { lessonPopEl, openLessons } from './lessonui';
 import { takeFresh } from './lesson';
 import { craftedText, makeTicker, type NewsOpt } from './ticker';
 import { openBudget } from './budgetui';
 import { budgetOpen } from './budget';
-import type { TrophyDef } from './trophy';
+import { saveTrophies, type TrophyDef } from './trophy';
 import { autoText, cardInbox, cardsCompany, cardsDay, cardsMonth, demoDraft, diploDraft, stockCard, enqueue, eventDraft, markSeen, nextPop, takeAuto } from './card';
 import { duoPages } from './duo';
 import { cardNav, showCard } from './cardui';
@@ -216,12 +216,13 @@ import { borderAt, crossRoute, tradeNeighbors } from './tariff';
 import { activeFeeds, feedNext, feedPrice, feedReady, feedRoute, feedSkus, weekPlan } from './feed';
 import { TRADE } from './data';
 import { onChatToggle, onPlatformReady, openChat, platformOn, startPlatform, toastPlace, tutStep as pfStep } from '../platform';
+import { GUIDE_KEY, SAVE_KEY, pending as qaPending, settle as qaSettle, trophyBookOf, type SettleOpt } from './qa';
 
 const q = new URLSearchParams(location.search);
 const TEST = q.get('test') === '2';
 // 経済の数字を大きく変えたので v2（v1 のセーブは使わない）
-const SAVE = 'mycryptoisland.p1.v2';
-const GUIDE = 'mycryptoisland.p1.guide';
+const SAVE = SAVE_KEY;
+const GUIDE = GUIDE_KEY;
 
 function load(): P1State {
   try {
@@ -5496,8 +5497,114 @@ void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, roo
 // ドット絵のエフェクトを暇なときに温めておく（初めて鳴らしたときに引っかからないように）
 window.setTimeout(() => warmFx(), 3000);
 
+// ---------------------------------------------------------------- 束 Q（QA キット）：確かめ用の口（本番の動きは変えない。docs/QA_KIT.md）
+
+/** 開いている窓・会話・演出と、その場かぎりの覚え（待たせている会話・お知らせ・地図の上の動き）を片付ける（セーブを読み替える前に） */
+function qaCalm() {
+  if (digOpen()) closeDig();
+  closeSheet();
+  closePop();
+  menu = null;
+  sub = null;
+  drawer = null;
+  footGuide = null;
+  placing = null;
+  selected = null;
+  tour = null;
+  tourEl.hidden = true;
+  tourEl.replaceChildren();
+  tourUnpaid = 0;
+  tourReport = null;
+  talkQ.length = 0;
+  trophyQ.length = 0;
+  lessonQ.length = 0;
+  cardToasts.length = 0;
+  heldToasts = [];
+  heldNews = [];
+  townFx = [];
+  pendingShutter.length = 0;
+  pendingClear = null;
+  cleared = null;
+  tutSeen = new Set();
+  tutOpen = null;
+  tutIntro = -1;
+  tutIntroAfter = 0;
+  meetPing = false;
+  idleDays = 0;
+  moving = false;
+  moneyAnim = null;
+  tween = null;
+  for (const e of root.querySelectorAll('.isl-modal, .isl-talk, .isl-cardm, .isl-rp-reveal, .isl-disaster, .isl-newdept, .isl-praise, .isl-picker')) e.remove();
+  toasts.replaceChildren();
+  anim.walkers = [];
+  anim.crowd = [];
+  anim.coins.clear();
+  anim.plus = [];
+  anim.buyer = null;
+  anim.revive = null;
+  pathCache.clear();
+  roadCells = [];
+  closedTold.clear();
+  acc = 0;
+}
+/** その場かぎりの「見た」の覚えを、いまの状態に合わせる（読み替えたとたんに「資金が減った」「エンブレムを獲得」が出ないように） */
+function qaSync() {
+  shownMoney = s.money;
+  brandSeen = s.brandLog?.[0] ?? null;
+  emblemSeen = s.emblem ?? 0;
+  rpSeen = s.rp ?? 0;
+  itemSeen = { ...s.heroItems };
+  shownSector = null;
+  trophyKey = '';
+  cam.x = 0;
+  cam.y = (s.n - 1) * 55;
+  cam.zoom = innerWidth < 600 ? 0.3 : 0.5;
+  speed = 1;
+}
+/**
+ * セーブ（JSON の文字列か、その中身）を読み込んで画面を描き直す。読めなければ false。
+ * reload：localStorage に書いてページを読み直す（起動と同じ道。いちばん確か）。既定はその場で読み替える（「最初から」と同じやり方）
+ */
+function qaLoad(json: string | object, opt: { reload?: boolean } = {}): boolean {
+  const raw = typeof json === 'string' ? json : JSON.stringify(json);
+  const next = deserializeP1(raw);
+  if (!next) return false;
+  qaCalm();
+  s = next;
+  tutFix(s);
+  qaSync();
+  save();
+  // 読み直す道：いまの状態も読み替えてから（読み直すまでのあいだの自動のセーブが、前の状態で上書きしないように）
+  if (opt.reload) {
+    location.reload();
+    return true;
+  }
+  renderAll();
+  // 始めたばかりのセーブなら、起動のときと同じく建築の一覧を開いておく
+  if (!s.buildings.some((b) => b.owner === 'me')) openBuildTab();
+  return true;
+}
+/**
+ * いまの状態を「ふつうに遊んできた人の状態」にそろえる（qa.ts の settle）。セーブの外の印（トロフィーの記録）も、いま取れているぶんをお知らせ済みにする。
+ * 開いている会話・窓は閉じる。何を「見た」にしたかの一覧を返す。既定では、開くのを待っている経営会議も推奨で決める（board: false で残す）
+ */
+function qaSettleNow(opt: SettleOpt = {}): string[] {
+  qaCalm();
+  const did = qaSettle(s, { board: true, ...opt });
+  saveTrophies(trophyBookOf(s));
+  resetTrophyBook();
+  qaSync();
+  save();
+  renderAll();
+  return did;
+}
+
 (window as unknown as { islandDebug: unknown }).islandDebug = {
   state: () => s,
+  /** 束 Q（QA キット。docs/QA_KIT.md）：セーブを読み込んで描き直す・「ふつうに遊んできた人の状態」にそろえる・いま画面に出るもの */
+  load: qaLoad,
+  settle: qaSettleNow,
+  pending: () => qaPending(s),
   /** 段 N1（撮影・確かめ用）：テロップの最近の知らせ・知らせを流す・一覧を開く */
   news: () => ticker.list(),
   newsPush: (text: string, opt?: NewsOpt) => news(text, opt),
