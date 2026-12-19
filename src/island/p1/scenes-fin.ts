@@ -78,7 +78,7 @@ export const F3 = {
   hint: () => t('受け継いだ教えから 3 枚を選んで、机に出そう', 'Choose 3 lessons you inherited and lay them on the desk'),
   hintBack: () => t('置いた札を押すと、手札にもどせます', 'Tap a placed card to take it back'),
   ok: () => t('この 3 枚で出す', 'Submit these 3'),
-  title: () => t('Lime を、分けて続ける提案', 'A proposal to share Lime, and keep it going'),
+  title: () => t('Lime を、分けて続ける提案', 'Share Lime, and keep it going'),
   /** 題の下の行（何枚目・教えの名前） */
   row: (k: number, name: string) => t(`${['一', '二', '三'][k] ?? k + 1}、${name}`, `${k + 1}. ${name}`),
   hand: () => t('受け継いだ教え', 'Lessons you inherited'),
