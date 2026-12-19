@@ -12,6 +12,7 @@ import { CH1, CHEERS } from './scenes/ch1';
 import { CH2 } from './scenes/ch2';
 import { CH3 } from './scenes/ch3';
 import { CH4 } from './scenes/ch4';
+import { FIN } from './scenes-fin';
 
 export const SCENES: StoryScene[] = [
   // ---------------------------------------------------------------- 序章「看板を掲げる日」
@@ -36,4 +37,5 @@ export const SCENES: StoryScene[] = [
   ...CH3,
   ...CH4,
   ...CHEERS,
+  ...FIN, // 束 Q（W4D）：終章とエンディング（あゆみから見直す口。scenes-fin.ts）
 ];

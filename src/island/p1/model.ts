@@ -159,6 +159,7 @@ import { migratePol, migrateSlots, polFx, polSync, type PolState } from './polic
 import { lessonFx, lessonMonth, type LessonState } from './lesson';
 import { lessonMilestones } from './lessonms';
 import type { StoryState } from './story';
+import type { FinaleState } from './finale';
 import { deptLevel } from './dept';
 
 export type Ground = 'grass' | 'road';
@@ -825,6 +826,11 @@ export interface P1State {
    * 無くてよい項目なのでセーブの版は上げない（古いセーブは何も見ていないから）
    */
   story?: StoryState;
+  /**
+   * 束 Q（W4D・finale.ts）：終章「Successor」とエンディングの進み（次に出す場面・机に置いた教え・クリアしたか）。会社のもの。
+   * 無くてよい項目なのでセーブの版は上げない（古いセーブは終章の前から）
+   */
+  finale?: FinaleState;
 }
 
 /** ランクアップの災害 1 回の記録（演出・自動プレイの計測） */

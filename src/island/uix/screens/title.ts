@@ -24,11 +24,20 @@ export const SPLASH_OUT_MS = 200;
 export function contLine(c: TitleCont): string {
   const when = c.year == null || c.month == null ? t('開業準備', 'Getting ready') : t(`${c.year} 年目 ${c.month} 月`, `Year ${c.year}, month ${c.month}`);
   const rank = c.rank == null ? '' : t(` · エリア ${c.rank} 位`, ` · Area #${c.rank}`);
-  return `${c.town} · ${when}${rank}`;
+  const clear = c.cleared ? t(' · クリア済み', ' · Cleared') : '';
+  return `${c.town} · ${when}${rank}${clear}`;
 }
 
 /** 題の画面の主役のキー：セーブが無ければ［はじめる］、あれば［つづきから］ */
 export const titleMode = (v: Pick<TitleView, 'cont'>): 'start' | 'continue' => (v.cont ? 'continue' : 'start');
+
+/** 束 Q（W4D）：クレジットの中身（題の画面と、エンディングのスタッフロールで同じ物。新しい名前は足さない） */
+export const creditLines = (): string[] => [
+  t('ヒーロー・エクステ・背景・アイコン・ランドの絵・音：My Crypto Heroes（© MCH Co.,Ltd.）', 'Heroes, extensions, backgrounds, icons, land art and sounds: My Crypto Heroes (© MCH Co.,Ltd.)'),
+  t('マインちゃんのドット絵：こじもこ', 'Mine-chan pixel art: こじもこ'), // i18n-ja（作者の名前はそのまま）
+  t('書体：DotGothic16・Jersey 10（SIL Open Font License 1.1）', 'Fonts: DotGothic16, Jersey 10 (SIL Open Font License 1.1)'),
+  t('本作は、MCH デザインガイドラインに従った非公式の二次創作です（非営利）。', 'This is an unofficial, non-commercial fan work made under the MCH design guideline.'),
+];
 
 /** 最初の絵（無ければ作る。開発の入口・見本帳から呼んだとき） */
 function splashOf(v: TitleView): HTMLElement {
@@ -118,13 +127,7 @@ export function openTitleUx(v: TitleView): TitleHandle {
     uxPlate(
       'uxo-credit-box',
       el('h2', t('クレジット', 'Credits')),
-      el(
-        'ul',
-        el('li', t('ヒーロー・エクステ・背景・アイコン・ランドの絵・音：My Crypto Heroes（© MCH Co.,Ltd.）', 'Heroes, extensions, backgrounds, icons, land art and sounds: My Crypto Heroes (© MCH Co.,Ltd.)')),
-        el('li', t('マインちゃんのドット絵：こじもこ', 'Mine-chan pixel art: こじもこ')), // i18n-ja（作者の名前はそのまま）
-        el('li', t('書体：DotGothic16・Jersey 10（SIL Open Font License 1.1）', 'Fonts: DotGothic16, Jersey 10 (SIL Open Font License 1.1)')),
-        el('li', t('本作は、MCH デザインガイドラインに従った非公式の二次創作です（非営利）。', 'This is an unofficial, non-commercial fan work made under the MCH design guideline.')),
-      ),
+      el('ul', creditLines().map((x) => el('li', x))),
       uxKey(t('閉じる', 'Close'), () => (credit.hidden = true), { attrs: { 'data-title': 'credit-close' } }),
     ),
   );
