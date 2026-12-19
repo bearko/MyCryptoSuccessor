@@ -196,3 +196,33 @@ export function resolveSub(m: DeptId, key: string, depts: DeptId[]): { m: DeptId
   const x = subDefs(m, depts).find((y) => y.key === key);
   return x ? { m, key, part: null } : null;
 }
+
+/**
+ * 束 Q（W2I・R4-02）：まとめた画面の部分の切り替えの行に出す短い名前（1 行に均等に並ぶように 2〜5 字）。
+ * 部分の見出し（画面の題）は読み上げ用に残す
+ */
+const PART_SHORT = (): Partial<Record<ScreenId, string>> => ({
+  buy: t('素材', 'Materials'),
+  bom: t('素材→商品', 'Recipes'),
+  staff: t('配置', 'Posts'),
+  org: t('組織図', 'Org chart'),
+  side: t('バイト', 'Part-time'),
+  hire: t('候補', 'Candidates'),
+  ceo: t('カリスマ', 'Charisma'),
+  props: t('提案', 'Proposals'),
+  inbox: t('問い合わせ', 'Inquiries'),
+  sat: t('満足度', 'Satisfaction'),
+  data: t('市場データ', 'Market'),
+  outlook: t('見通し', 'Outlook'),
+  ranking: t('順位', 'Ranking'),
+  pr: t('広報', 'PR'),
+  area: t('商圏', 'Areas'),
+  diplo: t('外交', 'Diplomacy'),
+  settings: t('設定', 'Settings'),
+  mapset: t('地図', 'Map'),
+  pace: t('速さ', 'Speed'),
+  save: t('セーブ', 'Save'),
+  trophy: t('トロフィー', 'Trophies'),
+});
+/** 部分の短い名前（無ければ空：画面の題を出す） */
+export const partShort = (id: ScreenId): string => PART_SHORT()[id] ?? '';

@@ -9,6 +9,7 @@ import { uxb } from './b-slots';
 import { openAdsUx, openBomUx, openDataUx, openSalesUx } from './biz';
 import { openBuyUx } from './buy';
 import { togetherUx } from './together';
+import { foldUx } from './fold';
 import { openClearUx, openRankUpUx, openShelfChoiceUx } from './stock';
 import { openRescueUx } from './rescue';
 import { openCapitalQuakeUx, openCapitalUx } from './capital';
@@ -36,6 +37,7 @@ export function installB(d: UxbDeps) {
   uxb.trade = openTradeUx;
   uxb.tradeCmp = tradeCmpUx;
   uxb.together = togetherUx;
+  uxb.fold = foldUx;
   uxb.clear = openClearUx;
   uxb.shelfChoice = openShelfChoiceUx;
   uxb.rankUp = openRankUpUx;
