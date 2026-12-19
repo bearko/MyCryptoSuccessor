@@ -95,3 +95,29 @@ describe('スマホの配置（A・B）', () => {
     expect(css).toContain('html.is-uxc.is-calm #isl-ui.uxm-on.uxm-fresh .uxm-freshnews');
   });
 });
+
+describe('閉じ方（R4-11）', () => {
+  it('✕ は見出しの最後のキーで探す（前に部門のキー・「▶ N 月へ」が入っても、光らせる・押すのは ✕）', () => {
+    expect(rd('p1/screens.ts')).toContain("querySelector('.isl-sheet-head > .isl-btn:last-child')");
+    expect(rd('p1/digui.ts')).toContain("querySelector<HTMLButtonElement>('.isl-sheet-head > .isl-btn:last-child')");
+    expect(rd('uix/screens/tree.ts')).toContain("querySelector('.isl-sheet-head > .isl-btn:last-child')");
+    expect(rd('uix/screens/phonebar.ts')).toContain('head.insertBefore(k, head.lastElementChild)');
+  });
+  it('建物の吹き出し・図鑑の ✕ も 44×44', () => {
+    const css = rd('uix/screens/phonebar.css');
+    expect(css).toMatch(/\.ux-pop-x \{\s*width: 44px;\s*min-width: 44px;/);
+    expect(css).toMatch(/\.uxh-lsm-x \{\s*width: 44px;\s*min-width: 44px;/);
+  });
+});
+
+describe('琥珀の面は 1 画面に 1 つ（PC・吹き出し）', () => {
+  it('PC で札を開いているあいだの懐中時計と、吹き出しのあいだの行動の帯の主のキーは、弱いキー', () => {
+    const css = rd('uix/screens/phonebar.css');
+    expect(css).toMatch(/\.is-rail:has\(> \.isl-sheet\) > \.isl-next-month \{[^}]*background: var\(--ux-k1\);/);
+    expect(css).toMatch(/\.uxm-popping \.uxm-act \.isl-next-month \{\s*background: var\(--ux-k1\);/);
+  });
+  it('印も主のキーも無いとき、行動の帯は出さない', () => {
+    expect(rd('uix/screens/phonebar.ts')).toContain("act.classList.toggle('is-empty'");
+    expect(rd('uix/screens/phonebar.css')).toContain(':not(.uxm-fresh) .uxm-act.is-empty');
+  });
+});

@@ -1258,7 +1258,7 @@ export function openNotes(ctx: Ctx, o: { fromDig?: DigHooks; sector?: string } =
 
 /** 研究ノートを閉じる（発掘場から開いたときは、閉じると発掘場に戻る） */
 function closeNotes() {
-  const x = document.querySelector<HTMLButtonElement>('.isl-sheet-head .isl-btn');
+  const x = document.querySelector<HTMLButtonElement>('.isl-sheet-head > .isl-btn:last-child');
   x?.click();
 }
 

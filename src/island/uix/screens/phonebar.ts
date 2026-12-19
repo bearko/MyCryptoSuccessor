@@ -98,10 +98,9 @@ export function installPhoneBar(host: UxmHost, hud: { plate: HTMLElement; tags: 
     }
     news.click();
   });
-  // 地図の 2 段目（★・日付・速さ）に日付の幅を残すため、一覧のキーは 1 段目（売上と順位のあいだ）に置く
   const gauges = hud.plate.querySelectorAll<HTMLElement>(':scope > .uxm-gauge');
   gauges[1]?.classList.add('uxm-g-sales');
-  (gauges[1] ?? hud.gBrand).after(newsKey);
+  hud.gBrand.before(el('i.uxm-br', { 'aria-hidden': 'true' }), newsKey);
 
   // ---- 札を開いたときの上の帯の右端：小さな主のキー「▶ N月」（計画中だけ。押すと札を閉じて月が始まる）
   const hudNext = el('button.isl-btn.uxm-hudnext', { type: 'button', hidden: true });
@@ -211,6 +210,8 @@ export function installPhoneBar(host: UxmHost, hud: { plate: HTMLElement; tags: 
     if (nextBtn && nextBtn.parentElement !== actR) actR.append(nextBtn);
     const s = host.s();
     act.classList.toggle('has-next', !!nextBtn && !nextBtn.hidden);
+    // 印も主のキーも無いとき（チュートリアルの初め）は帯を出さない（新しい知らせのときだけ出る）
+    act.classList.toggle('is-empty', !!hud.tags.hidden && (!nextBtn || !!nextBtn.hidden));
     // B：札を開いているあいだ
     const box = sheet ? q<HTMLElement>(':scope > .isl-sheet-box', sheet) : null;
     const head = box ? q<HTMLElement>(':scope > .isl-sheet-head', box) : null;

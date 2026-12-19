@@ -1772,7 +1772,7 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     tip.replaceChildren();
     K.mineTip(ctx, 'skills', tip);
     // チュートリアル：開放できたら ✕ を光らせて、元の画面に戻ってもらう
-    wrap.closest('.isl-sheet')?.querySelector('.isl-sheet-head .isl-btn')?.classList.toggle('is-guide', !!only && K.has(s, only));
+    wrap.closest('.isl-sheet')?.querySelector('.isl-sheet-head > .isl-btn:last-child')?.classList.toggle('is-guide', !!only && K.has(s, only));
     // 選んでいるパネルのつながり・くわしい板
     if (V.sel && V.sel !== HQ && !nodes.has(V.sel)) V.sel = null;
     hlNow.id = '';

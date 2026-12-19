@@ -101,8 +101,36 @@ html.is-uxc #isl-ui .isl-news-list .isl-btn.isl-news-x {
   min-height: 44px;
 }
 
+html.is-uxc #isl-ui .ux-pop-x {
+  width: 44px;
+  min-width: 44px;
+}
+
+/* スマホ：全画面の札・窓の ✕ も、札の ✕ と同じ所（右の端から 10px・44×44）にそろえる */
+html.is-uxc #isl-ui.uxm-on.uxm-phone > .isl-sheet:has(.isl-tree) .isl-sheet-head > .isl-btn.ux-x {
+  margin-right: -8px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-news-list {
+  left: 4px;
+  width: calc(100% - 8px);
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-news-list .isl-news-list-head {
+  padding-right: 6px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxh-lsm.isl-modal {
+  padding: 4px;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxh-lsm-panel {
+  padding: 12px 4px 6px 6px;
+}
+html.is-uxc #isl-ui.uxm-on .uxh-lsm-x {
+  width: 44px;
+  min-width: 44px;
+}
+
 /* ==================================================================== A. 地図のとき（スマホ） */
 html.is-uxc #isl-ui .uxm-act,
+html.is-uxc #isl-ui .uxm-br,
 html.is-uxc #isl-ui .uxm-newskey,
 html.is-uxc #isl-ui .uxm-hudnext {
   display: none;
@@ -117,11 +145,17 @@ html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-hud {
 html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-gauge {
   flex: none;
 }
-html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-chip {
+/* 2 段に分ける：1 段目＝資金・売上・（一覧）・順位／2 段目＝★・（一覧）・日付・速さ（折り返しの区切り .uxm-br） */
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-br {
+  display: block;
   order: 1;
+  flex-basis: 100%;
+  height: 0;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone :is(.uxm-newskey, .uxm-chip, .uxm-date, .uxm-hudnext, .isl-speed) {
+  order: 2;
 }
 html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-newskey {
-  align-self: flex-end;
   position: relative;
   display: grid;
   place-items: center;
@@ -139,33 +173,46 @@ html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-newskey .ux-lamp {
 html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-newskey .ux-lamp:not(.is-on) {
   display: none;
 }
-html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-rank {
-  order: 0;
-}
 html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-date {
-  order: 3;
   min-width: 0;
 }
-html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-hudnext {
-  order: 4;
+/* スマホの日付は「1年 5/1」、止めているときは「停止中」（2 段目に ★・一覧・日付・速さが並ぶ）。380 未満は「5/1」。数字は縮めない */
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-date-txt .uxm-long {
+  display: none;
 }
-html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-hud .isl-speed {
-  order: 5;
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-date-txt .uxm-mid,
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-stop .uxm-short {
+  display: inline;
 }
-/* せまい幅（380 未満）：日付は短い書き方（5/1）。一覧のキーは 2 段目（★ の横）。数字は縮めない */
+/* 止めているあいだ：「停止中」は日付の下の行（目盛りの代わり） */
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-date-row {
+  flex-wrap: wrap;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-stop {
+  flex-basis: 100%;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-date.is-stop :is(.uxm-day, .uxm-month) {
+  display: none;
+}
+html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-stop .uxm-long {
+  display: none;
+}
 @media (max-width: 380px) {
-  html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-newskey {
-    order: 2;
-  }
   html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-chip > .uxm-face {
     padding: 0 2px;
   }
-  html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-date .uxm-long {
+  html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-date-txt .uxm-mid {
     display: none;
   }
-  html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-date .uxm-short {
+  html.is-uxc #isl-ui.uxm-on.uxm-phone .uxm-date-txt .uxm-short {
     display: inline;
   }
+}
+html.is-uxc.is-t130 #isl-ui.uxm-on.uxm-phone .uxm-date-txt .uxm-mid {
+  display: none;
+}
+html.is-uxc.is-t130 #isl-ui.uxm-on.uxm-phone .uxm-date-txt .uxm-short {
+  display: inline;
 }
 /* ニュースの帯：地図の上には常に出さない（流れは裏で続く。一覧は ★ の横のキー） */
 html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-news.uxm-ticker {
@@ -197,7 +244,8 @@ html.is-uxc #isl-ui.uxm-on.uxm-phone:not(.uxm-sheet) .uxm-act {
   background: var(--ux-k1);
   box-shadow: inset 0 0 0 2px var(--ux-k0), 0 2px 0 rgba(4, 6, 14, 0.5);
 }
-html.is-uxc #isl-ui.uxm-on.uxm-phone.is-placing .uxm-act {
+html.is-uxc #isl-ui.uxm-on.uxm-phone.is-placing .uxm-act,
+html.is-uxc #isl-ui.uxm-on.uxm-phone:not(.uxm-fresh) .uxm-act.is-empty {
   display: none;
 }
 html.is-uxc #isl-ui.uxm-on .uxm-act-l {
@@ -297,6 +345,15 @@ html.is-uxc #isl-ui.uxm-on .uxm-act .isl-next-month .isl-next-ic {
   width: 32px;
   height: 32px;
 }
+/* 建物の吹き出しを出しているあいだは、吹き出しの主の操作に琥珀の面を譲る（字と縁だけ琥珀の弱いキー） */
+html.is-uxc #isl-ui.uxm-on.uxm-popping .uxm-act .isl-next-month {
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-amber-lo), inset 0 -4px 0 var(--ux-k0);
+  color: var(--ux-amber);
+}
+html.is-uxc #isl-ui.uxm-on.uxm-popping .uxm-act .isl-next-month b {
+  color: var(--ux-amber);
+}
 /* 新しい知らせ（4 秒）：印の列の上に 1 行 */
 html.is-uxc #isl-ui.uxm-on .uxm-freshnews {
   grid-area: 1 / 1;
@@ -368,10 +425,6 @@ html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tab.is-ux-down .uxm-cap,
 html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tab.is-on .uxm-cap {
   transform: translateY(3px);
 }
-html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tab span.is-full,
-html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tab span.is-short {
-  font-size: 1rem;
-}
 html.is-uxc #isl-ui.uxm-on.uxm-phone .isl-tab .uxm-cap .ux-ico {
   width: 1.25rem;
   height: 1.25rem;
@@ -385,6 +438,7 @@ html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-hud {
   padding: 6px 8px;
 }
 html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-g-sales,
+html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-br,
 html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-rank,
 html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-chip,
 html.is-uxc #isl-ui.uxm-on.uxm-sheet .uxm-newskey,
@@ -572,4 +626,12 @@ html.is-uxc #isl-ui.uxm-on.uxm-sheet .isl-panel:not(:has(> .isl-goalgot:not([hid
 html.is-uxc #isl-ui.uxm-on.is-rail:has(> .isl-sheet) > .isl-next-month {
   right: 130px;
   z-index: 6;
+  /* 札の中の主の操作に琥珀の面を譲る（字と縁だけ琥珀の弱いキー） */
+  background: var(--ux-k1);
+  box-shadow: inset 0 0 0 2px var(--ux-amber-lo), inset 0 -8px 0 var(--ux-k0);
+  color: var(--ux-amber);
+  animation: none;
+}
+html.is-uxc #isl-ui.uxm-on.is-rail:has(> .isl-sheet) > .isl-next-month :is(b, small) {
+  color: var(--ux-amber);
 }
