@@ -23,6 +23,8 @@ function detect(): Lang {
 
 export const lang: Lang = detect();
 export const isEn = lang === 'en';
+// 束 Q（W5E）：ページの言語を html に書く（英語だけの幅の直し html[lang='en'] と、英語の単語の分け方 hyphens に使う）
+if (typeof document !== 'undefined') document.documentElement.lang = lang;
 
 /** Picks the text for the current language. */
 export const t = (ja: string, en: string): string => (isEn ? en : ja);

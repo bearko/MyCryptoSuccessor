@@ -324,7 +324,7 @@ function shopBox(s: P1State, uid: number): OrderBox {
   const sh = s.shops[uid];
   const nm = shopName(s, uid);
   const hero = sh?.staff ?? null;
-  const role = { icon: '🏪', text: t(`${nm}の店長`, `${nm} manager`) };
+  const role = { icon: '🏪', text: t(`${nm}の店長`, 'Shop manager') };
   const status = sh ? t(`今月の売上 ${fmt(sh.rev)}${sh.last ? `${SEP()}先月 ${fmt(sh.last.rev)}` : ''}`, `This month ${fmt(sh.rev)}${sh.last ? `${SEP()}last ${fmt(sh.last.rev)}` : ''}`) : '';
   const orders: Order[] = [];
   if (hero == null) orders.push({ k: 'clerk', label: t('担当を置く', 'Assign a manager'), sub: (sh?.part ?? 0) > 0 ? t('いまは従業員だけ', 'Staff only now') : t('売り場に人がいません', 'Nobody on the floor'), rec: true });
@@ -393,7 +393,7 @@ function workshopBox(s: P1State): OrderBox {
   const k = benchToChange(s);
   const sl = s.slots[k];
   const hero = sl?.worker ?? s.slots.find((x) => x.worker != null)?.worker ?? null;
-  const role = { icon: '🔨', text: t('工房の職人', 'Workshop crafter') };
+  const role = { icon: '🔨', text: t('工房の職人', 'Crafter') };
   const status = t(`今月 ${s.ws.made} 個作った${SEP()}作業台 ${s.slots.length}`, `${s.ws.made} made this month${SEP()}${s.slots.length} benches`);
   const orders: Order[] = [];
   const free = s.slots.findIndex((x) => x.worker == null);
