@@ -6018,6 +6018,8 @@ export interface StageCap {
   why?: 'demand' | 'capacity';
   demand?: number;
   capacity?: number;
+  /** ① 調達だけ（束 Q・W3B）：手で決めた月の量で減っているとき、自動の量なら流せる数（詰まりの判定はこちらで見る） */
+  auto?: number;
 }
 
 /** 作業台の体制で、ひと月に作れる商品の数と、そのとき要る素材 */
@@ -6520,13 +6522,23 @@ function stageCaps0(s: P1State, exact = false, noSell = false): Record<Stage, St
     // 段 UI5a：交代要員（2 人目の調達係）がいれば、1 人目が休む日も出られる（稼働率は合わせて 1 まで）
     if (total > 0) f = Math.min(1, procCap(s) / total, buyMonthAll(s) / total);
   }
+  // 束 Q（W3B）：手で決めた月の量（「売れる数に合わせる」）で減っている分は、調達の力の細さではない。自動の量のときの数も数えておく（bottleneck が使う）
+  let auto = Infinity;
+  let manual = false;
   for (const [m, q] of Object.entries(plan.need)) {
-    const have = buyer ? (hasRoute(s, m as Mat) && pm.some((o) => o.m === m) ? procQty(s, m as Mat, fu) * f : 0) : s.mats[m as Mat] ?? 0;
+    const on = !!buyer && hasRoute(s, m as Mat) && pm.some((o) => o.m === m);
+    const have = buyer ? (on ? procQty(s, m as Mat, fu) * f : 0) : s.mats[m as Mat] ?? 0;
     ratio = Math.min(ratio, (q ?? 0) > 0 ? have / (q ?? 1) : Infinity);
+    const pq = s.proc.qty[m as Mat];
+    if (on && pq && !pq.auto) manual = true;
+    const a = on && pq && !pq.auto ? Math.max(have, (fu()[m as Mat] ?? 0) * f) : have;
+    auto = Math.min(auto, (q ?? 0) > 0 ? a / (q ?? 1) : Infinity);
   }
   if (!Number.isFinite(ratio)) ratio = plan.units > 0 ? 1 : 0;
+  if (!Number.isFinite(auto)) auto = ratio;
   // 調達係がいないときは手元の素材ぶんだけ（あと 3 日ぶんを切ったら止まっている扱い）
-  const buy = { perMonth: R(plan.units * ratio), stopped: !buyer && ratio * DAYS < 3 };
+  const buy: StageCap = { perMonth: R(plan.units * ratio), stopped: !buyer && ratio * DAYS < 3 };
+  if (manual && auto > ratio) buy.auto = R(plan.units * auto);
   const craft = { perMonth: R(plan.units), stopped: !s.slots.some((sl) => sl.worker != null && sl.sku) };
   // 物流：運搬係ごとに（稼働率 × ひと月の往復の回数 × 1 往復で運べる数）
   const haulers = s.staff.filter((x) => x.task === 'transport');
@@ -6563,8 +6575,11 @@ export function bottleneck(c: Record<Stage, StageCap>): Stage {
   if (stopped) return stopped;
   // 同じ細さなら、調達より製造・販売を指す（調達係がいると調達の棒は製造と同じ長さになるので、調達が「詰まり」と出がち）
   const pref: Stage[] = ['craft', 'sell', 'haul', 'buy'];
-  const min = Math.min(...order.map((k) => c[k].perMonth));
-  return pref.find((k) => c[k].perMonth <= min + 1e-9) ?? order[0];
+  // 束 Q（W3B）：調達を「売れる数に合わせた」ぶんは、詰まりに数えない（合わせると調達の棒が販売より短くなり、案内が調達・物流の手ばかり出して、
+  // お店や棚を増やす手が出なかった。案内に従う人がヤツカノタウンで売上 25 万 G のまま 2 年止まった）。量が足りなくなれば「合わせ直す」の止まりの手が出る
+  const len = (k: Stage) => (k === 'buy' && c.buy.auto != null ? c.buy.auto : c[k].perMonth);
+  const min = Math.min(...order.map(len));
+  return pref.find((k) => len(k) <= min + 1e-9) ?? order[0];
 }
 
 /**

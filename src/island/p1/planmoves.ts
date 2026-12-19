@@ -260,11 +260,13 @@ export function stallNow(s: P1State): Stall | null {
 }
 
 /** 棚がからのお店（売り場に人がいて、並べる品も決まっているのに、どの棚の品も 1 個も無い）があるか */
-export function dryShop(s: P1State): boolean {
+export function dryShop(s: P1State, atWs = false): boolean {
   return myShops(s).some((b) => {
     const sh = s.shops[b.uid];
     if (!sh || (sh.staff == null && sh.part <= 0) || !sh.shelves.some((x) => x)) return false;
-    return sh.shelves.every((x) => !x || (sh.shelf[x] ?? 0) + (sh.storage[x] ?? 0) <= 0);
+    if (!sh.shelves.every((x) => !x || (sh.shelf[x] ?? 0) + (sh.storage[x] ?? 0) <= 0)) return false;
+    // atWs：その棚の品が工房にある（運べば並ぶ）お店だけ。作られなくなった品の棚は、運んでも並ばない（販売の手：並べ替え）
+    return !atWs || sh.shelves.some((x) => !!x && (s.stock[x] ?? 0) > 0);
   });
 }
 /**
@@ -285,7 +287,9 @@ export function realJam(s: P1State): Stage {
     for (const x of sh?.shelves ?? []) if (x) inShops += (sh.shelf[x] ?? 0) + (sh.storage[x] ?? 0);
   }
   const atWs = Object.values(s.stock).reduce<number>((a, n) => a + (n ?? 0), 0);
-  if (atWs >= unitsX(20) && dryShop(s)) return 'haul';
+  // 束 Q（W3B）：棚の品が工房にあるときだけ（前は、作られなくなった品の棚のお店が 1 軒あると、毎月「物流が細い」になり、
+  // 案内が物流のパネルばかり出した。案内に従う人がヤツカノタウンで売上 25 万 G のまま止まった原因の 1 つ）
+  if (atWs >= unitsX(20) && dryShop(s, true)) return 'haul';
   if (bn === 'sell') return bn;
   return inShops >= day * 7 && inShops + atWs >= day * 15 ? 'sell' : bn;
 }
