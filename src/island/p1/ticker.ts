@@ -10,7 +10,7 @@
  * - 段 N2：1 件ごとに種類のアイコン（💰 売上・📦 物流・⭐ 人事・🏗 建築・📣 宣伝・⚠ 困りごと）。困りごとは注意色。
  * - 会話・カード・提案書・会議などの窓・流れの案内・発掘の画面のあいだは止める（窓の暗幕の下で、続きから流す）。時間を止めていても流し続ける。
  * - 帯を押すと、最近の 20 件の一覧（日付つき）。一覧を開いているあいだも止める。PC はマウスを乗せているあいだ止める。
- * - prefers-reduced-motion では流さず、1 件ずつ切り替えて出す。
+ * - 動きを減らす（新しい画面では設定の is-calm＝自動・入・切。今の画面では端末の設定）では流さず、1 件ずつ切り替えて出す。
  * - 段 UX1（C-11）：**常に見出しを流す**。たまっている知らせが無いときは、一覧（最近 20 件）の見出しを古い順に繰り返し流し続ける
  *   （前は「▸ 最近のニュース N 件（押すと一覧）」の待機の文で、タップしないと中身が見えなかった）。新しい知らせはいま流れている文のあとに
  *   割り込み、また繰り返しに戻る。一覧が空（ゲームの最初）のときだけ「ニュースはまだありません」を流す。
@@ -186,6 +186,8 @@ export function makeTicker(root: HTMLElement, hooks: TickerHooks): Ticker {
   let raf = 0;
   let last = 0;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  /** 動きを減らすか：新しい画面（is-uxc）では設定の is-calm（自動＝端末の設定・入・切）1 つに従う。今の画面では端末の設定（所見 R5-17） */
+  const calm = () => (document.documentElement.classList.contains('is-uxc') ? document.documentElement.classList.contains('is-calm') : reduce.matches);
   /** 1 件ずつ切り替える（動きを減らす設定）：いま出している知らせと、次へ切り替える時刻 */
   let still: { text: string; until: number } | null = null;
   let stillTimer = 0;
@@ -263,7 +265,7 @@ export function makeTicker(root: HTMLElement, hooks: TickerHooks): Ticker {
     kick();
   }
   function kick() {
-    if (reduce.matches) return stepStill();
+    if (calm()) return stepStill();
     if (raf) return;
     raf = requestAnimationFrame((now) => {
       if (!last || now - last > 200) last = now;
@@ -276,6 +278,13 @@ export function makeTicker(root: HTMLElement, hooks: TickerHooks): Ticker {
     if (stillTimer) return;
     const tick = () => {
       stillTimer = 0;
+      // 動きを減らすのをやめた：流す形へ戻す
+      if (!calm()) {
+        for (const it of onBand.splice(0)) it.el.remove();
+        still = null;
+        kick();
+        return;
+      }
       if (!el.isConnected) {
         stillTimer = window.setTimeout(tick, 300);
         return;
@@ -406,11 +415,19 @@ export function makeTicker(root: HTMLElement, hooks: TickerHooks): Ticker {
     hover = false;
     kick();
   });
-  reduce.addEventListener?.('change', () => {
+  const reCalm = () => {
     for (const it of onBand.splice(0)) it.el.remove();
     still = null;
     kick();
-  });
+  };
+  reduce.addEventListener?.('change', reCalm);
+  // ゲームの設定の「動きを減らす」（<html> の is-calm）が替わったときも、すぐ切り替える
+  let wasCalm = calm();
+  new MutationObserver(() => {
+    if (calm() === wasCalm) return;
+    wasCalm = calm();
+    reCalm();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   relabel();
   return { el, push, list: () => hist.slice(0, NEWS_LIST), waiting: () => queue.length, openList, closeList, relabel };

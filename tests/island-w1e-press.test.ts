@@ -60,3 +60,16 @@ describe('束 Q・W1E（R5-16）：振動の入り切りと、振動を足した
     expect(src('uix/screens/dig.ts')).toContain('if (list.length) vibrate(6);');
   });
 });
+
+describe('束 Q・W1E（R5-17）：動きを減らすは 1 つ（新しい画面では is-calm）', () => {
+  it('本体の 5 か所は、is-uxc のときは is-calm を見て、端末の設定を直接見ない', () => {
+    for (const f of ['p1/ticker.ts', 'p1/render.ts', 'p1/slideui.ts', 'p1/main.ts', 'fx/layer.ts']) {
+      const src = readFileSync(new URL(`../src/island/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+      for (const line of src.split('\n').filter((l) => l.includes("prefers-reduced-motion"))) {
+        if (f === 'p1/ticker.ts' && /const reduce = matchMedia/.test(line)) continue;
+        expect(line, f).toMatch(/is-uxc'\) \? document\.documentElement\.classList\.contains\('is-calm'\)/);
+      }
+    }
+    expect(readFileSync(new URL('../src/island/p1/ticker.ts', import.meta.url), 'utf8')).toMatch(/const calm = \(\) => \(document\.documentElement\.classList\.contains\('is-uxc'\) \? document\.documentElement\.classList\.contains\('is-calm'\) : reduce\.matches\)/);
+  });
+});
