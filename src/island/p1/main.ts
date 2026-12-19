@@ -170,7 +170,7 @@ import { openOrg } from './orgui';
 import { openSkills } from './tree';
 import { goalSeen, goalStep } from './goal';
 import { openSide } from './side';
-import { resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
+import { opensFirst, resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
 import { openGrowth } from './growthui';
 import { openCharisma } from './hrui';
 import { openGa, openTax } from './acctui';
@@ -1025,6 +1025,13 @@ function pickMenu(m: Menu) {
     return;
   }
   const first = target ?? subsOf(m).find((x) => !needsOff(x) && !subLocked(m, x.key)) ?? subsOf(m)[0];
+  // 全画面の札（スキルツリー）は最初に開かない：サブタブの行（建築・ランド・決算書・受け箱）を覆って、ほかへ行けなくなる（束 Q：R1-05）
+  if (!target && !opensFirst(first.key)) {
+    closeSheet();
+    sfx.play('tap');
+    renderAll();
+    return;
+  }
   openSub(first);
 }
 
@@ -2965,7 +2972,7 @@ function tutGo(go: TutGo) {
   else if (go === 'ranking') goSub('marketing', 'ranking');
   else if (go === 'buy') goSub('logistics', 'buy');
   else if (go === 'scm') goSub('logistics', 'flow');
-  else if (go === 'skills') pickMenu('strategy');
+  else if (go === 'skills') goSub('strategy', 'tree');
   renderAll();
 }
 
