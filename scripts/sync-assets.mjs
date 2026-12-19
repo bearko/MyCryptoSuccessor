@@ -232,6 +232,8 @@ const windowView = windowCrop('Image/Backgrounds/1056.png', 'default');
 const FILES = [
   'Image/Characters/navi_ain_speak_00_talk.png',
   'Image/Characters/navi_ain_cross_01_smile.png',
+  // The guide's faces in conversations (src/island/uix/screens/talk.ts MINE_FACE) and the mouth/blink frames of the talking pose
+  ...['01_arms_crossed', '02_both_arms_up', '03_wave', '04_hands_to_face', '05_wink', '06_smile', '08_sparkle', '09_cry', '10_teary', 'greeting_02_greet', 'speak_01_talk', 'speak_02_blink'].map((f) => `Image/Characters/navi_ain_${f}.png`),
   'Image/CraftBackgrounds/Base/100.webp',
   'Image/CraftBackgrounds/Base/200.gif',
   'Image/CraftBackgrounds/Stages/201.gif',

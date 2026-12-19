@@ -37,7 +37,15 @@ export interface TutPage {
   el?: () => HTMLElement;
   /** 段 UI4：話す人が使者（ランドの id。顔は仮の絵＝ランドの色と紋、名前は role） */
   crest?: string;
+  /** 束 Q（W2B）：マインちゃんの表情（気持ちに合わせて選ぶ。無ければ、最後の枚は笑顔・ほかは話す絵） */
+  face?: MineFace;
+  /** 束 Q（W2B）：名前と絵を指定した人（役人・他社の店主など）。img：絵のパス（public からの）か、ヒーローの id（その絵を借りる） */
+  npc?: { name: string; img: string | number; role?: string };
+  /** 束 Q（W2B）：「とばす」がここで止まる（大事な選択・見せたい 1 枚）。button・focus のある枚でも止まる */
+  stop?: boolean;
 }
+/** 束 Q（W2B）：マインちゃんの表情の名前（絵は uix/screens/talk.ts の MINE_FACE。素材は scripts/sync-assets.mjs で配る） */
+export type MineFace = 'talk' | 'smile' | 'cross' | 'up' | 'wave' | 'face' | 'wink' | 'joy' | 'sparkle' | 'cry' | 'teary' | 'greet';
 
 export interface TutStep {
   id: string;
