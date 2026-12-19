@@ -35,7 +35,7 @@ export const titleMode = (v: Pick<TitleView, 'cont'>): 'start' | 'continue' => (
 export const creditLines = (): string[] => [
   t('ヒーロー・エクステ・背景・アイコン・ランドの絵・音：My Crypto Heroes（© MCH Co.,Ltd.）', 'Heroes, extensions, backgrounds, icons, land art and sounds: My Crypto Heroes (© MCH Co.,Ltd.)'),
   t('マインちゃんのドット絵：こじもこ', 'Mine-chan pixel art: こじもこ'), // i18n-ja（作者の名前はそのまま）
-  t('書体：DotGothic16・Jersey 10（SIL Open Font License 1.1）', 'Fonts: DotGothic16, Jersey 10 (SIL Open Font License 1.1)'),
+  t('数字の書体：Jersey 10（SIL Open Font License 1.1）', 'Numeral font: Jersey 10 (SIL Open Font License 1.1)'),
   t('本作は、MCH デザインガイドラインに従った非公式の二次創作です（非営利）。', 'This is an unofficial, non-commercial fan work made under the MCH design guideline.'),
 ];
 

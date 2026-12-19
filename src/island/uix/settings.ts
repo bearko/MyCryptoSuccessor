@@ -1,6 +1,6 @@
 /**
  * 段 UIX1a：設定の画面に足す欄（入のときだけ出る。docs/ISLAND_UIX.md「設定」）：
- * 文字の大きさ（100・115・130%）・動きを減らす（自動／入／切）・色の組み合わせ・吹き出しの速さ・走査線。
+ * 文字の大きさ（100・115・130%）・動きを減らす（自動／入／切）・色の組み合わせ・吹き出しの速さ（走査線は束 R でやめた）。
  * 音量の欄は音の土台の段（UIX1s）が足す。
  */
 import { t } from '../../i18n';
@@ -34,7 +34,6 @@ export function renderUxSettings(body: HTMLElement) {
   const calmNote = () => (isCalm() && prefs.calm === 'auto' ? t('端末の設定で、動きを減らしています', 'Your device asks for reduced motion') : t('揺れ・光・幕・粒を止めます（淡い切り替えだけ）', 'Stops shakes, glints, wipes and particles'));
   const note = el('p.ux-set-note.ux-t-dim', calmNote());
   const cvd = uxToggle({ label: t('色覚に配慮した色', 'Colour-vision friendly'), value: prefs.cvd, onChange: (v) => setPrefs({ cvd: v }) });
-  const crt = uxToggle({ label: t('走査線', 'Scanlines'), value: prefs.crt, onChange: (v) => setPrefs({ crt: v }) });
   const buzz = uxToggle({ label: t('振動', 'Vibration'), value: prefs.buzz, onChange: (v) => setPrefs({ buzz: v }) });
   const sample = el(
     'div.ux-set-sample',
@@ -61,7 +60,6 @@ export function renderUxSettings(body: HTMLElement) {
       row(t('色覚に配慮', 'Colour vision'), cvd.el),
       sample,
       row(t('吹き出しの速さ', 'Speech speed'), seg<UxPrefs['talk']>(t('吹き出しの速さ', 'Speech speed'), [[1, t('ゆっくり', 'Slow')], [2, t('ふつう', 'Normal')], [3, t('はやい', 'Fast')], [4, t('すぐ', 'Instant')]], prefs.talk, (v) => setPrefs({ talk: v }))),
-      row(t('走査線', 'Scanlines'), crt.el, t('画面の横線とにじみ（重いときは自動で切れます）', 'Screen lines and colour bleed (turned off automatically on slow devices)')),
       row(
         t('演出の長さ', 'Effect length'),
         seg<UxPrefs['cut']>(t('演出の長さ', 'Effect length'), [['normal', t('ふつう', 'Normal')], ['short', t('短く', 'Short')]], prefs.cut, (v) => setPrefs({ cut: v })),

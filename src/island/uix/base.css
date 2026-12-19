@@ -8,14 +8,19 @@ html.is-uxc *::after {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 書体：ドットの字。太字の重ね描き（合成）はさせず、強調は 1px の影で太らせる */
+/* 書体（束 R・読みやすさ）：日本語は端末のなめらかなゴシック体。強調は太字（端末に太字が無ければ合成でよい） */
 html.is-uxc,
 html.is-uxc body.isl {
   font-family: var(--ux-jp);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'palt' 0;
+}
+/* 数字と英字の札（ドットの書体）は、なめらかにしない */
+html.is-uxc .ux-num {
   -webkit-font-smoothing: none;
-  font-smooth: never;
   font-synthesis: none;
-  text-rendering: optimizeSpeed;
 }
 html.is-uxc button,
 html.is-uxc input,
@@ -28,8 +33,7 @@ html.is-uxc h2,
 html.is-uxc h3,
 html.is-uxc h4,
 html.is-uxc th {
-  font-weight: 400;
-  text-shadow: 1px 0 currentColor;
+  font-weight: 700;
 }
 
 /* いまの画面の色の変数を、管制卓の色へ寄せる（まだ移していない画面も、同じ色の組で出る） */

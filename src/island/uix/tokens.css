@@ -26,9 +26,11 @@ html.is-uxc {
   --ux-white: #fffdf3;
   --ux-sea: #2f6fae;
 
-  /* 書体：日本語は DotGothic16、数字と英字は Jersey 10（読めるまでは、いまの書体で出る） */
-  --ux-jp: 'DotGothic16', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', 'Meiryo', system-ui, sans-serif;
-  --ux-num: 'Jersey 10', 'DotGothic16', monospace;
+  /* 書体（束 R・読みやすさ）：日本語は端末のなめらかなゴシック体、数字と英字の札は Jersey 10（ドット）。
+     16 ドットの日本語の書体は、端末の画素の比が 2.75 のような端数だと線の太さがそろわず、漢字が潰れて見えたのでやめた
+     （docs/ISLAND_UIX.md「書体」）。数字の書体に無い字（万・位・月 など）も、なめらかな書体で出る */
+  --ux-jp: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'BIZ UDPGothic', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', system-ui, sans-serif;
+  --ux-num: 'Jersey 10', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'BIZ UDPGothic', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', system-ui, sans-serif;
   /* 升目：寸法・余白・縁はすべて 2px の倍数 */
   --ux-u: 2px;
   /* 字の段：16px の整数倍を基本にする（最小 16px）。見出しだけ 1.5 倍 */

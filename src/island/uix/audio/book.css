@@ -31,7 +31,7 @@ body.uxs-on #isl-ui {
   margin: 0 auto;
   padding: 16px 16px 48px;
   color: #fffdf3;
-  font: 16px/1.5 'DotGothic16', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', monospace;
+  font: 16px/1.5 var(--ux-jp, 'Hiragino Sans', 'Noto Sans JP', sans-serif);
   -webkit-user-select: none;
   user-select: none;
 }

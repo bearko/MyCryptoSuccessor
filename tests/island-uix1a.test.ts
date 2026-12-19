@@ -440,9 +440,11 @@ describe('動きを減らす（設定と端末の設定の両方で止まる）'
     expect(calmOf('off', true)).toBe(false);
   });
   it('設定のはじめの値と、壊れた値の直し方', () => {
-    expect(PREFS_DEF).toEqual({ text: 100, calm: 'auto', cvd: false, talk: 2, crt: true, buzz: true, cut: 'normal' });
+    // 束 R（読みやすさ）：走査線はやめた。crt はいつも false（前に「入」で覚えた値も読まない）
+    expect(PREFS_DEF).toEqual({ text: 100, calm: 'auto', cvd: false, talk: 2, crt: false, buzz: true, cut: 'normal' });
     expect(cleanPrefs(null)).toEqual(PREFS_DEF);
     expect(cleanPrefs({ text: 999, calm: 'x', cvd: 1, talk: 9, crt: 0, buzz: 0 })).toEqual(PREFS_DEF);
+    expect(cleanPrefs({ crt: true }).crt).toBe(false);
     expect(cleanPrefs({ text: 130, calm: 'on', cvd: true, talk: 4, crt: false, buzz: false, cut: 'short' })).toEqual({ text: 130, calm: 'on', cvd: true, talk: 4, crt: false, buzz: false, cut: 'short' });
     // 吹き出しの速さ：すぐ（4）は 1 字ずつ出さない
     expect(TALK_CPS[4]).toBe(0);
