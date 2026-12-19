@@ -116,6 +116,7 @@ import {
   type Stats,
   type Task,
   SIDE,
+  grantOf,
   MARKET,
   copyCapOf,
   DEPOT,
@@ -435,6 +436,8 @@ export interface Report {
   evYen?: number;
   /** 外交（段 UI4。Epic の町）：交易で届けた数と売上・足りなかった数と罰・依頼の達成と期限切れ */
   dip?: DipMonth;
+  /** 資金の底（束 Q・R2-04）：この月の締めで出た、ランドのつなぎの支度金（G。1 町につき 1 回） */
+  bridge?: number;
   /** カスタマーサポートと炎上（段 G。Uncommon 以上の町の報告だけ）：問い合わせ・返事・期限切れ・満足度・炎上のおそれ・炎上 */
   cs?: CsReport;
   /** 法務（段 H2）：成立した買収・引き継いだ商売の売上・特許（審査が終わった・切れた・止めた追随・使用料）・裁判・仕入れの契約で安くなったぶん */
@@ -620,6 +623,9 @@ export interface P1State {
   /** 関所の通行料を払って開通したか */
   gateOpen?: boolean;
   /** このセクタ（ランドセクタの id とランク）。以前のセーブは c1・C */
+  /** 資金の底（束 Q・R2-04）：ランドのつなぎの支度金が出た町（1 町につき 1 回）・立て直しの札を最後に出した月（s.reports.length。以前のセーブには無い） */
+  bridged?: string[];
+  rescueAt?: number;
   sector?: string;
   /** このセクタに来た日（開業準備の日数を数える） */
   arrived?: number;
@@ -4786,6 +4792,8 @@ export function endMonth(s: P1State): Report {
   s.money -= upkeep + wages;
   spend(s, 'upkeep', upkeep);
   spend(s, 'wages', wages);
+  // 資金の底（束 Q・R2-04）：その町のランクの支度金より下がったら、ランドのつなぎの支度金で 0 G に戻す（1 町につき 1 回。RESCUE）
+  const bridge = bridgeOf(s);
   // 法務（段 H2）：引き継いだ商売の今月の売上（買った店のエクステ以外の売上。商品ごとの売上の内訳には入れない）
   // 外交（段 UI4。Epic の町）：交易の約束の数を工房の在庫から届ける（売上に入れる。商品ごとの内訳には入れない）
   const traded = tradeClose(s);
@@ -5048,7 +5056,18 @@ export function endMonth(s: P1State): Report {
   if (st && (!f || f.made + f.sold === 0)) report.stall = st;
   // 月次 PDCA：来月の見込み（売上・利益）
   if (has(s, 'pdca')) report.forecast = forecastNext(s, report);
+  if (bridge) report.bridge = bridge;
   return report;
+}
+/** ランドのつなぎの支度金（R2-04）：資金が grantOf(ランク) より下がっていて、この町でまだ出ていなければ 0 G に戻し、出した額を返す */
+export function bridgeOf(s: P1State): number {
+  const at = s.sector ?? 'c1';
+  if (s.money >= -grantOf(s.tier ?? 'C') || s.bridged?.includes(at)) return 0;
+  const g = Math.round(-s.money);
+  s.money = 0;
+  (s.bridged ??= []).push(at);
+  book(s, 'grant', g);
+  return g;
 }
 
 /** 被災した町の復興の進み（ほかのセクタ。月次報告の「🏗 復興」の行・ランドマップの札）。廃墟が残っている町と、先月に直し終えた町 */

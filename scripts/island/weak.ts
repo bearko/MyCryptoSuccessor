@@ -25,6 +25,7 @@ import { benchToChange, lowMat } from '../../src/island/p1/orders';
 import { storeFix } from '../../src/island/p1/stock';
 import { bestReply, reply } from '../../src/island/p1/cs';
 import { MEET_IDLE_DAYS } from '../../src/island/p1/digmeet';
+import { closeShop, dumpPool, rescueDue, rescueOf, sideTarget } from '../../src/island/p1/rescue';
 import {
   accept,
   adCost,
@@ -61,6 +62,7 @@ import {
   openRing,
   order,
   permitFee,
+  poolFree,
   present,
   presentLock,
   recipeOf,
@@ -610,6 +612,8 @@ export interface WeakOpts {
   monthCap?: number;
   /** idle：この月数だけ何もしないで、そのあと guided に替える（立ち直れるか）。無ければ最後まで何もしない */
   wake?: number;
+  /** 立て直しの札（R2-04）に従わない（比べるため） */
+  noRescue?: boolean;
   /** guided：ひと月の手の数（既定 2：いちばんの改善案 1・地図の印 1） */
   perMonth?: number;
   /** guided：ひと月の発掘作業の回数（既定 1。0 で掘らない） */
@@ -636,6 +640,24 @@ export interface WeakOpts {
   dbg?: (s: P1State) => void;
   /** 調べもの：毎日（その日の手を打ったあと・日を進める前） */
   trace?: (s: P1State, moves: string[]) => void;
+}
+
+/**
+ * 立て直しの札（束 Q・R2-04。p1/rescue.ts。資金が 0 未満の月に、月 1 回出る）に従う：手空きの人をバイトへ（いなければ札のいちばん上の 1 人）・
+ * 札に出た売上 0 のお店を閉める・置き場所がいっぱいなら素材と商品を手放す。資金が SIDE.rescue の 2 倍に戻ったらバイトから戻す（札は戻す時を言わないので、ここは道具の判断）
+ */
+export function followRescue(s: P1State): string[] {
+  const out: string[] = [];
+  if (s.money > SIDE.rescue * 2) for (const st of s.staff.filter((x) => x.task === 'side')) if (assign(s, st.hero, null) == null) out.push('rescue:バイトから戻す');
+  if (!rescueDue(s)) return out;
+  const r = rescueOf(s);
+  const to = sideTarget(s);
+  if (!r) return out;
+  const idle = r.side.filter((x) => x.idle);
+  for (const x of idle.length ? idle : r.side.slice(0, 1)) if (to && assign(s, x.hero, 'side', to) == null) out.push('rescue:バイト');
+  for (const x of r.shops) if (closeShop(s, x.uid) == null) out.push('rescue:閉店');
+  if (poolFree(s) <= 0) for (const w of ['mats', 'goods'] as const) if (dumpPool(s, w) > 0) out.push(`rescue:手放す(${w})`);
+  return out;
 }
 
 export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {}): WeakRun {
@@ -770,6 +792,12 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
       }
       // バイトから戻す：資金が戻ったら（会話は 1 回だけなので、戻す判断は自分で）
       if (s.money > SIDE.rescue * 2) for (const st of s.staff.filter((x) => x.task === 'side')) assign(s, st.hero, null);
+      // 立て直しの札（R2-04。資金が 0 未満の月に 1 回。手の数に入れない：会話のボタンと同じ）
+      if (monthEnd && s.flags.side && !o.noRescue)
+        for (const x of followRescue(s)) {
+          moves.push(x);
+          count('rescue');
+        }
       for (const tier of ringsDue(s)) openRing(s, tier);
       // 依頼：受ける・受け取る（費用なし。手の数に入れない）
       for (const m of MISSIONS) if (s.missions[m.id] === 'done' && claim(s, m.id) == null) moves.push(`mission:受け取る(${m.id})`);
@@ -1012,6 +1040,8 @@ export function runNormal(variant: ClumsyId | 'real' | null, seed: number, o: We
       if (o.noCopy || o.copyCap != null) dropCopies(s, o.noCopy ? 0 : o.copyCap);
       // 変種は、実際のゲームと同じく見習い期間を終えた状態で回す（棚は製造に合わせて自動で並ぶ・地図の印が出る）
       if (real && typeof s.tut === 'number' && s.tut < 99) s.tut = 99;
+      // 変種（通常から手を抜いた人）も、実際のゲームと同じく立て直しの札に従う（R2-04）
+      if (variant !== null && variant !== 'real' && !o.noRescue) moves.push(...followRescue(s));
       if (sector !== cur) {
         cur = sector;
         best = newBest();
