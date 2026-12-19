@@ -65,8 +65,8 @@ describe('段 N2：ニュースの束ね', () => {
     expect(newsSpeed(true, 99)).toBeCloseTo(160, 5);
   });
 
-  it('種類のアイコンは 6 つ。「NEWS」の札の光（newsFx）は無い', () => {
-    expect(Object.keys(NEWS_ICON).sort()).toEqual(['build', 'hr', 'logi', 'promo', 'sale', 'trouble']);
+  it('種類のアイコンは 7 つ（束 Q・W3A で「町の声」voice を足した）。「NEWS」の札の光（newsFx）は無い', () => {
+    expect(Object.keys(NEWS_ICON).sort()).toEqual(['build', 'hr', 'logi', 'promo', 'sale', 'trouble', 'voice']);
     const src = readFileSync('src/island/p1/main.ts', 'utf8');
     expect(src).not.toMatch(/function newsFx|newsFx\(/);
     // 困りごと（店長が休みで閉まった・依頼の期限切れ・ブランド力が下がった）は trouble
