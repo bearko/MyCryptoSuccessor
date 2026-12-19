@@ -14,6 +14,7 @@ import { DELEG, DEPT, DEPTS, type DeptId } from './data';
 import { deptLevel, menuDepts } from './dept';
 import { actName, headDepts, headLeft, headOf, heroNm, type Proposal } from './deleg';
 import { headsOpen } from './stage';
+import { rareStaged } from './unlock';
 import { cardInbox, hireOffer, inTutorial, sayOf, type Card } from './card';
 import { moraleAvg, wantsToQuit } from './hr';
 import { say, toneOf, type Tone } from './persona';
@@ -200,7 +201,7 @@ export function hireCard(s: P1State): Card | null {
  */
 export function headTalkDue(s: P1State): DeptId | null {
   // 段 L0：部長を置けるのは Rare の町から（それまでは出さない）
-  if (inTutorial(s) || s.flags.headTalk || s.flags.rare || headDepts(s).length || !headsOpen(s)) return null; // 束 Q（W3C）：Rare を 3 回で開く会社は、解放の札（unlockui.ts）
+  if (inTutorial(s) || s.flags.headTalk || rareStaged(s) || headDepts(s).length || !headsOpen(s)) return null; // 束 Q（W3C）：Rare を 3 回で開く会社は、解放の札（unlockui.ts）
   const open = menuDepts(s);
   return DEPTS.find((d) => d.id !== 'strategy' && open.includes(d.id) && deptLevel(s, d.id) >= DELEG.headAt)?.id ?? null;
 }

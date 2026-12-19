@@ -45,6 +45,9 @@ import { deserializeP1, fxSum, gainSkill, newP1, serializeP1, skillLock, type P1
 import { runOnce, withoutPol } from '../scripts/island/sim';
 import { TALK_MAX, talkLen } from '../src/island/p1/mine';
 import { loadVoice } from '../src/island/p1/voice';
+import { RARE_OFF } from '../src/island/p1/unlock';
+// 束 Q（W3C）：この仕組みは、Rare に着いた日に全部開く形で確かめる（3 回に分ける開き方は tests/island-w3c-unlock.test.ts）
+RARE_OFF.on = true;
 
 /** 通常の自動プレイで、Rare の町に着いて 2 回目の締めのあとの写し（部長が予算で動いている・会議が始まっている） */
 let rare = '';

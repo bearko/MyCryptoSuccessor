@@ -28,6 +28,10 @@ export const RARE_ALL_DAYS = 6 * MONTH;
 export const RARE_SEATS: Record<1 | 2, number> = { 1: 3, 2: 6 };
 
 export type RareStep = 0 | 1 | 2 | 3;
+/** 止める（段 I1・I2・K の仕組みのテストと比べる計測）：止めると、Rare に着いた日に全部開く（前と同じ） */
+export const RARE_OFF = { on: false };
+/** この会社は Rare を 3 回で開くか（記録があり、止めていない） */
+export const rareStaged = (s: { flags?: { rare?: RareRec } }) => !RARE_OFF.on && !!s.flags?.rare;
 /** 記録（s.flags.rare） */
 export interface RareRec {
   /** はじめて Rare の町に出店した日（会社の日） */
@@ -63,7 +67,7 @@ export function rareStep(s: Src): RareStep {
   if (top < 2) return 0;
   if (top > 2) return 3;
   const r = s.flags?.rare;
-  if (!r) return 3;
+  if (!r || RARE_OFF.on) return 3;
   if (s.day >= rareAllDay(r.at) || rareWon(s)) return 3;
   if (s.day >= rareQDay(r.at)) return 2;
   return 1;
@@ -128,7 +132,7 @@ export function rareArrive(s: Src & { flags: { rare?: RareRec } }, target: strin
 /** まだ知らせていない段（無ければ 0）。知らせたら rareSeen */
 export function rareNews(s: Src): RareStep {
   const r = s.flags?.rare;
-  if (!r) return 0;
+  if (!r || RARE_OFF.on) return 0;
   const k = rareStep(s);
   return k > (r.seen ?? 0) ? k : 0;
 }
