@@ -1030,8 +1030,9 @@ function pickMenu(m: Menu) {
     return;
   }
   const first = target ?? subsOf(m).find((x) => !needsOff(x) && !subLocked(m, x.key)) ?? subsOf(m)[0];
-  // 全画面の札（スキルツリー）は最初に開かない：サブタブの行（建築・ランド・決算書・受け箱）を覆って、ほかへ行けなくなる（束 Q：R1-05）
-  if (!target && !opensFirst(first.key)) {
+  // 全画面の札（スキルツリー）は最初に開かない：サブタブの行（建築・ランド・決算書・受け箱）を覆って、ほかへ行けなくなる（束 Q：R1-05）。
+  // チュートリアルのあいだは今までどおり（「スキルツリーを開く」の段は、経営企画を押すとスキルツリーが開く）
+  if (!ts && !opensFirst(first.key)) {
     closeSheet();
     sfx.play('tap');
     renderAll();
@@ -3861,7 +3862,7 @@ function openPace() {
 }
 
 function openSaveMenu() {
-  sysSheet(t('セーブ', 'Save'), t('フェーズ 1「新天地で実績を上げろ」。進み具合はこのブラウザに自動で保存されます。', 'Phase 1: “Make your name in the new land”. Progress is saved in this browser automatically.'), () => [
+  sysSheet(t('セーブ', 'Save'), t('新天地 Lime で名を上げる社長の記録。進み具合はこのブラウザに自動で保存されます。', 'Your company’s record in the new land of Lime. Progress is saved in this browser automatically.'), () => [
     [
       t('最初から', 'Start over'),
       () =>
@@ -5401,7 +5402,7 @@ function clearModal() {
   save();
   const acts: UxwAct[] = [[t('関所を見る', 'View the gate'), () => ((speed = 1), showGate(), renderHud()), 'is-on'], [t('続ける', 'Keep going'), () => ((speed = 1), renderHud())]];
   // 段 UIX3w：管制卓のお祝いの札（中身は同じ）
-  return uxw.cheer!({ host: root, kind: 'clear', title: t('フェーズ 1 クリア！', 'Phase 1 cleared!'), say: CLEAR_LINE(gateToll(s)), actions: acts });
+  return uxw.cheer!({ host: root, kind: 'clear', title: t('はじめての町を制覇！', 'First town conquered!'), say: CLEAR_LINE(gateToll(s)), actions: acts });
 }
 
 /**

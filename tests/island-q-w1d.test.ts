@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SUB_DEFS, opensFirst } from '../src/island/p1/menus';
 import { loadKeep } from '../src/island/p1/savekeep';
+import { plainStem, voiceSentence } from '../src/island/p1/summary';
 import { ghostClick, safe } from '../src/island/uix/screens/s-press';
 
 const src = (f: string) => readFileSync(new URL(`../src/island/${f}`, import.meta.url), 'utf8');
@@ -52,7 +53,7 @@ describe('R1-05：下の帯の「経営企画」で、サブタブの行が見�
   });
   it('pickMenu は opensFirst を見る。案内の「スキルを」はスキルツリーを直に開く', () => {
     const M = src('p1/main.ts');
-    expect(M).toContain('if (!target && !opensFirst(first.key)) {');
+    expect(M).toContain('if (!ts && !opensFirst(first.key)) {');
     expect(M).toContain("else if (go === 'skills') goSub('strategy', 'tree');");
   });
 });
@@ -112,5 +113,42 @@ describe('R7-03：読めないセーブは控えに残してから新しく始�
     const M = src('p1/main.ts');
     expect(M).toContain('const r = loadKeep(localStorage, SAVE, deserializeP1, Date.now());');
     expect(M).toContain('if (brokenSave) setTimeout(() => toast(');
+  });
+});
+
+describe('作られるセリフの活用（「要ります」→「要りる」の崩れ）', () => {
+  it('五段・一段・する・来る・居る', () => {
+    const cases: [string, string, string][] = [
+      ['要り', '要る', '要ら'],
+      ['あり', 'ある', 'あら'],
+      ['なり', 'なる', 'なら'],
+      ['かかり', 'かかる', 'かから'],
+      ['打ち', '打つ', '打た'],
+      ['進み', '進む', '進ま'],
+      ['行き', '行く', '行か'],
+      ['使い', '使う', '使わ'],
+      ['確認し', '確認する', '確認し'],
+      ['増えてき', '増えてくる', '増えてこ'],
+      ['でき', 'できる', 'でき'],
+      ['上げ', '上げる', '上げ'],
+      ['見', '見る', '見'],
+      ['人がい', '人がいる', '人がい'],
+    ];
+    for (const [st, dict, neg] of cases) {
+      expect(plainStem(st, false), st).toBe(dict);
+      expect(plainStem(st, true), st).toBe(neg);
+    }
+  });
+  it('部長の語尾：「要ります」が「要る」になり、「要りる」が出ない', () => {
+    const x = '次の施策に予算から 187,500 G が要ります。';
+    for (const reg of ['assert', 'terse', 'rough', 'genki', 'tosa'] as const) {
+      const v = voiceSentence(x, reg);
+      expect(v, reg).not.toContain('要りる');
+      expect(v, reg).toContain('要る');
+    }
+    expect(voiceSentence('在庫が足りません。', 'terse')).toBe('在庫が足りない。');
+    expect(voiceSentence('人手が要りません。', 'rough')).toBe('人手が要らねえ。');
+    expect(voiceSentence('売上が上がります。', 'terse')).toBe('売上が上がる。');
+    expect(voiceSentence('来月にはあふれます。', 'assert')).toBe('来月にはあふれる。');
   });
 });
