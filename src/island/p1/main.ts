@@ -5580,7 +5580,8 @@ function startPlay() {
     // 保存先が使えなくても遊べる
   }
   if (titleShown) tween = { x0: cam.x, y0: cam.y, x1: 0, y1: (s.n - 1) * 55, z0: cam.zoom, z1: homeZoom(), t0: performance.now(), dur: calmNow() ? 1 : 1200 };
-  if (brokenSave) toast(t('前のセーブを読めなかったので、新しく始めました（前のセーブは控えに残してあります）', 'Could not read your previous save, so a new game started (a backup of it was kept)'));
+  // 読めなかったセーブの知らせ（束 Q・R7-03）は、題の画面を抜けて地図が見えてから
+  if (brokenSave) setTimeout(() => toast(t('前のセーブを読めなかったので、新しく始めました（前のセーブは控えに残してあります）', 'Could not read your previous save, so a new game started (a backup of it was kept)')), 600);
   renderAll();
   firstOpen();
   // 遊び始めた：オフラインの保存を始めてよい（src/island/swclient.ts）
