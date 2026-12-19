@@ -15,6 +15,8 @@ export interface NextLineView {
   /** 「次の一手：」を付けない（物語を終えたあとの 1 行） */
   plain?: boolean;
   welcome: string | null;
+  /** 束 Q（W3A）：受け取れる依頼がある（▾ に赤い点。開くと受け取るキー） */
+  dot?: boolean;
   go: () => void;
   toggle: () => void;
 }
@@ -32,6 +34,8 @@ export function nextLineEl(v: NextLineView): HTMLElement {
   });
   const fold = el<HTMLButtonElement>('button.isl-nextline-fold', { type: 'button', 'aria-expanded': String(v.open), 'aria-label': v.open ? t('たたむ', 'Collapse') : t('くわしく', 'Details') });
   fold.textContent = v.open ? '▴' : '▾';
+  if (v.dot) fold.append(el('i.isl-nextline-dot', { 'aria-hidden': 'true' }));
+  if (v.dot) fold.setAttribute('aria-label', t('受け取れる依頼があります', 'A request reward is ready'));
   fold.addEventListener('click', (e) => {
     e.stopPropagation();
     v.toggle();

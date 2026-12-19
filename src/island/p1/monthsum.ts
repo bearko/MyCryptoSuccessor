@@ -12,6 +12,8 @@ import { didCount, didLines } from './headrun';
 import { handDid } from './handover';
 import { budgetOpen } from './budget';
 import { quarterNow } from './acct';
+import { landslideNote } from './goallamps';
+import { allocLine, nextMax, surplusLine } from './surplus';
 
 export const STAGES: Stage[] = ['buy', 'craft', 'haul', 'sell'];
 export type Tone = 'good' | 'bad' | 'even';
@@ -48,7 +50,32 @@ export interface MonthSum {
   goal: { streak: number; need: number; got: number; all: number; present: boolean; done: boolean };
   /** 次の節目（制覇・経営会議）まであと何か月と、その名前 */
   mile: { months: number; what: string } | null;
+  /** 束 Q（W3A）：足す行（圧勝・余っている資金・町の声。monthNoteHooks に足す。go：押した先の鍵） */
+  notes: MonthNote[];
 }
+export interface MonthNote {
+  text: string;
+  tone: Tone;
+  /** 押すキーの字と行き先の鍵（画面の側が開く：'surplus'） */
+  key?: { label: string; go: string };
+}
+/** 束 Q（W3A）：月次報告の 1 枚に行を足す口（ほかの束も、ここへ関数を 1 つ足す） */
+export const monthNoteHooks: ((s: P1State, r: Report, latest: boolean) => MonthNote | null)[] = [
+  (s, r) => {
+    const x = landslideNote(r, s);
+    return x ? { text: x, tone: 'good' } : null;
+  },
+  // 余った資金（いちばん新しい報告だけ）と、毎月の割り振りの結果
+  (_s, r) => {
+    const x = allocLine(r.alloc);
+    return x ? { text: x, tone: 'even' } : null;
+  },
+  (s, _r, latest) => {
+    if (!latest || (typeof s.tut === 'number' && s.tut < 99)) return null;
+    const x = surplusLine(s, nextMax(s));
+    return x ? { text: x, tone: 'even', key: { label: t('行き先を選ぶ', 'Choose where'), go: 'surplus' } } : null;
+  },
+];
 
 const g = (v: number) => `${Math.round(v).toLocaleString('en-US')} G`;
 const x1 = (v: number) => (v >= 10 ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
@@ -164,5 +191,6 @@ export function monthSum(s: P1State, r: Report, prev: Report | null, jam: Stage)
     didMore: Math.max(0, didCount(r) - 3),
     goal: { streak: Math.min(streak, TOP_STREAK), need: TOP_STREAK, got: gl?.got ?? 0, all: gl?.all ?? 0, present, done },
     mile: latest ? mileOf(s, streak, done, present) : null,
+    notes: monthNoteHooks.map((f) => f(s, r, latest)).filter((x): x is MonthNote => !!x),
   };
 }

@@ -55,9 +55,11 @@ describe('ブランド力', () => {
     // 研究成果は発表済み（制覇の 2 つ目の条件。発掘 v2 の 5 段目）
     s.presented.push('c1');
     run(s, 40);
-    // 1 回目の 1 位ではまだ制覇ではない
+    // 束 Q（W3A）：他社をとても弱くした＝圧勝（2 位の 2 倍以上）なので、1 回目の 1 位で「1 位を守る」を満たして制覇
+    // （2 倍未満なら 1 回目の 1 位ではまだ制覇ではない：tests/island-w3a-goal.test.ts の 1.9 倍）
     expect(s.reports.at(-1)!.rank).toBe(1);
-    expect(s.cleared).toBe(false);
+    expect(s.reports.at(-1)!.landslide).toBeGreaterThanOrEqual(2);
+    expect(s.cleared).toBe(true);
     run(s, 30);
     expect(s.cleared).toBe(true);
     expect((s.brand ?? 0) - before).toBeGreaterThanOrEqual(30);

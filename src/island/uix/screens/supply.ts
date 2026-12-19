@@ -62,12 +62,15 @@ const sumOf = (o: Partial<Record<string, number>>) => Object.values(o).reduce<nu
 /** サプライチェーンの画面を開く（p1/scm.ts の openSupply から。入のときだけ） */
 export function openSupplyUx(ctx: Ctx, opt: { breakdown?: boolean } = {}) {
   let view: ReturnType<typeof build> | null = null;
-  B.open(ctx, t('サプライチェーン（SCM）', 'Supply chain (SCM)'), (body) => {
-    const first = !view;
-    view ??= build(ctx);
-    view.mount(body);
-    if (first && opt.breakdown) view.breakdown();
-  });
+  // 束 Q（W1C2）R6-03：組むあいだは、同じ状態の打ち手の見込みを 1 回だけ計算する（memoScope）
+  B.open(ctx, t('サプライチェーン（SCM）', 'Supply chain (SCM)'), (body) =>
+    B.memoScope(() => {
+      const first = !view;
+      view ??= build(ctx);
+      view.mount(body);
+      if (first && opt.breakdown) view.breakdown();
+    }),
+  );
 }
 
 function build(ctx: Ctx) {
@@ -607,6 +610,9 @@ function build(ctx: Ctx) {
   let grown = false;
 
   function sync() {
+    B.memoScope(syncNow);
+  }
+  function syncNow() {
     const st = s();
     tipBox.replaceChildren();
     B.mineTip(ctx, 'scm', tipBox);
