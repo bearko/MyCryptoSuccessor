@@ -1137,7 +1137,7 @@ export function weakTables(runs: WeakRun[]): string {
     const c1 = rs.map((r) => r.towns[0]);
     const ms = (r: WeakRun) => r.months.filter((x) => x.sector === 'c1');
     out.push(
-      `| ${weakName(k)} | ${rs.map((r) => r.seed).join('・')} | ${span(c1.map((t) => t?.months ?? null))} | ${span(c1.map((t) => t?.first ?? null))} | ${span(rs.map((r) => r.redMonths))} | ${span(rs.map((r) => Math.round(r.minMoney)), kG)} | ${span(rs.map((r) => longestStagnant(ms(r))))} | ${Math.round(avg(rs.map((r) => (ms(r).length ? ms(r).filter((x) => x.waited).length / ms(r).length : 0))) * 100)}% | ${span(rs.map((r) => r.quit))} | ${[...new Set(rs.map((r) => r.stop))].join(' / ')} |`,
+      `| ${weakName(k)} | ${rs.map((r) => r.seed).join('・')} | ${span(c1.map((t) => t?.months ?? null))} | ${span(c1.map((t) => t?.first ?? null))} | ${span(rs.map((r) => r.redMonths))}（最長の連続 ${span(rs.map((r) => longestRed(r.months)))}） | ${span(rs.map((r) => Math.round(r.minMoney)), kG)} | ${span(rs.map((r) => longestStagnant(ms(r))))} | ${Math.round(avg(rs.map((r) => (ms(r).length ? ms(r).filter((x) => x.waited).length / ms(r).length : 0))) * 100)}% | ${span(rs.map((r) => r.quit))} | ${[...new Set(rs.map((r) => r.stop))].join(' / ')} |`,
     );
   }
   // 町ごと（2 つ目からの町まで回した遊び方だけ）
@@ -1250,4 +1250,72 @@ export function writeWeakDoc(path: string, runs: WeakRun[], existing: string | n
   const a = cur.indexOf(WEAK_BEGIN);
   const b = cur.indexOf(WEAK_END);
   write(path, a >= 0 && b > a ? cur.slice(0, a) + body + cur.slice(b + WEAK_END.length) : `${cur.replace(/\n+$/, '')}\n\n${body}\n`);
+}
+
+// ---------------------------------------------------------------- 常設の物差し（束 Q・R2-12）：毎週の Sim に、案内に従う人と見習い明けの通常の列を足す
+
+/** 資金がマイナスの月の、いちばん長い連続（どの町でも。町をまたいでも数える） */
+export const longestRed = (xs: WeakMonth[]) => {
+  let best = 0;
+  let cur = 0;
+  for (const x of xs) {
+    cur = x.money < 0 ? cur + 1 : 0;
+    best = Math.max(best, cur);
+  }
+  return best;
+};
+/**
+ * 毎週の Sim（いつもの 3 方針）といっしょに回す物差し：
+ * - 案内に従う人（月 2 手・発掘 月 1 回）9 シード・最初の 3 町（1 町 36 か月で打ち切り）
+ * - 通常の方針を、見習い期間を終えた状態（実際のゲームと同じ）で 9 シード・Epic の町まで
+ * 以後の改修は、この表（docs/ISLAND_BALANCE.md の island:guide の印のあいだ）で前後を比べる
+ */
+export function guidePlan(): WeakJob[] {
+  return [...seq(9).map((seed): WeakJob => ({ kind: 'guided', seed, towns: 3, cap: 36 })), ...seq(9).map((seed): WeakJob => ({ kind: 'normal-real', seed, towns: 8, cap: 60 }))];
+}
+export const GUIDE_BEGIN = '<!-- island:guide:begin（案内に従う人と見習い明けの通常。毎週の Sim が書き換える。手で直さない） -->';
+export const GUIDE_END = '<!-- island:guide:end -->';
+/** 物差しの表：遊び方 × 町ごとに、制覇の率・月数・初の 1 位・何も進まない月の最長・資金がマイナスの月 */
+export function guideDoc(runs: WeakRun[]): string {
+  const out: string[] = [
+    '## 物差し：案内に従う人と、見習い明けの通常（束 Q・R2-12）',
+    '',
+    `回した数：${runs.length} 回・計測 ${(runs.reduce((a, r) => a + r.ms, 0) / 1000).toFixed(1)} 秒。遊び方は scripts/island/weak.ts（guidePlan）。月数はゲームの中の月。案内に従う人は 1 町 36 か月で打ち切り。`,
+    '合格の線（R2-12）：案内に従う人が最初の 3 町を 9/9・各 15 か月以内。通常（見習い明け）は「通常」の表と月数がそろうこと。',
+    '',
+    '| 遊び方 | 町 | 制覇できた | 制覇までの月数 | 中央値 | 初の 1 位 | 何も進まない月の最長 | 資金がマイナスの月（最長の連続） |',
+    '|---|---|---|---|---|---|---|---|',
+  ];
+  const med = (xs: number[]) => {
+    if (!xs.length) return '—';
+    const v = [...xs].sort((a, b) => a - b);
+    const m = v.length >> 1;
+    return String(v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2);
+  };
+  for (const k of [...new Set(runs.map((r) => r.kind))]) {
+    const rs = runs.filter((r) => r.kind === k);
+    const ids = [...new Set(rs.flatMap((r) => r.towns.map((t) => t.id)))];
+    for (const id of ids) {
+      const ts = rs.map((r) => r.towns.find((t) => t.id === id) ?? null);
+      const reached = ts.filter((t): t is WeakTown => !!t);
+      const ms = rs.map((r) => r.months.filter((x) => x.sector === id)).filter((x) => x.length);
+      const red = ms.map((x) => x.filter((m) => m.money < 0).length);
+      out.push(
+        `| ${weakName(k)} | ${sectorDef(id).name}（${id}） | ${reached.filter((t) => t.months != null).length}/${rs.length} | ${span(reached.map((t) => t.months))} | ${med(reached.flatMap((t) => (t.months != null ? [t.months] : [])))} | ${span(reached.map((t) => t.first))} | ${span(ms.map(longestStagnant))} | ${span(red)}（${span(ms.map(longestRed))}） |`,
+      );
+    }
+  }
+  return out.join('\n');
+}
+/** docs/ISLAND_BALANCE.md の、いつもの計測（island:sim:end）のすぐ後ろに書く（無ければ末尾） */
+export function guideDocText(runs: WeakRun[], existing: string | null): string {
+  const body = `${GUIDE_BEGIN}\n\n${guideDoc(runs)}\n\n${GUIDE_END}`;
+  const cur = existing ?? '';
+  const a = cur.indexOf(GUIDE_BEGIN);
+  const b = cur.indexOf(GUIDE_END);
+  if (a >= 0 && b > a) return cur.slice(0, a) + body + cur.slice(b + GUIDE_END.length);
+  const SIM_END = '<!-- island:sim:end -->';
+  const e = cur.indexOf(SIM_END);
+  if (e >= 0) return `${cur.slice(0, e + SIM_END.length)}\n\n${body}${cur.slice(e + SIM_END.length)}`;
+  return `${cur.replace(/\n+$/, '')}\n\n${body}\n`;
 }
