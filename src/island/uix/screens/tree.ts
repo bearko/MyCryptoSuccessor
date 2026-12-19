@@ -297,8 +297,11 @@ const setCls = (e: Element, cls: string) => {
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 /** 1 回きりの CSS の動きをやり直す */
 function replay(e: Element, cls: string) {
-  e.classList.remove(cls);
-  void (e as HTMLElement).offsetWidth;
+  // 束 Q（W1C）：まだ付いていなければ、付けるだけ（読み直しは要らない。開いた直後に木の全部のスタイルを計算させていた）
+  if (e.classList.contains(cls)) {
+    e.classList.remove(cls);
+    void (e as HTMLElement).offsetWidth;
+  }
   e.classList.add(cls);
 }
 /** 絵の印（背景の絵として使い回す。パネルごとに canvas を作らない） */
@@ -1778,9 +1781,13 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     drawFilter(s);
     drawStudy(s);
     ringShow();
-    measure();
-    if (V.zoom === T.ALL || V.zoom === T.RINGFIT || V.zoom < 0 || !V.zoom) place();
-    else placeHeads();
+    // 束 Q（W1C）：開いた最初の 1 回は、測って置くのを次のコマ（下の requestAnimationFrame）にまとめる
+    // （ここで測ると、組んだばかりの木の全部のスタイルを、押した処理の中でもう 1 回計算する）
+    if (!booting) {
+      measure();
+      if (V.zoom === T.ALL || V.zoom === T.RINGFIT || V.zoom < 0 || !V.zoom) place();
+      else placeHeads();
+    }
     placeZoom();
     tutFocus();
   }
@@ -1812,21 +1819,34 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
   let insetB = 0;
   /** 上の帯の下の端・下の板の上の端（木の見える範囲）。動かすたびには測らない */
   function measure() {
-    const v = vp.getBoundingClientRect();
-    wrap.classList.toggle('is-wide', v.width >= 1040);
+    // 束 Q（W1C）：読む → 書くの順に（前は class を替えたあとに読んで、木の全部のスタイルをその場で計算し直させていた）。
+    // 見える範囲の幅と高さもここで覚え、置き直し（place・placeHeads）では読まない
+    let v = vp.getBoundingClientRect();
+    const wide = v.width >= 1040;
+    if (wrap.classList.contains('is-wide') !== wide) {
+      wrap.classList.toggle('is-wide', wide);
+      v = vp.getBoundingClientRect();
+    }
     insetT = Math.max(0, top.getBoundingClientRect().bottom - v.top);
     insetB = board.hidden ? 0 : Math.max(0, v.bottom - board.getBoundingClientRect().top);
+    vpW = vp.clientWidth;
+    vpH = vp.clientHeight;
   }
+  /** 見える範囲の幅と高さ（measure と、大きさが変わったとき（ResizeObserver）に覚え直す） */
+  let vpW = 0;
+  let vpH = 0;
+  const vpw = () => vpW || vp.clientWidth;
+  const vph = () => vpH || vp.clientHeight;
   /** 「全体」：木の全部（閉じた帯も）が、上の帯と見出しの下・下の板の上に収まる大きさ。開く演出のあいだは、その帯まで */
   function fitAll(upto?: Tier) {
-    const hh = Math.max(120, vp.clientHeight - insetT - insetB - 8);
+    const hh = Math.max(120, vph() - insetT - insetB - 8);
     const lab = innerWidth < 600 ? 0 : 120;
     const yb = upto ? K.BANDS[upto].bottom + 1 : B.y1;
     const w = B.x1 - B.x0 + 1;
     const hgt = yb - B.y0 + 0.4;
-    V.zoom = Math.max(ZMIN, Math.min(1, (vp.clientWidth - 16 - lab) / (w * UNIT), hh / (hgt * UNIT)));
+    V.zoom = Math.max(ZMIN, Math.min(1, (vpw() - 16 - lab) / (w * UNIT), hh / (hgt * UNIT)));
     V.x = (B.x0 + B.x1) / 2 - lab / 2 / (UNIT * V.zoom);
-    V.y = B.y0 - 0.2 + (vp.clientHeight / 2 - insetT) / (UNIT * V.zoom);
+    V.y = B.y0 - 0.2 + (vph() / 2 - insetT) / (UNIT * V.zoom);
   }
   /** はじめて開いたとき：本社と見出しが上に来る大きさと位置 */
   function firstView() {
@@ -1841,8 +1861,8 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
       V.x = best && K.POS.has(best.id) ? K.DEPT_LAYOUT[K.deptOf(K.SKILL[best.id])].cx : K.DEPT_LAYOUT.logistics.cx;
     }
     // 本社が横に見える列：本社と見出しが上に来る。本社が画面の外の列：その列の見出しを上の帯のすぐ下に（本社の段の空きを見せない）
-    const hqSeen = Math.abs(V.x) * UNIT * V.zoom < vp.clientWidth / 2 - 48;
-    V.y = hqSeen ? -0.75 + (vp.clientHeight / 2 - insetT) / (UNIT * V.zoom) : K.HEAD_Y + (vp.clientHeight / 2 - insetT - HEAD_PX + 12) / (UNIT * V.zoom);
+    const hqSeen = Math.abs(V.x) * UNIT * V.zoom < vpw() / 2 - 48;
+    V.y = hqSeen ? -0.75 + (vph() / 2 - insetT) / (UNIT * V.zoom) : K.HEAD_Y + (vph() / 2 - insetT - HEAD_PX + 12) / (UNIT * V.zoom);
   }
   const zoomSteps = () => {
     const keep = { x: V.x, y: V.y, zoom: V.zoom };
@@ -1870,8 +1890,8 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
   let curBr: DeptId | null = null;
   function placeHeads() {
     const z = V.zoom;
-    const cw = vp.clientWidth;
-    const chh = vp.clientHeight;
+    const cw = vpw();
+    const chh = vph();
     const sx = (x: number) => cw / 2 + (x - V.x) * UNIT * z;
     const sy = (y: number) => chh / 2 + (y - V.y) * UNIT * z;
     const far = z < 0.42;
@@ -1908,8 +1928,8 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     const ys = K.SKILLS.filter((k) => K.deptOf(k) === d && K.POS.has(k.id)).map((k) => K.POS.get(k.id)!.y);
     if (ys.length && V.zoom > 0) {
       const top = arriveTop(ys);
-      const sy = vp.clientHeight / 2 + (top - V.y) * UNIT * V.zoom;
-      if (sy > vp.clientHeight * 0.55) V.y = top - (insetT + HEAD_PX + 72 - vp.clientHeight / 2) / (UNIT * V.zoom);
+      const sy = vph() / 2 + (top - V.y) * UNIT * V.zoom;
+      if (sy > vph() * 0.55) V.y = top - (insetT + HEAD_PX + 72 - vph() / 2) / (UNIT * V.zoom);
     }
     const h = headEls.find((x) => x.d === d);
     if (h && !isCalm()) {
@@ -1921,25 +1941,29 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     if (V.zoom === T.ALL) fitAll();
     if (V.zoom === T.RINGFIT) fitAll(ringFx?.tier);
     if (V.zoom < 0 || !V.zoom) firstView();
-    if (arriveOnce && vp.clientHeight > 0) arriveDept(arriveOnce);
+    if (arriveOnce && vph() > 0) arriveDept(arriveOnce);
     if (liftOnce && !board.hidden) {
       liftOnce = false;
       V.y += insetB / 2 / (UNIT * V.zoom);
     }
     const c = px({ x: V.x, y: V.y });
-    world.style.transform = `translate3d(${(vp.clientWidth / 2 - c.x * V.zoom).toFixed(1)}px, ${(vp.clientHeight / 2 - c.y * V.zoom).toFixed(1)}px, 0) scale(${V.zoom})`;
-    const lw = Math.min(10, 3 / V.zoom).toFixed(2);
-    const hs = Math.min(1.7, Math.max(1, 1 / V.zoom)).toFixed(3);
+    world.style.transform = `translate3d(${(vpw() / 2 - c.x * V.zoom).toFixed(1)}px, ${(vph() / 2 - c.y * V.zoom).toFixed(1)}px, 0) scale(${V.zoom})`;
+    zoomLook(V.zoom);
+    placeHeads();
+  }
+  /** 大きさで変わる木の見た目（線の太さ・札の大きさ・遠目の印）。木の全部に効くので、変わったときだけ書く */
+  function zoomLook(z: number) {
+    const lw = Math.min(10, 3 / z).toFixed(2);
+    const hs = Math.min(1.7, Math.max(1, 1 / z)).toFixed(3);
     if (world.dataset.lw !== lw) {
       world.dataset.lw = lw;
       // 線の太さは画面の上で 3px 前後に（引いて見たときは細くなりすぎないよう、木の上で 10px まで）
       world.style.setProperty('--lw', `${lw}px`);
       // 引いて見ても字が 12px より小さくならないように、札と角の印は縮んだぶん大きく（引きすぎたら角の印は出さない）
       world.style.setProperty('--hs', hs);
-      world.classList.toggle('is-mid', V.zoom < 0.9);
-      world.classList.toggle('is-far', V.zoom < 0.6);
+      world.classList.toggle('is-mid', z < 0.9);
+      world.classList.toggle('is-far', z < 0.6);
     }
-    placeHeads();
   }
   function placeZoom() {
     // 板が高くなっても、ズームのキーが隠れないように
@@ -2085,10 +2109,19 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     placeZoom();
   };
   addEventListener('resize', onResize);
+  // 束 Q（W1C）：見える範囲の大きさが窓の大きさによらず変わったとき（上の帯の高さなど）も、覚えた幅と高さを直す
+  const vpRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => ((vpW = vp.clientWidth), (vpH = vp.clientHeight))) : null;
+  vpRO?.observe(vp);
 
   // ---------------------------------------------------------------- はじめの 1 回
+  let booting = true;
+  // 束 Q（W1C）：はじめて置く大きさが先に分かるとき（前に見ていた大きさ・はじめの大きさ）は、木の見た目を先に合わせておく
+  // （次のコマで測ってから替えると、木の全部のスタイルをもう 1 回計算し直す）
+  if (V.zoom > 0) zoomLook(V.zoom);
+  else if (V.zoom !== T.ALL && V.zoom !== T.RINGFIT) zoomLook(innerWidth < 600 ? 0.7 : 0.8);
   sync();
   requestAnimationFrame(() => {
+    booting = false;
     if (!alive) return;
     measure();
     place();
@@ -2109,6 +2142,7 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
       for (const f of offs) f();
       stopOff?.();
       removeEventListener('resize', onResize);
+      vpRO?.disconnect();
     },
   };
 }

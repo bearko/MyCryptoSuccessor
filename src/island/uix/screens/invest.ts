@@ -88,7 +88,7 @@ interface CardView {
 }
 interface Inst {
   struct: string;
-  sync: () => void;
+  sync: (v?: InvestView) => void;
 }
 const insts = new WeakMap<HTMLElement, Inst>();
 const structOf = (v: InvestView) => v.map((b) => `${b.uid}:${b.id}:${b.items.map((x) => x.id).join(',')}`).join('|');
@@ -101,7 +101,7 @@ export function openInvestUx(ctx: Ctx) {
     (body) => {
       const v = K.investView(ctx.s(), !!ctx.step?.());
       const cur = insts.get(body);
-      if (cur && cur.struct === structOf(v)) return cur.sync();
+      if (cur && cur.struct === structOf(v)) return cur.sync(v);
       body.replaceChildren();
       const inst = build(ctx, body, v);
       insts.set(body, inst);
@@ -234,10 +234,11 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
   }
   const keyTextOf = (st: BuyState) => (st === 'max' ? t('導入済', 'Installed') : t('工事中', 'Under construction'));
 
-  function sync() {
+  /** v：いまの状態で計算したばかりの中身（開いたその場。束 Q（W1C）：見込みの計算を 2 回しない） */
+  function sync(v1?: InvestView) {
     if (!root.isConnected) return;
     const s = S();
-    const v = K.investView(s, !!ctx.step?.());
+    const v = v1 ?? K.investView(s, !!ctx.step?.());
     const money = s.money;
     const main = mainPick(v, money);
     for (const b of v) {
@@ -251,7 +252,7 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
     if (!stamping.size) funds.set(Math.max(0, money));
     lvs.set(have(v));
   }
-  // カードの見え方を、組んだその場で合わせる
-  sync();
+  // カードの見え方を、組んだその場で合わせる（中身は開いたときに計算した v0）
+  sync(v0);
   return { struct: structOf(v0), sync };
 }

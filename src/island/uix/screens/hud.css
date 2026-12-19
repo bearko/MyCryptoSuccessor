@@ -31,6 +31,18 @@ html.is-uxc #isl-ui.uxm-on {
   80% { transform: translate3d(0, 0, 0); opacity: 1; }
   100% { transform: translate3d(0, -6px, 0); opacity: 0; }
 }
+/* 束 Q（W1C）：同じ動きの別名（-b）。class を a ⇄ b と替えると、大きさを読み直さずに（強制レイアウトなしで）動きが頭から始まる */
+@keyframes uxm-flip-b {
+  0% { transform: scaleY(1); }
+  50% { transform: scaleY(0.05); }
+  100% { transform: scaleY(1); }
+}
+@keyframes uxm-delta-b {
+  0% { transform: translate3d(0, 8px, 0); opacity: 1; }
+  25% { transform: translate3d(0, 0, 0); opacity: 1; }
+  80% { transform: translate3d(0, 0, 0); opacity: 1; }
+  100% { transform: translate3d(0, -6px, 0); opacity: 0; }
+}
 @keyframes uxm-blink {
   50% { opacity: 0.25; }
 }
@@ -148,6 +160,7 @@ html.is-uxc #isl-ui.uxm-on .uxm-delta {
 }
 html.is-uxc #isl-ui.uxm-on .uxm-delta.is-down { color: var(--ux-bad); }
 html.is-uxc #isl-ui.uxm-on .uxm-delta.is-on { animation: uxm-delta 900ms steps(9, end) 1; }
+html.is-uxc #isl-ui.uxm-on .uxm-delta.is-on-b { animation: uxm-delta-b 900ms steps(9, end) 1; }
 
 /* エリアの順位：めくれる札 */
 html.is-uxc #isl-ui.uxm-on .uxm-rank {
@@ -187,6 +200,7 @@ html.is-uxc #isl-ui.uxm-on .uxm-rank.is-top .ux-tape {
   box-shadow: inset 0 -2px 0 var(--ux-amber-lo), 2px 2px 0 rgba(4, 6, 14, 0.5);
 }
 html.is-uxc #isl-ui.uxm-on .is-flip { animation: uxm-flip 280ms steps(4, end) 1; }
+html.is-uxc #isl-ui.uxm-on .is-flip-b { animation: uxm-flip-b 280ms steps(4, end) 1; }
 html.is-uxc #isl-ui.uxm-on .uxm-rank-unit { color: var(--ux-k5); }
 
 /* ブランド力 */
@@ -230,7 +244,8 @@ html.is-uxc #isl-ui.uxm-on .uxm-date-txt {
   display: inline-block;
   transform-origin: 50% 60%;
 }
-html.is-uxc #isl-ui.uxm-on .uxm-date-txt.is-flip { animation-duration: 200ms; }
+html.is-uxc #isl-ui.uxm-on .uxm-date-txt.is-flip,
+html.is-uxc #isl-ui.uxm-on .uxm-date-txt.is-flip-b { animation-duration: 200ms; }
 html.is-uxc #isl-ui.uxm-on .uxm-held { display: none; }
 html.is-uxc #isl-ui.uxm-on .uxm-date.is-held .uxm-held {
   display: block;

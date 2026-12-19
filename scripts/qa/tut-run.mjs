@@ -40,7 +40,8 @@ const STALL = (Number(a.stall) || 90) * 1000;
 const shotsDir = a.shots ? resolve(String(a.shots)) : null;
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 
-const g = await openGame({ url: a.url, w: W, h: H, dpr: Number(a.dpr) || 1, lang: a.lang });
+// 初めて遊ぶ人と同じ道：題の画面の［はじめる］を押してから（束 Q・W2G）
+const g = await openGame({ url: a.url, w: W, h: H, dpr: Number(a.dpr) || 1, lang: a.lang, title: true });
 const { page, errors } = g;
 const log = (...xs) => a.verbose && console.log('  ·', ...xs);
 
