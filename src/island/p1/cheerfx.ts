@@ -57,10 +57,16 @@ export function cheerSfx(k: CheerKind) {
 }
 
 /** 会話・窓が無くなってから出す（400ms ごとに見る。15 秒で諦めて出す） */
+/**
+ * 大きな札は、会話・窓・報告・移動・進出のひと続き（災害の演出 → 章の場面 → 到着の案内）が終わるまで待つ。
+ * 待ちきれずに出すことはしない（災害の演出の上に「新しい部門」の札が重なり、押すと裏で画面が開いて、章の場面が出なくなっていた）。
+ * 10 分待っても空かなければ、その札は出さない（お祝いなので、遊びは止まらない）
+ */
+const FREE_TRIES = 1500;
 function whenFree(fn: () => void, tries = 0) {
   if (!H) return;
-  if (H.free() || tries > 37) fn();
-  else window.setTimeout(() => whenFree(fn, tries + 1), 400);
+  if (H.free()) fn();
+  else if (tries < FREE_TRIES) window.setTimeout(() => whenFree(fn, tries + 1), 400);
 }
 const open = () => !!H?.root.querySelector('.uxw-cel');
 

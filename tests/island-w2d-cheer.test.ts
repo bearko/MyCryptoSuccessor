@@ -164,3 +164,16 @@ describe('セーブ（版は上げない）', () => {
     expect(cheerCard(again, 'trophy')).toBe(false);
   });
 });
+
+describe('大きな札を出す時（まとめ役の直し）', () => {
+  it('進出のひと続き（災害の演出 → 章の場面 → 到着の案内）と、開いている画面が終わるまで待つ。待ちきれずに出さない', () => {
+    // 前は 15 秒待つと出していたので、災害の演出の上に「新しい部門」の札が重なり、押すと裏で画面が開いて、章の場面が出なくなっていた
+    const fx = readFileSync(new URL('../src/island/p1/cheerfx.ts', import.meta.url), 'utf8');
+    expect(fx).not.toMatch(/H\.free\(\) \|\| tries/);
+    expect(fx).toMatch(/if \(H\.free\(\)\) fn\(\);\s*\n\s*else if \(tries < FREE_TRIES\)/);
+    const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
+    expect(main).toMatch(/free: \(\) => !arriveBusy && !storyPlaying && !storyCard && !talkQ\.length && !moving && !placing && !menu && !pop && !sheetOpen\(\)/);
+    // 読み直したあとの災害の出し直しでも、章の終わりと次の章の題のカードを抜かさない
+    expect(main).toMatch(/arriveBusy = true;\s*\n\s*playDisaster\(/);
+  });
+});

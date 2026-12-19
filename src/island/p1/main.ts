@@ -2681,6 +2681,8 @@ function gateFx() {
 /** ほかのセクタへ移ったあと：地図を描き直し、真ん中へ。マインちゃんが一言 */
 /** セクタを移っている最中（画面を閉じたときの renderAll で、到着の案内を二重に出さない） */
 let moving = false;
+/** 束 Q（W2D）：進出・到着のひと続き（前の場面 → 災害 → 章の場面 → 町の名札 → 到着の案内）の最中。このあいだ、お祝いの大きな札は待つ */
+let arriveBusy = false;
 function afterMove(target: string, fresh: boolean, manager: number | null) {
   moving = true;
   closeSheet();
@@ -2700,6 +2702,7 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
   save();
   // ランクアップの災害と徴収（発掘 v2 の 7 段目）：演出（災害 → 被害 → 通知 → サインとハンコ → 支度金）のあと、行き先の町の案内へ
   const rs = pendingReset(s);
+  arriveBusy = true;
   if (rs) {
     // 演出のあいだは moving のまま（到着の案内を先に出さない）
     renderAll();
@@ -2736,11 +2739,13 @@ function arrive(target: string, fresh: boolean, manager: number | null, reset: b
   save();
   if (a.intro) {
     showIntro(a.pages);
+    arriveBusy = false;
     renderAll();
     return;
   }
   renderAll();
   talk(a.pages.map((pg) => ({ text: pg.text })), t('はじめよう！', 'Let’s go!'), () => renderAll());
+  arriveBusy = false;
 }
 
 /** お題のエクステの絵の並び（到着の案内・研究成果の発表）。未発見はシルエットと「？？？」 */
@@ -2784,9 +2789,11 @@ function sectorChecks() {
   if (rs) {
     const target = s.sector ?? 'c1';
     moving = true;
+    arriveBusy = true;
     playDisaster(root, s, rs, { sfx: (k, g, r) => sfx.play(k, g, r), toast: (x) => toast(x), save }, () => {
       moving = false;
-      arrive(target, !(s.flags.sectorIntro ?? []).includes(target), null, true);
+      // 読み直したあとも、章の終わり → 次の章の題のカードを抜かさない（まだ見ていない場面だけ出る）
+      storyThen({ k: 'rankup', tier: sectorDef(target).tier, at: 'after' }, () => arrive(target, !(s.flags.sectorIntro ?? []).includes(target), null, true));
     });
     return;
   }
@@ -5165,7 +5172,7 @@ uxSoundInit({
   ambient: () => (digOpen() || root.querySelector('.uxs-bench-stage') ? 'hammer' : uxSceneNow() === 'map' && !sheetOpen() ? 'waves' : null),
 });
 // 束 Q（W2D）：節目の祝い（p1/cheerfx.ts）
-cheerInit({ root, s: () => s, save, free: () => !talkQ.length && !moving && !root.querySelector('.isl-modal, .isl-rp-reveal, .isl-talk'), openTrophies: () => openTrophies(ctx), openDept: (d) => goSub(d, subsOf(d)[0]?.key ?? ''), openRanking: () => openRanking(ctx), money: () => statMoney, camWide: (k) => ((cam.x = 0), (cam.y = (s.n - 1) * 55), (cam.zoom = homeZoom(DPR, innerWidth < 600) * k), (tween = null), (dirty = true)), camHome: (ms) => { const z1 = homeZoom(DPR, innerWidth < 600); const at = homeAt(z1) ?? { x: 0, y: (s.n - 1) * 55 }; tween = { x0: cam.x, y0: cam.y, x1: at.x, y1: at.y, z0: cam.zoom, z1, t0: performance.now(), dur: ms }; } });
+cheerInit({ root, s: () => s, save, free: () => !arriveBusy && !storyPlaying && !storyCard && !talkQ.length && !moving && !placing && !menu && !pop && !sheetOpen() && !root.querySelector('.isl-modal, .isl-rp-reveal, .isl-talk'), openTrophies: () => openTrophies(ctx), openDept: (d) => goSub(d, subsOf(d)[0]?.key ?? ''), openRanking: () => openRanking(ctx), money: () => statMoney, camWide: (k) => ((cam.x = 0), (cam.y = (s.n - 1) * 55), (cam.zoom = homeZoom(DPR, innerWidth < 600) * k), (tween = null), (dirty = true)), camHome: (ms) => { const z1 = homeZoom(DPR, innerWidth < 600); const at = homeAt(z1) ?? { x: 0, y: (s.n - 1) * 55 }; tween = { x0: cam.x, y0: cam.y, x1: at.x, y1: at.y, z0: cam.zoom, z1, t0: performance.now(), dur: ms }; } });
 
 // ---------------------------------------------------------------- 時間
 
