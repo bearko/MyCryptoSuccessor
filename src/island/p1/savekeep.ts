@@ -12,10 +12,15 @@ export interface KeepStore {
 }
 export const BROKEN_KEEP = 2;
 export const brokenKey = (key: string, at: number) => `${key}.broken-${at}`;
-/** 読む：読めたら状態、無ければ null・broken なし、読めなければ控えを残して null・broken に控えのキー */
-export function loadKeep<T>(store: KeepStore, key: string, parse: (raw: string) => T | null, now: number): { state: T | null; broken: string | null } {
+/**
+ * 読む：読めたら状態、無ければ null・broken なし、読めなければ控えを残して null・broken に控えのキー。
+ * newer を渡すと、版が自分より新しいセーブは読まず・写さず、newer にその版を入れて返す（呼ぶ側は上書きせずに止める。束 Q：R7-03）
+ */
+export function loadKeep<T>(store: KeepStore, key: string, parse: (raw: string) => T | null, now: number, newer?: (raw: string) => number | null): { state: T | null; broken: string | null; newer?: number } {
   const raw = store.getItem(key);
   if (!raw) return { state: null, broken: null };
+  const nv = newer?.(raw) ?? null;
+  if (nv != null) return { state: null, broken: null, newer: nv };
   let state: T | null = null;
   try {
     state = parse(raw);
@@ -38,4 +43,40 @@ export function loadKeep<T>(store: KeepStore, key: string, parse: (raw: string) 
     return { state: null, broken: null };
   }
   return { state: null, broken: bk };
+}
+
+/**
+ * 2 つの画面（タブ・ホーム画面のアプリ）で同じセーブを開いたときの守り（束 Q：R7-07）。
+ * 保存のたびに「書いた印」（画面ごとの名前と回の番号）を別のキーへ書く。書く前に印を見て、自分が最後に書いた印（開いたときは、そのときの印）と
+ * 違えば、ほかの画面が新しく書いたので、書かない（呼ぶ側は保存を止めて知らせる）。DOM なし（保存先は引数）
+ */
+export const markKey = (key: string) => `${key}.mark`;
+export function saveMark(store: Pick<KeepStore, 'getItem' | 'setItem'>, key: string, id: string) {
+  const mk = markKey(key);
+  let mine: string | null = null;
+  try {
+    mine = store.getItem(mk);
+  } catch {
+    // 保存先が使えない：印なしで続ける
+  }
+  let n = 0;
+  return {
+    /** ほかの画面が、自分のあとに書いたか */
+    stale(): boolean {
+      try {
+        return store.getItem(mk) !== mine;
+      } catch {
+        return false;
+      }
+    },
+    /** 書いたあとに呼ぶ：自分の印を書く */
+    wrote() {
+      mine = `${id}:${++n}`;
+      try {
+        store.setItem(mk, mine);
+      } catch {
+        // 書けなくても遊べる
+      }
+    },
+  };
 }

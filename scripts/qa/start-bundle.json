@@ -34,6 +34,7 @@
     "duotalk.js",
     "lesson.js",
     "plan.js",
+    "savestop.js",
     "voice.js"
   ],
   "bodyOrder": [

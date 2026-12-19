@@ -1,0 +1,112 @@
+// 束 Q・W1F：壊れない（QA）・読める・そろっている の再発止め。
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import * as M from '../src/island/p1/model';
+import { loadKeep } from '../src/island/p1/savekeep';
+import { repairTop, saveNewer, SAVE_V_MAX } from '../src/island/p1/savefix';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const fixture = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), 'utf8');
+/** 手元にある場面ごとのセーブ（CI には無い：あれば足す） */
+const QA = '/mnt/user-data/outputs/succ-q/saves/v1';
+const qaSaves = ['c1_m3', 'u1_mid', 'r1_mid', 'e1_mid'].filter((n) => existsSync(`${QA}/${n}.json`)).map((n) => readFileSync(`${QA}/${n}.json`, 'utf8'));
+
+function played(days: number, tier: 'C' | 'U' = 'C', sector = 'c1') {
+  const s = M.newP1(7, tier, sector);
+  for (let d = 0; d < days; d++) M.step(s);
+  return M.serializeP1(s);
+}
+/** 読んで、画面が開いた直後の計算と 35 日を回す（月の締めを通る） */
+function runs(json: string) {
+  const s = M.deserializeP1(json);
+  expect(s).not.toBeNull();
+  M.stageCaps(s!);
+  M.market(s!);
+  for (let d = 0; d < 35; d++) M.step(s!);
+  expect(Number.isFinite(s!.money)).toBe(true);
+  return s!;
+}
+
+describe('R7-03：セーブの読み込みの守り', () => {
+  const healthy = [fixture('save-before-sales1.json'), played(40), ...qaSaves];
+  it('ふつうのセーブ（古い版を含む）は、守りがあってもなくても同じに読める', () => {
+    for (const j of healthy) {
+      const a = M.deserializeP1(j);
+      const b = M.deserializeP1(j, false);
+      expect(a).not.toBeNull();
+      expect(M.serializeP1(a!)).toBe(M.serializeP1(b!));
+    }
+  });
+  it('欠けた・null・型ちがいの項目は補って、止まらずに遊べる', () => {
+    const base = JSON.parse(played(40));
+    const cases: [string, (o: any) => void][] = [
+      ['rivals 欠け', (o) => delete o.rivals],
+      ['staff 欠け', (o) => delete o.staff],
+      ['shops 欠け', (o) => delete o.shops],
+      ['buildings null', (o) => (o.buildings = null)],
+      ['routes 型ちがい', (o) => (o.routes = {})],
+      ['missions null', (o) => (o.missions = null)],
+      ['stock 欠け', (o) => delete o.stock],
+      ['tablets 型ちがい', (o) => (o.tablets = {})],
+      ['tier 型ちがい', (o) => (o.tier = 1)],
+      ['buyTrip 型ちがい', (o) => (o.buyTrip = 0)],
+      ['pol 型ちがい', (o) => (o.pol = [])],
+      ['cards 型ちがい', (o) => (o.cards = 3)],
+      ['unitsU NaN', (o) => (o.unitsU = 'x')],
+    ];
+    for (const [how, f] of cases) {
+      const o = structuredClone(base);
+      f(o);
+      expect(() => runs(JSON.stringify(o)), how).not.toThrow();
+    }
+  });
+  it('日付・資金が壊れたセーブは読めない（控えを残して新しく始める側へ）', () => {
+    const base = JSON.parse(played(5));
+    expect(M.deserializeP1(JSON.stringify({ ...base, day: undefined }))).toBeNull();
+    expect(M.deserializeP1(JSON.stringify({ ...base, money: 'x' }))).toBeNull();
+  });
+  it('repairTop：移し替えが埋める項目・null でよい項目には触らない', () => {
+    const o: any = { rp: undefined, lab: null, dev: null, routes: 'x' };
+    delete o.rp;
+    const fixed = repairTop(o, { rp: 3, lab: null, dev: [], routes: [] }, { required: new Set(['rp', 'lab', 'dev', 'routes']), nullable: new Set(['lab']), migrated: new Set(['rp']) });
+    expect(fixed.sort()).toEqual(['dev', 'routes']);
+    expect('rp' in o).toBe(false);
+  });
+  it('版が新しいセーブは「新しい」と分かり、控えも上書きもしない', () => {
+    const raw = JSON.stringify({ ...JSON.parse(played(1)), v: SAVE_V_MAX + 1 });
+    expect(saveNewer(raw)).toBe(SAVE_V_MAX + 1);
+    expect(saveNewer(played(1))).toBeNull();
+    expect(saveNewer('{')).toBeNull();
+    const m = new Map<string, string>([['k', raw]]);
+    const store = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), get length() { return m.size; }, key: (i: number) => [...m.keys()][i] ?? null };
+    const r = loadKeep(store, 'k', M.deserializeP1, 1, saveNewer);
+    expect(r).toEqual({ state: null, broken: null, newer: SAVE_V_MAX + 1 });
+    expect([...m.keys()]).toEqual(['k']);
+  });
+});
+
+describe('R7-07：2 つの画面で同じセーブ', () => {
+  it('ほかの画面があとから書いたら stale になる（自分が書いたあとは stale でない）', async () => {
+    const { saveMark } = await import('../src/island/p1/savekeep');
+    const m = new Map<string, string>();
+    const store = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+    const a = saveMark(store, 'k', 'a');
+    const b = saveMark(store, 'k', 'b');
+    expect(a.stale()).toBe(false);
+    a.wrote();
+    expect(a.stale()).toBe(false);
+    // B は A が書く前に開いた：A が書いたあとは古い
+    expect(b.stale()).toBe(true);
+    const c = saveMark(store, 'k', 'c');
+    expect(c.stale()).toBe(false);
+  });
+});
+
+describe('R7-05：毎コマの処理で例外が出ても止まらない', () => {
+  const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
+  it('frame は try … finally で次のコマを呼び、例外では保存を止める', () => {
+    const f = main.slice(main.indexOf('function frame(now: number)'), main.indexOf('function frameBody('));
+    expect(f).toMatch(/try \{[\s\S]*frameBody\(now\)[\s\S]*catch[\s\S]*stopSave\('error'\)[\s\S]*finally \{\s*requestAnimationFrame\(frame\)/);
+    expect(main).toMatch(/function save\(\) \{\s*if \(saveStop\) return;/);
+  });
+});

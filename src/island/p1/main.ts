@@ -170,7 +170,9 @@ import { openOrg } from './orgui';
 import { openSkills } from './tree';
 import { goalSeen, goalStep } from './goal';
 import { openSide } from './side';
-import { loadKeep } from './savekeep';
+import { loadKeep, saveMark } from './savekeep';
+import { saveNewer } from './savefix';
+import type { SaveStopKind } from '../uix/screens/savestop';
 import { openRescue } from './rescueui';
 import { rescueDue } from './rescue';
 import { opensFirst, resolveSub, subDefs, tabHint, type ScreenId, type SubDef } from './menus';
@@ -229,11 +231,14 @@ const GUIDE = GUIDE_KEY;
 
 /** 読めなかったセーブの控えのキー（読めたとき・無いときは null） */
 let brokenSave: string | null = null;
+/** 束 Q（R7-03・R7-05・R7-07）：保存を止めている理由（新しい版のセーブ・別の画面で遊ばれた・問題が起きた）。止めているあいだは書かない */
+let saveStop: SaveStopKind | null = null;
 function load(): P1State {
   try {
-    // 読めないセーブは控えへ写してから新しく始める（すぐあとの save() で上書きして消さない。束 Q：R7-03）
-    const r = loadKeep(localStorage, SAVE, deserializeP1, Date.now());
+    // 読めないセーブは控えへ写してから新しく始める（すぐあとの save() で上書きして消さない。束 Q：R7-03）。版が新しいセーブは読まずに止める
+    const r = loadKeep(localStorage, SAVE, deserializeP1, Date.now(), saveNewer);
     brokenSave = r.broken;
+    if (r.newer != null) saveStop = 'newer';
     if (r.state) return r.state;
   } catch {
     // 保存先が使えないときは新しく始める
@@ -244,13 +249,35 @@ let s = load();
 if (brokenSave) setTimeout(() => toast(t('前のセーブを読めなかったので、新しく始めました（前のセーブは控えに残してあります）', 'Could not read your previous save, so a new game started (a backup of it was kept)')), 2500);
 // チュートリアルの段の並びが変わっていたら、今いるべき段に置き直す
 tutFix(s);
+/** 束 Q（R7-07）：ほかの画面（タブ・アプリ）が新しく書いたかを見る印 */
+const mark = (() => {
+  try {
+    return saveMark(localStorage, SAVE, Math.random().toString(36).slice(2, 10));
+  } catch {
+    return null;
+  }
+})();
 function save() {
+  if (saveStop) return;
+  // ほかの画面があとから書いていたら、古い状態で上書きしない（止めて知らせる）
+  if (mark?.stale()) return stopSave('other');
   try {
     localStorage.setItem(SAVE, serializeP1(s));
+    mark?.wrote();
   } catch {
     // 保存できなくても遊べる
   }
 }
+/** 保存を止めて、時間も止め、理由の札を出す（読み直すまで） */
+function stopSave(kind: SaveStopKind) {
+  saveStop ??= kind;
+  speed = 0;
+  void import('../uix/screens/savestop').then((m) => m.openSaveStop(saveStop ?? kind, () => location.reload()));
+}
+// ほかの画面がセーブを書いたら、すぐに止める（こちらの古い状態で上書きしない）
+addEventListener('storage', (e) => {
+  if (e.key === SAVE && e.newValue != null && mark?.stale()) stopSave('other');
+});
 let guideOn = true;
 try {
   guideOn = localStorage.getItem(GUIDE) !== 'off';
@@ -5431,7 +5458,18 @@ function tutHold(): boolean {
 const uiHold = () => !s.digRun && (!!placing || !!menu || !!pop || sheetOpen() || !!root.querySelector('.isl-modal') || tutHold() || !!s.monthPause || meetPing);
 let lastHeld = false;
 
+/** 束 Q（R7-05）：毎コマの処理で例外が出ても、次のコマは必ず呼ぶ。出たら保存と時間を止めて知らせる（壊れたかもしれない状態でセーブを上書きしない） */
 function frame(now: number) {
+  try {
+    if (saveStop !== 'error') frameBody(now);
+  } catch (e) {
+    console.error(e);
+    stopSave('error');
+  } finally {
+    requestAnimationFrame(frame);
+  }
+}
+function frameBody(now: number) {
   const dt = Math.min(250, now - last);
   last = now;
   // 建てているとき・メニューや画面・吹き出しを開いているときは、ゲームの時間を止める
@@ -5521,8 +5559,9 @@ function frame(now: number) {
     placeWorldUi();
     placeGhostUi();
   }
-  requestAnimationFrame(frame);
 }
+// 版が新しいセーブで始まったときは、最初のコマの前に止める札を出す（束 Q：R7-03）
+if (saveStop) stopSave(saveStop);
 requestAnimationFrame(frame);
 // 段 UIX2m：上と下の帯・建物の吹き出しを新しい画面（方向 C）に入れ替える
 void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf, activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }));
