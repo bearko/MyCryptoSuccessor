@@ -9,8 +9,8 @@
  * - 2 幕「11 部門の見せ場」：部門ごとに「都の課題」を 1 つ（状態から機械的に判定）。部長を置いている部門は、部長が自分で解いて 3 行で報告する
  *   （CAPITAL.headDays。出来の高い人ほど速い）。置いていない部門は社長が自分の手で。11 のうち CAPITAL.tasks で、次の締めから 3 幕へ。
  * - 3 幕「王者との 3 か月」：売上 1 位の老舗（王者）が毎月 1 手（MOVES）。社長は持っている全社方針のカードから 1 枚を出して返す。
- *   相性（効く・ふつう・効かない）がその月の都での売り場の強さに掛かる。その月の都の売上が王者を上回れば 1 勝。3 か月のうち 2 勝で制覇の条件。
- *   2 敗したら次の月からもう 3 か月（負けた回数だけ援軍が増える。行き止まりを作らない）。
+ *   相性（効く・ふつう・効かない）がその月の数え（都の売上 × 相性 × 都の声援）に掛かる。数えが王者の売上を上回れば 1 勝。3 か月のうち 2 勝で制覇の条件。
+ *   2 敗したら次の月からもう 3 か月（負けた回数だけ援軍が増え、都の声援が +25% ずつ大きくなり、王者の手は弱まる。行き止まりを作らない）。
  * - 都の制覇 ＝ 3 幕の 2 勝 ＋ 研究成果の発表（お題 4 つのうち 2 つ）。flags.landLegend を立てる（capitalConquer）。
  *   終章の束は capitalCleared(s) で「都を制覇した」を見て、main.ts の onCapitalClear（制覇の瞬間に 1 回）からつなぐ。
  */
@@ -49,6 +49,10 @@ export interface DuelLog {
   mine: number;
   champ: number;
   win: boolean;
+  /** 都の売上（数える前）。mine ＝ sales × 相性 × 声援（束 Q・所見 W5Q1-09 から。前の記録には無い） */
+  sales?: number;
+  /** その月の都の声援の倍率（1 ＝ なし） */
+  cheer?: number;
 }
 /** 3 幕（王者との 3 か月）。round は 1〜3・try は何回目の 3 か月か（0 から） */
 export interface CapDuel {
@@ -109,6 +113,8 @@ export interface CapitalState {
   via?: 'present' | 'month';
   /** 着いたときの揺れの演出を見た */
   quake?: boolean;
+  /** 3 幕の月の結果を、札で見せた数（duel.log の長さ。増えていたら、月の締めのあとに札を開く） */
+  logSeen?: number;
 }
 export const newCapital = (day: number): CapitalState => ({ act: 1, at: day, actAt: day, tasks: {} });
 /** いま都にいる */
@@ -385,14 +391,30 @@ function champOf(s: P1State): string {
 function startDuel(s: P1State, c: CapitalState, tr: number) {
   c.duel = { champ: champOf(s), round: 1, wins: 0, losses: 0, move: moveAt(s.seed, tr, 1), card: null, log: c.duel?.log ?? [], try: tr };
 }
-/** 自社の売り場の強さに掛ける、都の倍率（ブランド力 × 3 幕の相性）。都の外は 1 */
+/** 自社の売り場の強さに掛ける、都の倍率（ブランド力）。都の外は 1。3 幕のカードの相性は、月の勝ち負けの数えに掛ける（duelMul） */
 export function capitalPull(s: P1State): number {
   if (!inCapital(s)) return 1;
   const B = CAPITAL.brand;
-  const brand = 1 + Math.min(B.cap, Math.max(0, (s.brand ?? 0) - B.from) * B.per);
-  const d = s.capital?.act === 3 && !s.capital.won ? s.capital.duel : null;
+  return 1 + Math.min(B.cap, Math.max(0, (s.brand ?? 0) - B.from) * B.per);
+}
+/** 都の声援の倍率：3 幕で 2 敗してやり直すたびに +25%（上限 +100%）。負けても都の人々は見ている */
+export const cheerOf = (c: Pick<CapitalState, 'retries'> | null | undefined) => 1 + Math.min(CAPITAL.duel.cheerCap, CAPITAL.duel.cheer * (c?.retries ?? 0));
+/**
+ * 3 幕の今月の数え方：都の売上 × カードの相性 × 都の声援（束 Q・所見 W5Q1-09）。
+ * 相性を売り場の強さ（需要）に掛けていたときは、品が足りない月にカードを出しても売上が変わらなかった。数えに掛ければ、いつでも同じだけ効く
+ */
+export function duelMul(s: Pick<P1State, 'capital'>): { fit: number; cheer: number; mul: number } {
+  const c = s.capital;
+  const d = c?.act === 3 && !c.won ? c.duel : null;
   const fit = d ? (d.card ? CAPITAL.duel.fit[fitOf(d.move, d.card)] : CAPITAL.duel.fit.none) : 1;
-  return brand * fit;
+  const cheer = d ? cheerOf(c) : 1;
+  return { fit, cheer, mul: fit * cheer };
+}
+/** 3 幕のいちばん新しい月の結果（まだ無ければ null）。gap：王者まであといくら（勝っていれば 0） */
+export function duelLast(s: Pick<P1State, 'capital'>): (DuelLog & { gap: number }) | null {
+  const d = s.capital?.act === 3 ? s.capital.duel : null;
+  const x = d?.log[d.log.length - 1];
+  return x ? { ...x, gap: Math.max(0, x.champ - x.mine) } : null;
 }
 /** 王者の手の上乗せ（その月の王者のエクステ以外の売上。model.ts の rivalBase に足す） */
 export function capitalMoveMul(s: P1State, rid: string): number {
@@ -505,16 +527,18 @@ export function capitalMonth(s: P1State, r: Pick<Report, 'revenue' | 'area'>): D
     const d = c.duel;
     const name = rivalDef(d.champ)?.name ?? d.champ;
     const champ = r.area.find((x) => !x.me && x.name === name)?.sales ?? 0;
-    const mine = r.revenue;
+    // 数え方：都の売上 × カードの相性 × 都の声援（やり直すたびに +25%）
+    const k = duelMul(s);
+    const mine = r.revenue * k.mul;
     const win = mine > champ;
-    log = { move: d.move, card: d.card, fit: d.card ? fitOf(d.move, d.card) : null, mine: Math.round(mine), champ: Math.round(champ), win };
+    log = { move: d.move, card: d.card, fit: d.card ? fitOf(d.move, d.card) : null, mine: Math.round(mine), champ: Math.round(champ), win, sales: Math.round(r.revenue), cheer: k.cheer };
     d.log.push(log);
     if (win) d.wins++;
     else d.losses++;
     const R = CAPITAL.duel;
     if (d.wins >= R.need) c.won = true;
     else if (d.losses > R.rounds - R.need) {
-      // 2 敗：次の月からもう 3 か月（負けた回数だけ援軍が増える）
+      // 2 敗：次の月からもう 3 か月（負けた回数だけ援軍が増え、都の声援が大きくなり、王者の手は弱まる）
       c.retries = (c.retries ?? 0) + 1;
       startDuel(s, c, d.try + 1);
     } else {

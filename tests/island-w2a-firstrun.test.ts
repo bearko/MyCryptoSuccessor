@@ -275,6 +275,33 @@ describe('次の一手（束 Q・W2A）', () => {
     expect(f.plain).toBe(true);
     expect(f.go).toEqual({ k: 'ayumi' });
   });
+  it('都の 3 幕：今月のカードを出すまでは「カードを出す」（押すと都の札）。出したあとは、都の売上を伸ばす手（先月の王者との差つき）。王者に勝ったあとは発表の準備。所見 W5Q1-09', () => {
+    const s = newP1(13, 'L', 'l1');
+    s.tut = TUT_DONE;
+    s.flags.learn = 'done';
+    const c = ensureCapital(s)!;
+    c.act = 3;
+    c.duel = { champ: 'x', round: 2, wins: 0, losses: 1, move: 'ads', card: null, log: [{ move: 'ads', card: 'brand', fit: 'good', mine: 104, champ: 300, win: false, sales: 80, cheer: 1 }], try: 0 };
+    const moves = () => [{ id: 'a', title: '調達係を置く', why: '① 調達が細い' }, { id: 'b', title: '手 B' }] as Move[];
+    const a = nextStep(s, moves)!;
+    expect(a.title).toBe('都の総力戦：今月のカードを出す');
+    expect(a.go).toEqual({ k: 'capital' });
+    expect(a.items.map((x) => x.label)).toContain('先月は王者まで あと 196 G');
+    // カードを出したあと：売上を伸ばす手が次の一手（押すと確かめの 1 枚）
+    c.duel.card = 'brand';
+    const b = nextStep(s, moves)!;
+    expect(b.kind).toBe('move');
+    expect(b.title).toBe('調達係を置く');
+    expect(b.go).toMatchObject({ k: 'move' });
+    expect(b.items.map((x) => x.label)).toEqual(['先月は王者まで あと 196 G', '① 調達が細い', '手 B']);
+    // 打てる手が無ければ、都の札のまま
+    expect(nextStep(s, noMoves)!.go).toEqual({ k: 'capital' });
+    // 王者に勝ったあと：発表の準備（掘る・発表する）の手が次の一手
+    c.won = true;
+    const w = nextStep(s, () => [{ id: 'dig', title: '荒れ地を掘る（今月の発掘）' }] as Move[])!;
+    expect(w.title).toBe('荒れ地を掘る（今月の発掘）');
+    expect(w.items[0].label).toMatch(/王者に勝った/);
+  });
   it('町を制覇したあとは、次の町への道が次の一手（関所を開く → ランドマップ）。所見 W5Q1-05', () => {
     const s = month2();
     s.flags.learn = 'done';

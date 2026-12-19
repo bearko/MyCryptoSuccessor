@@ -98,6 +98,21 @@ function act3(v: CapitalView): HTMLElement[] {
     out.push(el('p.uxb-cap-say', t('王者に勝った！ 都のお題を 2 つそろえて、町の長に研究成果を発表しよう。', 'You beat the champion! Find two capital targets and present to the town head.')));
     return out;
   }
+  // 束 Q（所見 W5Q1-09）：先月の結果をいちばん上に（数え方つき）。カードは「今月の売上をいくつで数えるか」に効く
+  const last = d.log[d.log.length - 1];
+  if (last) {
+    const gap = Math.max(0, last.champ - last.mine);
+    const cheer = last.cheer > 1 ? t(` × 声援 ${last.cheer}`, ` × cheer ${last.cheer}`) : '';
+    const how = last.sales == null ? '' : last.fit ? t(`都の売上 ${B.money(last.sales)} × 相性 ${v.fitMul(last.fit)}${cheer}`, `Capital sales ${B.money(last.sales)} × fit ${v.fitMul(last.fit)}${cheer}`) : t(`都の売上 ${B.money(last.sales)}${cheer}（カードなし）`, `Capital sales ${B.money(last.sales)}${cheer} (no card)`);
+    out.push(
+      uxpPaper(
+        { plain: true, cls: `uxb-cap-last ${last.win ? 'is-win' : 'is-lose'}` },
+        el('small', t('先月の結果', 'Last month')),
+        el('b', last.win ? t(`勝ち：${B.money(last.mine)} 対 王者 ${B.money(last.champ)}`, `Won: ${B.money(last.mine)} vs ${B.money(last.champ)}`) : t(`負け：${B.money(last.mine)} 対 王者 ${B.money(last.champ)}（あと ${B.money(gap)}）`, `Lost: ${B.money(last.mine)} vs ${B.money(last.champ)} (${B.money(gap)} short)`)),
+        how ? el('span', how) : null,
+      ),
+    );
+  }
   out.push(
     uxpPaper(
       { plain: true, cls: 'uxb-cap-move' },
@@ -106,11 +121,13 @@ function act3(v: CapitalView): HTMLElement[] {
       el('span', `${d.move.say}${t(`（王者の売上 +${Math.round(d.move.pow * 100)}%）`, ` (champion sales +${Math.round(d.move.pow * 100)}%)`)}`),
     ),
   );
-  out.push(el('p.uxb-dim', t('全社方針のカードを 1 枚出して返そう。相性の良いカードほど、今月の都の売れ方が上がる。今月の都の売上が王者を上回れば 1 勝。', 'Answer with one company-policy card. A better match lifts your capital sales this month. Beat the champion’s monthly sales to win the month.')));
+  out.push(el('p.uxb-dim', t('カードを 1 枚出そう。相性が良いほど、今月の都の売上を大きく数える（効く ×1.3）。王者を上回れば 1 勝。', 'Play one card. A better match counts this month’s capital sales higher (Strong ×1.3). Beat the champion to win the month.')));
+  if (d.cheer > 1) out.push(el('p.uxb-cap-cheer', t(`都の声援 ×${d.cheer}（やり直すたびに、声援と援軍が増え、王者の手は弱まる）`, `Capital cheer ×${d.cheer} (each retry adds cheer and reinforcements, and tires the champion)`)));
+  if (last && !last.win) out.push(el('p.uxb-dim', t('足りないぶんは、都の売上を伸ばそう（地図の「次の一手」）。', 'For the rest, grow your capital sales — see “Next move” on the map.')));
   const grid = el('div.uxb-cap-hand');
   const pick = el('p.uxb-cap-pick');
   const setPick = (c: CapCard | null) => {
-    pick.replaceChildren(c ? t(`出すカード：${c.name}（${v.fitName(c.fit)}・売れ方 ×${v.fitMul(c.fit)}）`, `Card: ${c.name} (${v.fitName(c.fit)} · sales ×${v.fitMul(c.fit)})`) : t('まだカードを出していない（売れ方 ×1）', 'No card yet (sales ×1)'));
+    pick.replaceChildren(c ? t(`出すカード：${c.name}（${v.fitName(c.fit)}・今月の売上を ×${v.fitMul(c.fit)} で数える）`, `Card: ${c.name} (${v.fitName(c.fit)} · counts sales ×${v.fitMul(c.fit)})`) : t('まだカードを出していない（×1 で数える）', 'No card yet (counted ×1)'));
   };
   setPick(d.hand.find((c) => c.on) ?? null);
   for (const c of d.hand) {

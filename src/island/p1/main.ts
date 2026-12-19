@@ -2944,6 +2944,9 @@ function capitalCheck() {
   if (lessonQ.length || lessonWait || s.lessons?.fresh.length) return;
   if ((c.shown ?? 0) < c.act && c.act <= 3 && uxc.title) return capitalTitle(() => openCapital(ctx, money, ctx.showShop!));
   if (unseenReports(c).length) return openCapital(ctx, money, ctx.showShop!, 'report');
+  // 束 Q（所見 W5Q1-09）：3 幕の月の結果が出たら、札を 1 回だけ自分で開く（先月の勝ち負けと数え方 → 今月の王者の手 → カードを出す）
+  // （月次報告がこれから開く・発掘のあいだ持ち越している・流れの案内のあとに出す、のあいだは待つ：報告 → 札の順）
+  if (c.act === 3 && c.duel && c.duel.log.length > (c.logSeen ?? 0) && !reportSoon && !tourReport && !heldNews.length && !s.digRun) return openCapital(ctx, money, ctx.showShop!);
 }
 /** 束 Q・W4C：いまの幕の題のカード（幕が変わったとき 1 回）→ then */
 function capitalTitle(then: () => void) {
@@ -3335,7 +3338,7 @@ let welcomeUntil = 0;
 let welcomeLine: string | null = null;
 function nextNow(): NextStep | null {
   const now = performance.now();
-  const key = [s.tut, s.reports.length, s.flags.learn, s.skills.length, s.staff.length, s.monthPause ? 1 : 0, Math.sign(s.money), s.buildings.length, menu ?? '', sheetOpen() ? 1 : 0, s.capital?.act ?? 0, s.finale?.done ? 1 : 0, s.cleared ? 1 : 0, s.gateOpen ? 1 : 0, s.land ? 1 : 0, s.buildings.reduce((n, b) => n + (b.owner === 'me' && b.left > 0 ? 1 : 0), 0)].join('|');
+  const key = [s.tut, s.reports.length, s.flags.learn, s.skills.length, s.staff.length, s.monthPause ? 1 : 0, Math.sign(s.money), s.buildings.length, menu ?? '', sheetOpen() ? 1 : 0, s.capital?.act ?? 0, s.capital?.duel?.card ?? '', s.capital?.duel?.log.length ?? 0, s.capital?.won ? 1 : 0, s.finale?.done ? 1 : 0, s.cleared ? 1 : 0, s.gateOpen ? 1 : 0, s.land ? 1 : 0, s.buildings.reduce((n, b) => n + (b.owner === 'me' && b.left > 0 ? 1 : 0), 0)].join('|');
   if (nextCache && nextCache.key === key && now - nextCache.at < 3000) return nextCache.v;
   let v: NextStep | null = null;
   try {
@@ -6838,6 +6841,8 @@ function qaOpen(id: string): true | string {
       return e ?? 'ok';
     },
     panel: () => openCapital(ctx, money, ctx.showShop!),
+    /** 都の札・題のカードが自分で開かないとき、どの条件で待っているか（確かめ用） */
+    why: () => ({ arriveBusy, moving, placing: !!placing, pop: !!pop, tour: !!tour, sheet: sheetOpen(), talk: talkQ.length, story: storyPlaying, card: storyCard, modal: !!root.querySelector('.isl-modal, .isl-rp-reveal, .isl-picker, .uxs-title'), waiting: storyWaiting(), lesson: !!(lessonQ.length || lessonWait || s.lessons?.fresh.length), reportSoon, tourReport: !!tourReport, held: heldNews.length, dig: !!s.digRun }),
     /** 町の長の家のマス（発表の吹き出しを開く撮影用） */
     chief: () => {
       const b = chiefHome(s);
