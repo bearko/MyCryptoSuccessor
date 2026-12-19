@@ -180,8 +180,9 @@ describe('切り替え：入のときだけ新しい画面に分かれる（切�
   it('本体から読むのは、空の差し込み口だけ。入のときは、入口が束を先に読み、本体は起動のその場で差し込む', () => {
     for (const f of ['p1/main.ts', 'p1/heroui.ts', 'p1/tut.ts', 'p1/uxc.ts']) expect(src(f), f).not.toMatch(/from '\.\.\/uix\/screens\/(?![a-z]-slots'|mhooks')/);
     // 段 UIX5a：入口は、束（boot → s-boot）を読んでから本体を始める（読めなければ、もう 1 回読みにいき、それでもだめなら失敗の表示。今の画面では始めない）
-    expect(src('main.ts')).toMatch(/const loadUx = \(\) => import\('\.\/uix\/boot'\)\.then\(\(\) => import\('\.\/uix\/screens\/s-boot'\)\);/);
-    expect(src('main.ts')).toContain('loadUxRetry().then(start).catch(fail);');
+    // 束 Q・W2G：あいだに最初の絵の読み込みの印を進める（step）。読む順（boot → s-boot → 本体）と、失敗の表示は同じ
+    expect(src('main.ts')).toMatch(/const loadUx = \(\) =>\s+import\('\.\/uix\/boot'\)\s+\.then\(\(\) => step\(2\)\)\s+\.then\(\(\) => import\('\.\/uix\/screens\/s-boot'\)\)\s+\.then\(\(\) => step\(3\)\);/);
+    expect(src('main.ts')).toContain('loadUxRetry().then(start).then(started).catch(fail);');
     expect(src('uix/screens/s-boot.ts')).toContain('uxsBoot.install = install;');
     expect(src('p1/main.ts')).toContain('\nbootUxs();\n');
     expect(uxsBoot.install).toBeUndefined();

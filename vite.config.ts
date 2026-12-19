@@ -108,13 +108,24 @@ function siteUrl(): Plugin {
   };
 }
 
+/**
+ * 束 Q・W2G：最初の絵（index.html の #isl-splash）の題字を、HTML の中に直接書く（data: の URL。1.8KB）。
+ * 開いた最初のコマから題字が出る（絵の通信を待たない）。絵は public/island/story/logo@2x.png（題の画面も同じ物を使う）
+ */
+function splashLogo(): Plugin {
+  return {
+    name: 'mcs-splash-logo',
+    transformIndexHtml: (html) => html.replace('__LOGO__', `data:image/png;base64,${readFileSync('public/island/story/logo@2x.png').toString('base64')}`),
+  };
+}
+
 export default defineConfig({
   // Relative base so the build works from any sub-path (static hosting).
   base: './',
   build: {
     assetsInlineLimit: 0,
   },
-  plugins: [uxFonts(), pwa(), siteUrl(), startPreload()],
+  plugins: [uxFonts(), pwa(), siteUrl(), splashLogo(), startPreload()],
   test: {
     // CI の機械は手元より遅く、町を何年ぶんも回すテストが既定の 5 秒を超えることがある
     // CI は 2 CPU で並列に回すので、性質のテスト（何か月も回す）が 60 秒を超えることがある

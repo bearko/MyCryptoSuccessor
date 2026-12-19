@@ -189,6 +189,8 @@ import { ux } from '../uix/hooks';
 import { uxm } from '../uix/screens/mhooks';
 import { uxc } from '../uix/screens/c-slots';
 import { uxr } from '../uix/screens/r-slots';
+import { uxo, type TitleCont } from '../uix/screens/o-slots';
+import { version } from '../../../package.json';
 import { uxLegacy, uxSetVol, uxSfx, uxSound, uxSoundInit, uxVol, type UxScene } from '../uix/sound';
 import { boardDue, boardOf, boardQuarter, closeText } from './board';
 import { openBoard, type BoardHooks } from './boardui';
@@ -241,7 +243,23 @@ function load(): P1State {
   return newP1();
 }
 let s = load();
-if (brokenSave) setTimeout(() => toast(t('前のセーブを読めなかったので、新しく始めました（前のセーブは控えに残してあります）', 'Could not read your previous save, so a new game started (a backup of it was kept)')), 2500);
+/**
+ * 束 Q・W2G：題の画面（uix/screens/title.ts）が出ているあいだ。時間は止まり、手引き・会話・カード・お知らせは始めない。
+ * 地図と上と下の帯がそろったら題の画面を出し（bootReady）、［はじめる］［つづきから］で外れる（startPlay）。
+ * URL の ?title=0 と、同じタブで 1 度通ったあとの読み直し（言語の切り替えなど）は、題の画面を出さない（?title=1 でいつも出す）
+ */
+let titleUp = true;
+const TITLE_PASSED = 'mcs.title';
+const titleSkip = (() => {
+  const v = q.get('title');
+  if (v === '0') return true;
+  if (v === '1') return false;
+  try {
+    return sessionStorage.getItem(TITLE_PASSED) === '1';
+  } catch {
+    return false;
+  }
+})();
 // チュートリアルの段の並びが変わっていたら、今いるべき段に置き直す
 tutFix(s);
 function save() {
@@ -3464,7 +3482,7 @@ function uiNow(): TalkUi {
     card: !!root.querySelector('.isl-cardm'),
     report: !!root.querySelector('.isl-rp-reveal, .is-report-sheet, .is-dsum'),
     sheet: sheetOpen(),
-    modal: !!root.querySelector('.isl-modal'),
+    modal: titleUp || !!root.querySelector('.isl-modal'),
     placing: !!placing,
     tour: !!tour,
     disaster: !!root.querySelector('.isl-disaster'),
@@ -3590,7 +3608,7 @@ function maybeCard(now: number) {
   if (now - cardCheck < 400) return;
   cardCheck = now;
   flushCardToasts();
-  if (placing || menu || pop || sheetOpen() || tour || s.digRun || digOpen() || meetPing || tutOf(s) < TUT_DONE) return;
+  if (titleUp || placing || menu || pop || sheetOpen() || tour || s.digRun || digOpen() || meetPing || tutOf(s) < TUT_DONE) return;
   if (root.querySelector('.isl-modal, .isl-rp-reveal, .isl-tour:not([hidden])')) return;
   // 段 I2：経営会議（四半期の締めのあと。カードより先に。開いているあいだは時間が止まる）
   if (boardDue(s)) {
@@ -4347,7 +4365,7 @@ function renderAll() {
   // 発掘場のパネルは、ほかの画面（シート・メニュー・建てる）を開いたら閉じる（時間を止める画面と重ねない）
   if (digOpen() && (sheetOpen() || menu || placing || tour)) closeDig();
   root.classList.toggle('is-dig', digOpen());
-  tutTick();
+  if (!titleUp) tutTick();
   renderMissions();
   renderHud();
   renderFoot();
@@ -4355,6 +4373,7 @@ function renderAll() {
   renderAdvisor();
   renderNext();
   layout();
+  if (titleUp) return;
   sectorChecks();
   deptChecks();
   deptTalk();
@@ -4615,8 +4634,7 @@ function renderAreaPill() {
 root.append(worldUi, issueEl, meetEl, chiefEl, hud, ticker.el, sectorPill, areaPill, zoomBox, pointEl, missionBox, tourEl, toasts, advisor, nextBtn, placeBox, popEl, foot, selBox, ghostUi);
 resize();
 renderAll();
-// 始めたばかりなら、建築の一覧を開いておく
-if (!s.buildings.some((b) => b.owner === 'me')) openBuildTab();
+// 始めたばかりの一覧は、題の画面のあと（startPlay）で開く
 
 // ---------------------------------------------------------------- 地図の操作
 
@@ -5428,7 +5446,7 @@ function tutHold(): boolean {
   return hlOf(st, s) !== 'speed';
 }
 /** 発掘作業のあいだは止めない（研究ノートを開いていても流れる。憲章 1-2 の例外） */
-const uiHold = () => !s.digRun && (!!placing || !!menu || !!pop || sheetOpen() || !!root.querySelector('.isl-modal') || tutHold() || !!s.monthPause || meetPing);
+const uiHold = () => titleUp || (!s.digRun && (!!placing || !!menu || !!pop || sheetOpen() || !!root.querySelector('.isl-modal') || tutHold() || !!s.monthPause || meetPing));
 let lastHeld = false;
 
 function frame(now: number) {
@@ -5447,7 +5465,7 @@ function frame(now: number) {
   if (toasts.childElementCount) placeToasts();
   if (talkQ.length) flushTalk();
   // 発掘作業の残り時間（現実の秒。ゲームの速さに寄らない）
-  if (s.digRun) {
+  if (s.digRun && !titleUp) {
     if (speed === 0) speed = 1;
     if (runTick(s, dt)) finishDig();
     else refreshTimer();
@@ -5479,6 +5497,7 @@ function frame(now: number) {
       renderHud();
     }
   }
+  if (titleUp && titleShown) titleDrift(now);
   if (tween) {
     const k = Math.min(1, (now - tween.t0) / (tween.dur ?? 320));
     const e = 1 - (1 - k) ** 3;
@@ -5524,8 +5543,68 @@ function frame(now: number) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// ---------------------------------------------------------------- 束 Q・W2G：題の画面と始まり方
+
+const calmNow = () => document.documentElement.classList.contains('is-calm');
+/** いつもの寄り（起動・読み替えと同じ値） */
+const homeZoom = () => (innerWidth < 600 ? 0.3 : 0.5);
+/** 題の画面のうしろの町：真ん中から少し引いて、ゆっくり左右に流す（15 コマ/秒で描き直す。動きを減らすときは止める） */
+const TITLE_ZOOM = () => (innerWidth < 600 ? 0.2 : 0.3);
+function titleDrift(now: number) {
+  const k = calmNow() ? 0 : now / 1000;
+  cam.zoom = TITLE_ZOOM();
+  cam.x = Math.round(Math.sin(k * 0.11) * 180);
+  cam.y = Math.round((s.n - 1) * 55 + Math.sin(k * 0.07) * 40);
+  if (!calmNow() && now - lastDraw > 66) dirty = true;
+}
+/**
+ * 始めたばかりのとき：手引きの最初の段（工房）は、町の全景の上で最初の会話を出し、その最後のキー（建てる場所を選ぶ）で建築を開く（tut.ts の workshop の act）。
+ * それ以外で自分の建物が無いとき（手引きのあとの新しい町）は、今までどおり一覧を開いておく
+ */
+function firstOpen() {
+  if (s.buildings.some((b) => b.owner === 'me') || tutOf(s) === 0) return;
+  openBuildTab();
+}
+/** 題の画面を抜けた（［はじめる］［つづきから］・幕の裏）：時間を動かし、最初の会話・お知らせを出す。町は引いた絵から、いつもの寄りへ */
+function startPlay() {
+  if (!titleUp) return;
+  titleUp = false;
+  try {
+    sessionStorage.setItem(TITLE_PASSED, '1');
+  } catch {
+    // 保存先が使えなくても遊べる
+  }
+  if (titleShown) tween = { x0: cam.x, y0: cam.y, x1: 0, y1: (s.n - 1) * 55, z0: cam.zoom, z1: homeZoom(), t0: performance.now(), dur: calmNow() ? 1 : 1200 };
+  if (brokenSave) toast(t('前のセーブを読めなかったので、新しく始めました（前のセーブは控えに残してあります）', 'Could not read your previous save, so a new game started (a backup of it was kept)'));
+  renderAll();
+  firstOpen();
+}
+/** 題の画面に渡す「つづき」（セーブが無い＝手引きの最初で建物も無いときは null） */
+function titleCont(): TitleCont | null {
+  if (tutOf(s) === 0 && !s.buildings.some((b) => b.owner === 'me')) return null;
+  const d = date(s);
+  return { town: sectorDef(s.sector ?? 'c1').name, year: d?.year ?? null, month: d?.month ?? null, rank: s.reports[s.reports.length - 1]?.rank ?? null };
+}
+/** 題の画面が出ている（うしろの町を流す・抜けたら寄る）。出さずに始めたときは偽のまま */
+let titleShown = false;
+/** 題の画面を出す（skip：出さずに最初の絵を外してすぐ始める） */
+function showTitle(skip: boolean) {
+  titleUp = true;
+  titleShown = !skip;
+  if (!uxo.title) {
+    document.getElementById('isl-splash')?.remove();
+    return startPlay();
+  }
+  return uxo.title({ splash: document.getElementById('isl-splash'), skip, cont: titleCont(), version, play: startPlay, restart: () => (restart(), startPlay()) });
+}
+/** 地図と上と下の帯がそろった：最初の絵を題の画面に替える（題の画面を出さないときは、最初の絵を外してすぐ始める） */
+const bootReady = () => void showTitle(titleSkip);
+
 // 段 UIX2m：上と下の帯・建物の吹き出しを新しい画面（方向 C）に入れ替える
-void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf, activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }));
+void import('../uix/screens/mapui').then((m) => m.installMapUi({ s: () => s, root, hud, foot, pop: popEl, news: ticker.el, cam, size: () => ({ W, H }), unpaid: () => tourUnpaid, speed: () => speed, frac: () => anim.frac, hudBottom: newsBottom, sel: () => (selected != null ? (s.buildings.find((b) => b.uid === selected) ?? null) : null), popAt: () => pop, popSector: () => !!popSector, refresh: renderAll, api: { DAYS, date, daysToClose, monthRevenue, moveCost, chipOf, activeFx, sectorDef, tierLabel, tierColor: (tier) => TIERS[tier].color } }))
+  .catch(() => undefined)
+  .then(bootReady);
 // ドット絵のエフェクトを暇なときに温めておく（初めて鳴らしたときに引っかからないように）
 window.setTimeout(() => warmFx(), 3000);
 
@@ -5615,8 +5694,8 @@ function qaLoad(json: string | object, opt: { reload?: boolean } = {}): boolean 
     return true;
   }
   renderAll();
-  // 始めたばかりのセーブなら、起動のときと同じく建築の一覧を開いておく
-  if (!s.buildings.some((b) => b.owner === 'me')) openBuildTab();
+  // 始めたばかりのセーブなら、起動のときと同じ開き方（firstOpen）
+  firstOpen();
   return true;
 }
 /**
@@ -5696,6 +5775,14 @@ function qaOpen(id: string): true | string {
   /** 束 Q（QA キット。docs/QA_KIT.md）：セーブを読み込んで描き直す・「ふつうに遊んできた人の状態」にそろえる・いま画面に出るもの */
   load: qaLoad,
   settle: qaSettleNow,
+  /** 束 Q・W2G：題の画面を出す（開いている窓・会話は片付ける。［はじめる］［つづきから］でそのまま遊べる） */
+  title: () => {
+    if (titleUp) return false;
+    qaCalm();
+    renderAll();
+    showTitle(false);
+    return true;
+  },
   pending: () => qaPending(s),
   /** 束 Q：下の帯の画面の一覧・画面を id で開く（`tab.<部門>.<サブタブ>[.<部分>]`・`shop`・`deleg.<部門>`・`headtalk.<部門>`・`brand`） */
   screens: qaScreens,
