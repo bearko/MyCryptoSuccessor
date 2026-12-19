@@ -7,9 +7,10 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { AREA_MEMO, CAP_MEMO, deserializeP1, goodsSales, serializeP1, sellWhatIf, shopEstimates, shopSplit, stageCaps, step, whatIf, type P1State } from '../src/island/p1/model';
+import { AREA_MEMO, CAP_MEMO, allowedDirs, areaShares, areaSharesEach, deserializeP1, isVacant, newStorePull, goodsSales, serializeP1, sellWhatIf, shopEstimates, shopSplit, stageCaps, step, whatIf, type P1State } from '../src/island/p1/model';
 import { chipOf } from '../src/island/p1/mine';
 import { boardAuto, boardDue } from '../src/island/p1/board';
+import { siteCandidates } from '../src/island/p1/trade';
 
 const load = (name: string): P1State => deserializeP1(gunzipSync(readFileSync(new URL(`./fixtures/w1c/${name}.json.gz`, import.meta.url))).toString('utf8'))!;
 
@@ -42,5 +43,30 @@ describe('束 Q（W1C）：覚えても結果が同じ', () => {
       const off = run(name, 90, false);
       expect(on.length).toBeGreaterThan(1000);
       expect(on === off).toBe(true);
+    });
+});
+
+describe('束 Q（W1C）R6-02：出店の候補地をまとめて計算しても同じ', () => {
+  for (const name of ['r1_mid', 'e1_mid'])
+    it(`${name}：areaSharesEach は areaShares(s, [x]) と 1 ビットも違わない（候補地・空き店舗の全部。10 日ぶん）`, () => {
+      const s = load(name);
+      for (let d = 0; d < 10; d++) {
+        s.monthPause = false;
+        step(s);
+        const w = newStorePull(s);
+        const xs = [...s.buildings.filter(isVacant).map((b) => ({ i: b.i, j: b.j, w }))];
+        for (let j = 0; j < s.n; j++) for (let i = 0; i < s.n; i++) if (allowedDirs(s, 'general_store', i, j).length) xs.push({ i, j, w });
+        expect(xs.length).toBeGreaterThan(0);
+        const each = areaSharesEach(s, xs);
+        AREA_MEMO.on = false;
+        try {
+          const one = xs.map((x) => { const sh = areaShares(s, [x]); return { me: sh.me, extra: sh.extra[0] }; });
+          expect(each).toEqual(one);
+          expect(each.every((x, k) => Object.is(x.me, one[k].me) && Object.is(x.extra, one[k].extra))).toBe(true);
+        } finally {
+          AREA_MEMO.on = true;
+        }
+        expect(siteCandidates(s, 12).length).toBeGreaterThan(0);
+      }
     });
 });

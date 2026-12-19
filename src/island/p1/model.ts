@@ -3784,6 +3784,53 @@ export function areaShares(s: P1State, extra: { i: number; j: number; w: number 
   out.me = f.slice(0, mine.length + extra.length).reduce((a, x) => a + x, 0);
   return out;
 }
+/**
+ * 束 Q（W1C）R6-02：下見の店を 1 つずつ足したときの areaShares(s, [x]) を、たくさんの x についてまとめて（出店の候補地）。
+ * 答えは areaShares(s, [x]).me・.extra[0] とまったく同じ：同じ並び（自社の店 → 下見 → 他社の店）・同じ式・同じ足し算の順。
+ * 変わらない店の来やすさ（住む場所 × 店）を 1 回だけ計算して使い回す（前は候補ごとに全部計算し直していた）
+ */
+export function areaSharesEach(s: P1State, extras: { i: number; j: number; w: number }[]): { me: number; extra: number }[] {
+  if (!extras.length) return [];
+  const mine = myShops(s).map((b) => ({ b, w: myStorePull(s, b) })).filter((x) => x.w > 0);
+  const rs = rivalStores(s);
+  const pre: AreaOffer[] = mine.map((x) => ({ i: x.b.i, j: x.b.j, w: x.w, g: 'me' }));
+  const post: AreaOffer[] = rs.map((b) => ({ i: b.i, j: b.j, w: rivalStorePull(s, b.owner, b.uid), g: b.owner }));
+  const A = pre.length;
+  const N = A + 1 + post.length;
+  const { list, total } = sources(s);
+  const ov = overlapOf(s);
+  const walk = SALES1.walk;
+  const ec = has(s, 'ec');
+  const ecFloor = Math.min(1, MARKET_EC.floor * lvMul(s, 'ec'));
+  const road = roadMul(s);
+  const d0 = AR(s).d0;
+  const wOf = (o: AreaOffer, k: Source) => {
+    const d = Math.abs(o.i - k.i) + Math.abs(o.j - k.j);
+    const r0 = reachR(o.g === 'me' ? d / road : d, d0);
+    return o.w * (o.g === 'me' && ec ? Math.max(ecFloor, r0) : r0);
+  };
+  // 候補ごとの offers（areaFrac に渡すのと同じ並び）・自社の場所の番号・会社の並び
+  const offs = extras.map((x) => [...pre, { ...x, g: 'me' }, ...post] as AreaOffer[]);
+  const mls = offs.map((o) => meLocs(o));
+  const groups = [...new Set(offs[0].map((o) => o.g))];
+  const Hs = mls.map((ml) => homeBuf(N, ml.n));
+  const outs = extras.map(() => new Array<number>(N).fill(0));
+  const w = new Array<number>(N).fill(0);
+  for (const k of list) {
+    for (let n = 0; n < A; n++) w[n] = wOf(pre[n], k);
+    for (let n = 0; n < post.length; n++) w[A + 1 + n] = wOf(post[n], k);
+    const kp = k.pop / total;
+    for (let c = 0; c < extras.length; c++) {
+      const offers = offs[c];
+      w[A] = wOf(offers[A], k);
+      const H = Hs[c];
+      splitHome(offers, w, groups, mls[c], ov, walk, H);
+      const out = outs[c];
+      for (let n = 0; n < N; n++) if (H.frac[n] > 0) out[n] += kp * H.frac[n];
+    }
+  }
+  return outs.map((f) => ({ me: f.slice(0, A + 1).reduce((a, x) => a + x, 0), extra: f[A] }));
+}
 /** 町を作ったとき（と、古いセーブで Rare にいるとき）：いまの他社の店から商圏を作る（開店のときの取り分＝自社の店を入れない） */
 export function initArea(s: P1State) {
   // 本店：その会社のいちばん先に建った店（uid の小さい店）
