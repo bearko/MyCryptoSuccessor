@@ -197,3 +197,12 @@ describe('R4-13・R4-14：古い見た目の字の大きさ', () => {
     expect(cs).not.toMatch(/🙇|🧯/);
   });
 });
+
+describe('R4-19：文字 130% の上の帯', () => {
+  it('スマホの 130% では日付と計画中を短い言い方に（長い・短いの 2 つを持つ）', () => {
+    const hud = readFileSync(new URL('../src/island/uix/screens/hud.ts', import.meta.url), 'utf8');
+    expect(hud).toContain("dateShort.textContent = day ? `${day.month}/${day.day}` : dt;");
+    const css = readFileSync(new URL('../src/island/uix/screens/hud.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/html\.is-uxc\.is-t130 #isl-ui\.uxm-on \.uxm-date \.uxm-long \{ display: none; \}/);
+  });
+});
