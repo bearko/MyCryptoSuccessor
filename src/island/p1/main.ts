@@ -2616,7 +2616,10 @@ function afterMove(target: string, fresh: boolean, manager: number | null) {
     // 束 Q（W2B）：ランクアップの「前」の場面があれば、先に出す。
     // 束 Q（W4S）：場面の会話は「移動中」だと待たされて出ない（会話の器の決まり）ので、場面のあいだだけ移動中を外し、演出の前に戻す
     moving = false;
+    // 仕切り直しは済んでいるので、「前」の場面のあいだは、うしろの上の帯と地図を暗幕で隠す（talk.css の is-prequake）
+    root.classList.add('is-prequake');
     storyThen({ k: 'rankup', tier: sectorDef(target).tier, at: 'before' }, () => {
+      root.classList.remove('is-prequake');
       moving = true;
       playDisaster(root, s, rs, { sfx: (k, g, r) => sfx.play(k, g, r), toast: (x) => toast(x), save }, () => {
         moving = false;

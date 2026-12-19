@@ -85,7 +85,7 @@ export const CH1: StoryScene[] = [
     title: () => t('進めば、揺れる', 'Go forward, and the ground shakes'),
     on: { k: 'rankup', tier: 'U', at: 'before' },
     pages: () => [
-      officer(t('復興局の石田にござる。上の町へ進めば揺れまする、帳面の上では明らかです。', 'Ishida, of the Recovery Office. Move up, and the ground will shake. The ledgers are clear.'), { stop: true }),
+      officer(t('復興局の石田にござる。上の町へ進めば揺れまする——帳面の上では明らかです。', 'Ishida, of the Recovery Office. Move up, and the ground will shake. The ledgers are clear.'), { stop: true }),
       mine(t('……揺れる？ でも、もう決めたんだもん。行こう。', '…Shake? But we’ve decided. Let’s go.'), 'cross'),
     ],
   },
