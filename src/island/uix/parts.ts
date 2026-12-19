@@ -11,8 +11,8 @@ import { later, loop } from './loop';
 import { TALK_CPS, isCalm, prefs } from './prefs';
 import { uxSfx } from './sound';
 
-export function vibrate(ms: number) {
-  if (isCalm()) return;
+export function vibrate(ms: number | number[]) {
+  if (isCalm() || !prefs.buzz) return;
   try {
     navigator.vibrate?.(ms);
   } catch {

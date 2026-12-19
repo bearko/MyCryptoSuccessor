@@ -12,7 +12,7 @@ import { el } from './dom';
 import { lastPress, pressMark, pressOrigin, ripple, wipe } from './fx';
 import { ux } from './hooks';
 import { uxIcon } from './icons';
-import { KEY_ATTR, PRESS_MIN_MS, uxLever } from './parts';
+import { KEY_ATTR, PRESS_MIN_MS, uxLever, vibrate } from './parts';
 import { isCalm } from './prefs';
 import { renderUxSettings } from './settings';
 import { uxSfx } from './sound';
@@ -192,4 +192,5 @@ export function installLegacy() {
   };
 
   ux.settings = renderUxSettings;
+  ux.buzz = vibrate;
 }

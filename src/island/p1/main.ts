@@ -1588,6 +1588,7 @@ function tryPlace() {
     else {
       toast(t(`${name}の工事を始めました（${P1B[placing.id].days} 日）`, `Started building: ${name} (${P1B[placing.id].days} days)`));
       // お金が減るときは資金の演出で同じ音が鳴る。無料（工房）のときだけここで鳴らす
+      ux.buzz?.(12);
       if (!P1B[placing.id].cost) sfx.play('place');
       else setTimeout(() => sfx.play('place'), 120);
       placing = null;
@@ -2888,6 +2889,7 @@ function renderMissions() {
         () => {
           if (!claim(s, m.id)) {
             sfx.play('clear');
+            ux.buzz?.(12);
             // 受け取った手応え（pixelfx）：押したボタンのまんなかで金の光
             fxAtEl('collect-burst', claimBtn, { palette: FX_PAL.gold, dy: 30 });
             toast(t(`${rewardText(m)} を受け取りました`, `Received: ${rewardText(m)}`));
@@ -4392,6 +4394,7 @@ function trophyFlush() {
   toasts.append(e);
   placeToasts();
   sfx.play('win');
+  ux.buzz?.([10, 40, 20]);
   trophyWait = window.setTimeout(() => {
     e.remove();
     trophyWait = 0;

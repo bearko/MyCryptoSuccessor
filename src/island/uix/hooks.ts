@@ -29,6 +29,8 @@ export interface UxHooks {
   lever?: (b: HTMLButtonElement, label?: string) => HTMLElement;
   /** 設定の画面に、入のときの欄を足す */
   settings?: (body: HTMLElement) => void;
+  /** 短い振動（設定の「振動」・動きを減らすに従う。所見 R5-16） */
+  buzz?: (ms: number | number[]) => void;
 }
 export const ux: UxHooks = {};
 

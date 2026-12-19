@@ -43,3 +43,20 @@ describe('押した印の CSS が、印そのものに打ち消されない', ()
     expect(css('legacy.css')).toMatch(/\.is-ux-down:where\(\.is-on/);
   });
 });
+
+describe('束 Q・W1E（R5-16）：振動の入り切りと、振動を足した所', () => {
+  const src = (f: string) => readFileSync(new URL(`../src/island/${f}`, import.meta.url), 'utf8');
+  it('振動は設定で切れる（既定は入）。動きを減らすときも止める', () => {
+    expect(src('uix/parts.ts')).toMatch(/if \(isCalm\(\) \|\| !prefs\.buzz\) return;/);
+    expect(src('uix/settings.ts')).toContain("setPrefs({ buzz: v })");
+  });
+  it('建てる・受け取る・トロフィー・月の締め・掘る 1 打に短い振動', () => {
+    const main = src('p1/main.ts');
+    expect(main).toMatch(/ux\.buzz\?\.\(12\);\n\s+if \(!P1B\[placing\.id\]\.cost\) sfx\.play\('place'\)/);
+    expect(main).toMatch(/sfx\.play\('clear'\);\n\s+ux\.buzz\?\.\(12\);/);
+    expect(main).toMatch(/sfx\.play\('win'\);\n\s+ux\.buzz\?\.\(\[10, 40, 20\]\);/);
+    expect(src('uix/legacy.ts')).toContain('ux.buzz = vibrate;');
+    expect(src('uix/screens/report.ts')).toMatch(/uxSfx\('bell'\);[\s\S]{0,80}vibrate\(10\);/);
+    expect(src('uix/screens/dig.ts')).toContain('if (list.length) vibrate(6);');
+  });
+});

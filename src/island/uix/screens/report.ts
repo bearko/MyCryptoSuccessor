@@ -383,7 +383,11 @@ function openPaper(ctx: Ctx, o: PaperOpts): void {
     sheet?.classList.add('uxs-rp', 'ux-root', 'is-report-sheet');
     body.classList.add('uxs-rp-body');
     release = uxScene('report');
-    if (!o.again) uxSfx('bell');
+    if (!o.again) {
+      uxSfx('bell');
+      // 月の締め：鐘と一緒に短い振動（所見 R5-16）
+      vibrate(10);
+    }
 
     // ---- 見出し：題・年月の貼り札・「とばす」（今の ✕ のキーを、字のキーにする）
     const head = sheet?.querySelector<HTMLElement>('.isl-sheet-head');
