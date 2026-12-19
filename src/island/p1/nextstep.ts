@@ -70,6 +70,9 @@ export function matsLow(s: P1State): boolean {
 export function learnDue(s: P1State): boolean {
   // 月末ポーズ（1 か月目の締めのすぐあと）では出さない：次の月が動きだしてから
   if (inTut(s) || s.flags.learn || hasBuyer(s) || !myShops(s).length || s.monthPause) return false;
+  // 人を雇ったことのある会社（最初の 3 人のほかに誰かいる）には出さない：この会話は、はじめて人を雇う 2 か月目のための物。
+  // 前は、調達係を置く前の新しい町・都（Legendary）でも「素材が減ってきたよ。研究 → 雇う → 置く の順に…」が出た（所見 W5Q1-07 の 11）
+  if (hiredSomeone(s)) return false;
   return matsLow(s) || s.reports.length >= 2;
 }
 /** 流れの途中（会話を見たが、まだ調達係がいない） */
@@ -104,7 +107,9 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   if (inTut(s)) return null;
   if (learnOn(s)) {
     const part = learnPart(s);
-    return { kind: 'learn', title: t('買う人を雇う', 'Hire a buyer'), items: learnItems(s), go: { k: 'learn', part } };
+    // 題は、いまの一歩（所見 W5Q1-07 の 4：雇ったあとも「買う人を雇う」のままで、押すと配置の画面が開いた）
+    const title = part === 'skill' ? t('買う人を雇う（まず「人材の募集」を研究）', 'Hire a buyer (first, research Recruiting)') : part === 'hire' ? t('買う人を雇う', 'Hire a buyer') : t('雇った人を ① 調達に置く', 'Assign your hire to ① Buy');
+    return { kind: 'learn', title, items: learnItems(s), go: { k: 'learn', part } };
   }
   if (s.money < 0) return { kind: 'rescue', title: t('資金を立て直す', 'Get funds back on track'), items: [{ label: t('資金がマイナスです', 'Funds are below zero'), st: 'todo' }], go: { k: 'rescue' } };
   // 束 Q（W4D）：物語を終えたあとは、読み返す口（会社はそのまま続けられる）

@@ -9,7 +9,7 @@ import { gradeName, gradeNext, gradeOf } from './mkt';
 import { flameCard } from './csui';
 import { TIER_NAME, brandCap, brandPull, topTierOf, sectorDef, sectorState, tierLabel, type SectorState } from './company';
 import { letterLockOf, hasBusiness, moveTo, type MoveErr } from './land';
-import { reviveView } from './reset';
+import { rankUpTier, reviveView } from './reset';
 import { date, lvMul, type P1State } from './model';
 import { sectorHeadOk } from './deleg';
 import { pickHero } from './heroui';
@@ -64,6 +64,8 @@ export const stateText = (s: P1State, d: SectorDef, st: SectorState): string => 
       return m ? t(`セクター長：${m}`, `Sector head: ${m}`) : t('出店済み', 'Opened');
     }
     case 'open':
+      // はじめて上のランクへ進むときは、出店許可申請の費用はかからない（進出の画面と同じことを言う。所見 W5Q1-07 の 16）
+      if (rankUpTier(s, d.id)) return t(`${TIER_NAME[d.tier]} へ進出（出店許可の費用なし）`, `Expand into ${TIER_NAME[d.tier]} (no permit fee)`);
       return t(`出店許可 ${money(d.fee)}`, `Permit ${money(d.fee)}`);
     case 'soon':
       return t('準備中', 'Coming soon');

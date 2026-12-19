@@ -209,15 +209,22 @@ describe('次の一手（束 Q・W2A）', () => {
     let n = nextStep(s, noMoves)!;
     expect(n.kind).toBe('learn');
     expect(n.go).toEqual({ k: 'learn', part: 'skill' });
+    expect(n.title).toMatch(/買う人を雇う（まず/);
     expect(learnItems(s).map((x) => x.st)).toEqual(['todo', 'todo', 'todo']);
     s.skills.push('hire');
     expect(learnPart(s)).toBe('hire');
+    expect(nextStep(s, noMoves)!.title).toBe('買う人を雇う');
     expect(learnItems(s).map((x) => x.st)).toEqual(['done', 'todo', 'todo']);
     const pick = s.hirePool[0];
     s.staff.push({ ...s.staff[0], hero: pick, task: null } as P1State['staff'][number]);
     expect(learnPart(s)).toBe('staff');
     n = nextStep(s, noMoves)!;
     expect(n.go).toEqual({ k: 'learn', part: 'staff' });
+    // 題は、いまの一歩（雇ったあとは「置く」。所見 W5Q1-07 の 4）
+    expect(n.title).toBe('雇った人を ① 調達に置く');
+    // 人を雇ったことのある会社には、この会話をもう出さない（古いセーブ・後の町・都で出ていた。所見 W5Q1-07 の 11）
+    const old = { ...s, flags: { ...s.flags, learn: undefined } } as P1State;
+    expect(learnDue(old)).toBe(false);
     s.staff[s.staff.length - 1].task = 'buy';
     expect(hasBuyer(s)).toBe(true);
     expect(learnOn(s)).toBe(false);

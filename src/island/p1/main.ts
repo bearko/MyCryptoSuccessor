@@ -1713,7 +1713,9 @@ function startPlacing(id: string, opts: { move?: number; at?: [number, number]; 
   if (!s.flags.zoomTip) {
     s.flags.zoomTip = true;
     save();
-    toast(t('マスをタップで建物を動かす・ホイール／ピンチで拡大・ドラッグで地図を動かせるよ', 'Tap a tile to move the building · wheel/pinch to zoom · drag to pan'));
+    // スマホ（指で触る端末）では「ホイール」と言わない（所見 W5Q1-07 の 5）
+    const touch = matchMedia('(pointer: coarse)').matches;
+    toast(touch ? t('マスをタップで建物を動かす・ピンチで拡大・ドラッグで地図を動かせるよ', 'Tap a tile to move the building · pinch to zoom · drag to pan') : t('マスをクリックで建物を動かす・ホイールで拡大・ドラッグで地図を動かせるよ', 'Click a tile to move the building · wheel to zoom · drag to pan'));
   }
 }
 
