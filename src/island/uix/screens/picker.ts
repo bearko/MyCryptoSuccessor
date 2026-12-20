@@ -107,8 +107,8 @@ export const pickHeroUx: (...a: Parameters<typeof pickHero>) => void = (root, s,
   const note =
     o.note ??
     (tut
-      ? t(`数字は「${taskName}」の適性です。押して選び、下のキーで決めます。灰色のヒーローは、ほかの担当か休憩中です。`, `Numbers are ${taskName} aptitude. Tap to pick, then confirm below. Grey heroes are busy or resting.`)
-      : t(`数字は「${taskName}」の適性です。押して選び、下のキーで決めます。ほかの担当の人も、選んで決めればここへ付け替えられます（「外す」で、担当を外すだけもできます）。`, `Numbers are ${taskName} aptitude. Tap to pick, then confirm below. Pick a busy hero to move them here (or use “Free” to just unassign).`));
+      ? t(`数字は「${taskName}」の適性。灰色の人は、ほかの担当か休憩中。`, `Numbers are ${taskName} aptitude. Grey heroes are busy or resting.`)
+      : t(`数字は「${taskName}」の適性。ほかの担当の人も、選べば付け替えられる。`, `Numbers are ${taskName} aptitude. Pick a busy hero to move them here.`));
   const warn = el('div.uxc-pick-warn', { hidden: true, role: 'status' });
   const side =
     o.current != null

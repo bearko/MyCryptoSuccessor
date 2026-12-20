@@ -255,7 +255,7 @@ describe('企業ランキング', () => {
   it('入口：openRanking が、差し込み口が入っているときだけ新しい画面へ渡す（はじめのタブも渡す）。器は今の札（open）', () => {
     expect(SCR).toContain('return uxk.ranking!(ctx, tab);\n}');
     expect(src('uix/screens/k-boot.ts')).toContain('uxk.ranking = openRankingUx;');
-    expect(RK).toContain("K.open(ctx, t('企業ランキング（月の売上）', 'Company ranking (monthly sales)')");
+    expect(RK).toContain("K.open(ctx, t('企業ランキング', 'Company ranking')");
   });
   it('今の目印：マインちゃんの一言と ✕ の強調（mineTip の ranking）を、今の画面と同じく札の中身に。チュートリアルはこれで「見た」になる', () => {
     expect(RK).toContain("K.mineTip(ctx, 'ranking', body);");
@@ -284,8 +284,8 @@ describe('企業ランキング', () => {
     expect(rankMove(4, null)).toBe('new');
     expect(rankMove(null, null)).toBe('est');
     // 色だけに頼らない：言葉が付く
-    expect(moveWord('up', 3)).toContain('ランクアップ');
-    expect(moveWord('down', 1)).toContain('ランクダウン');
+    expect(moveWord('up', 3)).toContain('上がった');
+    expect(moveWord('down', 1)).toContain('下がった');
   });
   it('動きを減らす：めくり・行の打ち込み・棒の伸びをせず、すぐ出る', () => {
     expect(RK).toContain('const flip = first && !isCalm()');
@@ -404,11 +404,13 @@ describe('税と節税・疲れと職場の環境', () => {
     expect(TX).toMatch(/K\.open\(\s*ctx,\s*title,[\s\S]*?undefined,\s*true,\s*\)/);
   });
   it('今の目印（経理・総務の案内が指す所）：tax-plan・tax-tip・fatigue・env・data-hero', () => {
-    for (const k of ["'data-focus': 'tax-plan'", "'data-focus': 'tax-tip'", "'data-focus': 'fatigue'", "'data-focus': 'env'", "'data-hero': String(st.hero)"]) expect(TX, k).toContain(k);
+    // 束 R（R6a）：tax-tip は打てる手（節税の区分）の一覧に付け替えた
+    for (const k of ["'data-focus': 'tax-plan'", "tip.dataset.focus = 'tax-tip'", "'data-focus': 'fatigue'", "'data-focus': 'env'", "'data-hero': String(st.hero)"]) expect(TX, k).toContain(k);
   });
   it('出す中身（段 UIX5a までの今の画面と同じ）：見込み（利益・区分ごと・差し引ける額・上限・減る税）・あと N G・前の四半期の報告・これまで・しくみ・奥義の予告', () => {
     // 段 UIX5a：今の画面（p1/acctui.ts）は外したので、新しい画面の側だけを見る
-    for (const k of ['ここまでの課税の対象の利益', '差し引ける額', '節税で減る税', '研究開発なら', '課税の対象の利益', '繰越の損失', '節税の差し引き', '課税される額', '払った税', '節税で減らした税', '繰り越している損失', '払いきれていない税', '節税のしくみ', '奥義と掛け合わせ（予告）', '決算書を見る', '経理のパネル']) expect(TX, k).toContain(k);
+    // 束 R（R6a）：見込みの表と「研究開発なら」は、区分ごとの説明の窓（あと N G で税が N G 減る・差し引ける額 / 上限）へ
+    for (const k of ['あと ${short(need)} で、税が ${short(p.save)} 減る。', '差し引ける額', '節税で減る税', '課税の対象の利益', '繰越の損失', '節税の差し引き', '課税される額', '払った税', '節税で減らした税', '繰り越している損失', '払いきれていない税', '節税のしくみ', '奥義と掛け合わせ（予告）', '決算書を見る', '経理のパネル']) expect(TX, k).toContain(k);
     for (const k of ['疲れの平均', '休憩をやめる', '休ませる', '職場の環境', '総務のパネル', '設備投資', '未取得（総務のパネル）', '未設置（設備投資）', '工房に付いている']) expect(TX, k).toContain(k);
     expect(DED_KINDS).toEqual(['capex', 'rnd', 'env']);
     expect(Object.keys(BAND_NAME)).toEqual(['fresh', 'ok', 'tired', 'worn']);

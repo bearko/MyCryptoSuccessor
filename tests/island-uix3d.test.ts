@@ -218,6 +218,16 @@ describe('任せる・部長との対話', () => {
     expect(U).toContain('onPick(hero);');
     expect(U).toMatch(/K\.sayToast\(ctx\.toast, hero, 'greet', s\.day\)/);
   });
+  it('束 R（R4）：部門の担当は一覧の窓（要点＝部門と理解度・部長の 1 行・業務ごとの 1 行）→ 説明の窓（出来の内訳の表・置く／替える／外す）', () => {
+    expect(U).toContain("uxHelp(t('任せ方', 'Delegating'), [");
+    expect(U).toContain("uxRows([headRow], { cls: 'uxd-dl-rows' })");
+    expect(U).toContain('function dutyRow(ctx: Ctx, s: P1State, dept: DeptId, id: DutyId, lock: string | null): HTMLElement {');
+    expect(U).toContain("attrs: { 'data-duty': id },");
+    expect(U).toContain('facts: personFacts(H, dept),');
+    // 前の画面の頭の説明の段落・業務ごとの説明の段落は、画面に出さない（「？」と説明の窓へ）
+    expect(U).not.toContain("el('p.uxd-dl-lead'");
+    expect(U).not.toMatch(/el\('p\.uxd-dl-dim', dText\(def\.note\)\)/);
+  });
   it('部長との対話は、段 UIX5t で会話の器と画面の部品で組み直した（着せ替えはやめた。確かめは island-uix5t.test.ts）', () => {
     const H = src('p1/headtalkui.ts');
     expect(H).not.toContain('uxd.headTalk');

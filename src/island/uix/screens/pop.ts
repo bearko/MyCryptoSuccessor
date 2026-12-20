@@ -356,6 +356,8 @@ export function installPop(host: UxmHost) {
     }
     if (!w) actions.style.bottom = `${Math.round(H - bottom)}px`;
     else actions.style.bottom = '';
+    // 束 R（R3）：広い画面で「くわしく」の板を開いているあいだは、右下の「次の月へ」の札を出さない（板の下の端に重なるため）
+    host.root.classList.toggle('uxm-pop-dataside', open && dataOn && w);
     if (dataOn) {
       if (w) {
         // 横に置く（右に置けなければ左）
@@ -390,6 +392,7 @@ export function installPop(host: UxmHost) {
     key = '';
     dim.classList.remove('is-on');
     host.root.classList.remove('uxm-popping');
+    host.root.classList.remove('uxm-pop-dataside');
     clearTimeout(riseT);
     riseT = 0;
     stage.style.visibility = '';
