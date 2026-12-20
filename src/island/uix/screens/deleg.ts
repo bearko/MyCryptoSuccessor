@@ -9,18 +9,19 @@
 import { t } from '../../../i18n';
 import { el } from '../dom';
 import { uxKey, uxLamp, uxMeter, uxTape, uxToggle } from '../parts';
-import { uxpCard, uxpDrawer, uxpEmpty, uxpFace, uxpHead, uxpPaper, uxpSelect, uxpStamp } from '../sparts';
+import { uxpCard, uxpDrawer, uxpEmpty, uxpFace, uxpHead, uxpPaper, uxpSelect } from '../sparts';
 import type { Ctx } from '../../p1/screens';
 import type { DeptId, DutyId } from '../../p1/data';
 import type { P1State, Staff } from '../../p1/model';
 import type { PickRole, Proposal, Role } from '../../p1/deleg';
+import type { Left } from '../../p1/stage';
 import { Q } from './d-deps';
 import { LITE, dDept, dIco, dRich, dText } from './d-kit';
 import { dotEmoji, kIcon } from './k-icons';
 import './d-card.css';
 import './d-deleg.css';
 import { uxr } from './r-slots';
-import { uxRow, uxRows } from '../win';
+import { uxHelp, uxInfo, uxRow, uxRows } from '../win';
 
 const stars = (n: number) => `${'★'.repeat(n)}${'☆'.repeat(3 - n)}`;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -60,9 +61,9 @@ export function pickForUx(ctx: Ctx, want: PickRole, title: string, current: numb
     side: clear,
   });
   const others = K.othersCount(s, want, current);
-  const sw = uxToggle({ label: t('ほかの部長・リーダー・セクター長も表示', 'Show other heads, leaders and sector heads'), value: false, onChange: (v) => ((showOthers = v), render()) });
+  const sw = uxToggle({ label: t('役目のある人も出す', 'Show heroes with roles'), value: false, onChange: (v) => ((showOthers = v), render()) });
   const grid = el('div.uxp-list.uxd-dl-list');
-  dr.body.append(el('div.uxd-dl-others.isl-pick-others', sw.el, el('span', t(`ほかの部長・リーダー・セクター長も表示（${others} 人）`, `Show other heads, leaders and sector heads (${others})`))), grid);
+  dr.body.append(el('div.uxd-dl-others.isl-pick-others', sw.el, el('span', t(`役目のある人も出す（${others} 人）`, `Show heroes with roles (${others})`))), grid);
   function render() {
     grid.replaceChildren();
     const list = K.pickList(s, want, current, showOthers);
@@ -79,7 +80,7 @@ export function pickForUx(ctx: Ctx, want: PickRole, title: string, current: numb
         name: dText(Q.heroNm(st.hero)),
         tags: [uxTape(el('b', st.rarity ?? 'C'), 'dark'), el('span.ux-num.uxd-dl-lv', `Lv ${st.level ?? 1}`), r ? roleTape(r) : null],
         desc: el('span.uxd-dl-pd', qMeter(q), el('span.uxd-dl-star', [0, 1, 2].map((i) => uxLamp('', i < sn)), el('span.ux-vh', stars(sn))), ft),
-        foot: el('span.uxd-dl-job', st.task == null && !grey ? uxLamp('good', true) : uxLamp('', false), el('span', dText(job)), want.kind === 'leader' && !grey && st.hero !== current && st.task != null && st.task !== 'lead' ? el('span.uxd-dl-move', t('選ぶと、この仕事から外れます', 'Leaves this job if picked')) : null),
+        foot: el('span.uxd-dl-job', st.task == null && !grey ? uxLamp('good', true) : uxLamp('', false), el('span', dText(job))),
         badge: st.hero === best ? t('マインちゃんのおすすめ', 'Mine-chan’s pick') : undefined,
         selected: false,
         off: grey,
@@ -115,25 +116,37 @@ export function pickForUx(ctx: Ctx, want: PickRole, title: string, current: numb
 }
 
 // ---------------------------------------------------------------- 部門の担当
-/** ヒーローの札（顔・名前・Lv・レアリティ・出来の計器と内訳・史実の適性） */
-function personCard(_s: P1State, st: Staff, dept: DeptId, q?: number, right?: HTMLElement | null): HTMLElement {
+/** 束 R（R4）：出来の内訳の表（説明の窓。5 行まで：出来・能力値・Lv・パッシブ・史実の適性か部長の下） */
+function personFacts(st: Staff, dept: DeptId, q?: number): [string, string][] {
   const K = Q.delegKit;
   const p = K.qualityParts(st, dept);
-  const fitTxt = Math.abs(p.fit) >= 0.005 ? `${p.fit > 0 ? '+' : '−'}${pct(Math.abs(p.fit))}` : '';
-  const ft = K.fitTag(st.hero, dept);
-  if (ft) dotEmoji(ft);
-  return uxpCard({
-    pic: uxpFace(Q.heroIcon(st.hero, 64), { win: 56, breathe: true }),
-    name: dText(Q.heroNm(st.hero)),
-    tags: [uxTape(el('b', st.rarity ?? 'C'), 'dark'), el('span.ux-num.uxd-dl-lv', `Lv ${st.level ?? 1}`)],
-    desc: el('span.uxd-dl-pd', qMeter(q ?? p.total), ft),
-    foot: el('span.uxd-dl-why', t(`内訳：能力値（${K.deptAptName(dept)}）${pct(p.base)}・Lv +${pct(p.lv)}・パッシブ +${pct(p.passive)}${fitTxt ? `・史実の適性 ${fitTxt}` : ''}${q != null && q > p.total ? `・部長の下 +${pct(q - p.total)}` : ''}`, `From ${K.deptAptName(dept)} ${pct(p.base)}, level +${pct(p.lv)}, passives +${pct(p.passive)}${fitTxt ? `, historical fit ${fitTxt}` : ''}${q != null && q > p.total ? `, under head +${pct(q - p.total)}` : ''}`)),
-    right: right ?? null,
-    cls: 'uxd-dl-person',
-    attrs: { 'data-hero': String(st.hero) },
-  });
+  const out: [string, string][] = [
+    [t('出来', 'Quality'), pct(q ?? p.total)],
+    [t(`能力値（${K.deptAptName(dept)}）`, `${K.deptAptName(dept)}`), pct(p.base)],
+    [t('Lv', 'Level'), `+${pct(p.lv)}`],
+    [t('パッシブ', 'Passives'), `+${pct(p.passive)}`],
+  ];
+  if (q != null && q > p.total) out.push([t('部長の下', 'Under head'), `+${pct(q - p.total)}`]);
+  else if (Math.abs(p.fit) >= 0.005) out.push([t('史実の適性', 'Historical fit'), `${p.fit > 0 ? '+' : '−'}${pct(Math.abs(p.fit))}`]);
+  return out;
 }
-/** 部門の担当の画面の中身（器は今の札 open のまま） */
+/** 置けないわけ（ランクで止まっている：「Rare の町を開くと置ける。」／理解度：「理解度 8 で置ける（いま 3・あと 5）」） */
+function lockLine(left: Left, at: number, lv: number): string {
+  const K = Q.delegKit;
+  if (K.rankLocked(left)) {
+    const r = dText(K.rankLockText(left));
+    return /と$/.test(r) ? t(`${r}置ける。`, r) : r;
+  }
+  return t(`理解度 ${at} で置ける（いま ${lv}・あと ${left}）`, `Opens at understanding ${at} (now ${lv}, ${left} to go)`);
+}
+/** 顔の札（行の絵・説明の窓の大きい絵） */
+const dFace = (hero: number, win: number) => uxpFace(Q.heroIcon(hero, 64), { win });
+
+/**
+ * 部門の担当の画面の中身（器は今の札 open のまま）。束 R（R4）：一覧の窓 → 説明の窓。
+ * 1 段目：要点（部門と理解度）と「？」・事業部長の 1 行・業務ごとの 1 行（チームリーダー）。
+ * 2 段目：行を押すと説明の窓（いまの担当・出来の内訳の表・置く／替える／外す）。空いた枠は、すぐ選ぶ引き出し。
+ */
 export function delegBody(ctx: Ctx, dept: DeptId, body: HTMLElement) {
   const K = Q.delegKit;
   const s = ctx.s();
@@ -141,58 +154,97 @@ export function delegBody(ctx: Ctx, dept: DeptId, body: HTMLElement) {
   const lv = K.deptLevel(s, dept);
   body.classList.add('isl-dl', 'uxd-dl', 'ux-root');
   body.style.setProperty('--d', d.color);
-  body.append(el('p.uxd-dl-lead', dRich(t(`${K.stageName(K.L0.leaderFrom)} の町を開くと、理解度 ${K.DELEG.leaderAt} で業務を 1 つずつ[[チームリーダー]]に、${K.stageName(K.L0.headFrom)} の町を開くと部門を丸ごと[[事業部長]]に任せられます。任せたあとも、いつでも外して手に戻せます。`, `From a ${K.stageName(K.L0.leaderFrom)} town, at understanding ${K.DELEG.leaderAt} you can hand single tasks to [[team leaders]]; from a ${K.stageName(K.L0.headFrom)} town, the whole department to a [[division head]]. You can take any of it back at any time.`))));
-  body.append(el('div.uxd-dl-lvrow', dDept(dept), uxTape(el('b', t(`理解度 ${lv}`, `Understanding ${lv}`)), 'amber'), el('span', dText(K.bandText(s, dept).long))));
-  // ---- 事業部長（役目の札）
+  // ---- 要点：部門と理解度（と「？」：任せ方の説明）
+  body.append(
+    el(
+      'div.uxd-dl-lvrow',
+      dDept(dept),
+      uxTape(el('b', t(`理解度 ${lv}`, `Understanding ${lv}`)), 'amber'),
+      el('i.uxd-dl-gap'),
+      uxHelp(t('任せ方', 'Delegating'), [
+        dText(t(`${K.stageName(K.L0.leaderFrom)} の町を開くと、理解度 ${K.DELEG.leaderAt} で業務を 1 つずつチームリーダーに任せられる。`, `From a ${K.stageName(K.L0.leaderFrom)} town, at understanding ${K.DELEG.leaderAt} you can hand single tasks to team leaders.`)),
+        dText(t(`${K.stageName(K.L0.headFrom)} の町を開くと、部門を丸ごと事業部長に任せられる。任せたあともいつでも外して手に戻せる。`, `From a ${K.stageName(K.L0.headFrom)} town, the whole department to a division head. You can take any of it back at any time.`)),
+        t(`部長がいると業務がすべて自動で回り、月に 1 回、提案を持ってくる。部門の効き目に小さな補正（出来しだい ±）。`, 'With a head, every task runs on its own and a proposal arrives monthly. A small ± to the department’s effects.'),
+        t(`リーダーは部長の下で出来 +${Math.round(K.DELEG.q.underHead * 100)}%。`, `Leaders under a head get +${Math.round(K.DELEG.q.underHead * 100)}% quality.`),
+      ]),
+    ),
+  );
+  // ---- 事業部長（1 行）
   const hl = K.headLeft(s, dept) ?? 0;
   const H = K.headOf(s, dept);
-  const hc = el('section.uxd-dl-role.isl-dl-head', uxpHead(t('事業部長（部門を丸ごと）', 'Division head (whole department)'), { kind: 'amber', ico: 'people' }));
-  if (H) {
-    const n = (s.deleg?.inbox ?? []).filter((p) => p.dept === dept).length;
-    const st = uxpStamp(t('おまかせ中', 'Delegated'), { kind: 'good' });
-    st.show();
-    hc.append(personCard(s, H, dept), el('p.uxd-dl-on', st.el, el('span', t(`この部門の業務はすべて自動で回ります・今月の提案 ${n}`, `All tasks here run on their own · proposals ${n}`))));
-    hc.append(
-      el(
-        'div.uxd-dl-keys',
-        uxKey(t('提案を見る', 'See proposals'), () => Q.delegOpenProps(ctx), { kind: 'main', cls: 'uxd-dl-props' }),
-        K.isLocked(hl) ? null : uxKey(t('替える', 'Change'), () => K.pickHead(ctx, dept, H.hero, (hero: number) => K.done(ctx, K.setHead(s, dept, hero), t(`${Q.heroNm(hero)}を${d.name}部長にしました`, `${Q.heroNm(hero)} now heads ${d.name}`)))),
-        uxKey(t('外す（手に戻す）', 'Dismiss (back to you)'), () => K.done(ctx, K.setHead(s, dept, null), t('部長を外しました。この部門は手で回します', 'Head dismissed. You run this department by hand')), { kind: 'weak' }),
-      ),
-    );
-  } else if (K.rankLocked(hl)) hc.append(el('p.uxd-dl-lock.isl-dl-rank', kIcon('lock', LITE), el('span', dText(K.rankLockText(hl)))));
-  else if (hl > 0) hc.append(el('p.uxd-dl-lock', kIcon('lock', LITE), el('span', t(`理解度 ${K.DELEG.headAt} で置けます（いま ${lv}・あと ${hl}）`, `Opens at understanding ${K.DELEG.headAt} (now ${lv}, ${hl} to go)`))));
-  else hc.append(el('div.uxd-dl-keys', uxKey(t('部長を置く', 'Place a head'), () => K.pickHead(ctx, dept, null, (hero: number) => K.done(ctx, K.setHead(s, dept, hero), t(`${Q.heroNm(hero)}を${d.name}部長にしました！`, `${Q.heroNm(hero)} now heads ${d.name}!`))), { kind: 'main', ico: 'people', cls: 'isl-dl-add' })));
-  hc.append(el('p.uxd-dl-dim', t(`部長がいると、この部門の業務がすべて自動で回り、月に 1 回、提案を持ってきます（承認／却下／保留）。部門の効き目に小さな補正（出来しだい ±）。リーダーがいれば、部長の下で出来 +${Math.round(K.DELEG.q.underHead * 100)}%。`, `With a head, every task here runs on its own and a proposal arrives monthly (approve / reject / hold). A small ± to the department’s effects. Leaders under a head get +${Math.round(K.DELEG.q.underHead * 100)}% quality.`)));
-  body.append(hc);
-  // ---- チームリーダー（業務ごとの役目の札）
-  const lc = el('section.uxd-dl-role.isl-dl-leads', uxpHead(t('チームリーダー（業務を 1 つずつ）', 'Team leaders (one task each)'), { kind: 'amber', ico: 'people' }));
+  const n = (s.deleg?.inbox ?? []).filter((p) => p.dept === dept).length;
+  const headLock = !H && K.isLocked(hl);
+  const headLockText = lockLine(hl, K.DELEG.headAt, lv);
+  const setHead = (hero: number | null) => K.done(ctx, K.setHead(s, dept, hero), hero == null ? t('部長を外しました。この部門は手で回します', 'Head dismissed. You run this department by hand') : t(`${Q.heroNm(hero)}を${d.name}部長にしました！`, `${Q.heroNm(hero)} now heads ${d.name}!`));
+  const headRow = uxRow({
+    ico: H ? dFace(H.hero, 40) : kIcon(headLock ? 'lock' : 'people', LITE),
+    name: H ? dText(Q.heroNm(H.hero)) : headLock ? t('まだ置けない', 'Not yet') : t('部長を置く', 'Place a head'),
+    value: H ? pct(K.qualityParts(H, dept).total) : null,
+    lamp: H ? { kind: 'good', on: true, text: t('おまかせ', 'On') } : null,
+    dim: headLock,
+    cls: 'uxd-dl-headrow',
+    attrs: H ? { 'data-hero': H.hero } : {},
+    onPick: (row) => {
+      if (!H && !headLock) return K.pickHead(ctx, dept, null, (hero: number) => setHead(hero));
+      if (!H) return uxInfo({ ico: 'lock', title: t('事業部長', 'Division head'), lines: [headLockText], from: row });
+      uxInfo({
+        ico: dFace(H.hero, 64),
+        title: dText(Q.heroNm(H.hero)),
+        lines: [t(`${d.name}を丸ごと任せている。今月の提案 ${n} 件。`, `Runs all of ${d.name}. Proposals this month: ${n}.`)],
+        facts: personFacts(H, dept),
+        from: row,
+        cls: 'uxd-dl-info',
+        main: { label: t('提案を見る', 'Proposals'), ico: 'note', cls: 'uxd-dl-props', onPick: (inf) => (inf.drop(), Q.delegOpenProps(ctx)) },
+        side: K.isLocked(hl) ? undefined : { label: t('替える', 'Change'), onPick: (inf) => (inf.drop(), K.pickHead(ctx, dept, H.hero, (hero: number) => setHead(hero), () => setHead(null))) },
+      });
+    },
+  });
+  body.append(el('section.uxd-dl-role.isl-dl-head', uxpHead(t('事業部長', 'Division head'), { kind: 'amber', ico: 'people' }), uxRows([headRow], { cls: 'uxd-dl-rows' })));
+  // ---- チームリーダー（業務ごとの 1 行）
   const duties = K.DEPT_DUTIES[dept];
   const ll = K.leaderLeft(s, dept) ?? 0;
-  if (!duties.length) lc.append(uxpEmpty(t('この部門には、まだリーダーに任せられる業務がありません', 'No tasks to hand to leaders here yet'), { ico: 'people', sub: t('部長の提案と補正だけ', 'A head still brings proposals and a bonus') }));
-  else if (K.rankLocked(ll)) lc.append(el('p.uxd-dl-lock.isl-dl-rank', kIcon('lock', LITE), el('span', dText(K.rankLockText(ll)))));
-  else if (ll > 0) lc.append(el('p.uxd-dl-lock', kIcon('lock', LITE), el('span', t(`理解度 ${K.DELEG.leaderAt} で置けます（いま ${lv}・あと ${ll}）`, `Opens at understanding ${K.DELEG.leaderAt} (now ${lv}, ${ll} to go)`))));
-  for (const id of duties) lc.append(dutyCard(ctx, s, dept, id, K.isLocked(ll)));
+  const lc = el('section.uxd-dl-role.isl-dl-leads', uxpHead(t('チームリーダー', 'Team leaders'), { kind: 'amber', ico: 'people' }));
+  if (!duties.length) lc.append(uxpEmpty(t('任せられる業務はまだない', 'No tasks to hand to leaders yet'), { ico: 'people' }));
+  else lc.append(uxRows(duties.map((id) => dutyRow(ctx, s, dept, id, K.isLocked(ll) ? lockLine(ll, K.DELEG.leaderAt, lv) : null)), { cls: 'uxd-dl-rows' }));
   body.append(lc);
 }
-/** 業務 1 つ（いまの担当・今月の出来・置く／替える／外す） */
-function dutyCard(ctx: Ctx, s: P1State, dept: DeptId, id: DutyId, locked: boolean): HTMLElement {
+/** 業務 1 行（絵・業務の名前・いまの出来・だれが回しているかの印）。押すと説明の窓（置く／替える／外す）。lock：置けないわけ */
+function dutyRow(ctx: Ctx, s: P1State, dept: DeptId, id: DutyId, lock: string | null): HTMLElement {
   const K = Q.delegKit;
   const def = K.DUTY[id];
   const L = K.leaderOf(s, id);
   const r = K.runnerOf(s, id);
+  const auto = !r && K.autoDuty(s, id);
   const stat = s.deleg?.stat[id];
-  const c = el(`div.uxd-dl-duty.isl-dl-duty${locked ? '.is-lock' : ''}`, { 'data-duty': id }, el('div.uxd-dl-dh', dIco(def.icon, LITE, 'gear'), el('b', dText(def.name))), el('p.uxd-dl-dim', dText(def.note)));
-  if (L) c.append(personCard(s, L, dept, r?.q));
-  else if (r) c.append(el('p.uxd-dl-runs', uxLamp('good', true), el('span', t(`部長（${Q.heroNm(r.st.hero)}）がまとめて行っています（${K.qText(r.q)}）`, `The head (${Q.heroNm(r.st.hero)}) handles it (${K.qText(r.q)})`))));
-  else if (K.autoDuty(s, id)) c.append(el('p.uxd-dl-runs', uxLamp('good', true), kIcon('gear', LITE), el('span', t('仕組みで自動（スキルツリーのパネル）', 'Runs on its own (skill-tree panel)'))));
-  else c.append(el('p.uxd-dl-runs.is-hand', uxLamp('', false), el('span', t('いまは手でやっています', 'You do this by hand now'))));
-  if (r && stat) c.append(el('p.uxd-dl-stat', t(`今月：${K.dutyLine({ id, hero: r.st.hero, by: r.by, q: r.q, acts: stat.acts, miss: stat.miss, n: stat.n })}`, `This month: ${K.dutyLine({ id, hero: r.st.hero, by: r.by, q: r.q, acts: stat.acts, miss: stat.miss, n: stat.n })}`)));
-  if (!locked) {
-    const pick = () => K.pickFor(ctx, { kind: 'leader', duty: id }, t(`リーダー：${def.name}`, `Leader: ${def.name}`), L?.hero ?? null, (hero: number) => K.done(ctx, K.setLeader(s, id, hero), t(`${Q.heroNm(hero)}をリーダー（${def.name}）にしました！`, `${Q.heroNm(hero)} now leads ${def.name}!`)));
-    c.append(el('div.uxd-dl-keys', L ? [uxKey(t('替える', 'Change'), pick), uxKey(t('外す（手に戻す）', 'Dismiss (back to you)'), () => K.done(ctx, K.setLeader(s, id, null), t(`${def.name}を手に戻しました`, `${def.name} is back in your hands`)), { kind: 'weak' })] : uxKey(t('チームリーダーを置く', 'Place a team leader'), pick, { ico: 'people', cls: 'isl-dl-add' })));
-  }
-  return c;
+  const who = L ? t('リーダー', 'Leader') : r ? t('部長', 'Head') : auto ? t('自動', 'Auto') : t('手で', 'By hand');
+  const pick = () => K.pickFor(ctx, { kind: 'leader', duty: id }, t(`リーダー：${def.name}`, `Leader: ${def.name}`), L?.hero ?? null, (hero: number) => K.done(ctx, K.setLeader(s, id, hero), t(`${Q.heroNm(hero)}をリーダー（${def.name}）にしました！`, `${Q.heroNm(hero)} now leads ${def.name}!`)));
+  return uxRow({
+    ico: L ? dFace(L.hero, 40) : dIco(def.icon, LITE, 'gear'),
+    name: dText(def.name),
+    value: r ? pct(r.q) : null,
+    lamp: { kind: L || r || auto ? 'good' : '', on: !!(L || r || auto), text: who },
+    dim: !!lock && !L,
+    cls: `uxd-dl-row${lock ? ' is-lock' : ''}`,
+    attrs: { 'data-duty': id },
+    onPick: (row) => {
+      const lines = [dText(def.note)];
+      if (!L && r) lines.push(t(`${Q.heroNm(r.st.hero)}部長がまとめて行う。`, `${Q.heroNm(r.st.hero)} (head) handles it.`));
+      else if (!L && auto) lines.push(t('スキルツリーのパネルで自動。', 'Runs on its own (skill-tree panel).'));
+      else if (lock && !L) lines.push(lock);
+      const facts: [string, string][] = L ? personFacts(L, dept, r?.q).slice(0, 4) : [];
+      if (r && stat) facts.push([t('今月', 'This month'), K.dutyLine({ id, hero: r.st.hero, by: r.by, q: r.q, acts: stat.acts, miss: stat.miss, n: stat.n })]);
+      uxInfo({
+        ico: L ? dFace(L.hero, 64) : dIco(def.icon, LITE, 'gear'),
+        title: dText(def.name),
+        lines: lines.slice(0, 2),
+        facts,
+        from: row,
+        cls: 'uxd-dl-info',
+        main: lock ? undefined : { label: L ? t('替える', 'Change') : t('リーダーを置く', 'Place a leader'), ico: 'people', cls: L ? '' : 'isl-dl-add', onPick: (inf) => (inf.drop(), pick()) },
+        side: L && !lock ? { label: t('外す', 'Dismiss'), onPick: (inf) => (inf.drop(), K.done(ctx, K.setLeader(s, id, null), t(`${def.name}を手に戻しました`, `${def.name} is back in your hands`))) } : undefined,
+      });
+    },
+  });
 }
 
 // ---------------------------------------------------------------- 部長の提案の受け箱

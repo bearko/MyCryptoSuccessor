@@ -10,11 +10,12 @@
  * - 研究ポイントの入り方：入り口ごとの縦の積み上げ棒（色と網目と名前の見本）・毎月の見込み。研究の施策：キー（今月済み・足りない理由）
  */
 import { t } from '../../../i18n';
-import { el, type Kid } from '../dom';
+import { el } from '../dom';
 import { uxKey, uxLamp, uxMeter } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
 import { uxpCard, uxpGap, uxpPaper, uxpRow, uxpStamp } from '../sparts';
+import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { H } from './h-deps';
 import { enter, hIcon, keepOpen, keyLabel, lite, liveDraw, sect, tape, hEmpty } from './h-kit';
 import type { Ctx } from '../../p1/screens';
@@ -93,6 +94,7 @@ export function openDiploUx(ctx: Ctx) {
 }
 
 // ================================================================= 商品開発
+// 束 R（R6b）：一覧の窓（1 行 1 商品：絵・名前・値段か残りの日数・状態の印）→ 説明の窓（値段・開発費・日数と「開発する」）
 let devJust: string | null = null;
 export function openDevUx(ctx: Ctx) {
   devJust = null;
@@ -101,54 +103,74 @@ export function openDevUx(ctx: Ctx) {
     body.append(page);
     return liveDraw(page, (anim) => {
       const s = c.s();
-      const out: HTMLElement[] = [el('p.uxh-note', t(`アンコモンを開発すると、値段 ${H.UNCOMMON.price} 倍・売り場の強さ ${H.UNCOMMON.pull} 倍の商品を作れます。開発には「魔法の釜」（スキル・工房）が要り、1 つずつ ${H.DEV.days} 日かかります。作るには製造の適性 ${H.UNCOMMON.minCraft} 以上の職人が要ります。`, `Developing an Uncommon gives ${H.UNCOMMON.price}× price and ${H.UNCOMMON.pull}× pull. Needs the Magic Pot skill; one at a time, ${H.DEV.days} days each. Crafting needs aptitude ${H.UNCOMMON.minCraft}+.`))];
       const pot = H.has(s, 'pot');
-      if (!pot) out.push(el('p.uxh-warn.uxh-it', hIcon('lock', { ...lite, color: '#ff9a3c' }), el('span', t('スキルツリーの「魔法の釜」で解放されます。', 'Unlocked by the Magic Pot skill.'))));
-      const list = el('div.uxp-list.uxh-devs');
+      const done = H.PRODUCTS.filter((p) => s.dev.includes(p.key)).length;
+      const help = uxHelp(t('商品開発', 'Product development'), [
+        t(`アンコモンは値段 ${H.UNCOMMON.price} 倍・売り場の強さ ${H.UNCOMMON.pull} 倍。`, `Uncommons: ${H.UNCOMMON.price}× price, ${H.UNCOMMON.pull}× pull.`),
+        t(`開発は 1 つずつ、${H.DEV.days} 日かかる。`, `One at a time, ${H.DEV.days} days each.`),
+        t(`作るには製造の適性 ${H.UNCOMMON.minCraft} 以上の職人が要る。`, `Crafting needs aptitude ${H.UNCOMMON.minCraft}+.`),
+      ]);
+      const top = el('div.uxh-dev-top', el('span.uxh-dev-sum', el('span', t('開発済み', 'Developed')), el('b.ux-num', `${done}/${H.PRODUCTS.length}`)), help);
+      const rows: HTMLElement[] = [];
       let firstGo = true;
       for (const p of H.PRODUCTS) {
         const cs = H.sku(p.key, 'C');
         const us = H.sku(p.key, 'U');
-        const pic = el('span.uxh-dev-pic', H.skuIcon(cs, 40), hIcon('next', { ...lite, color: '#97a1cf' }), H.skuIcon(us, 40));
-        const foot: Kid[] = [];
-        let right: Kid = null;
-        const stamp = uxpStamp(t('開発中', 'Started'), { kind: 'amber' });
-        if (s.dev.includes(p.key)) {
-          const done = uxpStamp(t('開発済', 'Developed'), { kind: 'good' });
-          done.show();
-          foot.push(el('span.is-good', t('開発済み（工房で作れます）', 'Developed (craft it in the workshop)')), done.el);
-        } else if (s.lab?.key === p.key) {
-          const m = uxMeter(1 - s.lab.left / H.DEV.days, 'cyan');
-          foot.push(el('span.uxh-dev-run', tape(t(`開発中・あと ${s.lab.left} 日`, `In development · ${s.lab.left} days left`), 'amber'), m.el), stamp.el);
-        } else {
-          const cost = H.devCost(p.key);
-          const gap = uxpGap(s.money, cost);
-          const why = !pot ? t('魔法の釜が要ります', 'Needs the Magic Pot') : s.lab ? t('ほかの商品を開発中（1 つずつ）', 'Another item is in development (one at a time)') : null;
-          const main = !why && s.money >= cost && firstGo;
-          if (main) firstGo = false;
-          right = uxKey(keyLabel('flask', t(`開発する ${H.money(cost)}（${H.DEV.days} 日）`, `Develop ${H.money(cost)} (${H.DEV.days} d)`), main), () => {
-            if (s.money < cost) return gap.nudge();
-            const e = H.develop(s, p.key);
-            if (e === 'money') c.toast(t('資金が足りません', 'Not enough funds'));
-            else if (!e) {
-              c.toast(t(`${H.skuName(us)}の開発を始めました`, `Started developing ${H.skuName(us)}`));
-              devJust = p.key;
-              uxSfx('cash');
-            }
-            H.after(c);
-          }, { kind: main ? 'main' : '', ico: null, disabled: !!why, cls: 'uxh-dev-go' });
-          if (why) foot.push(el('span.uxh-dim', why));
-          foot.push(gap.el);
-        }
-        const card = uxpCard({ pic, name: `${H.skuName(cs)} → ${H.skuName(us)}`, desc: el('span.ux-num.uxh-amber', `${H.money(p.price)} → ${H.money(H.skuPrice(us))}`), foot, right, cls: 'uxh-devc isl-dev', attrs: { 'data-sku': p.key } });
-        if (devJust === p.key && s.lab?.key === p.key) {
+        const pic = (n: number) => el('span.uxh-dev-pic', H.skuIcon(cs, n), hIcon('next', { ...lite, color: '#97a1cf' }), H.skuIcon(us, n));
+        const cost = H.devCost(p.key);
+        const isDone = s.dev.includes(p.key);
+        const run = s.lab?.key === p.key ? s.lab : null;
+        const why = isDone || run ? null : !pot ? t('魔法の釜が要る', 'Needs the Magic Pot') : s.lab ? t('ほかの商品を開発中', 'Another item is in development') : null;
+        const can = !isDone && !run && !why;
+        const main = can && s.money >= cost && firstGo;
+        if (main) firstGo = false;
+        const go = (info: { close: () => void }) => {
+          if (s.money < cost) return c.toast(t(`資金が足りません（あと ${H.money(cost - s.money)}）`, `Not enough funds (${H.money(cost - s.money)} to go)`));
+          const e = H.develop(s, p.key);
+          if (e === 'money') c.toast(t('資金が足りません', 'Not enough funds'));
+          else if (!e) {
+            c.toast(t(`${H.skuName(us)}の開発を始めました`, `Started developing ${H.skuName(us)}`));
+            devJust = p.key;
+            uxSfx('cash');
+          }
+          info.close();
+          H.after(c);
+        };
+        const row = uxRow({
+          ico: pic(32),
+          name: H.skuName(us),
+          // 値段は説明の窓へ（一覧は名前と状態の印だけ。開発中は残りの日数）
+          lamp: isDone ? { kind: 'good', on: true, ico: 'check' } : run ? { kind: 'cyan', on: true, blink: true, text: t(`${run.left}日`, `${run.left}d`) } : main ? { kind: '', on: true, blink: true } : null,
+          dim: !!why,
+          cls: `uxh-devc isl-dev${main ? ' is-go' : ''}`,
+          attrs: { 'data-sku': p.key },
+          onPick: (r) =>
+            uxInfo({
+              ico: pic(48),
+              title: `${H.skuName(cs)} → ${H.skuName(us)}`,
+              lines: isDone ? [t('開発済み。工房で作れる。', 'Developed. Craft it in the workshop.')] : why ? [why] : [],
+              facts: [
+                [t('値段', 'Price'), `${H.money(p.price)} → ${H.money(H.skuPrice(us))}`],
+                ...(isDone ? [] : ([[t('開発費', 'Cost'), H.money(cost)], run ? [t('開発中', 'In development'), t(`あと ${run.left} 日`, `${run.left} d left`)] : [t('日数', 'Days'), t(`${H.DEV.days} 日`, `${H.DEV.days} d`)]] as [string, string][])),
+              ],
+              main: can ? { label: t('開発する', 'Develop'), ico: 'flask', onPick: go } : undefined,
+              from: r,
+            }),
+        });
+        if (devJust === p.key && run) {
           devJust = null;
-          requestAnimationFrame(() => stamp.hit(card));
+          const stamp = uxpStamp(t('開発中', 'Started'), { kind: 'amber' });
+          row.append(stamp.el);
+          requestAnimationFrame(() => stamp.hit(row));
         }
-        list.append(card);
+        rows.push(row);
       }
-      out.push(list);
-      page.replaceChildren(...out);
+      const list = uxRows(rows, { cls: 'uxh-devs' });
+      page.replaceChildren(top, list);
+      // 描き直しで行が作り直されたら、開いている説明の窓の選んだ形を新しい行へ移す
+      const cur = openInfo();
+      const sku = cur?.from?.dataset.sku;
+      if (cur && sku) cur.setFrom(rows.find((r) => r.dataset.sku === sku) ?? null);
       if (anim && !isCalm()) enter([...list.children] as HTMLElement[]);
     });
   });

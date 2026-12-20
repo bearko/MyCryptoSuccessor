@@ -164,11 +164,12 @@ describe('建築の札', () => {
 describe('ミッションの一覧', () => {
   const M = src('uix/screens/mission.ts');
   it('出す中身が今の一覧とそろう：説明・受けている依頼・届いている依頼・差出人・題・中身・進み・報酬・気をつけること・受け取った数', () => {
-    for (const x of ["t('受けている依頼'", "t('届いている依頼'", "t('いまは新しい依頼がありません。'", 'm.from', 'm.title', 'm.text', 'R.missionProgress(s, m.id)', 'R.rewardText(m)', 'm.note && !st', "t('報酬を受け取った依頼'", "t('進行中', 'In progress')"]) expect(M).toContain(x);
-    expect(M).toContain("cls: `uxr-mi-card isl-mission${st === 'done' ? ' is-done' : ''}${st === 'accepted' ? ' is-on' : ''}`");
+    // 束 R（R6a）：一覧は行（題・報酬・印）、差出人・中身・気をつけること・進みは説明の窓。受け取った数は「？」
+    for (const x of ["t('受けている依頼'", "t('届いている依頼'", "t('いまは新しい依頼がありません。'", 'm.from', 'm.title', 'm.text', 'R.missionProgress(s, m.id)', 'R.rewardText(m)', 'm.note && !st', '受け取った依頼 ${n} / ${R.MISSIONS.length}', "t('進行中', 'In progress')"]) expect(M).toContain(x);
+    expect(M).toContain("cls: `uxr-mi-card${st === 'done' ? ' is-done' : ''}${st === 'accepted' ? ' is-on' : ''}`");
   });
   it('押した先は今と同じ関数・同じお知らせ（受ける・受け取る・上限・もう達成）', () => {
-    for (const x of ['R.claim(s, m.id)', 'R.accept(s, m.id)', "e === 'full'", "ctx.sfx?.('mission')", "t('もう達成しているね！ 報酬を受け取ろう'", "t(`「${m.title}」を受けました。右上のミッションに出ます`"]) expect(M).toContain(x);
+    for (const x of ['R.claim(s, m.id)', 'R.accept(s, m.id)', "e === 'full'", "ctx.sfx?.('mission')", "t('もう達成！ 報酬を受け取ろう'", "t(`「${m.title}」を受けました`"]) expect(M).toContain(x);
   });
   it('主役のキー：受け取れる報酬 → 無ければ受けられる最初の依頼（上限のときは無し）', () => {
     expect(mainMission(['a', 'b'], ['c'], (m) => m === 'b', 3)).toBe('b');

@@ -10,7 +10,8 @@ import { later } from '../loop';
 import { uxKey, uxLamp, uxMeter, uxTape } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
-import { uxpBars, uxpCard, uxpGap, uxpPaper, uxpPrice, uxpRank, uxpRow, uxpSelect, uxpStamp, uxpStat } from '../sparts';
+import { uxpBars, uxpCard, uxpGap, uxpPrice, uxpRank, uxpRow, uxpSelect, uxpStamp, uxpStat } from '../sparts';
+import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { B } from './b-deps';
 import { bDim, bIcon, bInk } from './b-icons';
 import { bEmpty, bHead, dim, done, fold, histBars, key, noEmoji, num, payFx, put, sheet, stampLater, state } from './b-kit';
@@ -129,77 +130,188 @@ function satGauge(s: P1State, big: boolean): HTMLElement {
 const mastery = (lines: string[], cross?: string) => fold(t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), (box) => box.append(el('ul.uxb-ul', [...lines, ...(cross ? cross.split('\n') : [])].map((x) => el('li', noEmoji(x))))), { ico: 'star' }).el;
 const ul = (lines: string[]) => el('ul.uxb-ul', lines.map((x) => el('li', x)));
 
+// ---------------------------------------------------------------- 炎上の行（束 R・R6a：押すと、わけと手を打つキーの説明の窓）
+
+function flameRow(ctx: Ctx, s: P1State): HTMLElement | null {
+  const C = s.cs;
+  if (!C || (!C.warn && !C.flame)) return null;
+  if (C.flame) {
+    const F = C.flame;
+    const lock = B.putLock(s);
+    const cost = B.putCost(s);
+    return uxRow({
+      ico: bIcon('fire', { scale: 2 }),
+      name: t('炎上中', 'Backlash in progress'),
+      value: `${pct(F.heat)}`,
+      lamp: { kind: 'bad', on: true, blink: !isCalm() },
+      attrs: { 'data-focus': 'flame' },
+      onPick: (row) => {
+        const w = uxInfo({
+          from: row,
+          ico: 'fire',
+          title: t('炎上中', 'Backlash in progress'),
+          lines: [F.cause === 'out' ? t('品切れが続き、町じゅうのうわさに。', 'Word of repeated sell-outs is all over town.') : t('問い合わせを放っておき、町じゅうのうわさに。', 'Word that you ignored customers is all over town.'), t(`${B.FLAME.months} か月でおさまる。`, `It fades over ${B.FLAME.months} months.`)],
+          facts: [
+            [t('熱さ', 'Heat'), pct(F.heat)],
+            [t('来店', 'Visits'), `−${pct(B.FLAME.hit * F.heat)}`],
+            [t('火消し', 'Damage control'), t(`熱さ −${pct(B.putPower(s))}`, `heat −${pct(B.putPower(s))}`)],
+            [t('費用', 'Cost'), `${B.fmt(cost)} G`],
+            ...(lock === 'cool' ? [[t('次の火消し', 'Next'), t(`あと ${Math.max(0, (F.cool ?? 0) - s.day)} 日`, `${Math.max(0, (F.cool ?? 0) - s.day)} d`)] as [string, string]] : []),
+          ],
+          main:
+            lock === 'cool'
+              ? undefined
+              : {
+                  label: t('火消し', 'Damage control'),
+                  kind: lock ? undefined : 'main',
+                  onPick: (i) => {
+                    if (B.putLock(ctx.s()) === 'money') return (uxSfx('deny'), ctx.toast(t(`あと ${B.money(cost - ctx.s().money)} 足りない`, `${B.money(cost - ctx.s().money)} short`)));
+                    if (B.putOut(ctx.s()) != null) return uxSfx('deny');
+                    i.drop();
+                    ctx.toast(t('釈明と対策を発表した', 'Explanation and fix announced'));
+                    payFx(row);
+                    stampLater(() => done(ctx), 300);
+                  },
+                },
+        });
+        if (lock === 'money') w.body.append(uxpGap(s.money, cost).el);
+      },
+    });
+  }
+  const W = C.warn!;
+  const cost = B.noticeCost(s);
+  return uxRow({
+    ico: bIcon(W.done ? 'check' : 'warn', { scale: 2 }),
+    name: t('炎上のおそれ', 'Backlash risk'),
+    value: W.done ? null : `${B.fmt(cost)} G`,
+    lamp: W.done ? { kind: 'good', on: true, text: t('告知済', 'Posted') } : { kind: 'bad', on: true, blink: !isCalm() },
+    attrs: { 'data-focus': 'flame-warn' },
+    onPick: (row) => {
+      const w = uxInfo({
+        from: row,
+        ico: 'warn',
+        title: t('炎上のおそれ', 'Backlash risk'),
+        lines: W.done
+          ? [t('お詫びの告知を出した。この予告からは炎上しない。', 'Apology posted. This warning will not become a backlash.')]
+          : [
+              W.cause === 'out' ? t(`先月、主力商品の品切れが ${B.FLAME.outDays} 日以上あった。`, `Main product sold out ${B.FLAME.outDays}+ days last month.`) : t(`先月、期限切れの問い合わせが ${B.FLAME.ignored} 件以上あった。`, `${B.FLAME.ignored}+ inquiries expired last month.`),
+              W.cause === 'out' ? t('今月も続くと炎上。品切れを減らすか、お詫びを。', 'If it repeats, a backlash. Cut sell-outs or apologize.') : t('今月も続くと炎上。返事をするか、お詫びを。', 'If it repeats, a backlash. Reply or apologize.'),
+            ],
+        facts: W.done ? undefined : [[t('お詫びの告知', 'Apology'), `${B.fmt(cost)} G`]],
+        main: W.done
+          ? undefined
+          : {
+              label: t('お詫びの告知', 'Post an apology'),
+              kind: s.money < cost ? undefined : 'main',
+              onPick: (i) => {
+                if (ctx.s().money < cost) return (uxSfx('deny'), ctx.toast(t(`あと ${B.money(cost - ctx.s().money)} 足りない`, `${B.money(cost - ctx.s().money)} short`)));
+                if (B.apologize(ctx.s()) != null) return uxSfx('deny');
+                i.drop();
+                ctx.toast(t('お詫びの告知を出した', 'Apology posted'));
+                payFx(row);
+                stampLater(() => done(ctx), 300);
+              },
+            },
+      });
+      if (!W.done && s.money < cost) w.body.append(uxpGap(s.money, cost).el);
+    },
+  });
+}
+
 // ---------------------------------------------------------------- 問い合わせ
 
+/**
+ * 束 R（R6a）：1 段目＝要点（顧客満足度・様子）と「？」（返事のしかた）・炎上の行・受け箱の行（絵・商品・残りの日・種類の印）。
+ * 2 段目（行を押す）＝手紙の文・返事のカード 3 つ・主のキー「返事を送る」
+ */
 export function openInboxUx(ctx: Ctx, hooks: CsHooks = {}) {
   /** 返事を送ったあと、片付くのを待っている問い合わせ（その間は描き直さない） */
   let busy = false;
   const picked = new Map<number, ReplyKind>();
   sheet(ctx, t('問い合わせ', 'Inquiries'), null, 'uxb-inbox', (host, s) => {
     const C = B.csOf(s);
-    put(host, flameCard(ctx, s, { ...hooks, inbox: undefined }), satGauge(s, false), hooks.sat ? key(t('満足度のくわしい画面', 'Satisfaction details'), () => hooks.sat!(), { ico: 'next', kind: 'weak' }) : null);
-    const list = el('div.uxb-list', { 'data-focus': 'cs-inbox' }, bHead(t('受け箱', 'Inbox'), { ico: 'mail', right: num(String(C.inbox.length), 'uxb-count') }));
-    if (!B.csOn(s)) list.append(bEmpty(t('Common の町には問い合わせは来ません', 'Common towns send no inquiries'), { ico: 'mail', sub: t('Uncommon 以上の町で、月の締めに先月の様子（品切れ・閉まっていた日・値段）から届きます。', 'In Uncommon+ towns they arrive at the monthly close, based on last month (sell-outs, closed days, prices).') }));
-    else if (!C.inbox.length) list.append(bEmpty(t('いまは問い合わせがありません', 'No inquiries right now'), { ico: 'mail', sub: t('月の締めに、先月の様子（品切れ・閉まっていた日・値段）から届きます。', 'They arrive at the monthly close, based on last month (sell-outs, closed days, prices).') }));
-    C.inbox.forEach((q, n) => list.append(inquiry(s, q, n === 0)));
-    host.append(list);
-    host.append(
-      fold(
-        t('返事のしかた', 'How replies work'),
-        (box) =>
-          put(
-            box,
-            ul([
-              t(`中身に合う返事（品切れ → 代わりの品・値段 → 返金・閉まっていた → 謝る）で満足度 +${B.CS.good}。合わない返事は +${B.CS.ok}。`, `A fitting reply (sold out → substitute, price → refund, closed → apology) gives +${B.CS.good}; others +${B.CS.ok}.`),
-              t(`期限（${B.expireDays(s)} 日）が切れると満足度 −${Math.abs(B.CS.ignore)}。受け箱は ${B.CS.inboxMax} 件まで。`, `Expired inquiries (after ${B.expireDays(s)} days) cost ${Math.abs(B.CS.ignore)}. The inbox holds ${B.CS.inboxMax}.`),
-              t(`返金は ${B.money(B.refundCost(s))}、代わりの品は在庫からいちばん安い商品を ${B.CS.swapUnits} 個。宣伝と同じ販促の費用です。`, `A refund costs ${B.money(B.refundCost(s))}; a substitute uses ${B.CS.swapUnits} of your cheapest stock. Both count as promotion costs.`),
-              B.centerRate(s) > 0 ? t(`サポートセンターが、届いた問い合わせの ${pct(B.centerRate(s))} を自動で受けています（出来 ${pct(B.CS.center.q)}）。`, `The support center auto-handles ${pct(B.centerRate(s))} of new inquiries (${pct(B.CS.center.q)} quality).`) : t('サポートセンター（パネル）があると、問い合わせの一部を自動で受けます。', 'With a support center (panel), some inquiries are handled automatically.'),
-            ]),
-            hooks.skills ? key(t('カスタマーサポートのパネル', 'Customer Support panels'), () => hooks.skills!(), { ico: 'star', kind: 'weak' }) : null,
-          ),
-        { ico: 'info' },
-      ).el,
+    const v = B.satOf(s);
+    const tone = satTone(v);
+    const rep = (B.repeatMul(s) - 1) * 100;
+    const how = [
+      t(`合う返事で満足度 +${B.CS.good}、合わない返事は +${B.CS.ok}。`, `A fitting reply gives +${B.CS.good}; others +${B.CS.ok}.`),
+      t(`期限（${B.expireDays(s)} 日）が切れると −${Math.abs(B.CS.ignore)}。受け箱は ${B.CS.inboxMax} 件まで。`, `Expired (after ${B.expireDays(s)} days): −${Math.abs(B.CS.ignore)}. The inbox holds ${B.CS.inboxMax}.`),
+      t(`返金は ${B.money(B.refundCost(s))}、代わりの品はいちばん安い在庫を ${B.CS.swapUnits} 個。`, `A refund costs ${B.money(B.refundCost(s))}; a substitute uses ${B.CS.swapUnits} of your cheapest stock.`),
+      B.centerRate(s) > 0 ? t(`サポートセンターが ${pct(B.centerRate(s))} を自動で受けている。`, `The support center auto-handles ${pct(B.centerRate(s))}.`) : t('サポートセンター（パネル）で一部を自動で受ける。', 'A support center (panel) handles some automatically.'),
+    ];
+    put(
+      host,
+      el(
+        'div.uxb-cs-top',
+        { 'data-focus': 'cs-sat' },
+        el('span.uxb-cs-k', t('満足度', 'Satisfaction')),
+        num(String(Math.round(v)), `uxb-cs-v.is-${tone || 'mid'}`),
+        state(tone === 'bad' ? 'bad' : tone, B.csOn(s) ? t(`来店 ${signed1(rep)}%`, `Visits ${signed1(rep)}%`) : satSay(v)),
+        uxHelp(t('返事のしかた', 'How replies work'), how),
+      ),
     );
+    const flame = flameRow(ctx, s);
+    const rows: HTMLElement[] = [];
+    C.inbox.forEach((q, n) => rows.push(inquiryRow(s, q, n === 0)));
+    if (flame) host.append(uxRows([flame], { cls: 'uxb-cs-flame' }));
+    const list = el('div.uxb-list', { 'data-focus': 'cs-inbox' });
+    if (!B.csOn(s)) list.append(bEmpty(t('Common の町には問い合わせは来ません', 'Common towns send no inquiries'), { ico: 'mail' }));
+    else if (!C.inbox.length) list.append(bEmpty(t('いまは問い合わせがありません', 'No inquiries right now'), { ico: 'mail' }));
+    else list.append(uxRows(rows));
+    host.append(list);
+    if (hooks.skills) host.append(key(t('CS のパネル', 'Support panels'), () => hooks.skills!(), { ico: 'star', kind: 'weak' }));
+    // 描き直しで行を作り直したとき、開いている説明の窓の行を新しい行へ
+    const op = openInfo();
+    if (op?.from && !op.from.isConnected && op.from.dataset.inquiry) op.setFrom(host.querySelector<HTMLElement>(`[data-inquiry="${op.from.dataset.inquiry}"]`));
   });
 
-  /** 問い合わせ 1 件：手紙（中身・期限）と、返事のカード 3 つ・送るキー */
-  function inquiry(s: P1State, q: Inquiry, first: boolean): HTMLElement {
+  /** 問い合わせ 1 件の行：商品・残りの日・種類の印。押すと手紙と返事のカード */
+  function inquiryRow(s: P1State, q: Inquiry, first: boolean): HTMLElement {
     const left = B.daysLeft(s, q);
-    const total = Math.max(1, B.expireDays(s));
-    const tm = uxMeter(left / total, left <= 4 ? '' : 'good');
-    tm.el.classList.toggle('is-full', left <= 4);
-    const sent = uxpStamp(t('返信済', 'Replied'));
-    const result = el('span.uxb-reply-result', { hidden: true });
-    const letter = uxpPaper(
-      { plain: true, cls: 'uxb-letter' },
-      el('div.uxb-letter-head', el(`span.uxb-letter-kind${q.kind === 'closed' ? '' : '.is-bad'}`, bInk(q.kind === 'closed' ? 'shop' : 'warn'), B.KIND_NAME[q.kind]()), el('b', q.key ? (B.PRODUCT[q.key]?.name ?? '') : t('お店', 'Shop')), sent.el),
-      el('p.uxb-letter-text', B.inquiryText(q)),
-      el('div.uxb-letter-due', el('span', t('期限', 'Due')), tm.el, el(`span${left <= 4 ? '.uxb-letter-soon' : ''}`, t('あと ', ''), num(left), t(' 日', ' d left'))),
-      result,
-    );
+    const name = q.key ? (B.PRODUCT[q.key]?.name ?? '') : t('お店', 'Shop');
+    return uxRow({
+      ico: bInk(q.kind === 'closed' ? 'shop' : 'warn'),
+      name,
+      value: t(`あと ${left} 日`, `${left} d`),
+      lamp: { kind: q.kind === 'closed' ? '' : 'bad', on: true, blink: left <= 4 && !isCalm(), text: B.KIND_NAME[q.kind]() },
+      cls: `uxb-inq-row${first ? ' is-first' : ''}`,
+      attrs: { 'data-inquiry': String(q.id) },
+      onPick: (row) => openReply(s, q, row, first, name),
+    });
+  }
+
+  /** 手紙と返事のカード 3 つ・送る（説明の窓） */
+  function openReply(s: P1State, q: Inquiry, row: HTMLElement, first: boolean, name: string) {
     const fit = B.REPLY_FIT[q.kind];
     let now = picked.get(q.id) ?? firstReply(fit, (r) => !!B.replyLock(s, r));
     if (now && B.replyLock(s, now)) now = firstReply(fit, (r) => !!B.replyLock(s, r));
     const cards = new Map<ReplyKind, HTMLElement>();
-    const send = uxKey(el('b', ''), () => go(), { kind: first ? 'main' : '', ico: 'check', strong: true, cls: 'uxb-wide uxb-send', disabled: !now, attrs: { 'data-ux-quiet': '' } });
-    const label = send.querySelector('b')!;
+    const w = uxInfo({
+      from: row,
+      ico: 'mail',
+      title: t(`${B.KIND_NAME[q.kind]()}・${name}`, `${B.KIND_NAME[q.kind]()}: ${name}`),
+      lines: [B.inquiryText(q)],
+      long: true,
+      // is-tall：手紙の文と返事の札 3 つが、送らずに見える高さに（win.css）
+      cls: 'is-tall',
+      main: { label: t('返事を送る', 'Send reply'), ico: 'check', kind: first ? 'main' : undefined, onPick: (i) => go(i) },
+    });
     const setNow = (r: ReplyKind, feel: boolean) => {
       now = r;
       picked.set(q.id, r);
       for (const [k, c] of cards) uxpSelect(c, k === r, feel && k === r);
-      label.textContent = t(`「${B.REPLY_NAME[r]()}」で返事を送る`, `Send: ${B.REPLY_NAME[r]()}`);
     };
     const opts = el('div.uxb-replies', { role: 'group', 'aria-label': t('返事を選ぶ', 'Choose a reply') });
     for (const r of REPLIES) {
       const lock = B.replyLock(s, r);
       const gain = Math.round(B.replyGain(s, q, r));
       const item = B.swapItem(s);
-      const cost = r === 'refund' ? uxpPrice(B.refundCost(s)) : r === 'swap' ? el('span.uxb-dim', bDim('box'), item ? `${B.skuName(item)} ×${B.CS.swapUnits}` : t('在庫なし', 'No stock')) : uxpPrice(0);
+      const cost = r === 'refund' ? uxpPrice(B.refundCost(s)) : r === 'swap' ? el('span.uxb-dim', bDim('box'), item ? `${B.skuName(item)} ×${B.CS.swapUnits}` : t('在庫なし', 'No stock')) : null;
       const c = uxpCard({
         name: B.REPLY_NAME[r](),
-        tags: r === fit ? uxTape(t('合う返事', 'Fits'), 'amber') : null,
+        tags: r === fit ? uxTape(t('合う', 'Fits'), 'amber') : null,
         desc: el(`span.uxb-gain${r === fit ? '' : '.is-off'}`, bIcon('up', { color: r === fit ? '#36e08b' : '#97a1cf', scale: 1 }), t(`満足度 +${gain}`, `Satisfaction +${gain}`)),
-        foot: [cost, lock === 'money' ? el('span.uxb-reply-lock', bIcon('coin', { scale: 1 }), t(`あと ${B.money(B.refundCost(s) - s.money)}`, `${B.money(B.refundCost(s) - s.money)} to go`)) : null],
+        foot: [cost],
         onTap: lock ? () => uxSfx('deny') : () => setNow(r, true),
         off: !!lock,
         selected: now === r,
@@ -210,10 +322,9 @@ export function openInboxUx(ctx: Ctx, hooks: CsHooks = {}) {
       opts.append(c);
     }
     if (now) setNow(now, false);
-    else label.textContent = t('いまは返事を送れません', 'No reply available now');
-    const box = el('div.uxb-inq', { 'data-inquiry': String(q.id) }, letter, opts, send);
-    function go() {
-      if (!now || busy) return;
+    w.body.append(opts);
+    function go(info: { drop: () => void }) {
+      if (!now || busy) return uxSfx('deny');
       const cur = ctx.s();
       const r = now;
       const gain = Math.round(B.replyGain(cur, q, r));
@@ -221,25 +332,18 @@ export function openInboxUx(ctx: Ctx, hooks: CsHooks = {}) {
       if (B.reply(cur, q.id, r) != null) return uxSfx('deny');
       busy = true;
       picked.delete(q.id);
-      // 送った手応え：手紙に「返信済」が打たれ、結果の札（満足度 +N）が出る。少し読ませてから片付ける
+      info.drop();
       uxSfx('print');
-      if (cur.money < before) payFx(box);
-      sent.hit(letter);
-      result.hidden = false;
-      result.replaceChildren(uxTape([bInk('up'), el('b', t(`満足度 +${gain}`, `Satisfaction +${gain}`))], r === fit ? 'good' : ''), el('span', r === fit ? t('お客さんが喜んでくれた', 'The customer is happy') : t('返事をした', 'Replied')));
-      opts.classList.add('is-sent');
-      send.disabled = true;
+      if (cur.money < before) payFx(row);
       ctx.save();
-      ctx.refresh();
       const finish = () => {
         busy = false;
-        ctx.toast(r === fit ? t(`お客さんが喜んでくれた（満足度 +${gain}）`, `The customer is happy (satisfaction +${gain})`) : t(`返事をした（満足度 +${gain}）`, `Replied (satisfaction +${gain})`));
+        ctx.toast(r === fit ? t(`喜んでくれた（満足度 +${gain}）`, `The customer is happy (satisfaction +${gain})`) : t(`返事をした（満足度 +${gain}）`, `Replied (satisfaction +${gain})`));
         done(ctx);
       };
       if (isCalm()) finish();
-      else later(REPLY_DONE_MS, finish);
+      else later(Math.round(REPLY_DONE_MS / 3), finish);
     }
-    return box;
   }
 }
 
