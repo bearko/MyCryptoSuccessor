@@ -130,7 +130,7 @@ function build(ctx: Ctx, uid: number) {
         const auto = B.shelvesAuto(st);
         const b = here();
         // 束 R（R3）：棚の説明は「？」の窓へ
-        const help = [auto ? t('左が主力商品。並ぶのは、工房で作っている商品です。', 'Left is the main item; shelves follow the workshop.') : t('左が主力商品です。', 'Left is the main product.')];
+        const help = [auto ? t('左が主力商品。並ぶのは工房で作っている商品です。', 'Left is the main item; shelves follow the workshop.') : t('左が主力商品です。', 'Left is the main product.')];
         if (b && B.investCost(b, 'shelves') != null && !ctx.step?.()) help.push(t('棚は「設備」のタブで増やせます。', 'Add shelves with “More shelves” on the Equipment tab (per shop).'));
         host.append(bHead(t('棚', 'Shelves'), { ico: 'shop', right: uxHelp(t('棚', 'Shelves'), help) }));
         // 束 R（R3）：棚は一覧の行（絵・名前・棚の数・印 1 つ・替えるのキー）。値段・裏の数・入荷の予定は、行を押して開く説明の窓へ

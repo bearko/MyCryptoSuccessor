@@ -275,7 +275,7 @@ export function openSatUx(ctx: Ctx, hooks: CsHooks = {}) {
       t(`月の締めごとに ${B.CS.start} へ ${pct(B.CS.drift)} ずつ戻る。`, `Each close it drifts ${pct(B.CS.drift)} back toward ${B.CS.start}.`),
       t(`Uncommon からの町の来店は 100 で +${pct(B.CS.up)}・0 で −${pct(B.CS.down)}。`, `Visits in Uncommon+ towns: +${pct(B.CS.up)} at 100, −${pct(B.CS.down)} at 0.`),
       t(`${B.CS.brandHi} 以上で月にブランド力 +1、${B.CS.brandLo} 以下で −1。`, `Brand +1/month at ${B.CS.brandHi}+, −1 at ${B.CS.brandLo} or less.`),
-      t(`品切れ ${B.FLAME.outDays} 日以上・期限切れ ${B.FLAME.ignored} 件以上の月が 2 か月続くと炎上（1 か月目に予告）。`, `${B.FLAME.outDays}+ sell-out days or ${B.FLAME.ignored}+ expired inquiries two months running cause a backlash (warned first).`),
+      t(`品切れ ${B.FLAME.outDays} 日以上・期限切れ ${B.FLAME.ignored} 件以上の月が 2 か月続くと炎上（1 か月目は炎上のおそれ）。`, `${B.FLAME.outDays}+ sell-out days or ${B.FLAME.ignored}+ expired inquiries two months running cause a backlash (warned first).`),
     ];
     put(
       host,

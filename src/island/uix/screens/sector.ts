@@ -156,7 +156,7 @@ export function reviveBoxUx(ctx: Ctx, s: P1State, id: string): HTMLElement {
   if (rv.hero != null && (rv.fund > 0 || spent > 0)) {
     const st = R.staffOf(s, rv.hero);
     const per = st ? R.revivePerMonth(st.stats) : 1;
-    box.append(rLine('cal', t(`${R.heroName(rv.hero)}が月に ${per} 軒ずつ直す。値段は手で直す ${R.RESET.delegate.costMul} 倍。`, `${R.heroName(rv.hero)} rebuilds ${per} a month at ${R.RESET.delegate.costMul}× the hand price.`), 'dim'));
+    box.append(rLine('cal', t(`${R.heroName(rv.hero)}が月に ${per} 軒ずつ直す。値段は手で直すときの ${R.RESET.delegate.costMul} 倍。`, `${R.heroName(rv.hero)} rebuilds ${per} a month at ${R.RESET.delegate.costMul}× the hand price.`), 'dim'));
   } else box.append(rLine('coin', t('ヒーローに支援金を送ると、毎月の締めで直す。', 'Send funds to a hero to rebuild at each monthly close.'), 'dim'));
   box.append(rLine('pick', t('お題と出土品は手で掘る。', 'Dig targets and finds yourself.'), 'gold'));
   const label = rv.fund > 0 || spent > 0 ? t('支援金を送る・担当を替える', 'Send funds / change hero') : t('復興を任せる', 'Leave the recovery');

@@ -329,7 +329,7 @@ function screen(ctx: Ctx, body: HTMLElement) {
       const effTone: Tone = e.total > 1 ? 'good' : e.total < 1 ? 'bad' : 'dim';
       crewRow.append(
         el('div.uxk-bd-gauge', lm.el, el('span.uxk-bd-rest', t(`労力 ${B.labor} / ${cap} 人日`, `Labor ${B.labor} / ${cap} p-days`))),
-        uxpRow(t('予算の効き', 'Budget power'), `×${e.total.toFixed(2)}`, { tone: effTone }),
+        uxpRow(t('予算の効果', 'Budget power'), `×${e.total.toFixed(2)}`, { tone: effTone }),
       );
     }
     card.append(crewRow);

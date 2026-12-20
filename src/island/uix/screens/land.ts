@@ -267,7 +267,7 @@ function render(ctx: Ctx, body: HTMLElement) {
   // 束 R（R9a）：見分け方の列も「？」の窓へ（札の絵だけで分かる。字は窓で 1 回だけ）
   const help = uxHelp(t('ランドマップ', 'Land map'), [
     t('いまいるランドの全体図。', 'The whole land.'),
-    t('黄の札＝いまここ、旗＝出店済み、三角＝行ける、錠＝まだ。行けない町の名前は、札を押すと出る。', 'Amber = you are here, flag = opened, triangle = can go, lock = locked. Tap a locked town to see its name.'),
+    t('黄の札＝いまここ、旗＝出店済み、三角＝行ける、錠＝まだ。行けない町の名前は札を押すと出る。', 'Amber = you are here, flag = opened, triangle = can go, lock = locked. Tap a locked town to see its name.'),
     t('ほかの町に出店すると、いまの町はセクター長が運営し、利益の一部が本社に入る。', 'When you open in another town, a sector head runs this one and sends part of the profit to HQ.'),
   ]);
 

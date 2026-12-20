@@ -44,7 +44,7 @@ export function missionsUx(ctx: Ctx) {
         lamps,
         el('b.ux-num', `${active.length} / ${R.MISSION_MAX}`),
         uxHelp(t('依頼', 'Requests'), [
-          t('受けた依頼は右上のミッションに出て、達成すると報酬が出る。', 'Accepted requests appear under Missions; complete them for a reward.'),
+          t('受けた依頼は右上のミッションに並び、達成すると報酬が出る。', 'Accepted requests appear under Missions; complete them for a reward.'),
           t(`同時に ${R.MISSION_MAX} つまで。受け取った依頼 ${n} / ${R.MISSIONS.length}。`, `Up to ${R.MISSION_MAX} at once. Claimed ${n} / ${R.MISSIONS.length}.`),
         ]),
       ),
