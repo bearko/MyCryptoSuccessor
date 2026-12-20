@@ -66,13 +66,13 @@ export function openRankingUx(ctx: Ctx, tab: RankTab) {
   K.open(ctx, t('企業ランキング', 'Company ranking'), (body) => render(ctx, body));
 }
 
-function rows(list: RankRowView[], o: { goal?: boolean; start?: number; onMe?: (row: HTMLElement) => void } = {}): { el: HTMLElement; bars: HTMLElement[] } {
+function rows(list: RankRowView[], o: { goal?: boolean; start?: number; onMe?: (row: HTMLElement) => void; quiet?: string } = {}): { el: HTMLElement; bars: HTMLElement[] } {
   const top = Math.max(1, ...list.map((r) => r.sales));
   const box = el('div.uxp-ranks.uxk-ranks', { role: 'list' });
   const bars: HTMLElement[] = [];
   list.forEach((r, k) => {
     // 行には短い札（あと何か月は、上の知らせの札に。読み上げには全部）
-    const tag = r.tag ? el('span.uxk-rk-tag', { title: r.tag.label, 'aria-label': r.tag.label }, uxLamp('bad', true, true), el('span', { 'aria-hidden': 'true' }, r.tag.short)) : null;
+    const tag = r.tag ? el('span.uxk-rk-tag', { title: r.tag.label, 'aria-label': r.tag.label }, uxLamp('bad', true, true), r.tag.short === o.quiet ? null : el('span', { 'aria-hidden': 'true' }, r.tag.short)) : null;
     const row = uxpRank({ n: (o.start ?? 1) + k, name: r.me ? me() : r.name, value: `${uxpShort(r.sales)} G`, ratio: rankRatio(r.sales, top), me: r.me, note: tag });
     row.setAttribute('role', 'listitem');
     row.style.setProperty('--i', String(k));
@@ -219,7 +219,8 @@ function render(ctx: Ctx, body: HTMLElement) {
         label: t('エリア', 'Area'),
         ico: 'shop',
         build: (pane) => {
-          const r = rows(v.area, { goal: true, onMe: meInfo });
+          // 束 R（R9c）：上に「他社の反撃」の行があるときは、他社の行の札は印だけ（「反撃中」が 3〜4 行並んでいた）
+          const r = rows(v.area, { goal: true, onMe: meInfo, quiet: v.rally ? t('反撃中', 'Fighting back') : undefined });
           allBars.set('area', r.bars);
           pane.append(...(alertRows.length ? [uxRows(alertRows, { cls: 'uxk-rk-alerts' })] : []), r.el);
         },

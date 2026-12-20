@@ -16,6 +16,7 @@
  * 器は今の札（open()。keep：日ごとの描き直しは動きなしで値だけ合わせる。数字の札は前の値から回る）。
  */
 import { t } from '../../../i18n';
+import { masteryFacts } from './mastery';
 import { el } from '../dom';
 import { later } from '../loop';
 import { uxKey, uxLamp } from '../parts';
@@ -259,7 +260,7 @@ function taxScreen(ctx: Ctx, body: HTMLElement, hooks: { books?: () => void; ski
           name: t('奥義の予告', 'Masteries (preview)'),
           dim: true,
           attrs: { 'data-tx': 'soon' },
-          onPick: (rw) => info(rw, { ico: 'lock', title: t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), lines: soon, long: true }),
+          onPick: (rw) => info(rw, { ico: 'lock', title: t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), facts: masteryFacts(soon) }),
         }),
       );
     out.push(uxRows(more, { cls: 'uxk-tx-more' }));
@@ -366,7 +367,7 @@ function gaScreen(ctx: Ctx, body: HTMLElement, hooks: { invest?: () => void; ski
       name: t('奥義と掛け合わせ（予告）', 'Masteries (preview)'),
       dim: true,
       cls: 'uxk-ga-soon',
-      onPick: (row) => uxInfo({ ico: 'lock', title: t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), lines: all.map((x: string) => noEmoji(x)), long: true, from: row }),
+      onPick: (row) => uxInfo({ ico: 'lock', title: t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), facts: masteryFacts(all), from: row }),
     });
     out.push(el('section.uxk-sec.uxk-ga-env', { 'data-focus': 'env' }, uxRows([envRow, soonRow])));
 
@@ -381,7 +382,7 @@ function gaScreen(ctx: Ctx, body: HTMLElement, hooks: { invest?: () => void; ski
     if (motion) enterRows(rows);
     if (hit && justSet) {
       const h: { card: HTMLElement; stamp: ReturnType<typeof uxpStamp> } = hit;
-      if (justSet.rest) later(isCalm() ? 0 : 60, () => h.stamp.hit(h.card));
+      if (justSet.rest) later(isCalm() ? 0 : 60, () => (h.stamp.hit(h.card), later(1200, () => h.stamp.hide())));
       else uxSfx('toggle', { step: 0 });
     }
     justSet = null;
@@ -393,7 +394,7 @@ function gaScreen(ctx: Ctx, body: HTMLElement, hooks: { invest?: () => void; ski
     const load = K.fatigueLoad(s, st);
     const hot = restHot(!!st.resting, f, K.FATIGUE.show);
     const stamp = uxpStamp(t('休憩中', 'Resting'), { kind: 'good' });
-    if (st.resting) stamp.show();
+    // 束 R（R9c）：休憩中は行の印の字（「休憩中」）で分かる。判子は押した瞬間だけ出して、少しあとにしまう（2 つ重なっていた）
     const label = st.resting ? t('休憩をやめる', 'Stop resting') : t('休ませる', 'Rest');
     const toggle = () => {
       const rest = !st.resting;

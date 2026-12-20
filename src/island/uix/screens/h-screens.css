@@ -510,40 +510,6 @@ html.is-uxc #isl-ui .uxh-cha-next {
   margin: 0;
   color: var(--ux-amber);
 }
-html.is-uxc #isl-ui .uxh-cha-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-html.is-uxc #isl-ui .uxh-cha-row {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 8px;
-  padding: 4px 6px;
-  background: var(--ux-k2);
-  opacity: 0.7;
-}
-html.is-uxc #isl-ui .uxh-cha-row.is-on {
-  opacity: 1;
-}
-html.is-uxc #isl-ui .uxh-cha-row-b {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-html.is-uxc #isl-ui .uxh-cha-row-b > span,
-html.is-uxc #isl-ui .uxh-cha-row-at {
-  color: var(--ux-k5);
-}
-@media (max-width: 479px) {
-  html.is-uxc #isl-ui .uxh-cha-row {
-    grid-template-columns: auto auto minmax(0, 1fr);
-  }
-  html.is-uxc #isl-ui .uxh-cha-row-at {
-    grid-column: 3;
-  }
-}
 html.is-uxc #isl-ui .uxh-have {
   display: flex;
   flex-wrap: wrap;
@@ -1801,4 +1767,41 @@ html.is-uxc .uxh-pay-more {
 /* 束 R（R9a）：M&A の他社の行。案内で光らせた行は琥珀の枠 */
 html.is-uxc #isl-ui .uxh-ma-r.is-hot {
   box-shadow: inset 0 0 0 2px var(--ux-amber);
+}
+
+/* 束 R（R9c）：組織図（p1/orgui.ts・本体の i1.css／p1.css の .isl-org-*）の日本語を 16px に（12〜14px が 9〜10 か所あった）。字は小さくせず、名前は 2 行まで折る。角は丸めない */
+html.is-uxc .isl-org-lead,
+html.is-uxc .isl-org-h,
+html.is-uxc .isl-org-dname,
+html.is-uxc .isl-org-dhead small,
+html.is-uxc .isl-org-note,
+html.is-uxc .isl-org-info b,
+html.is-uxc .isl-org-role,
+html.is-uxc .isl-org-meta,
+html.is-uxc .isl-org-chip,
+html.is-uxc .isl-org-nums {
+  font-size: 16px;
+  line-height: 1.35;
+}
+html.is-uxc .isl-org-info b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+html.is-uxc .isl-org-dhead {
+  flex-wrap: wrap;
+}
+html.is-uxc .isl-org-face,
+html.is-uxc .isl-org-chip {
+  border-radius: 0;
+}
+html.is-uxc .isl-org-chip {
+  min-height: 44px;
+}
+/* 束 R（R9c）：他店でバイトの「いまバイト中のヒーローはいません」（13px）を 16px に */
+html.is-uxc .isl-side-sum small {
+  font-size: 16px;
+  line-height: 1.4;
 }

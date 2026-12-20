@@ -74,16 +74,12 @@ function notHere(s: P1State): HTMLElement | null {
     el('p', t('M&A・仕入れの契約・特許・訴えは、Epic の町にいるときだけ（いまの町はランクが下なので出ません）。進んでいる裁判と特許の記録は下に。', 'M&A, supply contracts, patents and suits only happen while you are in an Epic town (this town ranks lower). Ongoing trials and patents are listed below.')),
   );
 }
-/** 画面の下：ほかの法務の画面・法務のパネル（今と同じく札の終わりに並べる。貼りつかせない：せまい画面で中身を隠さない） */
-function footer(hooks: LegalHooks, here: LegalKey): HTMLElement {
-  const go: [LegalKey, string, (() => void) | undefined][] = [
-    ['ma', 'M&A', hooks.ma],
-    ['contract', t('契約', 'Contracts'), hooks.contract],
-    ['patent', t('特許', 'Patents'), hooks.patent],
-    ['suit', t('争い', 'Disputes'), hooks.suit],
-  ];
+/**
+ * 画面の下：法務のパネル（今と同じく札の終わりに並べる。貼りつかせない：せまい画面で中身を隠さない）。
+ * 束 R（R9c）：ほかの法務の画面へのキー（M&A・契約・特許・争い）は、上のサブタブと同じ行き先なので出さない（法務は 4 つのサブタブがいつもある：menus.ts）
+ */
+function footer(hooks: LegalHooks, _here: LegalKey): HTMLElement {
   const keys: Kid[] = [];
-  for (const [k, name, f] of go) if (k !== here && f) keys.push(uxKey(keyLabel(LEGAL_ICO[k], name), () => f(), { kind: 'weak', ico: null, cls: `uxh-lg-go is-${k}` }));
   if (hooks.skills) keys.push(uxKey(keyLabel('star4', t('法務のパネル', 'Legal panels')), () => hooks.skills!(), { kind: 'weak', ico: null }));
   return el('div.uxh-lgnav.isl-legal-nav', keys);
 }
