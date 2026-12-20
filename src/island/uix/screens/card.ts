@@ -22,6 +22,7 @@ import type { Card, ChooseRes } from '../../p1/card';
 import type { P1State } from '../../p1/model';
 import type { CardChoiceView, CardView } from '../../p1/uxd';
 import { Q } from './d-deps';
+import { uxInfo } from '../win';
 import { INK, LITE, dDept, dFace, dIco, dMore, dRich, dStars, dText, sgnTxt } from './d-kit';
 import { K_EMOJI, K_EMOJI_RE, kIcon } from './k-icons';
 import './d-card.css';
@@ -81,13 +82,18 @@ function gauges(v: CardView) {
     g(t('効き目', 'Effect'), 'chart', effL, effV, 'is-eff'),
     g(t('費用', 'Cost'), 'coin', null, costV, 'is-cost'),
     g(t('期限', 'Deadline'), 'hourglass', dueL, dueV, 'is-due'),
-    el('div.uxd-g.is-star', el('span.uxd-g-k', kIcon('target', LITE), el('span', t('読みの確かさ', 'Confidence'))), v.star ? dStars(v.star, v.err) : el('b.uxd-g-v', '—')),
+    v.star ? el('div.uxd-g.is-star', el('span.uxd-g-k', kIcon('target', LITE), el('span', t('確かさ', 'Confidence'))), dStars(v.star, v.err)) : null,
   );
+  // 束 R（R2）：値の無い計器（—）は出さない
+  const effBox = e.querySelector<HTMLElement>('.uxd-g.is-eff');
+  const dueBox = e.querySelector<HTMLElement>('.uxd-g.is-due');
+  if (dueBox) dueBox.hidden = days == null;
   const set = (ch: CardChoiceView | null) => {
     const gn = ch?.gain;
     effV.textContent = !gn ? '—' : gn.unit === 'units' ? t(`${sgnTxt(gn.v)} 個／月`, `${sgnTxt(gn.v)}/mo`) : gn.unit === 'ad' ? t(`期間で ${sgnTxt(gn.v, 'G')}`, `${sgnTxt(gn.v, 'G')} over the run`) : t(`月 ${sgnTxt(gn.v, 'G')}`, `${sgnTxt(gn.v, 'G')}/mo`);
     effV.classList.toggle('is-bad', !!gn && gn.v < 0);
     effL.classList.toggle('is-on', !!gn && gn.v > 0);
+    if (effBox) effBox.hidden = !gn;
     costV.replaceChildren();
     if (!ch || (!ch.cost && !ch.rp && !ch.monthly)) costV.append(uxpPrice(0));
     else {
@@ -115,22 +121,38 @@ export function cardPanelUx(ctx: Ctx, c: Card, o: { close: (res: ChooseRes | nul
   // 上：札の種類・肩書き・あと N 件
   const role = el('span.uxd-role', dIco(v.roleIcon, LITE, 'person'), el('span', dText(v.roleText)));
   role.style.setProperty('--d', v.color);
-  const top = el('div.uxd-card-top', uxTape(el('b', kd.text), kd.kind), role, v.left ? el('span.uxd-card-left', uxLamp('cyan', true), el('span', v.left)) : null);
+  const top = el('div.uxd-card-top', uxTape(el('b', kd.text), kd.kind), role, v.left ? el('span.uxd-card-left', { 'aria-label': v.left }, uxLamp('cyan', true), el('span.ux-num', v.left.replace(/[^\d]+/g, '') || v.left)) : null);
   // 話し手
+  // 束 R（R2）：カードの上は顔と名前だけ。名前の下の一行（Lv・性格）・ひとこと・脚注は、押して開く説明の窓へ
+  const tagLine = v.tagBits ? el('span.uxd-card-tag', v.tagBits.flatMap((b, i) => [i ? el('span.uxd-card-sep', t(' ・ ', ' · ')) : null, el('span.uxd-nw', dText(b))])) : v.tag ? el('span.uxd-card-tag', dText(v.tag)) : null;
+  const foot1 = v.footNote && !v.star ? dText(v.footNote) : '';
+  const whoMore = !!(tagLine || v.quip || foot1);
   const who = el(
-    'div.uxd-card-who',
+    `div.uxd-card-who${whoMore ? '.is-tap' : ''}`,
+    whoMore ? { role: 'button', tabindex: 0, 'aria-label': dText(v.name) } : {},
     el('span.uxd-card-face', dFace(v, 64)),
-    el('span.uxd-card-id', uxTape(el('b', dText(v.name)), 'dark'), v.tagBits ? el('span.uxd-card-tag', v.tagBits.flatMap((b, i) => [i ? el('span.uxd-card-sep', t(' ・ ', ' · ')) : null, el('span.uxd-nw', dText(b))])) : v.tag ? el('span.uxd-card-tag', dText(v.tag)) : null),
+    el('span.uxd-card-id', uxTape(el('b', dText(v.name)), 'dark')),
+    whoMore ? el('i.uxd-who-go', { 'aria-hidden': 'true' }) : null,
   );
+  if (whoMore)
+    who.addEventListener('click', () => {
+      if (busy) return;
+      uxSfx('tick');
+      const info = uxInfo({ from: who, title: dText(v.name), lines: [v.quip ? dText(v.quip) : '', foot1].filter(Boolean), root: who.closest<HTMLElement>('#isl-ui') ?? undefined });
+      if (tagLine) info.body.prepend(el('div.uxd-who-tag', tagLine.cloneNode(true)));
+    });
   // セリフ（紙に印字）
   const lines: HTMLElement[] = [];
+  // 束 R（R2）：紙には「いま」と「頼みごと」だけ（札の字はやめる）。原因は「わけ」のキーから説明の窓へ
+  let why: HTMLElement | null = null;
   if (v.speech) {
-    for (const [lab, x] of [
-      [t('現状', 'Now'), v.speech.now],
-      [t('原因', 'Cause'), v.speech.cause],
-      [t('対応', 'Ask'), v.speech.ask],
-    ] as const)
-      if (x) lines.push(el('p.uxd-say-l', uxTape(el('b', lab), 'dark'), dRich(x)));
+    // 頼みごと（無ければ、いまの様子）だけを紙に。いまの様子と原因は「わけ」の窓に 2 文で
+    const ask = v.speech.ask || v.speech.now;
+    if (ask) lines.push(el('p.uxd-say-l', dRich(ask)));
+    const plain = (x: string) => dText(x).replace(/\[\[|\]\]/g, '');
+    const whyLines = [v.speech.ask ? v.speech.now : '', v.speech.cause].filter((x): x is string => !!x).map(plain);
+    if (whyLines.length)
+      why = uxKey(t('わけ', 'Why'), () => !busy && uxInfo({ from: why, title: t('わけ', 'Why'), lines: whyLines, root: why?.closest<HTMLElement>('#isl-ui') ?? undefined }), { kind: 'weak', ico: 'next', cls: 'uxd-why' });
   } else lines.push(el('p.uxd-say-l', dRich(v.say)));
   const paper = uxpPaper({ plain: true, cls: 'uxd-say' }, lines);
   // 課題の札
@@ -196,13 +218,13 @@ export function cardPanelUx(ctx: Ctx, c: Card, o: { close: (res: ChooseRes | nul
   }, { kind: 'weak', ico: 'list', cls: 'uxd-detail', attrs: { 'data-detail': '' } });
   // 束 Q（W2I・配置の束からの持ち越し）：「あとで」は下の段の左（主のキーは右）。カードを閉じて受け箱に残す（外を押したときと同じ）
   const laterKey = uxKey(t('あとで', 'Later'), () => !busy && o.quiet(), { kind: 'weak', cls: 'uxd-later', attrs: { 'aria-label': t('あとで決める（受け箱に残す）', 'Decide later (keep in inbox)') } });
-  const foot = uxpFoot(el('span.uxd-foot-note', v.footNote && !v.star ? el('span', dText(v.footNote)) : null), el('span.uxp-foot-main.uxd-foot-keys', laterKey, moreKey, decide));
+  const foot = uxpFoot(el('span.uxd-foot-note'), el('span.uxp-foot-main.uxd-foot-keys', laterKey, moreKey, decide));
   // 計器は、どれかの手に値があるときだけ（知らせ・相談のカードは出さない）。送っても下に貼りつく
   const anyGauge = v.star > 0 || v.iss?.days != null || v.choices.some((ch) => ch.gain || ch.cost || ch.rp || ch.monthly);
   // 下に貼りつく帯：計器と、続きがあるときの「▼ 続き」（送り切ると消える）
   const more = dMore();
   const tail = el('div.uxd-tail', more, anyGauge ? gs.el : null);
-  const body = el('div.uxd-card-body', upLine, who, v.quip ? el('p.uxd-quip', `— ${dText(v.quip)}`) : null, paper, iss, v.store ? el('div.uxd-store', v.store) : null, v.duoNote ? el('p.uxd-duo', dText(v.duoNote)) : null, uxpHead(t('どうする？', 'What now?'), { kind: 'dark' }), list, lever, deleg, tail);
+  const body = el('div.uxd-card-body', upLine, who, paper, why, iss, v.store ? el('div.uxd-store', v.store) : null, v.duoNote ? el('p.uxd-duo', dText(v.duoNote)) : null, list, lever, deleg, tail);
   const scroll = el('div.uxd-card-scroll', body);
   more.watch(scroll);
   const plate = el('div.uxd-card.ux-plate.ux-root', { 'data-card': String(v.id), role: 'dialog', 'aria-label': `${kd.text} ${dText(v.name)}` }, el('div.ux-screws'), top, scroll, foot);
