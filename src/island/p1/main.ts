@@ -6250,6 +6250,8 @@ function advance(days: number) {
     }
     // 束 Q（W3H）：開いた日に店員を置いた：知らせ（押すとそのお店の吹き出し。替えるのは今の操作のまま）
     for (const c of r.clerked ?? []) clerkToast(c.uid, c.hero);
+    // 束 Q（W3H の 2 回目）：締めの支払いのぶんを残すため、調達係の自動の仕入れを減らした（月に 1 回）
+    if (r.cashCut) news(t('資金が薄く、仕入れを減らしました', 'Low funds: buying scaled back'), { kind: 'trouble' });
     // 段 FACTORY1a：建て替えが終わった日：形と台の数が替わる。キラキラと、足場が外れる土ぼこり・光（pixelfx。reduced-motion では光らない）
     for (const b of r.rebuilt ?? []) {
       fx.push({ uid: b.uid, start: performance.now() });

@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { aptitude } from '../src/island/p1/data';
-import { allowedDirs, assign, build, deserializeP1, freeRanked, heroStats, hire, hireClerk, myShops, newP1, step, type P1State } from '../src/island/p1/model';
+import { allowedDirs, assign, autoCash, build, deserializeP1, freeRanked, heroStats, hire, hireClerk, myShops, newP1, step, type P1State } from '../src/island/p1/model';
 import { planAll } from '../src/island/p1/planmoves';
 import { safeRec, type Choice } from '../src/island/p1/card';
 import { monthFixed, payThin } from '../src/island/p1/safepay';
@@ -250,5 +250,34 @@ describe('雇った日に店員が付く・「店員を雇う」の行', () => {
     expect(planAll(s).some((x) => x.id === 'hire:shop')).toBe(false);
     openIt(s, b.uid);
     expect(s.shops[b.uid].staff).toBe(c);
+  });
+});
+
+describe('自動の仕入れは、締めの支払いのぶんを残す', () => {
+  it('autoCash：月の経った日数ぶんの給料・維持費を残した額（締めの日の前には、ひと月ぶん近く残す）', () => {
+    const s = fresh(1);
+    s.money = 100_000;
+    const wages = s.staff.reduce((a, st) => a + st.wage, 0);
+    s.day = s.open! + 0;
+    const early = autoCash(s);
+    s.day = s.open! + 29;
+    const late = autoCash(s);
+    expect(early).toBeGreaterThan(late);
+    expect(100_000 - late).toBeGreaterThanOrEqual(wages * 0.9);
+    s.money = 10;
+    expect(autoCash(s)).toBe(0);
+  });
+  it('調達係の買い付けは autoCash の中で（資金を使い切らない）', () => {
+    const src = readFileSync(new URL('../src/island/p1/model.ts', import.meta.url), 'utf8');
+    expect(src).toContain('Math.floor(autoCash(s) / Math.max(1, matPrice(s, m)))');
+    expect(src).toContain('Math.floor(autoCash(s) / Math.max(1, p.base + p.duty))');
+  });
+});
+
+describe('所見 W5Q3-05：行の題と確かめの 1 枚の束が合う', () => {
+  it('作業台を足して作る棚の手は、題も「作業台と棚を足して…作って並べる」', () => {
+    const src = readFileSync(new URL('../src/island/p1/planmoves.ts', import.meta.url), 'utf8');
+    expect(src).toContain('作業台と棚を足して「${nm}」を作って並べる');
+    expect(src).toContain("title: title2, trade");
   });
 });
