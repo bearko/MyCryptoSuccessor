@@ -13,9 +13,10 @@ import { el, type Kid } from '../dom';
 import { isCalm } from '../prefs';
 import { uxKey, uxLamp, uxMeter, Odo } from '../parts';
 import { uxSfx } from '../sound';
-import { uxpBars, uxpPaper, uxpRow, uxpStamp, uxpStat, uxpGap } from '../sparts';
+import { uxpBars, uxpRow, uxpStat, uxpGap } from '../sparts';
+import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { H } from './h-deps';
-import { enter, face, hIcon, ink, keepOpen, keyLabel, lite, liveDraw, rarTag, sect, hEmpty } from './h-kit';
+import { enter, face, hIcon, keepOpen, keyLabel, lite, liveDraw, rarTag, sect, hEmpty } from './h-kit';
 import type { Ctx } from '../../p1/screens';
 import type { HeroRarity } from '../../p1/data';
 import type { P1State, Staff } from '../../p1/model';
@@ -142,12 +143,16 @@ export function openPayrollUx(ctx: Ctx) {
   keepOpen(ctx, t('給与・労務', 'Pay & welfare'), payScreen);
 }
 
+/** 手を打ったあと、描き直した行の説明の窓を開き直す人 */
+let payReopen: number | null = null;
+
+/**
+ * 束 R（R4）：一覧の窓。要点（士気の平均）と「？」・給料の合計と士気の推移の 2 行・ヒーローごとの 1 行（顔・名前・士気・帯の印。辞めたい人が先頭）。
+ * 行を押すと説明の窓（辞めたいときの一言・給与明細と士気の表・主のキー「引き止め」か「昇給」・弱いキー「休ませる」・減給と賞与）。
+ */
 function payScreen(ctx: Ctx, body: HTMLElement) {
   const page = el('div.uxh-page.uxh-pay');
   body.append(page);
-  /** いま押した人と、打つ札（描き直したあと、その札に打つ） */
-  let just: { hero: number; label: string } | null = null;
-  const prevMor = new Map<number, number>();
   return liveDraw(page, (anim: boolean) => {
     const s = ctx.s();
     const motion = anim && !isCalm();
@@ -158,160 +163,143 @@ function payScreen(ctx: Ctx, body: HTMLElement) {
     const hist = H.moraleHist(s.reports);
     const prevAvg = hist.length ? hist[hist.length - 1].v : null;
     const out: HTMLElement[] = [];
-    // ---- 数字の札
+    // ---- 要点：士気の平均（と「？」）
+    out.push(
+      el(
+        'div.uxh-top',
+        uxpStat(t('士気の平均', 'Average morale'), avg ?? 0, { key: 'uxh.pay.avg', digits: 3, size: 's', tone: avg != null && avg < H.MORALE.band.lo ? 'bad' : '' }).el,
+        uxHelp(t('給与・労務', 'Pay & welfare'), [
+          t('給料は月の締めに払う。相場（レアリティと Lv で決まる）より上だと士気が上がり、下だと下がる。', 'Wages are paid at each month’s close. Above market (set by rarity and Lv) lifts morale; below lowers it.'),
+          t(`士気が ${H.MORALE.band.hi} を超えると働きが速く（100 で ×${H.MORALE.band.top}）、${H.MORALE.band.lo} を切ると遅くなる。`, `Over ${H.MORALE.band.hi} heroes work faster (×${H.MORALE.band.top} at 100); under ${H.MORALE.band.lo} they slow down.`),
+          t('休み・昇給・賞与・昇進で上がり、働きすぎと同じ仕事の続きすぎで下がる。', 'Rest, raises, bonuses and promotions lift it; overwork and long stints in one job lower it.'),
+          H.has(s, 'lounge') ? t('休憩室があるので、スタミナの戻りが 1.5 倍。', 'The lounge makes stamina recover 1.5× faster.') : t('スキル「休憩室」（総務）で、スタミナの戻りが速くなる。', 'The Lounge skill (General Affairs) speeds up stamina recovery.'),
+        ]),
+      ),
+    );
+    // ---- 給料の合計・士気の推移（1 行ずつ。押すと説明の窓）
     const d1 = diffWord(total - market, (v) => H.money(v));
     const d2 = avg != null ? diffWord(H.delta(avg, prevAvg)) : null;
     out.push(
-      el(
-        'div.uxp-stats.uxh-stats',
-        uxpStat(t('月の給料の合計', 'Monthly payroll'), Math.round(total), { key: 'uxh.pay.total', unit: 'G', size: 's', note: t(`相場どおりなら ${H.money(market)}${d1 ? `（相場と比べて ${d1}）` : ''}`, `At market: ${H.money(market)}${d1 ? ` (vs market ${d1})` : ''}`) }).el,
-        uxpStat(t('士気の平均', 'Average morale'), avg ?? 0, { key: 'uxh.pay.avg', digits: 3, size: 's', tone: avg != null && avg < H.MORALE.band.lo ? 'bad' : '', note: avg == null ? '—' : t(`${H.MORALE.band.hi} 超えで速く・${H.MORALE.band.lo} 未満で遅く${d2 ? `（先月の締めから ${d2}）` : ''}`, `>${H.MORALE.band.hi} faster · <${H.MORALE.band.lo} slower${d2 ? ` (since last close ${d2})` : ''}`) }).el,
-        el(
-          `div.uxp-stat.uxh-quitstat${quitting.length ? '.is-bad' : ''}`,
-          el('span.uxp-stat-k', uxLamp('bad', quitting.length > 0, quitting.length > 0), t('辞めたい', 'Want to quit')),
-          el('span.uxp-stat-v', el('b.ux-num.uxh-big', String(quitting.length)), el('span.uxp-stat-u', t('人', ''))),
-          el('span.uxp-stat-note', quitting.length ? t('下の札で引き止めを', 'Talk them round below') : t('いまはいない', 'Nobody right now')),
-        ),
-      ),
+      uxRows([
+        uxRow({
+          ico: hIcon('coin', lite),
+          name: t('月の給料', 'Monthly pay'),
+          value: H.money(Math.round(total)),
+          cls: 'uxh-pay-total',
+          onPick: (row) => uxInfo({ ico: 'coin', title: t('月の給料', 'Monthly pay'), lines: [t('月の締めに払う。', 'Paid at each month’s close.')], facts: [[t('合計', 'Total'), H.money(Math.round(total))], [t('相場どおりなら', 'At market'), H.money(market)], [t('相場との差', 'Vs market'), d1 ?? '—']], from: row }),
+        }),
+        uxRow({
+          ico: hIcon('heart', lite),
+          name: t('士気の推移', 'Morale trend'),
+          value: d2,
+          lamp: quitting.length ? { kind: 'bad', on: true, blink: true, text: t(`辞めたい ${quitting.length}`, `Quit ${quitting.length}`) } : null,
+          cls: 'uxh-pay-trend',
+          onPick: (row) => {
+            const info = uxInfo({
+              title: t('士気の平均', 'Average morale'),
+              lines: [t(`${H.MORALE.band.hi} より上（緑）で速く、${H.MORALE.band.lo} より下（赤）で遅い。`, `Above ${H.MORALE.band.hi} (green) faster; below ${H.MORALE.band.lo} (red) slower.`)],
+              facts: [[t('いま', 'Now'), String(avg ?? '—')], [t('先月の締めから', 'Since last close'), d2 ?? '—']],
+              from: row,
+              cls: 'is-tall',
+            });
+            if (hist.length >= 2)
+              info.body.append(
+                uxpBars(
+                  hist.map((x, k) => ({ label: H.monLab(x.month, k === 0), value: x.v, text: String(Math.round(x.v)), kind: x.v < H.MORALE.band.lo ? ('bad' as const) : x.v > H.MORALE.band.hi ? ('good' as const) : ('' as const) })),
+                  { max: 100, height: 120, cls: 'uxh-hist' },
+                ).el,
+              );
+          },
+        }),
+      ]),
     );
-    out.push(
-      el(
-        'p.uxh-note',
-        t(
-          `給料は月の締めに払います。相場（レアリティと Lv で決まる）より上だと士気が上がり、下だと下がります。士気が ${H.MORALE.band.hi} を超えると働きが速くなり（100 で ×${H.MORALE.band.top}）、${H.MORALE.band.lo} を切ると遅くなります。休ませる・昇給・賞与・昇進で上がり、働きすぎ（スタミナが尽きるまで）と同じ仕事の続きすぎで下がります。`,
-          `Wages are paid at each month’s close. Paying above market (set by rarity and Lv) lifts morale; below it, morale drops. Over ${H.MORALE.band.hi} heroes work faster (×${H.MORALE.band.top} at 100); under ${H.MORALE.band.lo} they slow down. Rest, raises, bonuses and promotions lift it; overwork (running out of stamina) and staying in one job too long lower it.`,
-        ),
-      ),
-    );
-    // ---- 士気の平均の推移（縦の棒）
-    if (hist.length >= 2) {
-      const bars = uxpBars(
-        hist.map((x, k) => ({ label: H.monLab(x.month, k === 0), value: x.v, text: String(Math.round(x.v)), kind: x.v < H.MORALE.band.lo ? ('bad' as const) : x.v > H.MORALE.band.hi ? ('good' as const) : ('' as const) })),
-        { max: 100, height: 150, cls: 'uxh-hist' },
-      );
-      out.push(
-        el(
-          'section.uxh-sec',
-          sect(t('士気の平均の推移（月の締め）', 'Average morale at each close'), 'heart', { kind: 'dark' }),
-          bars.el,
-          el('p.uxh-note', t(`${H.MORALE.band.hi} より上（緑）で働きが速く、${H.MORALE.band.lo} より下（赤）で遅くなる`, `Above ${H.MORALE.band.hi} (green) work speeds up; below ${H.MORALE.band.lo} (red) it slows`)),
-        ),
-      );
-    }
     // ---- ヒーローごと（辞めたい人 → 士気の低い順）
     const list = [...s.staff].sort((a, b) => Number(b.quit != null) - Number(a.quit != null) || H.moraleOf(a) - H.moraleOf(b));
-    const cards = el('div.uxh-paylist');
-    // 主のキー（前の層）は 1 画面に 1 つ：いちばん上の辞めたい人の「引き止めの面談」だけ
-    let mainLeft = 1;
-    let hit: { card: HTMLElement; stamp: ReturnType<typeof uxpStamp> } | null = null;
-    for (const st of list) {
-      const r = payCard(st);
-      cards.append(r.card);
-      if (just && just.hero === st.hero) hit = r;
-    }
-    out.push(el('section.uxh-sec', sect(t('ヒーローごと', 'By hero'), 'people', { kind: 'dark' }), list.length ? cards : hEmpty(t('まだヒーローがいません。', 'No heroes yet.'), { ico: 'people' })));
-    out.push(el('p.uxh-note', H.has(s, 'lounge') ? t('休憩室があるので、スタミナの戻りが 1.5 倍です。', 'The lounge makes stamina recover 1.5× faster.') : t('スキル「休憩室」（総務）で、スタミナの戻りが速くなります。', 'The Lounge skill (General Affairs) speeds up stamina recovery.')));
+    const rows = list.map((st) => payRow(st));
+    out.push(el('section.uxh-sec', sect(t('ヒーロー', 'Heroes'), 'people', { kind: 'dark' }), list.length ? uxRows(rows, { cls: 'uxh-paylist' }) : hEmpty(t('まだいません', 'None yet'), { ico: 'people' })));
     page.replaceChildren(...out);
-    if (motion) enter([...cards.children] as HTMLElement[]);
-    if (hit) {
-      const h0 = hit;
-      requestAnimationFrame(() => h0.stamp.hit(h0.card));
+    if (motion) enter(rows);
+    const op = openInfo();
+    const opId = op?.from?.dataset.hero;
+    if (op && !op.closed && opId) {
+      const r = rows.find((c) => c.dataset.hero === opId);
+      if (r) op.setFrom(r);
     }
-    just = null;
+    if (payReopen != null) {
+      const id = payReopen;
+      payReopen = null;
+      const r = rows.find((c) => c.dataset.hero === String(id));
+      const st = list.find((x) => x.hero === id);
+      if (r && st) requestAnimationFrame(() => r.isConnected && payInfo(st, r));
+    }
 
-    function payCard(st: Staff) {
-      const rar = (st.rarity ?? 'C') as HeroRarity;
-      const mor = H.moraleOf(st);
-      const band = H.moraleBand(st);
-      const from = prevMor.get(st.hero);
-      prevMor.set(st.hero, mor);
-      const mm = uxMeter((from ?? mor) / 100, band === 'bad' ? '' : band === 'high' ? 'cyan' : 'good');
-      mm.el.classList.add(`is-${band}`);
-      if (from != null && from !== mor) requestAnimationFrame(() => mm.set(mor / 100));
-      const stamp = uxpStamp(just?.hero === st.hero ? just.label : '', { kind: 'good' });
-      const card = el(`div.uxh-paycard.isl-paycard${st.quit != null ? '.is-quit' : ''}`, { 'data-hero': String(st.hero) });
-      card.style.setProperty('--hc', H.HERO_RARITY[rar].color);
-      const act = (label: string, fn: () => unknown) => () => {
-        fn();
-        just = { hero: st.hero, label };
-        H.after(ctx);
-      };
-      card.append(
-        el(
-          'div.uxh-paycard-top',
-          face(st.hero, 56, { off: !!st.resting }),
-          el('span.uxh-paycard-n', el('span.uxh-name', el('b', H.heroName(st.hero)), rarTag(rar), el('span.uxh-lv.ux-num', `Lv ${st.level ?? 1}`), stamp.el), moraleTag(st)),
-        ),
-        el('div.uxh-paycard-mor', mm.el, el('span.uxh-dim', H.partsText(s, st))),
-      );
-      // 辞めたい：予告と引き止め
-      if (st.quit != null) {
-        const left = H.quitLeft(s, st) ?? 0;
-        const talked = !!st.talked;
-        const tk = uxKey(
-          keyLabel('voice', talked ? t('面談済み', 'Talked') : t(`引き止めの面談（士気 +${H.has(s, 'hr_talk') ? H.MORALE.quit.talkPanel : H.MORALE.quit.talk}）`, `Stay talk (morale +${H.has(s, 'hr_talk') ? H.MORALE.quit.talkPanel : H.MORALE.quit.talk})`), !talked),
-          () => {
-            if (!H.talk(s, st.hero)) ctx.toast(t(`${H.heroName(st.hero)}と話し合いました`, `You talked with ${H.heroName(st.hero)}`));
-            just = { hero: st.hero, label: t('面談済み', 'Talked') };
-            H.after(ctx);
-          },
-          { kind: talked ? 'weak' : mainLeft-- > 0 ? 'main' : '', ico: null, disabled: talked, cls: 'uxh-talk isl-quit-talk' },
-        );
-        card.append(
-          uxpPaper(
-            { plain: true, cls: 'uxh-quit isl-quit' },
-            el('p.uxh-quit-h', hIcon('warn', ink), el('b', t(`辞めたい（あと ${left} 日で辞めます）`, `Wants to quit (leaves in ${left} days)`))),
-            el('p', t(`士気が ${H.MORALE.quit.safe} に戻れば思いとどまります。面談・休み・昇給・賞与で上げよう。`, `They stay if morale gets back to ${H.MORALE.quit.safe}. Talk, rest, raise or bonus.`)),
-            tk,
-          ),
-        );
-      }
-      // 給与明細（紙・右そろえ）と ± 1 段
+    /** ヒーローの 1 行：顔・名前・士気・帯の印（辞めたい人は赤くまたたく）。今の目印 isl-paycard・is-quit・data-hero */
+    function payRow(st: Staff) {
+      const b = H.moraleBand(st);
+      return uxRow({
+        ico: face(st.hero, 40, { off: !!st.resting }),
+        name: H.heroName(st.hero),
+        value: Math.round(H.moraleOf(st)),
+        lamp: st.quit != null ? { kind: 'bad', on: true, blink: true, text: t('辞めたい', 'Quitting') } : { kind: MORALE_LAMP[b], on: true, text: H.BAND_NAME[b] },
+        cls: `uxh-payrow isl-paycard${st.quit != null ? ' is-quit' : ''}`,
+        attrs: { 'data-hero': String(st.hero) },
+        onPick: (row) => payInfo(st, row),
+      });
+    }
+
+    /** ヒーローの説明の窓：辞めたいときの一言・給与明細と士気の表・主のキー（引き止めの面談か昇給）・弱いキー（休ませる）・減給と賞与 */
+    function payInfo(st: Staff, row: HTMLElement) {
       const lvP = H.payStep(st);
       const step = Math.round(H.stepWage(st.hero) * H.wageMul(s));
-      card.append(
-        uxpPaper(
-          { plain: true, cls: 'uxh-slip' },
-          uxpRow(t('月給', 'Pay'), H.money(Math.round(H.payOf(s, st))), { num: true }),
-          uxpRow(t('相場', 'Market'), H.money(Math.round(H.marketPay(s, st))), { num: true, note: H.gapText(st) }),
-          uxpRow(t('給与の段', 'Pay step'), `${lvP > 0 ? '+' : ''}${lvP}`, { num: true, note: t(`相場の段 ${H.marketStep(st).toFixed(1)}`, `market ${H.marketStep(st).toFixed(1)}`) }),
-        ),
-      );
-      const downOff = lvP <= H.SALARY.min || st.wage - H.stepWage(st.hero) < 0;
       const upMax = lvP >= H.PAY.raiseMax;
-      card.append(
+      const downOff = lvP <= H.SALARY.min || st.wage - H.stepWage(st.hero) < 0;
+      const cost = H.bonusCost(st);
+      const talked = !!st.talked;
+      const act = (fn: () => unknown) => (inf: { drop: () => void }) => {
+        fn();
+        inf.drop();
+        payReopen = st.hero;
+        H.after(ctx);
+      };
+      const lines: string[] = [];
+      if (st.quit != null) lines.push(t(`あと ${H.quitLeft(s, st) ?? 0} 日で辞める。士気が ${H.MORALE.quit.safe} に戻れば残る。`, `Leaves in ${H.quitLeft(s, st) ?? 0} days. Stays if morale gets back to ${H.MORALE.quit.safe}.`));
+      lines.push(H.partsText(s, st));
+      const talk = st.quit != null && !talked;
+      const info = uxInfo({
+        ico: face(st.hero, 64, { off: !!st.resting }),
+        title: H.heroName(st.hero),
+        lines,
+        long: true,
+        facts: [
+          [t('月給', 'Pay'), H.money(Math.round(H.payOf(s, st)))],
+          [t('相場', 'Market'), `${H.money(Math.round(H.marketPay(s, st)))}`],
+          [t('給与の段', 'Pay step'), `${lvP > 0 ? '+' : ''}${lvP}（${H.gapText(st)}）`],
+          [t('スタミナ', 'Stamina'), st.resting ? t('休憩中', 'Resting') : `${Math.round(st.stamina)}/${st.stats.hp}`],
+          [t('相場の段', 'Market step'), H.marketStep(st).toFixed(1)],
+        ],
+        from: row,
+        cls: 'uxh-pay-info',
+        main: talk
+          ? { label: t(`引き止め（士気 +${H.has(s, 'hr_talk') ? H.MORALE.quit.talkPanel : H.MORALE.quit.talk}）`, `Stay talk (morale +${H.has(s, 'hr_talk') ? H.MORALE.quit.talkPanel : H.MORALE.quit.talk})`), ico: 'check', cls: 'uxh-talk isl-quit-talk', onPick: act(() => H.talk(s, st.hero) || ctx.toast(t('面談しました', 'Talked it over'))) }
+          : upMax
+            ? undefined
+            : { label: t(`昇給 +${H.money(step)}`, `Raise +${H.money(step)}`), ico: 'up', cls: 'uxh-up', onPick: act(() => (uxSfx('cash'), H.raise(s, st.hero) || ctx.toast(t(`昇給しました（士気 +${H.MORALE.ev.raise}）`, `Raised (morale +${H.MORALE.ev.raise})`)))) },
+        side: { label: st.resting ? t('仕事へ', 'Back to work') : t('休ませる', 'Rest'), onPick: act(() => H.setRest(s, st.hero, !st.resting)) },
+      });
+      // 減給・賞与（よく使わない手。表の下に小さく）
+      const gap = uxpGap(s.money, cost, { hint: '' });
+      info.body.append(
         el(
-          'div.uxh-keys',
-          uxKey(keyLabel('down', t(`− 1 段（−${H.money(step)}）`, `− 1 step (−${H.money(step)})`)), act(t('減給', 'Cut'), () => {
-            if (!H.cutPay(s, st.hero)) ctx.toast(t(`${H.heroName(st.hero)}の給与を下げました（士気 ${H.MORALE.ev.cut}）`, `Cut ${H.heroName(st.hero)}’s pay (morale ${H.MORALE.ev.cut})`));
-          }), { kind: 'weak', ico: null, disabled: downOff, cls: 'uxh-down' }),
-          uxKey(keyLabel('up', upMax ? t('＋ 1 段（上限）', '+ 1 step (max)') : t(`＋ 1 段（+${H.money(step)}）`, `+ 1 step (+${H.money(step)})`)), act(t('昇給', 'Raised'), () => {
+          'div.uxh-keys.uxh-pay-more',
+          uxKey(keyLabel('down', t(`減給 −${H.money(step)}`, `Cut −${H.money(step)}`)), () => act(() => H.cutPay(s, st.hero) || ctx.toast(t(`減給しました（士気 ${H.MORALE.ev.cut}）`, `Pay cut (morale ${H.MORALE.ev.cut})`)))(info), { kind: 'weak', ico: null, disabled: downOff, cls: 'uxh-down' }),
+          uxKey(keyLabel('coin', t(`賞与 ${H.money(cost)}`, `Bonus ${H.money(cost)}`)), () => {
+            if (s.money < cost) return gap.nudge();
             uxSfx('cash');
-            if (!H.raise(s, st.hero)) ctx.toast(t(`${H.heroName(st.hero)}を昇給しました（士気 +${H.MORALE.ev.raise}）`, `Gave ${H.heroName(st.hero)} a raise (morale +${H.MORALE.ev.raise})`));
-          }), { ico: null, disabled: upMax, cls: 'uxh-up' }),
+            act(() => (H.bonus(s, st.hero) ? ctx.toast(t('資金が足りません', 'Not enough funds')) : ctx.toast(t('元気になりました', 'Refreshed'))))(info);
+          }, { kind: 'weak', ico: null, cls: 'uxh-bonus' }),
         ),
       );
-      // スタミナ・休み・賞与
-      const sta = st.stamina / st.stats.hp;
-      const sm = uxMeter(sta, sta > 0.3 ? 'good' : '');
-      sm.el.classList.add(sta > 0.3 ? 'is-ok' : 'is-low');
-      card.append(el('div.uxh-sta', el('span.uxh-sta-k', t('スタミナ', 'Stamina')), sm.el, el('span.ux-num.uxh-dim', st.resting ? t('休憩中', 'Resting') : `${Math.round(st.stamina)}/${st.stats.hp}`)));
-      const cost = H.bonusCost(st);
-      const gap = uxpGap(s.money, cost, { hint: '' });
-      const bonusKey = uxKey(keyLabel('coin', t(`賞与 ${H.money(cost)}（士気 +${H.MORALE.ev.bonus}・スタミナ満タン）`, `Bonus ${H.money(cost)} (morale +${H.MORALE.ev.bonus}, full stamina)`)), () => {
-        if (s.money < cost) {
-          gap.nudge();
-          return;
-        }
-        uxSfx('cash');
-        if (H.bonus(s, st.hero)) ctx.toast(t('資金が足りません', 'Not enough funds'));
-        else ctx.toast(t(`${H.heroName(st.hero)}が元気になりました`, `${H.heroName(st.hero)} is refreshed`));
-        just = { hero: st.hero, label: t('賞与', 'Bonus') };
-        H.after(ctx);
-      }, { ico: null, cls: 'uxh-bonus' });
-      const restKey = uxKey(keyLabel(st.resting ? 'play' : 'moon', st.resting ? t('休憩をやめる', 'Stop resting') : t('休ませる', 'Rest')), act(st.resting ? t('仕事へ', 'Back') : t('休憩中', 'Resting'), () => H.setRest(s, st.hero, !st.resting)), { ico: null, cls: 'uxh-rest' });
-      card.append(el('div.uxh-keys', restKey, bonusKey), gap.el);
-      return { card, stamp };
+      if (s.money < cost) info.body.append(gap.el);
     }
   });
 }

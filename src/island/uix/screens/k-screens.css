@@ -1193,3 +1193,22 @@ html.is-uxc.is-calm #isl-ui .uxk-calm *::after {
 html.is-uxc.is-calm #isl-ui .uxk-rk-move.is-wait {
   opacity: 1;
 }
+
+/* 束 R（R4）：疲れの要点の行（数字と「？」）・行の「休憩中」の札 */
+html.is-uxc #isl-ui .uxk-ga-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html.is-uxc #isl-ui .uxk-ga-head > .uxp-stat {
+  flex: 1 1 auto;
+}
+html.is-uxc #isl-ui .uxk-ga-card > .uxp-stamp {
+  position: absolute;
+  right: 72px;
+  top: 4px;
+}
+html.is-uxc .uxk-ga-more {
+  margin: 8px 0 0;
+  color: var(--ux-k5);
+}
