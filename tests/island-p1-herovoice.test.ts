@@ -81,7 +81,7 @@ describe('セリフの適用', () => {
         expect(sayLen(x), `${id} ${x}`).toBeLessThanOrEqual(CARD.sayMax);
       }
     }
-    expect(voiceSay(4037, '素材が足りない')).toBe('社長殿、素材が足りない。');
+    expect(voiceSay(4037, '素材が足りない')).toBe('社長、素材が足りない。');
     expect(voiceSay(2037, '素材が足りない')).toBe('大将、素材が足りない。');
   });
 

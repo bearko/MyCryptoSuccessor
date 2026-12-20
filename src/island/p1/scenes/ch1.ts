@@ -99,7 +99,7 @@ export const CH1: StoryScene[] = [
     on: { k: 'rankup', tier: 'U', at: 'after' },
     pages: () => [
       mine(t('……ぜんぶ、流されちゃった。お店も、町も。', '…It’s all gone. The shops, the towns.'), 'teary', { stop: true }),
-      crew(ARTIST, t('建物は流されても、手は作り方をおぼえてるんだよなあ。', 'The buildings washed away, but my hands still remember how.')),
+      crew(ARTIST, t('建物は流されても、手は作り方をおぼえてるんですよねえ。', 'The buildings washed away, but my hands still remember how.')),
       mine(t('うん。ノートと、みんなは残ってる。続きは、次の町に埋まってるよ。', 'Right. The notebook and all of you are still here. The rest is buried in the next town.'), 'smile'),
     ],
   },

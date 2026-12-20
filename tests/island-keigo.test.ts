@@ -1,0 +1,83 @@
+/**
+ * 束 R（R8b）：従業員の言葉（会社の中の敬語）の見張り。docs は wp の R-RULES 4b 章（持ち主の指示 2026-12-20）。
+ * - 偉人の声（voice.json）の社長の呼び方は全員「社長」（様・殿・どの・さん・どん・ボス・あなた…を付けない・使わない）。
+ * - 画面の文（src/island の .ts・.json）に「社長様」「社長さま」「社長殿」「社長どの」が無い。
+ * - 偉人の場面のセリフ（l の 6 場面）は、文末が丁寧語（です・ます…）。4 字以内の相づち（「はい。」「ふむ。」）は数えない。
+ * 声のデータは調査のファイル（docs/heroes/research/<id>.json の speech）から scripts/heroes/build.mjs で作る。
+ */
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import voiceJson from '../src/island/p1/heroes/voice.json';
+
+/**
+ * どの id から見るか。前半（1000〜3999）の直し（束 R8a）が main に入るまでは 4000 から。
+ * R8a が入ったら 1000 にする（この 1 行だけ直せば、全員を見る）。
+ */
+const FROM = 4000;
+
+/** どうしても残す名文句（だれの・どの場面の・どの行か。5 本まで）。いまは無い */
+const KEEP: { id: number; scene: string; line: string }[] = [];
+
+type V = { to: string; l: Record<string, string[]> };
+const voices = Object.entries(voiceJson as Record<string, V>).filter(([id]) => Number(id) >= FROM);
+
+/** 丁寧語の文末（過去・否定・勧誘をふくむ）＋後ろに付いてよい言葉（ぞ・な・ね・よ・わ・か・き・けん・たい・ませ） */
+const POLITE = /(です|ます|ました|でした|ません|ましょう|でしょう|ください|ございます|であります|でごわす)(ませ|ぞ|な|ね|よ|わ|か|き|けん|たい)*$/;
+const TAIL = /[。！？!?…ー〜～」』）)\s♪、]+$/u;
+/** 1 行を文に分ける（。！？ で切る） */
+export const sentencesOf = (x: string) => x.split(/(?<=[。！？!?])/).map((s) => s.trim()).filter(Boolean);
+/** 文の終わりの記号と、最後の呼びかけ（「〜ますか、社長。」）を外す */
+const core = (s: string) => s.replace(TAIL, '').replace(/、社長$/, '').replace(TAIL, '');
+/** 丁寧語でない文（4 字以内の相づちは数えない） */
+export const plainSentences = (x: string) => sentencesOf(x).filter((s) => [...core(s)].length > 4 && !POLITE.test(core(s)));
+
+describe('従業員の言葉：偉人の声（voice.json）', () => {
+  it(`呼びかけは全員「社長」（id ${FROM} から）`, () => {
+    expect(voices.length).toBeGreaterThan(80);
+    for (const [id, v] of voices) expect(v.to, id).toBe('社長');
+  });
+
+  it('場面のセリフの文末は丁寧語（相づちと、表の名文句を除く）', () => {
+    expect(KEEP.length).toBeLessThanOrEqual(5);
+    const bad: string[] = [];
+    for (const [id, v] of voices)
+      for (const [sc, ls] of Object.entries(v.l))
+        for (const x of ls) {
+          if (KEEP.some((k) => k.id === Number(id) && k.scene === sc && k.line === x)) continue;
+          if (plainSentences(x).length) bad.push(`${id} ${sc}「${x}」`);
+        }
+    expect(bad).toEqual([]);
+  });
+
+  it('文末の見分け方（例）', () => {
+    expect(plainSentences('承知しました。すぐに兵、いえ、皆を集めます。')).toEqual([]);
+    expect(plainSentences('聞こえますか、社長。これが歓喜です。')).toEqual([]);
+    expect(plainSentences('はい。ふむ。よし！')).toEqual([]);
+    expect(plainSentences('しばし刀を置かせてくださいませ')).toEqual([]);
+    expect(plainSentences('船で運べば、品は遠くの町でも売れますき。')).toEqual([]);
+    expect(plainSentences('社長様、作業台の歯車が欠けて、このままでは作業が遅れる。')).toHaveLength(1);
+    expect(plainSentences('はい、了解っす！ すぐやるっす！')).toHaveLength(2);
+    expect(plainSentences('承知。結論から申せ。')).toEqual(['結論から申せ。']);
+  });
+});
+
+describe('従業員の言葉：画面の文', () => {
+  const files: string[] = [];
+  const walk = (d: string) => {
+    for (const f of readdirSync(d)) {
+      const p = join(d, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(ts|json)$/.test(f)) files.push(p);
+    }
+  };
+  walk(join(__dirname, '..', 'src', 'island'));
+  const NG = /社長(様|さま|殿|どの)/;
+
+  it('「社長様」「社長さま」「社長殿」「社長どの」が無い（声のデータは id で分けて見る）', () => {
+    expect(files.length).toBeGreaterThan(50);
+    const hit = files.filter((p) => !p.endsWith(join('heroes', 'voice.json')) && NG.test(readFileSync(p, 'utf8')));
+    expect(hit).toEqual([]);
+    for (const [id, v] of voices) for (const x of Object.values(v.l).flat()) expect(x, id).not.toMatch(NG);
+  });
+});

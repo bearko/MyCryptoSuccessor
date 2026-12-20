@@ -4253,9 +4253,9 @@ function showTalk(pages: TutPage[], ok: string, then: () => void) {
 
 /** 束 Q（W2A・P-4）：見習いの 3 人の一言（R8_story 4-4 の声） */
 const CREW_SAY: Record<number, () => string> = {
-  10001: () => t('「力仕事なら任せてほしいっす！」', '“Leave the heavy lifting to me!”'),
+  10001: () => t('「力仕事ならお任せください！」', '“Leave the heavy lifting to me!”'),
   10002: () => t('「店番は、私にお任せください」', '“Please leave the shop to me.”'),
-  10003: () => t('「作るの、好きなんだよなあ」', '“I just love making things.”'),
+  10003: () => t('「作るの、好きなんですよねえ」', '“I just love making things.”'),
 };
 /** 前の世界からついてきた 3 人（hero を前に出す） */
 function crewEl(hero?: number): HTMLElement {

@@ -87,7 +87,7 @@ export const CH3: StoryScene[] = [
     on: { k: 'rankup', tier: 'E', at: 'after' },
     pages: () => [
       mine(t('ごめんね。私が掘りたいって言ったから、3 回も。', 'I’m sorry. Because I wanted to dig, it happened three times.'), 'cry', { stop: true }),
-      crew(WARRIOR, t('謝ることないっす！ 掘らなきゃ、わけも分からないままだったっす。', 'No need to apologize! Without digging, we’d never know why.')),
+      crew(WARRIOR, t('謝ることはないです！ 掘らなきゃ、わけも分からないままでした。', 'No need to apologize! Without digging, we’d never know why.')),
       mine(t('……うん。わけは分かった。次は、どう立て直したかを掘る。', '…Right. Now we know why. Next, we dig up how they rebuilt.'), 'smile'),
     ],
   },

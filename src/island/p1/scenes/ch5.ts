@@ -20,7 +20,7 @@ export const CH5: StoryScene[] = [
     card: { no: () => t('第 5 章', 'Chapter 5'), title: () => t('王のいない都', 'The Kingless Capital') },
     pages: () => [
       officer(t('揺れは来申した。されど、先に分けたゆえ、裂けておりませぬ。', 'The quake has come. Yet because you shared first, nothing has split.')),
-      crew(WARRIOR, t('看板、こんどは自分で担いで来たっす！', 'This time I carried the sign myself!')),
+      crew(WARRIOR, t('看板、こんどは自分で担いで来ました！', 'This time I carried the sign myself!')),
     ],
   },
   {

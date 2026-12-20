@@ -44,7 +44,7 @@ export const DUO_TALK: Record<string, DuoPage[]> = {
   funashima: [
     P(4004, () => t('武蔵殿、また相まみえましたな。今度は商いで勝負でござる。', 'Musashi, we meet again. This time the contest is trade.')),
     P(5032, () => t('望むところ。勝負は段取りと間合いで決まる。', 'Gladly. Contests are won by preparation and timing.')),
-    P(4004, () => t('社長殿、どちらの工夫が上か、確かめさせていただきたい。', 'Chief, allow us to see whose ingenuity is greater.')),
+    P(4004, () => t('社長、どちらの工夫が上か、確かめさせてください。', 'Chief, allow us to see whose ingenuity is greater.')),
   ],
   genji: [
     P(5019, () => t('兄上、この月の成果は、それがしの持ち場が一番です！', 'Brother, my post did the best work this month!')),
