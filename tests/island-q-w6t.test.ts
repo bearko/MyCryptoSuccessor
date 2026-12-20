@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { assign, deserializeP1, freeRanked, unitPrice, LOT, type P1State } from '../src/island/p1/model';
+import { assign, deserializeP1, freeRanked, poolCap, unitPrice, LOT, type P1State } from '../src/island/p1/model';
 import { planAll, planReset, runMove, type Move } from '../src/island/p1/planmoves';
 import { mainSwap, popKeyOf, popKeyWho, TOAST_MAX } from '../src/island/p1/popkey';
 
@@ -146,5 +146,22 @@ describe('W6T：吹き出しの主のキー', () => {
     expect(src).toMatch(/guide \? 'is-on is-guide' : on/);
     const pop = readFileSync(new URL('../src/island/uix/screens/pop.ts', import.meta.url), 'utf8');
     expect(pop).toMatch(/data-need/);
+  });
+
+  it('問い合わせ（uix/screens/cs.ts）：開いたときは、いちばん上の問い合わせの説明の窓を開いておく（おすすめの返事が選ばれていて、送るは主のキー 1 つ）', () => {
+    const src = readFileSync(new URL('../src/island/uix/screens/cs.ts', import.meta.url), 'utf8');
+    expect(src).toMatch(/let autoOpen = true;/);
+    expect(src).toMatch(/openReply\(ctx\.s\(\), q0, r0, true,/);
+    expect(src).toMatch(/firstReply\(fit,/);
+  });
+
+  it('倉庫：置き場所がいっぱい →「倉庫を強化する（N G）」（storeMove と同じ。確かめの 1 枚）', () => {
+    const s = load();
+    s.mats.wood = (s.mats.wood ?? 0) + poolCap(s);
+    planReset();
+    const k = popKeyOf(s, bOf(s, WH));
+    expect(k?.kind).toBe('store');
+    expect(k!.confirm).toBe(true);
+    expect(k!.label).toMatch(/^倉庫を強化する（[\d,]+ G）$/);
   });
 });
