@@ -234,6 +234,9 @@ const EN: Record<FinScene, string> = {
   f5: 'From now on, you write — and we read.',
 };
 
+/** 英語の f4 で、承認のセリフのあとに足すひと言 */
+const EN_F4S = 'To think I’d be the one stamping.';
+
 /** [[ ]] を除いた字数 */
 export const flen = (x: string) => [...x.replace(/\[\[|\]\]/g, '')].length;
 const fill = (x: string, v: Record<string, string>) => x.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '');
@@ -249,7 +252,11 @@ export function finLine(voice: FinVoice, scene: FinScene, o: { name?: string } =
   const own = HAND_LINES[voice.base]?.[scene];
   if (own) return own();
   const name = o.name ?? '';
-  if (isEn) return fill(EN[scene], { name });
+  if (isEn) {
+    // 英語の声（voice_en.json の承認のセリフ）がある人は、それに「押す側」のひと言を足す
+    if (scene === 'f4' && voice.approved) return `${voice.approved} ${EN_F4S}`;
+    return fill(EN[scene], { name });
+  }
   const { reg, fp, to } = voice;
   const v = { fp, to, name };
   if (scene === 'f4') {

@@ -244,6 +244,7 @@ import { STRIP, corners, overviewScale, worldOf } from './worldrender';
 import { landCleared, letterLockOf, letterLocked, moveTo as moveSector, playable } from './land';
 import { prologueStage, PRO_SCENE } from './prologue';
 import { awayMark, hasBuyer, learnDue, learnOn, learnPart, nextStep, welcomeText, type AwayMark, type NextGo, type NextStep } from './nextstep';
+import { planRev } from './planmoves';
 import { defaultName, fitName, NAME_MAX, nameWidth } from './disaster';
 import { actOf, FIRST_SKU, hlOf, keepMats, LEARN_TALK, LEARN_TIPS, pointOf, TRY_RP, TUT, TUT_DONE, TUT_END, tutFix, tutOf, type TutGo, type TutPage, type TutStep } from './tut';
 import { btn, h, heroIcon, heroName, matIcon, money, plain, rich, signed, skuIcon, skuName } from './ui';
@@ -3398,7 +3399,8 @@ let welcomeUntil = 0;
 let welcomeLine: string | null = null;
 function nextNow(): NextStep | null {
   const now = performance.now();
-  const key = [s.tut, s.reports.length, s.flags.learn, s.skills.length, s.staff.length, s.monthPause ? 1 : 0, Math.sign(s.money), s.buildings.length, menu ?? '', sheetOpen() ? 1 : 0, s.capital?.act ?? 0, s.flags.digMeet ?? '', s.digRun ? 1 : 0, s.capital?.duel?.card ?? '', s.capital?.duel?.log.length ?? 0, s.capital?.won ? 1 : 0, s.finale?.done ? 1 : 0, s.cleared ? 1 : 0, s.gateOpen ? 1 : 0, s.land ? 1 : 0, s.buildings.reduce((n, b) => n + (b.owner === 'me' && b.left > 0 ? 1 : 0), 0)].join('|');
+  // planRev()：手を実行した回数・発掘許可の数（束 Q・所見 W5Q2-04。実行のあと・荒れ地でじかに許可を取ったあとに、古い行を残さない）
+  const key = [planRev(), s.dig?.sites.reduce((n, x) => n + (x.permit ? 1 : 0), 0) ?? 0, s.tut, s.reports.length, s.flags.learn, s.skills.length, s.staff.length, s.monthPause ? 1 : 0, Math.sign(s.money), s.buildings.length, menu ?? '', sheetOpen() ? 1 : 0, s.capital?.act ?? 0, s.flags.digMeet ?? '', s.digRun ? 1 : 0, s.capital?.duel?.card ?? '', s.capital?.duel?.log.length ?? 0, s.capital?.won ? 1 : 0, s.finale?.done ? 1 : 0, s.cleared ? 1 : 0, s.gateOpen ? 1 : 0, s.land ? 1 : 0, s.buildings.reduce((n, b) => n + (b.owner === 'me' && b.left > 0 ? 1 : 0), 0)].join('|');
   if (nextCache && nextCache.key === key && now - nextCache.at < 3000) return nextCache.v;
   let v: NextStep | null = null;
   try {

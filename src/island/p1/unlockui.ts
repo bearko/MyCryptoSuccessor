@@ -93,7 +93,7 @@ export function unlockTick(): boolean {
     icon: k === 3 ? 'flag' : 'list',
     stamp: t('解放', 'Open'),
     lines: c.lines,
-    who: t('マインちゃん', 'Mine'),
+    who: t('マインちゃん', 'Mine-chan'),
     say: c.say,
     voice: 3,
     main: { label: c.key, fn: () => (k === 1 ? h.openOrg() : k === 3 ? h.openPolicy() : undefined) },

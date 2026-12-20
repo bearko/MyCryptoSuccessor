@@ -62,7 +62,7 @@ export function openOrg(ctx: Ctx) {
     // 社長（プレイヤー）
     const ceo = h('div', 'isl-org-ceo');
     const ci = h('span', 'isl-org-info');
-    ci.append(h('small', 'isl-org-role', t('社長・経営企画部', 'President · Strategy')), h('b', '', t('あなた', 'You')));
+    ci.append(h('small', 'isl-org-role', t('社長・経営企画部', 'Chief · Strategy')), h('b', '', t('あなた', 'You')));
     ceo.append(h('span', 'isl-org-face is-ceo', '👑'), ci);
     tree.append(ceo);
     // 本社：事業部長とチームリーダー・持ち場
@@ -84,7 +84,7 @@ export function openOrg(ctx: Ctx) {
         box.append(nums);
       }
       const headTitle = t(`${D.name}部長`, `${D.name} head`);
-      if (d.byCeo) box.append(h('small', 'isl-dim isl-org-note', t('部長は社長（あなた）', 'Run by you, the president')));
+      if (d.byCeo) box.append(h('small', 'isl-dim isl-org-note', t('部長は社長（あなた）', 'Run by you, the Chief')));
       else
         box.append(
           seatEl(ctx, s, d.head, headTitle, () =>

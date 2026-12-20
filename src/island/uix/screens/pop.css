@@ -341,3 +341,6 @@ html.is-uxc #isl-ui.uxm-on.uxm-rest .uxm-pop-stage,
 html.is-uxc #isl-ui.uxm-on.uxm-rest .uxm-pop-dim {
   visibility: hidden;
 }
+/* 束 Q（W5E）：英語は名前が長い（人の名前＋役目・会社＋支店）。英語だけ名札と建物の札を 14px に（12px 以上の決まりの内） */
+html.is-uxc:lang(en) #isl-ui.uxm-on .uxm-pop-bubble .ux-pop-name,
+html.is-uxc:lang(en) #isl-ui.uxm-on .uxm-pop-title { font-size: 14px; }

@@ -656,3 +656,5 @@ html.is-uxc .uxw-dg-keys.is-on > * { animation: ux-key-in 220ms steps(5, end) bo
   html.is-uxc .uxw-dig .isl-dig-legend { flex-wrap: wrap; white-space: normal; }
   html.is-uxc .uxw-dig .isl-dig-why { background: var(--ux-k0); }
 }
+/* 束 Q（W5E）：英語の荒れ地の名前（Northeast wasteland）は 1 行に入らない。英語だけ 2 行まで折り返す */
+html.is-uxc:lang(en) .uxw-dg-title b { white-space: normal; }

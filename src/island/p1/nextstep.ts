@@ -116,7 +116,7 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   }
   if (s.money < 0) return { kind: 'rescue', title: t('資金を立て直す', 'Get funds back on track'), items: [{ label: t('資金がマイナスです', 'Funds are below zero'), st: 'todo' }], go: { k: 'rescue' } };
   // 束 Q（W4D）：物語を終えたあとは、読み返す口（会社はそのまま続けられる）
-  if (s.finale?.done) return { kind: 'goal', title: t('Lime 復興 完了', 'Lime restored'), items: [{ label: t('物語を「あゆみ」で読み返す', 'Read the story again'), st: 'done' }], go: { k: 'ayumi' }, plain: true };
+  if (s.finale?.done) return { kind: 'goal', title: t('Lime 復興 完了', 'Lime restored'), items: [{ label: t('物語を「あゆみ」で読み返す', 'Reread the story in Your Journey'), st: 'done' }], go: { k: 'ayumi' }, plain: true };
   // 束 Q（所見 W5Q1-04 の 2 回目）：発掘との出会いの途中（手紙のあと、光っている荒れ地を押してもらう段 → 掘ったあと、スキルツリーを開く段）。
   // 地図のマインちゃんの一言だけが案内だったので、行だけに従う人は 26 か月たっても掘らなかった（研究ポイントも発表のお題も増えない）。行がそこへ連れていく
   const meet = s.flags.digMeet;

@@ -517,7 +517,7 @@ export function openRankUpUx(ctx: Ctx, target: string) {
       el(
         'div.uxw-ru-say',
         mi,
-        el('div.uxw-ru-bubble', uxTape(t('マインちゃん', 'Mine'), ''), el('p', sayParts(W.DONATE_LINE()).map(([x, em]) => (em ? el('b.uxw-em', x) : x)))),
+        el('div.uxw-ru-bubble', uxTape(t('マインちゃん', 'Mine-chan'), ''), el('p', sayParts(W.DONATE_LINE()).map(([x, em]) => (em ? el('b.uxw-em', x) : x)))),
         uxKey(t('寄付パネルを開く', 'Open the donation panel'), safe(() => ctx.skills?.('dig_donate')), { ico: 'coin' }),
       ),
     );

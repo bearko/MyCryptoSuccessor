@@ -21,14 +21,13 @@ export interface UxPrefs {
   /** 演出の長さ：ふつう（2 回目・3 つ目から短い版）／短く（1 回目から短い版）。束 Q・W2D（所見 R5-08） */
   cut: 'normal' | 'short';
 }
-export const PREFS_DEF: UxPrefs = { text: 100, calm: 'auto', cvd: false, talk: 2, crt: true, buzz: true, cut: 'normal' };
+/** 束 R（読みやすさ）：走査線（画面の横線とにじみ）はやめた。字が読みにくくなるため。crt はいつも false（前に覚えた値も読まない） */
+export const PREFS_DEF: UxPrefs = { text: 100, calm: 'auto', cvd: false, talk: 2, crt: false, buzz: true, cut: 'normal' };
 /** 吹き出しの速さ（1 秒あたりの字数。0：すぐ全部） */
 export const TALK_CPS: Record<UxPrefs['talk'], number> = { 1: 16, 2: 26, 3: 48, 4: 0 };
 
 export const prefs: UxPrefs = { ...PREFS_DEF };
 const subs = new Set<(p: UxPrefs) => void>();
-/** 重い端末で、走査線を自動で切った（設定は変えない） */
-let crtAuto = false;
 
 /** 覚えた値を、正しい値だけ取り込む（壊れた値・古い値は、はじめの値で） */
 export function cleanPrefs(raw: unknown): UxPrefs {
@@ -38,7 +37,7 @@ export function cleanPrefs(raw: unknown): UxPrefs {
     calm: r.calm === 'on' || r.calm === 'off' ? r.calm : 'auto',
     cvd: r.cvd === true,
     talk: r.talk === 1 || r.talk === 3 || r.talk === 4 ? r.talk : 2,
-    crt: r.crt !== false,
+    crt: false,
     buzz: r.buzz !== false,
     cut: r.cut === 'short' ? 'short' : 'normal',
   };
@@ -57,7 +56,7 @@ function apply() {
   const r = document.documentElement.classList;
   r.toggle('is-calm', isCalm());
   r.toggle('is-cvd', prefs.cvd);
-  r.toggle('is-crt', prefs.crt && !crtAuto);
+  r.toggle('is-crt', false);
   r.toggle('is-t115', prefs.text === 115);
   r.toggle('is-t130', prefs.text === 130);
   for (const fn of subs) fn(prefs);
@@ -83,6 +82,5 @@ export function setPrefs(part: Partial<UxPrefs>) {
 export const onPrefs = (fn: (p: UxPrefs) => void) => void subs.add(fn);
 /** 重いとき：走査線を自動で切る（設定の値はそのまま） */
 export function dropCrt() {
-  crtAuto = true;
   apply();
 }

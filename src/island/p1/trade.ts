@@ -10,17 +10,17 @@ import type { Dir } from '../sim';
 
 /** 支店の名前（1 軒目は本店。ほかは駅・公園の近くか、町の方角で） */
 export function branchName(s: P1State, b: PBuilding, first: boolean): string {
-  if (first) return t('本店', 'Main store');
+  if (first) return t('本店', 'Main');
   const near = (id: string) => {
     const x = s.buildings.find((y) => y.owner === 'town' && y.id === id);
     return x ? Math.abs(x.i - b.i) + Math.abs(x.j - b.j) : 99;
   };
-  if (near('station') <= 4) return t('駅前店', 'Station store');
-  if (near('park') <= 4) return t('公園通り店', 'Park Ave store');
+  if (near('station') <= 4) return t('駅前店', 'Station');
+  if (near('park') <= 4) return t('公園通り店', 'Park Ave');
   const h = s.n / 2;
   const ns = b.j < h ? t('北', 'North') : t('南', 'South');
   const ew = b.i < h ? t('西', 'West') : t('東', 'East');
-  return Math.abs(b.j - h) > Math.abs(b.i - h) ? t(`${ns}町店`, `${ns} store`) : t(`${ew}町店`, `${ew} store`);
+  return Math.abs(b.j - h) > Math.abs(b.i - h) ? t(`${ns}町店`, `${ns} side`) : t(`${ew}町店`, `${ew} side`);
 }
 /** 他社の店の名前「緑門商会 駅前店」（その会社の店のうち uid のいちばん小さい店が本店） */
 export function storeName(s: P1State, uid: number, rid?: string): string {
@@ -45,14 +45,15 @@ export function storeName(s: P1State, uid: number, rid?: string): string {
     const base = nm(uid);
     const same = all.filter((u) => nm(u) === base);
     const k = same.indexOf(uid);
-    return `${company} ${same.length > 1 && k > 0 ? `${base} ${k + 1}` : base}`;
+    const br = same.length > 1 && k > 0 ? `${base} ${k + 1}` : base;
+    return t(`${company} ${br}`, `${company} · ${br}`);
   }
   const base = nameOf(uid);
   // 同じ会社に同じ支店名が 2 軒以上あれば「南町店 2」
   const same = all.filter((u) => nameOf(u) === base);
   const k = same.indexOf(uid);
   const label = same.length > 1 && k > 0 ? `${base} ${k + 1}` : base;
-  return `${company} ${label}`;
+  return t(`${company} ${label}`, `${company} · ${label}`);
 }
 
 /** 他社の店の一覧の 1 行（営業の画面） */

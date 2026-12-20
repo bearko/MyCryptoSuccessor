@@ -95,7 +95,7 @@ function act3(v: CapitalView): HTMLElement[] {
   const d = v.duel!;
   const out: HTMLElement[] = [bHead(t(`王者：${d.champ}`, `Champion: ${d.champ}`), { ico: 'target', right: el('b.uxb-cap-wl', t(`${d.wins} 勝 ${d.losses} 敗`, `${d.wins}W ${d.losses}L`)) })];
   if (d.won) {
-    out.push(el('p.uxb-cap-say', t('王者に勝った！ 都のお題を 2 つそろえて、町の長に研究成果を発表しよう。', 'You beat the champion! Find two capital targets and present to the town head.')));
+    out.push(el('p.uxb-cap-say', t('王者に勝った！ 都のお題を 2 つそろえて、町の長に研究成果を発表しよう。', 'You beat the champion! Find two capital targets and present your findings to the capital’s head.')));
     return out;
   }
   // 束 Q（所見 W5Q1-09）：先月の結果をいちばん上に（数え方つき）。カードは「今月の売上をいくつで数えるか」に効く

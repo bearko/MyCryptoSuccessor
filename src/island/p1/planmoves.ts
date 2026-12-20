@@ -1537,7 +1537,17 @@ export function planAll(s: P1State): Move[] {
 /** いま打つべき手（最大 3 つ。先頭が「いちばんの案」） */
 export const planMoves = (s: P1State, max = 3): Move[] => planAll(s).slice(0, max);
 /** 覚えている手を捨てる（テスト・状態を直接書き換えたあと） */
-export const planReset = () => (memo = null);
+/**
+ * 束 Q（所見 W5Q2-04）：手を実行した回数。「次の一手」の行の控え（main.ts の nextNow）は 3 秒もつので、
+ * 実行しても控えの鍵が変わらない手（発掘許可・人の置き換え・調達の量 など）のあと、1 秒ほど古い行が残り、
+ * 同じ行をもう一度押すと同じ確かめの 1 枚が開いた。実行のたびに数を進めて、控えを捨てさせる
+ */
+let rev = 0;
+export const planRev = () => rev;
+export const planReset = () => {
+  memo = null;
+  rev++;
+};
 
 function decide(s: P1State): Move[] {
   if (inTut(s)) return [];

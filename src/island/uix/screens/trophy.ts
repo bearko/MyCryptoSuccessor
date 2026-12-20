@@ -2,8 +2,9 @@
  * 段 UIX3h：トロフィー（記章の棚）・遺物の展示館。方向 C「管制卓」。入のときだけ（docs/ISLAND_UIX.md「画面：トロフィーと図鑑」）。
  * 出す中身・押す先は今の画面（p1/trophyui.ts の openTrophies・trophyEl、p1/museumui.ts の openMuseum）と同じ。本体の関数は束（H）から使う。
  *
- * - トロフィー：記章の棚。取ったものは光ってランプ（取った日・何か月目・名前の由来）、まだのものは影と条件の一言。開くと、取った記章が順に打たれる。
- *   取った瞬間（お知らせ）は、記章が打たれる（今の目印 .isl-toast.isl-tr-pop。帯の着せ替えの火花と音はそのまま）
+ * - トロフィー（束 R・R1：窓の階層の見本）：1 段目は記章の棚（絵と名前だけ。取った物は光る記章とチェックの札・まだの物は影と錠）。
+ *   記章を押すと説明の窓（win.ts の uxInfo）：大きい記章・名前・条件の 1 文・表（取った日・何か月目・名前の由来）。説明の注記は見出しの「？」へ。
+ *   開くと、取った記章が順に打たれる。取った瞬間の帯は記章が打たれ、押すと棚が開いてその記章の説明の窓が開く
  * - 展示館：数字の札（展示の価値・来館の見込み・入館料・次の節目まで あと N と計器）・入館料の推移（縦の棒）・節目のボーナス・
  *   展示の枠（飾った物・空き・増築で開く錠）。枠を押すと、選ぶ引き出し（飾れる遺物の札・価値の高い順・「外す」）。飾ると「展示」が打たれる
  */
@@ -14,6 +15,7 @@ import { uxKey, uxLamp, uxMeter, uxTape } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
 import { uxpBars, uxpCard, uxpDrawer, uxpPaper, uxpSelect, uxpStamp, uxpStat } from '../sparts';
+import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { H } from './h-deps';
 import { enter, hIcon, ink, keepOpen, liveDraw, lite, mid, sect, hEmpty } from './h-kit';
 import type { Ctx } from '../../p1/screens';
@@ -33,8 +35,37 @@ export const stampDelay = (i: number) => 180 + Math.min(i, 10) * 140;
 
 // ================================================================= トロフィー
 /** 記章（棚の 1 つ）：取った物は光る面とランプ、まだの物は影 */
-function badge(id: string, got: boolean, big = false): HTMLElement {
-  return el(`span.uxh-badge${got ? '.is-got' : ''}${big ? '.is-big' : ''}`, { 'aria-hidden': 'true' }, hIcon('medal', got ? { color: '#ffb81f', hi: '#ffe394', lo: '#b8650d', scale: big ? 3 : 2 } : { color: '#2f3657', hi: '#4a5486', lo: '#151829', scale: big ? 3 : 2 }), el('span.uxh-badge-ico', hIcon(trophyIco(id), got ? { color: '#1a1c2e', hi: '#1a1c2e', lo: '#7a3f06', scale: 1 } : { color: '#4a5486', hi: '#4a5486', lo: '#151829', scale: 1 })));
+function badge(id: string, got: boolean, scale: 2 | 3 | 4 = 2): HTMLElement {
+  const k = scale >= 4 ? 2 : 1;
+  return el(`span.uxh-badge${got ? '.is-got' : ''}${scale > 2 ? '.is-big' : ''}`, { 'aria-hidden': 'true' }, hIcon('medal', got ? { color: '#ffb81f', hi: '#ffe394', lo: '#b8650d', scale } : { color: '#2f3657', hi: '#4a5486', lo: '#151829', scale }), el('span.uxh-badge-ico', hIcon(trophyIco(id), got ? { color: '#1a1c2e', hi: '#1a1c2e', lo: '#7a3f06', scale: k } : { color: '#4a5486', hi: '#4a5486', lo: '#151829', scale: k })));
+}
+
+/** 帯を押して開いたとき、説明の窓を開く記章（棚を描いたあとに開く） */
+let focusNext: string | null = null;
+/** いま説明の窓を開いている記章 */
+let infoId: string | null = null;
+
+/** 記章の説明の窓：大きい記章・名前・条件の 1 文・表（取った日／ゲームの何か月目／名前の由来）。まだの物は条件の 1 文だけ。キーは無し */
+function trophyInfo(d: TrophyDef, from: HTMLElement | null) {
+  const r = H.trophyBook().got[d.id];
+  infoId = d.id;
+  uxInfo({
+    ico: badge(d.id, !!r, 4),
+    title: d.name(),
+    lines: [d.cond()],
+    facts: r
+      ? [
+          [t('取った日', 'Earned'), dateText(r.at)],
+          [t('ゲーム', 'In game'), t(`${Math.floor(r.day / 30) + 1} か月目`, `Month ${Math.floor(r.day / 30) + 1}`)],
+          ...(d.from ? [[t('名前の由来', 'Named after'), d.from()] as const] : []),
+        ]
+      : undefined,
+    from,
+    cls: 'uxh-trinfo',
+    onClose: () => {
+      if (infoId === d.id) infoId = null;
+    },
+  });
 }
 
 export function openTrophiesUx(ctx: Ctx) {
@@ -46,47 +77,69 @@ export function openTrophiesUx(ctx: Ctx) {
       const all = H.TROPHIES;
       const n = all.filter((x) => b.got[x.id]).length;
       const meter = uxMeter(all.length ? n / all.length : 0, 'good');
-      const shelf = el('div.uxh-shelf');
       const hits: { card: HTMLElement; stamp: ReturnType<typeof uxpStamp> }[] = [];
-      for (const d of all) {
+      const rows = all.map((d) => {
         const r = b.got[d.id];
-        const stamp = uxpStamp(t('取得', 'Earned'), { kind: 'amber' });
-        const foot = r ? t(`取った日 ${dateText(r.at)}（ゲームの ${Math.floor(r.day / 30) + 1} か月目）`, `Earned ${dateText(r.at)} (game month ${Math.floor(r.day / 30) + 1})`) : t('まだ', 'Not yet');
-        const card = el(
-          `div.uxh-tr.isl-tr${r ? '.is-got' : ''}`,
-          { 'data-trophy': H.globalId(d.id) },
-          el('span.uxh-tr-pic', badge(d.id, !!r), uxLamp('', !!r)),
-          el('span.uxh-tr-b', el('b', d.name()), el('span.uxh-tr-cond', d.cond()), el(`span.uxh-tr-foot${r ? '.is-got' : ''}`, foot + (d.from ? t(`・名前は${d.from()}から`, ` · named after ${d.from()}`) : ''))),
-          stamp.el,
-        );
-        if (r) hits.push({ card, stamp });
-        shelf.append(card);
-      }
+        // 1 段目は記章の絵と名前だけ。取った物は光る記章とチェックの札、まだの物は影と錠（色だけにしない）
+        const card = uxRow({
+          ico: badge(d.id, !!r, 3),
+          name: d.name(),
+          lamp: r ? null : { ico: 'lock' },
+          dim: !r,
+          cls: `uxh-trv isl-tr${r ? ' is-got' : ''}`,
+          attrs: { 'data-trophy': H.globalId(d.id) },
+          onPick: (row) => trophyInfo(d, row),
+        });
+        if (r) {
+          const stamp = uxpStamp('', { kind: 'amber' });
+          card.append(stamp.el);
+          hits.push({ card, stamp });
+        }
+        return card;
+      });
+      const shelf = uxRows(rows, { grid: true, cls: 'uxh-shelfv' });
       page.replaceChildren(
         el(
-          'div.uxh-tr-head',
-          badge('', n > 0, true),
+          'div.uxh-trh',
+          badge('', n > 0, 3),
           el('span.uxh-tr-count', el('b.ux-num.uxh-big', `${n}`), el('span.ux-num.uxh-dim', `/ ${all.length}`)),
-          el('span.uxh-tr-hb', meter.el, el('span.uxh-note', t('遊び方ごとの記録です。セーブとは別に、この端末に残ります。', 'Records of how you play, kept on this device apart from your save.'))),
+          el('span.uxh-trh-m', meter.el),
+          uxHelp(t('トロフィー', 'Trophies'), [t('遊び方ごとの記録。セーブとは別に、この端末に残る。', 'A record of how you play, kept on this device apart from your save.'), t('bearko.games 共通のトロフィーへの登録は準備中。', 'Linking to shared bearko.games trophies is coming.')]),
         ),
-        el('section.uxh-sec', sect(t('記章の棚', 'Badge shelf'), 'medal', { kind: 'dark', note: t('光っている＝取った・影＝まだ', 'Lit = earned · shadow = not yet') }), shelf),
-        el('p.uxh-note', t('bearko.games 共通のトロフィーに、あとでまとめて登録できるようにしています（準備中）。', 'These can later be registered to the shared bearko.games trophies (coming soon).')),
+        shelf,
       );
       // 開いたとき：取った記章が順に打たれる（動きを減らすときは、打たれたまま出す）
       if (!anim || isCalm()) for (const h of hits) h.stamp.show();
       else {
-        enter([...shelf.children] as HTMLElement[]);
+        enter(rows);
         hits.forEach((h, i) => setTimeout(() => h.card.isConnected && h.stamp.hit(null), stampDelay(i)));
+      }
+      // 描き直し：開いている説明の窓の選んだ形を、新しい行へ移す
+      const keep = infoId && openInfo();
+      if (keep && !keep.closed) keep.setFrom(rows[all.findIndex((x) => x.id === infoId)] ?? null);
+      // 帯から来たとき：その記章の説明の窓を開く
+      if (focusNext) {
+        const k = all.findIndex((x) => x.id === focusNext);
+        focusNext = null;
+        // 札は幕のあいだに画面へ入る：入るまで待ってから開く（1 秒まで）
+        const t0 = performance.now();
+        const go = () => {
+          if (rows[k].isConnected) return void trophyInfo(all[k], rows[k]);
+          if (performance.now() - t0 < 1000) requestAnimationFrame(go);
+        };
+        if (k >= 0) requestAnimationFrame(go);
       }
       void c;
     });
   });
 }
 
-/** 取ったときの帯（今の目印 .isl-toast.isl-tr-pop。トーストの列に入れる）：記章が打たれる */
+/** 取ったときの帯（今の目印 .isl-toast.isl-tr-pop。トーストの列に入れる）：記章が打たれる。押すと棚が開いて、その記章の説明の窓 */
 export function trophyPopUx(d: TrophyDef): HTMLElement {
   const b = badge(d.id, true);
-  const e = el('div.isl-toast.isl-tr-pop.uxh-trpop', el('span.uxh-trpop-pic', b), el('span.uxh-trpop-t', uxTape(el('b', t('トロフィーを手に入れた！', 'Trophy unlocked!')), 'amber'), el('b', d.name())));
+  const e = el('div.isl-toast.isl-tr-pop.uxh-trpop', el('span.uxh-trpop-pic', b), el('span.uxh-trpop-t', uxTape(el('b', t('トロフィー', 'Trophy')), 'amber'), el('b', d.name())));
+  // 本体の聞き手（棚を開く）より先に付ける：棚を描いたあと、この記章の説明の窓を開く
+  e.addEventListener('click', () => (focusNext = d.id));
   if (!isCalm()) {
     b.classList.add('is-hit');
     requestAnimationFrame(() => requestAnimationFrame(() => e.isConnected && sparks(mid(b), 12)));
