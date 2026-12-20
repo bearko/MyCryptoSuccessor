@@ -496,7 +496,8 @@ html.is-uxc #isl-ui.uxm-on .uxm-ticker .isl-news-item {
 }
 html.is-uxc #isl-ui.uxm-on .uxm-ticker .isl-news-dot {
   margin-right: 8px;
-  color: var(--ux-amber-lo);
+  /* 束 R（R9c）：琥珀の暗い色は黒い帯の上で 3:1 に届かなかった */
+  color: var(--ux-amber);
   font-size: 1rem;
 }
 html.is-uxc #isl-ui.uxm-on .uxm-ticker .isl-news-ico {
@@ -996,7 +997,8 @@ html.is-uxc #isl-ui.uxm-on .isl-tab span.is-full,
 html.is-uxc #isl-ui.uxm-on .isl-tab span.is-short {
   max-width: 100%;
   overflow: hidden;
-  font-size: min(1rem, 4.1vw);
+  /* 束 R（R9c）：日本語は 16px 以上（4.1vw で縮めると、360 幅で 14.8px になっていた。2〜4 字の名前は 360 幅でも 16px で入る） */
+  font-size: 1rem;
   font-weight: 400;
   line-height: 1.2;
   white-space: nowrap;
@@ -1121,6 +1123,11 @@ html.is-uxc #isl-ui.uxm-on .isl-sub b {
 html.is-uxc #isl-ui.uxm-on .isl-sub small {
   font-size: 1rem;
   color: var(--ux-k5);
+}
+/* 束 R（R9c）：PC のサブタブの添え書き（「流れと詰まり」「お店の一覧・一括で変える」など）は出さない。
+   サブタブの名前で分かり、どの画面でも 10〜30 字を足していた（しかも淡い字が地の上で 4.5:1 に届かなかった） */
+html.is-uxc #isl-ui.uxm-on .isl-sub small {
+  display: none;
 }
 html.is-uxc #isl-ui.uxm-on .isl-sub.is-on {
   background: var(--ux-amber);

@@ -583,3 +583,8 @@ html.is-uxc .uxd-pc-ev {
   display: grid;
   gap: 6px;
 }
+/* 束 R（R9c）：在庫の見通しのグラフ（在庫のカード・資料の isl-sl-store）の上の帯の札「← 実績」「予想 →」「⚠ N 月にあふれる」は、
+   SVG の字のまま 12px だった（PC では拡大されないので 12px のまま見える）。16px に（行の間は上の帯の 18px に入る） */
+html.is-uxc .isl-sl-store svg text {
+  font-size: 16px;
+}

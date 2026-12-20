@@ -223,7 +223,7 @@ html.is-uxc .uxw-dig .isl-dig-chip b {
   color: var(--ux-paper);
 }
 html.is-uxc .uxw-dig .isl-dig-spec b { color: var(--ux-k5); }
-html.is-uxc .uxw-dig .isl-dig-chip small { color: var(--ux-k5); }
+html.is-uxc .uxw-dig .isl-dig-chip small { color: var(--ux-paper); } /* 束 R（R9c）：淡い紺（k5）は札の地の上で 3:1 だった */
 html.is-uxc .uxw-dig .isl-dig-chip.is-rp,
 html.is-uxc .uxw-dig .isl-dig-chip.is-got,
 html.is-uxc .uxw-dig .isl-dig-chip.is-bomb ~ .isl-dig-chip { display: none; }
