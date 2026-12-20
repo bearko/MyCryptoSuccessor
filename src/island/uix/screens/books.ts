@@ -103,7 +103,7 @@ function render(ctx: Ctx, body: HTMLElement) {
 
     // ---- 行（絵・名前・数字 1 つ）
     const money = (n: number) => `${uxpShort(n)} G`;
-    const info = (row: HTMLElement, o: Omit<Parameters<typeof uxInfo>[0], 'from'>) => uxInfo({ ...o, from: row });
+    const info = (row: HTMLElement, o: Omit<Parameters<typeof uxInfo>[0], 'from'>) => uxInfo({ cls: 'is-tall', ...o, from: row });
     const graph = (bars: BarDef[], n: number, label: string) => {
       const b = uxpBars(bars, { height: 132, cls: 'uxk-bk-trend', auto: true });
       b.el.style.minWidth = `${n * 64}px`;
@@ -114,7 +114,7 @@ function render(ctx: Ctx, body: HTMLElement) {
     };
     // 明細（長い説明の窓）：P/L・B/S の全部の行を 1 行 1 項目・数字は右寄せ。0 の内訳の行は出さない
     const detail = (row: HTMLElement | null, title: string, lines: BookRow[]) => {
-      const w = uxInfo({ from: row, ico: 'sheet', title, long: true, cls: 'uxk-bk-detail' });
+      const w = uxInfo({ from: row, ico: 'sheet', title, long: true, cls: 'uxk-bk-detail is-tall' });
       w.body.append(el('div.uxk-bk-rows', lines.filter((r) => r.cls !== 'is-sub' || Math.round(r.v) !== 0).map((r) => {
         const x = uxpRow(r.k.replace(/^　/, ''), K.money(r.v), { tone: rowTone(r) });
         x.classList.add('uxk-bk-row', r.cls);

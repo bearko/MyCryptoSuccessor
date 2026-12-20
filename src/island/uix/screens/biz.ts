@@ -4,14 +4,14 @@
  */
 import { t } from '../../../i18n';
 import { el } from '../dom';
-import { uxKey, uxLamp, uxMeter, uxTape } from '../parts';
+import { uxKey, uxMeter, uxTape } from '../parts';
 import { uxSfx } from '../sound';
-import { uxpBars, uxpCard, uxpGap, uxpPrice, uxpRow, uxpSeg, uxpStamp, uxpStat } from '../sparts';
+import { uxpBars, uxpCard, uxpGap, uxpRow, uxpSeg, uxpStamp, uxpStat } from '../sparts';
+import { uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { B } from './b-deps';
 import { bDim, bIcon } from './b-icons';
-import { bEmpty, bHead, dim, done, key, matPic, noEmoji, num, payFx, put, sheet, skuPic, stampLater, state } from './b-kit';
+import { bEmpty, bHead, dim, done, key, matPic, noEmoji, num, payFx, put, sheet, skuPic, stampLater } from './b-kit';
 import './biz.css';
-import { uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import type { Mat, Rar, Sku } from '../../p1/data';
 import type { SalesSort, ShopBar } from '../../p1/sales';
 import type { Ctx } from '../../p1/screens';
@@ -239,6 +239,10 @@ export function openSalesUx(ctx: Ctx) {
 
 // ---------------------------------------------------------------- 宣伝広報
 
+/**
+ * 束 R（R6a）：1 段目＝要点（宣伝の効き目）と「？」・行（絵・宣伝の名前・残りの日か費用・実施中の印）。いちばん効く宣伝だけ行に「実施する」。
+ * 新しい商品の認知は 1 行（押すと商品ごとの目盛り）。2 段目（行を押す）＝範囲・日数・効き目・見込み・主のキー「実施する」
+ */
 export function openAdsUx(ctx: Ctx) {
   const stamps = new Map<string, ReturnType<typeof uxpStamp>>();
   sheet(ctx, t('宣伝広報', 'Advertising'), null, 'uxb-ads', (host, s) => {
@@ -247,57 +251,64 @@ export function openAdsUx(ctx: Ctx) {
     const boost = uxpStat(t('宣伝の効き目', 'Ad boost'), Math.round(now * 100), { key: 'b.ads.boost', unit: '%', digits: 3, tone: now > 0 ? 'good' : 'dim', ico: 'horn', plus: true });
     put(
       host,
-      el('div.uxp-stats', boost.el, el('div.uxb-ads-say', local !== 1 ? state('good', t(`このセクタでは宣伝の効き目 ×${local}（${B.sectorDef(s.sector ?? 'c1').name}）`, `Ads are ×${local} as strong in this sector (${B.sectorDef(s.sector ?? 'c1').name})`)) : null, el('span', now > 0 ? t(`いま自社のお店の売り場の強さが +${Math.round(now * 100)}% です。`, `Your shops have +${Math.round(now * 100)}% pull right now.`) : t('宣伝すると、しばらくの間、自社のすべてのお店が売れやすくなります。種類の違う宣伝は重ねられます。', 'Ads make all your shops sell better for a while. Different ads stack.')))),
-      el('p.uxb-dim', t(`重ね掛けは合計 +${Math.round(B.AD_TIER.cap * 100)}% まで（上の段は 2 本目から半分）。いまの会社：この町のお店 ${B.myShops(s).length} 軒・お店のある町 ${B.townsWithShops(s)}・月商 ${B.money(B.companyRevenue(s))}。`, `Stacking caps at +${Math.round(B.AD_TIER.cap * 100)}% (upper tiers halve from the second). Now: ${B.myShops(s).length} shops here, shops in ${B.townsWithShops(s)} towns, monthly sales ${B.money(B.companyRevenue(s))}.`)),
+      el(
+        'div.uxb-ads-top',
+        boost.el,
+        uxHelp(t('宣伝広報', 'Advertising'), [
+          t('宣伝すると、しばらく自社の全店が売れやすくなる。種類の違う宣伝は重ねられる。', 'Ads make all your shops sell better for a while. Different ads stack.'),
+          t(`重ね掛けは合計 +${Math.round(B.AD_TIER.cap * 100)}% まで（上の段は 2 本目から半分）。`, `Stacking caps at +${Math.round(B.AD_TIER.cap * 100)}% (upper tiers halve from the second).`),
+          ...(local !== 1 ? [t(`このセクタでは宣伝の効き目 ×${local}（${B.sectorDef(s.sector ?? 'c1').name}）。`, `Ads are ×${local} as strong in this sector (${B.sectorDef(s.sector ?? 'c1').name}).`)] : []),
+          t(`いまの会社：この町のお店 ${B.myShops(s).length} 軒・お店のある町 ${B.townsWithShops(s)}・月商 ${B.money(B.companyRevenue(s))}。`, `Now: ${B.myShops(s).length} shops here, shops in ${B.townsWithShops(s)} towns, monthly sales ${B.money(B.companyRevenue(s))}.`),
+        ]),
+      ),
     );
+    const rows: HTMLElement[] = [];
     // 新商品の認知：並べている商品のうち、まだ知られていないもの（宣伝で早く育つ）
     const fresh = B.market(s).filter((r) => r.mine && r.known < 1);
-    if (fresh.length) {
-      put(
-        host,
-        bHead(t('新しい商品の認知', 'How well new items are known'), { ico: 'eye' }),
-        dim(t(`並べている日に +${Math.round(B.AWARE_GOODS.perDay * 100)}%、宣伝が効いている日はさらに +${Math.round(B.AWARE_GOODS.ad * 100)}%。知られていないうちは売れる数が減ります。`, `+${Math.round(B.AWARE_GOODS.perDay * 100)}% a day on shelves, +${Math.round(B.AWARE_GOODS.ad * 100)}% more while an ad runs. Less-known items sell fewer.`)),
-        el(
-          'div.uxb-list',
-          fresh.map((r) => {
-            const m = uxMeter(r.known, 'cyan');
-            return el('div.uxb-field.is-row.has-pic', skuPic(B.sku(r.p.key, 'C'), 32), el('span.uxb-field-k', r.p.name), m.el, el('span.uxb-field-v', num(`${Math.round(r.known * 100)}%`)));
-          }),
-        ),
+    if (fresh.length)
+      rows.push(
+        uxRow({
+          ico: bIcon('eye', { scale: 2 }),
+          name: t('新しい商品の認知', 'New items known'),
+          value: t(`${fresh.length} 品`, `${fresh.length}`),
+          attrs: { 'data-ads': 'fresh' },
+          onPick: (row) => {
+            const w = uxInfo({
+              from: row,
+              cls: 'is-tall',
+              ico: 'eye',
+              title: t('新しい商品の認知', 'How well new items are known'),
+              lines: [t(`並べた日に +${Math.round(B.AWARE_GOODS.perDay * 100)}%、宣伝中はさらに +${Math.round(B.AWARE_GOODS.ad * 100)}%。`, `+${Math.round(B.AWARE_GOODS.perDay * 100)}% a day on shelves, +${Math.round(B.AWARE_GOODS.ad * 100)}% more with an ad.`), t('知られていないうちは売れる数が減る。', 'Less-known items sell fewer.')],
+            });
+            w.body.append(
+              el(
+                'div.uxb-list',
+                fresh.slice(0, 5).map((r) => {
+                  const m = uxMeter(r.known, 'cyan');
+                  return el('div.uxb-field.is-row.has-pic', skuPic(B.sku(r.p.key, 'C'), 32), el('span.uxb-field-k', r.p.name), m.el, el('span.uxb-field-v', num(`${Math.round(r.known * 100)}%`)));
+                }),
+              ),
+            );
+          },
+        }),
       );
-    }
-    host.append(bHead(t('宣伝を出す', 'Run an ad'), { ico: 'horn' }));
     // いちばん見込みの大きい（元が取れる）宣伝のキーだけ、主役
     const open = B.ADS.filter((a) => !B.adLock(s, a.id) && (s.ads[a.id] ?? 0) <= 0 && s.money >= B.adCost(s, a.id) && B.myShops(s).length > 0);
     const best = open.map((a) => ({ a, g: B.adGain(s, a.id) })).filter((x) => x.g > 0).sort((p, q) => q.g - p.g)[0]?.a.id;
+    // まだ使えない宣伝は 1 行にまとめる（押すと、名前と解禁の条件）
+    const locked = B.ADS.filter((a) => B.adLock(s, a.id));
     for (const a of B.ADS) {
       const lock = B.adLock(s, a.id);
+      if (lock) continue;
       const left = s.ads[a.id] ?? 0;
       const cost = B.adCost(s, a.id);
       const scope = a.scope === 'all' ? t('全店', 'All shops') : a.scope === 'land' ? t('同じランドの全店', 'All shops in this land') : t('同じ町の全店', 'All shops in this town');
       const stamp = uxpStamp(t('実施中', 'Running'), { kind: 'amber', ico: 'horn' });
       stamps.set(a.id, stamp);
-      if (left > 0) stamp.show();
-      const gap = uxpGap(s.money, cost);
-      if (lock || left > 0) gap.el.hidden = true;
-      const foot: (HTMLElement | null)[] = [];
-      if (lock) foot.push(el('span.uxb-dim', bDim('lock'), t(`解禁：${noEmoji(lock)}`, `Unlocks: ${noEmoji(lock)}`)), uxpPrice(cost));
-      else if (left > 0) {
-        const m = uxMeter(left / a.days);
-        foot.push(el('div.uxb-field.is-row', el('span.uxb-field-k', t('実施中', 'Running')), m.el, el('span.uxb-field-v', t('あと ', ''), num(left), t(' 日', ' d left'))));
-      } else {
-        if (B.myShops(s).length) {
-          const g = B.adGain(s, a.id);
-          const where = B.adWide(a) ? t('会社の全店で', 'across all shops') : t('この町で', 'here');
-          foot.push(el(`span.uxb-gain${g > 0 ? '' : '.is-wait'}`, bIcon(g > 0 ? 'up' : 'hour', { color: g > 0 ? '#36e08b' : '#ffb81f', scale: 1 }), g > 0 ? t(`見込み：+${B.money(g)}（${where}元が取れる）`, `Expected: +${B.money(g)} (pays off ${where})`) : t(`見込み：−${B.money(-g)}（${where}はまだ元が取れない）`, `Expected: −${B.money(-g)} (won’t pay off ${where} yet)`)));
-          const be = B.adBreakeven(s, a.id);
-          if (be) foot.push(el('span.uxb-dim', be.need == null ? t('いまは売上が伸びない（重ね掛けの上限か、棚の頭打ち）ので元が取れない', 'No lift right now (stacking cap or shelves maxed), so it can’t pay off') : be.need <= 0 ? t(`任せている町の伸びだけで元が取れる（この町の月商の見込み ${B.money(be.now)}）`, `Delegated towns alone pay for it (sales here now ${B.money(be.now)}/mo)`) : t(`元が取れる月商の目安 ${B.money(be.need)}〜（いまの見込み ${B.money(be.now)}）`, `Pays off from about ${B.money(be.need)}/mo in sales (now ${B.money(be.now)})`)));
-        }
-        foot.push(uxpPrice(cost), gap.el);
-      }
+      let row!: HTMLElement;
       const run = () => {
         const cur = ctx.s();
-        if (cur.money < cost) return gap.nudge();
+        if (cur.money < cost) return (uxSfx('deny'), ctx.toast(t(`あと ${B.money(cost - cur.money)} 足りない`, `${B.money(cost - cur.money)} short`)));
         const err = B.runAd(cur, a.id);
         if (err) {
           uxSfx('deny');
@@ -313,20 +324,50 @@ export function openAdsUx(ctx: Ctx) {
           stamps.get(a.id)?.hit(card);
         });
       };
-      host.append(
-        uxpCard({
-          pic: el('span.uxb-inv-pic', bIcon(B.adWide(a) ? 'globe' : 'horn', { scale: 3, color: '#97a1cf', hi: '#f4ecd4', lo: '#3a4266' }), uxLamp('', left > 0, left > 0)),
-          name: a.name,
-          tags: [B.adUpper(a) ? uxTape(t('上の段', 'Upper tier'), 'dark') : null, stamp.el],
-          desc: el('span', [`${scope}`, t(`${a.days} 日 +${Math.round(a.boost * 100)}%`, `${a.days} d, +${Math.round(a.boost * 100)}%`), a.brand ? t(`ブランド力 +${a.brand}（期間の終わりに）`, `Brand +${a.brand} (when it ends)`) : ''].filter(Boolean).join(t('・', ' · '))),
-          foot,
-          right: lock || left > 0 ? null : uxKey(t('実施する', 'Run'), run, { kind: best === a.id ? 'main' : '', cls: 'uxb-buykey', strong: true, attrs: { 'data-ux-quiet': '' } }),
-          off: !!lock,
-          cls: `uxb-ad${B.adUpper(a) ? ' is-upper' : ''}${lock ? ' is-locked' : ''}`,
-          attrs: { 'data-ad': a.id },
+      const lines: string[] = [];
+      const facts: [string, string][] = [
+        [t('範囲', 'Scope'), scope],
+        [t('期間・効き目', 'Days · boost'), t(`${a.days} 日 +${Math.round(a.boost * 100)}%`, `${a.days} d, +${Math.round(a.boost * 100)}%`)],
+      ];
+      if (a.brand) facts.push([t('ブランド力（終わりに）', 'Brand (at the end)'), `+${a.brand}`]);
+      facts.push([t('費用', 'Cost'), `${B.fmt(cost)} G`]);
+      if (lock) lines.push(t(`解禁：${noEmoji(lock)}`, `Unlocks: ${noEmoji(lock)}`));
+      else if (left > 0) lines.push(t(`実施中。あと ${left} 日。`, `Running. ${left} days left.`));
+      else if (B.myShops(s).length) {
+        const g = B.adGain(s, a.id);
+        const where = B.adWide(a) ? t('全店で', 'across all shops') : t('この町で', 'here');
+        lines.push(g > 0 ? t(`見込み +${B.money(g)}。${where}元が取れる。`, `Expected +${B.money(g)}; pays off ${where}.`) : t(`見込み −${B.money(-g)}。${where}はまだ元が取れない。`, `Expected −${B.money(-g)}; won’t pay off ${where} yet.`));
+        const be = B.adBreakeven(s, a.id);
+        if (be) facts.push([t('元が取れる月商', 'Breakeven sales'), be.need == null ? t('いまは売上が伸びない', '—') : be.need <= 0 ? t('任せている町で足りる', 'Delegated towns cover it') : t(`元が取れる月商の目安 ${B.money(be.need)}〜`, `${B.money(be.need)}+/mo`)]);
+      }
+      row = uxRow({
+        ico: bIcon(B.adWide(a) ? 'globe' : 'horn', { scale: 2, color: '#97a1cf', hi: '#f4ecd4', lo: '#3a4266' }),
+        name: el('span', a.name, stamp.el),
+        value: left > 0 ? t(`あと ${left} 日`, `${left} d`) : null,
+        lamp: lock ? { ico: 'lock' } : left > 0 ? { kind: 'good', on: true, blink: true } : null,
+        dim: !!lock,
+        key: best === a.id ? uxKey(t('実施する', 'Run'), run, { kind: 'main', cls: 'uxb-buykey', strong: true, attrs: { 'data-ux-quiet': '' } }) : null,
+        cls: `uxb-ad${B.adUpper(a) ? ' is-upper' : ''}${lock ? ' is-locked' : ''}`,
+        attrs: { 'data-ad': a.id },
+        onPick: (r) => {
+          const w = uxInfo({ from: r, cls: 'is-tall', ico: 'horn', title: a.name, lines, facts, main: lock || left > 0 ? undefined : { label: t('実施する', 'Run'), kind: s.money >= cost ? 'main' : undefined, onPick: (i) => (i.drop(), run()) } });
+          if (!lock && left <= 0 && s.money < cost) w.body.append(uxpGap(s.money, cost).el);
+        },
+      });
+      rows.push(row);
+    }
+    if (locked.length)
+      rows.push(
+        uxRow({
+          ico: bIcon('lock', { scale: 2, color: '#97a1cf' }),
+          name: t('まだ使えない宣伝', 'Locked ads'),
+          value: locked.length,
+          dim: true,
+          attrs: { 'data-ads': 'locked' },
+          onPick: (row) => uxInfo({ from: row, cls: 'is-tall', ico: 'lock', title: t('まだ使えない宣伝', 'Locked ads'), long: true, lines: locked.slice(0, 5).map((a) => t(`${a.name}：${noEmoji(B.adLock(s, a.id) ?? '')}`, `${a.name}: ${noEmoji(B.adLock(s, a.id) ?? '')}`)) }),
         }),
       );
-    }
+    put(host, uxRows(rows));
   });
 }
 
@@ -345,92 +386,104 @@ export function openDataUx(ctx: Ctx) {
     // 並び：おすすめ → まだ誰も売っていない → そのほか（需要 × 値段の大きい順）。供給が足りている商品はうしろ
     const val = (r: (typeof all)[number]) => r.demand * r.p.price * (r.saturated ? 0.3 : 1);
     const rows = [...all].sort((a, b) => Number(b.p.key === rec) - Number(a.p.key === rec) || Number(b.gap) - Number(a.gap) || Number(a.saturated) - Number(b.saturated) || val(b) - val(a));
-    const maxD = Math.max(1, ...rows.map((r) => r.demand));
     const recRow = all.find((r) => r.p.key === rec);
     const need = recRow?.need;
     const pos = B.has(s, 'pos');
     const making = (key: string) => s.slots.some((sl) => sl.sku && B.skuParts(sl.sku)[0] === key);
     const mats = (recipe: Partial<Record<Mat, number>>) => el('span.uxb-recipe', (Object.entries(recipe) as [Mat, number][]).map(([m, q]) => el('span.uxb-chip', { title: B.MATS[m].name }, matPic(m, 24), num(`×${q}`))));
-    const known = (v: number) => {
-      const m = uxMeter(v, 'cyan');
-      return el('div.uxb-field.is-row', el('span.uxb-field-k', t('認知', 'Known')), m.el, el('span.uxb-field-v', num(`${Math.round(v * 100)}%`)));
-    };
+    const satNames = all.filter((r) => r.saturated).map((r) => r.p.name);
+    // 束 R（R6a）：1 段目＝おすすめの主のキーと「？」・行（絵・商品・ニーズ・印）。2 段目＝値段・売っている会社・きのう売れた・認知・素材と「工房で作る」
+    const help = uxHelp(t('市場データ', 'Market data'), [
+      t('数は国民のニーズ（月）。おすすめの印はマインちゃんの見立て。', 'Numbers are monthly demand. “Pick” is Mine-chan’s choice.'),
+      t('薄い行は、他店で供給が足りている商品。', 'Faded rows are well supplied by other shops.'),
+      satNames.length ? t(`供給が足りている商品（${satNames.join('・')}）は、並べてもあまり売れない。`, `Goods other shops already supply (${satNames.join(', ')}) barely sell.`) : t('売れ筋のランタンと鋏は競争が激しい。最初は避けるのがおすすめ。', 'Lanterns and scissors are crowded. Avoid them at first.'),
+    ]);
     // 他社の反撃中
     const rally = s.rally ?? 0;
-    if (rally > 0) host.append(el('p.uxb-why.is-bad', bIcon('warn', { scale: 1 }), el('span', uxTape(t(`反撃中（あと ${rally} か月）`, `Fighting back (${rally} mo left)`), 'amber'), ' ', t(`あなたが 1 位を取ったので、他社が宣伝を始めた。他社の売り場の強さ ×${B.MARKET.rally}`, `You took #1, so rivals started advertising. Rival pull ×${B.MARKET.rally}`))));
+    const top: HTMLElement[] = [];
+    if (rally > 0) top.push(el('p.uxb-why.is-bad', bIcon('warn', { scale: 1 }), el('span', t(`他社の反撃中（あと ${rally} か月・売り場の強さ ×${B.MARKET.rally}）`, `Rivals fighting back (${rally} mo, pull ×${B.MARKET.rally})`))));
     // いちばん上：おすすめの商品へ（主役のキー）
     if (need && need.kind !== 'dev' && ctx.skills) {
       const go = need.skill;
-      host.append(key(t(`「${B.PRODUCT[rec].name}」の準備：${B.needText(need, s)}`, `Get ${B.PRODUCT[rec].name} ready: ${B.needText(need, s)}`), () => ctx.skills?.(go), { kind: 'main', ico: 'star', cls: 'uxb-wide' }));
-    } else if (recRow && !need) host.append(key(t(`「${B.PRODUCT[rec].name}」を工房で作る`, `Make ${B.PRODUCT[rec].name} in the workshop`), () => B.makeInWorkshop(ctx, rec), { kind: 'main', ico: 'hammer', cls: 'uxb-wide' }));
-    // 国民のニーズ（縦の棒。琥珀＝おすすめ）
-    put(host, bHead(t('国民のニーズ（月）', 'Demand / mo'), { ico: 'bars' }), uxpBars(rows.slice(0, 8).map((r) => ({ label: r.p.name, value: r.demand, kind: r.p.key === rec ? 'main' : r.saturated ? 'dash' : '' })), { max: maxD, height: 132 }).el, dim(t('琥珀の棒＝マインちゃんのおすすめ・点線の棒＝他店で供給が足りている商品', 'Amber bar = Mine-chan’s pick · dashed bar = well supplied by other shops')));
-    host.append(bHead(t('商品ごと', 'By item'), { ico: 'list' }));
+      top.push(key(t(`「${B.PRODUCT[rec].name}」の準備：${B.needText(need, s)}`, `Get ${B.PRODUCT[rec].name} ready: ${B.needText(need, s)}`), () => ctx.skills?.(go), { kind: 'main', ico: 'star', cls: 'uxb-wide' }));
+    } else if (recRow && !need) top.push(key(t(`「${B.PRODUCT[rec].name}」を工房で作る`, `Make ${B.PRODUCT[rec].name} in the workshop`), () => B.makeInWorkshop(ctx, rec), { kind: 'main', ico: 'hammer', cls: 'uxb-wide' }));
+    host.append(el('div.uxb-data-top', el('div.uxb-data-main', top), help));
+    const info = (row: HTMLElement, o: Omit<Parameters<typeof uxInfo>[0], 'from'>) => uxInfo({ cls: 'is-tall', ...o, from: row });
+    const list: HTMLElement[] = [];
     for (const r of rows) {
       const who = s.rivals.filter((x) => (x.sells[r.p.key] ?? 0) > 0).map((x) => B.rivalDef(x.id)?.name ?? '');
-      const dm = uxMeter(r.demand / maxD);
       const yd = s.yday?.[r.p.key] ?? 0;
-      host.append(
-        uxpCard({
-          pic: skuPic(B.sku(r.p.key, 'C'), 32),
+      list.push(
+        uxRow({
+          ico: skuPic(B.sku(r.p.key, 'C'), 32),
           name: r.p.name,
-          tags: [uxpPrice(r.p.price), making(r.p.key) ? uxTape(t('作っている', 'Making'), 'good') : null],
-          badge: r.p.key === rec ? t('マインちゃんのおすすめ', 'Mine-chan’s pick') : undefined,
-          desc: [
-            r.need ? el('span.uxb-gain.is-wait', bIcon('info', { scale: 1 }), B.needText(r.need, s)) : el('span.uxb-gain', bIcon('check', { color: '#36e08b', scale: 1 }), t('作れる', 'You can make it')),
-            el('div.uxb-field.is-row', el('span.uxb-field-k', t('ニーズ', 'Demand')), dm.el, el('span.uxb-field-v', num(B.fmt(r.demand)), t('個', ''))),
-            !r.sellers ? uxpRow(t('売っている会社', 'Sellers'), t('まだ誰も売っていない', 'Nobody sells it yet'), { tone: 'amber' }) : uxpRow(t('売っている会社', 'Sellers'), t(`${r.sellers} 社`, `${r.sellers}`), { tone: r.saturated ? 'bad' : '', note: [r.saturated ? t('他店で供給が足りている・', 'Well supplied · ') : '', who.join(t('・', ', '))] }),
-            pos ? uxpRow(t('きのう売れた', 'Sold yesterday'), t(`${yd} 個`, `${yd}`), { tone: yd > 0 ? 'good' : 'dim', note: r.mine ? t(`認知 ${Math.round(r.known * 100)}%`, `Known ${Math.round(r.known * 100)}%`) : undefined }) : null,
-            mats(r.p.recipe.C),
-            r.known < 1 ? known(r.known) : null,
-          ],
-          right: r.need ? null : key(t('工房で作る', 'Make it'), () => B.makeInWorkshop(ctx, r.p.key), { ico: 'hammer' }),
-          off: r.saturated,
+          value: B.fmt(r.demand),
+          lamp: r.p.key === rec ? { kind: 'cyan', on: true, blink: true, text: t('おすすめ', 'Pick') } : making(r.p.key) ? { kind: 'good', on: true, text: t('作っている', 'Making') } : null,
+          dim: r.saturated,
           cls: `uxb-datacard${r.p.key === rec ? ' is-rec' : ''}`,
           attrs: { 'data-key': r.p.key },
+          onPick: (row) => {
+            const facts: [string, string][] = [
+              [t('値段', 'Price'), `${B.fmt(r.p.price)} G`],
+              [t('ニーズ／月', 'Demand / mo'), t(`${B.fmt(r.demand)} 個`, B.fmt(r.demand))],
+              [t('売っている会社', 'Sellers'), !r.sellers ? t('まだ誰も', 'Nobody yet') : t(`${r.sellers} 社`, `${r.sellers}`)],
+            ];
+            if (pos) facts.push([t('きのう売れた', 'Sold yesterday'), t(`${yd} 個`, `${yd}`)]);
+            if (r.known < 1) facts.push([t('認知', 'Known'), `${Math.round(r.known * 100)}%`]);
+            const w = info(row, {
+              title: r.p.name,
+              lines: [r.need ? B.needText(r.need, s) : t('作れる。', 'You can make it.'), ...(r.saturated && who.length ? [t(`${who.slice(0, 3).join('・')}が十分売っている。`, `${who.slice(0, 3).join(', ')} already supply it.`)] : [])],
+              facts,
+              main: r.need ? undefined : { label: t('工房で作る', 'Make it'), ico: 'hammer', onPick: (i) => (i.drop(), B.makeInWorkshop(ctx, r.p.key)) },
+            });
+            w.body.append(mats(r.p.recipe.C));
+          },
         }),
       );
     }
-    // 復刻品（開いた順）：独占の残り・他社・工房で作る。まだ開いていないものは影絵
+    // 復刻品（開いた順）：独占の残り・他社・工房で作る。まだ開いていないものは 1 行
     const relics = B.relicMarket(s);
     const soon = B.relicsSoon(s, relics.length ? 2 : 3);
-    if (relics.length || soon.length) {
-      put(host, bHead(t('復刻品（遺物の研究 Lv3 で作れる）', 'Revivals (research a relic to Lv3)'), { ico: 'slab' }), relics.length ? dim(t('昔の Lime の品。初めて売った月から 4 か月は、どの会社も真似できない。', 'Goods of old Lime. For 4 months from the first sale, no rival can copy them.')) : null);
-      const maxR = Math.max(1, ...relics.map((r) => r.demand));
-      for (const r of relics) {
-        const dm = uxMeter(r.demand / maxR);
-        const sg = B.seriesTag(r.p.relic!.ext, s.tier);
-        const mono = r.left > 0 ? uxTape(r.started ? t(`独占 あと ${r.left} か月`, `Monopoly: ${r.left} mo left`) : t(`独占 ${r.left} か月（売ったら始まる）`, `Monopoly ${r.left} mo (starts at first sale)`), 'amber') : uxTape(r.sellers ? t(`他社 ${r.sellers} 社`, `${r.sellers} rival${r.sellers > 1 ? 's' : ''}`) : t('独占は終わり', 'Monopoly over'));
-        host.append(
-          uxpCard({
-            pic: skuPic(r.x, 32),
-            name: r.p.name,
-            tags: [uxpPrice(B.skuPrice(r.x)), uxTape(t('復刻', 'Revival'), 'dark'), mono, sg ? uxTape(sg[0], sg[1] ? 'good' : '') : null, making(r.p.key) ? uxTape(t('作っている', 'Making'), 'good') : null],
-            desc: [
-              r.need ? el('span.uxb-gain.is-wait', bIcon('info', { scale: 1 }), B.needText(r.need, s)) : el('span.uxb-gain', bIcon('check', { color: '#36e08b', scale: 1 }), t('作れる（技・開発は要らない）', 'You can make it (no skill or dev needed)')),
-              el('div.uxb-field.is-row', el('span.uxb-field-k', t('ニーズ', 'Demand')), dm.el, el('span.uxb-field-v', num(B.fmt(r.demand)), t('個／月', '/mo'))),
-              mats(r.p.recipe[B.skuParts(r.x)[1]]),
-              r.known < 1 ? known(r.known) : null,
-            ],
-            right: r.need ? null : key(t('工房で作る', 'Make it'), () => B.makeInWorkshop(ctx, r.p.key), { ico: 'hammer' }),
-            off: r.saturated,
-            cls: 'uxb-datacard is-relic',
-          }),
-        );
-      }
-      for (const x of soon) {
-        const ic = skuPic(B.relicSku(x.p.key), 32);
-        ic.classList.add('uxb-shade');
-        host.append(uxpCard({ pic: ic, name: t('？？？', '???'), desc: el('span.uxb-dim', bDim('lock'), t(`研究 Lv3 で開く（いま Lv${x.lv}）`, `Opens at research Lv3 (now Lv${x.lv})`)), off: true, cls: 'uxb-datacard is-soon' }));
-      }
+    for (const r of relics) {
+      const sg = B.seriesTag(r.p.relic!.ext, s.tier);
+      list.push(
+        uxRow({
+          ico: skuPic(r.x, 32),
+          name: r.p.name,
+          value: B.fmt(r.demand),
+          lamp: r.left > 0 ? { kind: '', on: true, text: t('独占', 'Monopoly') } : null,
+          dim: r.saturated,
+          cls: 'uxb-datacard is-relic',
+          onPick: (row) => {
+            const facts: [string, string][] = [
+              [t('値段', 'Price'), `${B.fmt(B.skuPrice(r.x))} G`],
+              [t('ニーズ／月', 'Demand / mo'), t(`${B.fmt(r.demand)} 個`, B.fmt(r.demand))],
+              [t('独占', 'Monopoly'), r.left > 0 ? (r.started ? t(`あと ${r.left} か月`, `${r.left} mo left`) : t(`${r.left} か月（売ったら始まる）`, `${r.left} mo (from first sale)`)) : r.sellers ? t(`他社 ${r.sellers} 社`, `${r.sellers} rivals`) : t('終わり', 'Over')],
+            ];
+            if (sg) facts.push([t('シリーズ', 'Series'), sg[0]]);
+            if (r.known < 1) facts.push([t('認知', 'Known'), `${Math.round(r.known * 100)}%`]);
+            const w = info(row, {
+              title: r.p.name,
+              lines: [r.need ? B.needText(r.need, s) : t('作れる（技・開発は要らない）。', 'You can make it (no skill or dev needed).'), t('初めて売った月から 4 か月はどの会社も真似できない。', 'No rival can copy it for 4 months from the first sale.')],
+              facts,
+              main: r.need ? undefined : { label: t('工房で作る', 'Make it'), ico: 'hammer', onPick: (i) => (i.drop(), B.makeInWorkshop(ctx, r.p.key)) },
+            });
+            w.body.append(mats(r.p.recipe[B.skuParts(r.x)[1]]));
+          },
+        }),
+      );
     }
-    const satNames = all.filter((r) => r.saturated).map((r) => r.p.name);
-    host.append(
-      dim(
-        satNames.length
-          ? t(`他店で供給が足りている商品（${satNames.join('・')}）は、並べてもあまり売れません。まだ誰も売っていない商品を探しましょう。`, `Goods other shops already supply (${satNames.join(', ')}) barely sell. Look for goods nobody sells yet.`)
-          : t('売れ筋：他社がよく売っているのはランタンと鋏。競争が激しいので、最初は避けるのがおすすめです。', 'Best sellers: rivals sell many lanterns and scissors. Competition is tough there, so avoid them at first.'),
-      ),
-    );
+    if (soon.length)
+      list.push(
+        uxRow({
+          ico: bIcon('lock', { scale: 2, color: '#97a1cf' }),
+          name: t('まだ開いていない復刻品', 'Revivals not open yet'),
+          value: soon.length,
+          dim: true,
+          cls: 'uxb-datacard is-soon',
+          onPick: (row) => info(row, { ico: 'lock', title: t('復刻品（遺物の研究 Lv3 で作れる）', 'Revivals (research a relic to Lv3)'), lines: soon.map((x) => t(`研究 Lv3 で開く（いま Lv${x.lv}）`, `Opens at research Lv3 (now Lv${x.lv})`)).slice(0, 2) }),
+        }),
+      );
+    host.append(uxRows(list));
   });
 }
