@@ -245,8 +245,8 @@ describe('R4-09：カードの主のキーは 1 行', () => {
 });
 
 describe('R4-20：札を開いているときのお知らせ', () => {
-  it('札・窓のあいだは 1 枚だけ（前の分は「ほか N 件」）', () => {
+  it('札・窓のあいだは 1 枚だけ（前の分は数の札「+N」。W7F で「（ほか N 件）」の字から替えた）', () => {
     const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
-    expect(main).toMatch(/const crowded = sheetOpen\(\) \|\| !!root\.querySelector\('\.isl-modal'\);[\s\S]*?（ほか \$\{more\} 件）/);
+    expect(main).toMatch(/const crowded = sheetOpen\(\) \|\| !!root\.querySelector\('\.isl-modal'\);[\s\S]*?h\('b', 'isl-toast-more ux-num', `\+\$\{more\}`\)/);
   });
 });

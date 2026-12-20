@@ -110,6 +110,9 @@ const sounded = new WeakSet<Element>();
 /** お知らせ 1 つを、信号の帯に組む：ランプ（種類で色）・絵・字（3 行まで）・「×N」。字そのもの（data-text）は今のまま */
 function dressToast(e: HTMLElement) {
   if (e.querySelector(':scope > .ux-lamp')) return;
+  // 束 Q（W7F）：まとめた数の札（+N。main.ts の toast）は字から外し、右の数の札にする
+  const more = e.querySelector<HTMLElement>(':scope > .isl-toast-more');
+  more?.remove();
   const { kind, body, n } = toastParts(e.textContent ?? '');
   const img = e.querySelector<HTMLElement>(':scope > .isl-toast-icon');
   const lamp = uxLamp(TOAST_LAMP[kind], true, kind === 'warn');
@@ -124,6 +127,7 @@ function dressToast(e: HTMLElement) {
   } else txt.append(body);
   e.replaceChildren(lamp, el('span.uxc-sig-pic', pic), txt);
   if (n > 1) e.append(el('b.uxc-sig-n.ux-num', `×${n}`));
+  else if (more) e.append(el('b.uxc-sig-n.ux-num', more.textContent ?? ''));
   dressEmoji(txt);
   e.classList.add('uxc-sig', `is-${kind}`);
   // 種類ごとの小さな音（続けて出るときは間引く。同じ札の「×N」の書き直しでは鳴らさない）

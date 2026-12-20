@@ -339,8 +339,12 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean; foc
       ),
     );
     // ---- 待機中の人を配置する（今の目印：.isl-btn.is-on。チュートリアルの段では is-guide）
-    if (free) {
-      const go = el<HTMLButtonElement>(`button.isl-btn.is-on.uxh-go${learn ? '.is-guide' : ''}`, { type: 'button' }, t(`待機中の ${free} 人を置く`, `Assign ${free} free`));
+    // 束 Q（W7F・所見 W5Q4-01）：工事中のお店の店員になる人は、開いた日に付く（置く手は要らない）。その人数は「置く」から引き、1 行で知らせる
+    const wait = free ? H.clerkWait(s) : null;
+    if (wait) out.push(el('p.uxh-wait', { role: 'status' }, t(`${wait.name}が開いた日に店員に付きます`, `Takes the floor at ${wait.name} when it opens`)));
+    const left = free - (wait?.n ?? 0);
+    if (left > 0) {
+      const go = el<HTMLButtonElement>(`button.isl-btn.is-on.uxh-go${learn ? '.is-guide' : ''}`, { type: 'button' }, t(`待機中の ${left} 人を置く`, `Assign ${left} free`));
       go.addEventListener('click', () => openStaffUx(ctx));
       out.push(el('div.uxh-gorow', go));
     }

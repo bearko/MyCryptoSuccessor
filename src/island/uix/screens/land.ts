@@ -177,6 +177,11 @@ let sel: string | null = null;
 let selCur: string | null = null;
 let lastBody: HTMLElement | null = null;
 let sceneOff: (() => void) | null = null;
+/** 束 Q（W7F・所見 W5Q4-02）：次に開いたとき選ぶ町（次の一手の行から）。開いたら空にする */
+let pend: string | null = null;
+export function landPickUx(id: string) {
+  pend = id;
+}
 
 export function openLandUx(ctx: Ctx) {
   W.open(
@@ -210,6 +215,9 @@ function render(ctx: Ctx, body: HTMLElement) {
     sel = null;
   }
   sel ??= land.cur;
+  const picked = pend && W.SECTORS.some((d) => d.id === pend) ? pend : null;
+  pend = null;
+  if (picked) sel = picked;
 
   // ---- 航路図
   const chart = el('div.uxw-ln-chart', { role: 'group', 'aria-label': t('ランドの航路図', 'Land chart') });
@@ -296,7 +304,8 @@ function render(ctx: Ctx, body: HTMLElement) {
   paint(false);
   body.append(el('div.uxw-ln-top', el('span.uxw-ln-help', help)), chart, slot);
   // 開いたとき：いまいる町が見える所まで送る（下の帯に隠れない）
-  if (!again) requestAnimationFrame(() => nodes.get(land.cur)?.querySelector('.uxw-ln-key')?.scrollIntoView({ block: 'center' }));
+  // 束 Q（W7F）：行から選んで開いたときは、その町へ寄せる
+  if (!again || picked) requestAnimationFrame(() => nodes.get(picked ?? land.cur)?.querySelector('.uxw-ln-key')?.scrollIntoView({ block: 'center' }));
 
   // ---- 出店したセクタの先月の売上の比べ（今のグラフ：縦の棒）
   if (land.mine.length >= 2) {

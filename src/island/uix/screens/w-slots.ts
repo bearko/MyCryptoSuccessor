@@ -278,6 +278,8 @@ export interface UxwScreens {
   townPlate?: (v: { host: HTMLElement; name: string; rank: string; color: string; line: string; face?: HTMLElement | null; ms: number; onSkip: () => void }) => { close: () => void };
   /** ランドマップ */
   land?: (ctx: Ctx) => void;
+  /** 束 Q（W7F）：次にランドマップを開いたとき、この町を選んだ状態にする（次の一手の行「◯◯に進出する」から） */
+  landPick?: (id: string) => void;
   /** ランクが上がる進出の確かめ */
   rankUp?: (ctx: Ctx, target: string) => void;
   /** となりの町の窓 */

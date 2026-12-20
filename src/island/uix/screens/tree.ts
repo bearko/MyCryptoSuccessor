@@ -942,7 +942,7 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
   const shortText = (s: P1State, k: Skill) =>
     K.isResearch(k) ? t(`あと ${fmt(K.rpCost(k) - (s.rp ?? 0))} RP。発掘で貯まります`, `${fmt(K.rpCost(k) - (s.rp ?? 0))} RP to go. Digging earns RP`) : t(`あと ${K.money(k.cost - s.money)}。売上がたまれば届きます`, `${K.money(k.cost - s.money)} to go. Sales will get you there`);
   const capNote = (s: P1State, rpBefore: number) => {
-    if ((s.rp ?? 0) > rpBefore) later(900, () => ctx.toast(t(`研究 Lv の上限が上がった！ +${(s.rp ?? 0) - rpBefore} RP`, `Research cap raised! Held-back finds levelled up (RP +${(s.rp ?? 0) - rpBefore})`)));
+    if ((s.rp ?? 0) > rpBefore) later(900, () => ctx.toast(t(`研究 Lv の上限アップ +${(s.rp ?? 0) - rpBefore} RP`, `Research cap raised! Held-back finds levelled up (RP +${(s.rp ?? 0) - rpBefore})`)));
   };
   /** 開けた・上げた手応え：数字が回って減る → パネルに電気が入る → つながる先が順に点く */
   function powerOn(id: string, pay: { rp: number; money: number }, word: string) {
@@ -1042,7 +1042,7 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     if (e) return deny(k, t('いまは開けられません', 'Can’t unlock this now'));
     // 研究の目利き：上限で止まっていたエクステの研究 Lv が上がり、RP が入ることがある
     const paidRp = K.isResearch(k) ? K.rpCost(k) : 0;
-    if ((s.rp ?? 0) > rpB - paidRp) later(900, () => ctx.toast(t(`研究 Lv の上限が上がった！ +${(s.rp ?? 0) - (rpB - paidRp)} RP`, `Research cap raised! Held-back finds levelled up (RP +${(s.rp ?? 0) - (rpB - paidRp)})`)));
+    if ((s.rp ?? 0) > rpB - paidRp) later(900, () => ctx.toast(t(`研究 Lv の上限アップ +${(s.rp ?? 0) - (rpB - paidRp)} RP`, `Research cap raised! Held-back finds levelled up (RP +${(s.rp ?? 0) - (rpB - paidRp)})`)));
     ctx.toast(K.isResearch(k) ? t(`「${k.name}」を開放（${K.rpCost(k)} RP）`, `Unlocked ${k.name} with ${K.rpCost(k)} RP`) : t(`「${k.name}」を開放しました`, `Unlocked: ${k.name}`));
     powerOn(k.id, { rp: paidRp, money: Math.max(0, mB - s.money) }, K.isResearch(k) ? t('研究済', 'Researched') : t('開放済', 'Unlocked'));
   }
@@ -1089,7 +1089,7 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     uxSfx('clunk');
     later(700, () => uxSfx('rankup'));
     vibrate(24);
-    ctx.toast(t('本社を開放しました！ 部門の枝が広がります', 'HQ unlocked! Department branches spread out'));
+    ctx.toast(t('本社を開放！ 部門の枝が広がります', 'HQ unlocked! Department branches spread out'));
     ctx.save();
     K.after(ctx);
     // 本社の上で自社の色の花火を 1 発（電源が入る演出のあいだ）

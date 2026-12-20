@@ -327,7 +327,7 @@ function save() {
     // 保存できなくても遊べる。失敗しているあいだは 30 秒に 1 回まで知らせる（束 Q：R7 の付録・保存先がいっぱい／使えない）
     // 起動のとちゅう（お知らせの箱を作る前）でも落ちないように、次の番で出す
     const now = Date.now();
-    if (now - saveFailed > 30000) setTimeout(() => toast(t('保存できません。閉じると進んだ分が消えます', 'Could not save. Progress will be lost when you close the game')));
+    if (now - saveFailed > 30000) setTimeout(() => toast(t('保存できません。閉じると進行が消えます', 'Could not save. Progress will be lost when you close the game')));
     if (now - saveFailed > 30000) saveFailed = now;
   }
 }
@@ -531,8 +531,12 @@ function toast(text: string, img?: string): HTMLElement | null {
       more += 1 + Number(old.dataset.more ?? 0);
       old.remove();
     }
-  const e = h('div', `isl-toast ${img ? 'has-icon' : ''}`, more ? `${text}${t(`（ほか ${more} 件）`, ` (+${more} more)`)}` : text);
-  if (more) e.dataset.more = String(more);
+  // 束 Q（W7F・所見 W5Q3-06）：まとめた数は「（ほか N 件）」の字ではなく、右の小さな数の札「+N」（知らせの字を 20 字に収める）
+  const e = h('div', `isl-toast ${img ? 'has-icon' : ''}`, text);
+  if (more) {
+    e.dataset.more = String(more);
+    e.append(h('b', 'isl-toast-more ux-num', `+${more}`));
+  }
   if (img) {
     const im = h('img', 'isl-toast-icon');
     im.src = assetUrl(img);
@@ -2357,7 +2361,7 @@ function digHit(hits: DigHit[]) {
   const all = hits.flatMap((x) => [x, ...(x.extra ?? [])]);
   if (!all.some((x) => x.done)) return;
   if (s.digRun?.site === DUNGEON) toast(t('ダンジョンの壁を掘りきった！', 'You dug out the whole dungeon wall!'));
-  else if (all.some((x) => x.dungeon)) toast(t('掘りきった！ 底にダンジョンの入り口が…！', 'This wasteland is fully dug! A dungeon entrance lies beneath…!'));
+  else if (all.some((x) => x.dungeon)) toast(t('掘りきった！ 底にダンジョンの入り口', 'This wasteland is fully dug! A dungeon entrance lies beneath…!'));
   else toast(t('掘りきった！ 町に戻ると復興するよ', 'This wasteland is fully dug! It will be revived back in town'));
   sfx.play('win');
   finishDig();
@@ -3512,7 +3516,7 @@ function nextGo(g: NextGo | null) {
   if (g.k === 'capital') return openCapital(ctx, money, ctx.showShop!);
   if (g.k === 'ayumi') return openAyumi();
   if (g.k === 'gate') return showGate();
-  if (g.k === 'land') return goSub('strategy', 'land');
+  if (g.k === 'land') return (g.id && uxw.landPick?.(g.id), goSub('strategy', 'land'));
   if (g.k === 'meet') {
     // 発掘との出会いの途中：掘ったあとの段はスキルツリー、その前は光っている荒れ地へ寄って吹き出し（「⛏ 発掘する」）を開く
     if (s.flags.digMeet === 'skill') return openSkills(ctx);
@@ -4574,7 +4578,7 @@ cardNav.done = cardDone;
 // 主力にするかは工房の画面の 1 行（「○○のお店に自動で並びます（主力にする）」）で
 makeHooks.switched = (_a, b) => {
   if (!shelvesAuto(s) || !myShops(s).length) return;
-  ctx.toast(t(`${skuName(b)}はできしだい店に並びます`, `${skuName(b)} goes on the shelves as soon as it’s made`));
+  ctx.toast(t(`${skuName(b)}を店に並べます`, `${skuName(b)} goes on the shelves as soon as it’s made`));
 };
 cardNav.open = cardOpen;
 
@@ -5632,7 +5636,7 @@ function deptTalk() {
   // 段 K2：2 つ目からの「全社方針の枠 +1」は、マインちゃんでなくトーストで知らせる（到着の案内・災害の演出・移動が終わってから。1 回ずつ）
   if (!k && s.flags.polSlotTalk && !talkWaits(uiNow()) && !needsIntro(s) && !pendingReset(s) && tutOf(s) >= TUT_DONE && slotNews(s)) {
     save();
-    toast(t('🎁 全社方針の枠 +1（経営方針で受け取る）', '🎁 A free +1 company-policy slot is ready (Strategy → Policies)'));
+    toast(t('🎁 全社方針の枠 +1（経営方針で）', '🎁 A free +1 company-policy slot is ready (Strategy → Policies)'));
   }
   if (!k) return;
   s.flags.talkDay = s.day;
@@ -6433,7 +6437,7 @@ function hrNews(x: HrDay) {
   }
   for (const id of x.want) {
     const st = s.staff.find((y) => y.hero === id);
-    toast(t(`😣 ${heroName(id)}が退職を希望（あと ${st ? quitLeft(s, st) : 0} 日）`, `😣 ${heroName(id)} wants to quit (in ${st ? quitLeft(s, st) : 0} days). Talk them round in HR → Pay & welfare`));
+    toast(t(`😣 ${heroName(id)}が退職希望（${st ? quitLeft(s, st) : 0} 日後）`, `😣 ${heroName(id)} wants to quit (in ${st ? quitLeft(s, st) : 0} days). Talk them round in HR → Pay & welfare`));
     sfx.play('error');
   }
   for (const id of x.stay) news(t(`🙂 ${heroName(id)}が思いとどまってくれた`, `🙂 ${heroName(id)} decided to stay`), { kind: 'hr', group: 'stay', name: heroName(id) });
@@ -6847,7 +6851,7 @@ function startPlay() {
     tween = { x0: cam.x, y0: cam.y, x1: at.x, y1: at.y, z0: cam.zoom, z1, t0: performance.now(), dur: calmNow() ? 1 : 1200 };
   }
   // 読めなかったセーブの知らせ（束 Q・R7-03）は、題の画面を抜けて地図が見えてから
-  if (brokenSave) setTimeout(() => toast(t('セーブを読めず、新しく始めました（控えあり）', 'Could not read your previous save, so a new game started (a backup of it was kept)')), 600);
+  if (brokenSave) setTimeout(() => toast(t('セーブを読めず新しく開始（控えあり）', 'Could not read your previous save, so a new game started (a backup of it was kept)')), 600);
   renderAll();
   firstOpen();
   welcomeBack();
