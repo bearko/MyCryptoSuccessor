@@ -205,7 +205,8 @@ describe('スキルツリー（回路図）', () => {
     expect(gaugeSteps(50, 100)).toBe(2);
     expect(gaugeSteps(99, 100)).toBe(3);
     // 足りないときは責めない言い方（「あと N」と目盛り）
-    expect(TR).toContain('gap = uxpGap(sh.have, sh.cost, { unit: sh.unit, hint: sh.hint });');
+    // 束 R（R6b）：下の札は字を減らすため、目盛りの下の一言は出さない
+    expect(TR).toContain("gap = uxpGap(sh.have, sh.cost, { unit: sh.unit, hint: '' });");
     expect(TR).toContain('if (gap?.short) return gap.nudge();');
     expect(TR).not.toMatch(/足りません/);
   });
@@ -240,7 +241,7 @@ describe('スキルツリー（回路図）', () => {
     }
   });
   it('今の画面と同じ中身：通貨・上げられる・絞り込み・研究の施策・目標の帯・部門の見出し・帯の札・合流点・雲・修行・寄付・ズーム', () => {
-    for (const k of ['fundsOdo', 'rpOdo', 'brandV', 'embV', 'K.affordableSkills(s)', 'K.bestSkillMove(S())', 'F.panel = !F.panel', 'K.studyEl(s,', 'K.rpStackEl(s)', 'K.goalPath(s, goal)', 'K.goalNext(s)', 'K.goalMonths(s)', 'K.setGoal(s, isGoal ? null : sel.id)', 'K.deptLevel(s, hd.d)', 'K.deptLockText(hd.d)', 'K.JUNCTIONS', 'K.GATES', 'K.KNOTPOS', 'T.DIG_PUFFS', 'K.trainingOf(s, k.id)', 'K.pickHero(ctx.root, s,', 'K.donate(s)', 'T.donateLabel(s)', 'K.carriedRp(s, k.id)', 'K.missingFront(s, k.id)', 'K.tipPanels(s)', 'K.condsOf(s, k)', 'K.shownOf(k)', 'T.infText(s, k, lv + 1)', 'K.ringsDue(s)', 'K.openRing(s, due[0])', 'K.openHQ(s)', 'sendCol(-1)', 'stepZoom(1)', 'V.zoom = T.ALL;', "vp.addEventListener(\n    'wheel'"]) expect(TR, k).toContain(k);
+    for (const k of ['fundsOdo', 'rpOdo', 'brandV', 'embV', 'K.affordableSkills(s)', 'K.bestSkillMove(S())', 'F.panel = !F.panel', 'K.studyEl(s,', 'K.rpStackEl(s)', 'K.goalPath(s, goal)', 'K.goalNext(s)', 'K.goalMonths(s)', 'K.setGoal(s, isGoal ? null : k.id)', 'K.deptLevel(s, hd.d)', 'K.deptLockText(hd.d)', 'K.JUNCTIONS', 'K.GATES', 'K.KNOTPOS', 'T.DIG_PUFFS', 'K.trainingOf(s, k.id)', 'K.pickHero(ctx.root, s,', 'K.donate(s)', 'T.donateLabel(s)', 'K.carriedRp(s, k.id)', 'K.missingFront(s, k.id)', 'K.tipPanels(s)', 'K.condsOf(s, k)', 'K.shownOf(k)', 'T.infText(s, k, lv + 1)', 'K.ringsDue(s)', 'K.openRing(s, due[0])', 'K.openHQ(s)', 'sendCol(-1)', 'stepZoom(1)', 'V.zoom = T.ALL;', "vp.addEventListener(\n    'wheel'"]) expect(TR, k).toContain(k);
     // 絵文字は出さない（仮に絵文字で置いてあるパネルの絵は、ドットの絵に替える）
     expect(TR).toContain("if (!e.classList.contains('isl-tree-emoji')) {");
     expect(TR.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);

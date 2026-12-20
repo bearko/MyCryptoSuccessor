@@ -159,8 +159,9 @@ describe('作られるセリフの活用（「要ります」→「要りる」�
 });
 
 describe('K-2：チュートリアル「調達係を雇う」の「雇う」に光る枠', () => {
-  it('おすすめの人の「雇う」に is-hot（GUIDE_SEL の .isl-sheet .is-hot・開いたときに送る）', () => {
-    expect(src('uix/screens/staff.ts')).toContain("if (rec) go.classList.add('is-hot');");
+  it('おすすめの人の「雇う」に is-hot（束 R・R4：説明の窓の主のキー＝GUIDE_SEL の .isl-picker .is-hot。行も .isl-sheet .is-hot）', () => {
+    expect(src('uix/screens/staff.ts')).toContain("cls: `uxh-hire${rec ? ' is-hot' : ''}`");
+    expect(src('uix/screens/c-dress.ts')).toContain("'.isl-picker .is-hot'");
     expect(src('uix/screens/c-dress.ts')).toContain("'.isl-sheet .is-hot'");
   });
 });

@@ -272,7 +272,7 @@ const INF_LABEL = { speed: () => t('打つ間隔', 'Strike interval'), power: ()
 /** 開くボタンの言い方：研究パネル「研究する 40 RP」、お金パネル「開放する 4,000 G」 */
 const learnLabel = (k: Skill) => (isResearch(k) ? (k.train ? t(`研究して修行に出す ${rpCost(k)} RP`, `Research & train · ${rpCost(k)} RP`) : t(`研究する ${rpCost(k)} RP`, `Research · ${rpCost(k)} RP`)) : k.train ? t(`修行に出す ${money(k.cost)}`, `Start training · ${money(k.cost)}`) : t(`開放する ${money(k.cost)}`, `Unlock · ${money(k.cost)}`));
 /** 技の修行の説明（取ったあと、職人が修行して身につける） */
-const trainNote = (k: Skill) => t(`取ったあと、職人が修行して身につける（${k.train} 日。製造の適性が高いほど早い）。修行中の職人は作業台に立てない`, `After unlocking, a crafter trains to master it (${k.train} days, shorter with higher crafting aptitude). They can’t work a bench meanwhile`);
+const trainNote = (k: Skill) => t(`取ったあと、職人が ${k.train} 日修行して身につける`, `After unlocking, a crafter trains ${k.train} days to master it`);
 const ringNeed = (k: Skill) => t(`${TIER_NAME[skillTier(k)]} のセクタに進出すると開く`, `Opens when you expand into a ${TIER_NAME[skillTier(k)]} sector`);
 /** 見えている名前（外周が閉じていれば「？」、封印は「???」） */
 const shownName = (s: P1State, k: Skill) => (k.sealed ? '???' : !ringOpen(s, skillTier(k)) && !isGoalTier(k) ? '?' : k.name);
@@ -286,9 +286,9 @@ const canLevel = (s: P1State, k: Skill) => levelLock(s, k) === null;
 const nextPrice = (s: P1State, k: Skill) => (k.inf || r2Panel(k) ? `${nextLevelRp(s, k).toLocaleString('en-US')} RP` : money(nextLevelCost(s, k)));
 /** 寄付のボタンの言い方：「寄付する 20,000 G → +100 RP」 */
 const donateLabel = (s: P1State) => t(`寄付する ${money(nextDonateCost(s))} → +${DIG_BALANCE.buyRp.rp} RP`, `Donate ${money(nextDonateCost(s))} → +${DIG_BALANCE.buyRp.rp} RP`);
-const DONATE_NEED = () => t('Uncommon の調査依頼状を持っているか、Common のセクタを 1 つ制覇すると開く', 'Opens once you hold the Uncommon survey request or have conquered a Common sector');
+const DONATE_NEED = () => t('調査依頼状か、Common の町 1 つの制覇で開く', 'Opens with the survey request or one conquered Common sector');
 
-const HQ_NOTE = t('会社のすべての部門の中心。開放すると、物流・マーケ・経営企画・人事・システムなど 11 の部門の枝が広がり、パネルを取れるようになります（取るほど、その部門の理解度が上がる）。', 'The heart of every department. Unlock it and branches for 11 departments — Logistics, Marketing, Strategy, HR, Systems and more — spread out. Each panel you take raises that department’s understanding.');
+const HQ_NOTE = t('開放すると、11 の部門の枝が広がる', 'Unlock it and branches for 11 departments spread out');
 
 /** スキルツリーを開く。focus：その枝を真ん中に（SCM ダッシュボード・チュートリアルから） */
 export function openSkills(ctx: Ctx, focus?: string) {

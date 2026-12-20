@@ -9,13 +9,14 @@
  * 器は今の札（p1/screens.ts の open()。keep）：閉じ方・時間の止め方・マインちゃんの一言は今のまま。
  */
 import { t } from '../../../i18n';
-import { el } from '../dom';
+import { el, type Kid } from '../dom';
 import { sparks } from '../fx';
 import { later } from '../loop';
-import { Odo, uxKey, uxLamp, uxMeter, uxPlus, uxTape, vibrate } from '../parts';
+import { Odo, uxKey, uxLamp, uxPlus, uxTape, vibrate } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
 import { uxpGap, uxpReplay, uxpStamp } from '../sparts';
+import { openInfo, uxInfo } from '../win';
 import { K } from './k-deps';
 import { K_EMOJI, dotEmoji, kIcon, kIconUrl, noEmoji } from './k-icons';
 import './tree.css';
@@ -267,9 +268,6 @@ export function stateWord(st: TreeState, research: boolean): string {
 
 // ---------------------------------------------------------------- 画面の外に覚えておくこと（入のときだけ）
 
-/** スマホのくわしい板を広げている（上に引く・「くわしく」） */
-let more = false;
-let moreFor: string | null = null;
 /** 研究の施策の板を開いている */
 let studyOpen = false;
 /** 本社を開放した時刻（電源が入る演出のあいだ） */
@@ -651,7 +649,7 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
         tapNode(k);
       });
       n.addEventListener('pointerdown', () => !moved && uxSfx('press'));
-      hover(n, () => infoCard(S(), k, 'hover'), k.id);
+      hover(n, () => infoCard(S(), k), k.id);
       nodes.set(k.id, { k, el: n, key: '', d: null });
       world.append(n);
     }
@@ -668,10 +666,10 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
   const embV = el('b.ux-num');
   const embBox = el('span.uxk-cur.is-emblem', { title: t('エンブレム', 'Emblems') }, el('span.uxk-cur-k', lite('crown', '#ffb81f'), el('b', t('エンブレム', 'Emblems'))), embV);
   const canN = el('b.ux-num');
-  const canKey = uxKey(el('span.uxk-can', uxLamp('', true, true), el('b', t('上げられる', 'Can upgrade')), canN), () => {
+  const canKey = uxKey(el('span.uxk-can', uxLamp('', true, true), canN), () => {
     const best = K.bestSkillMove(S());
     if (best) flyTo(best.id);
-  }, { ico: 'up', cls: 'uxk-tkey uxk-tkey-can' });
+  }, { ico: 'up', cls: 'uxk-tkey uxk-tkey-can', attrs: { title: t('上げられるパネル', 'Panels you can upgrade'), 'aria-label': t('上げられる', 'Can upgrade') } });
   const findKey = uxKey(el('b.uxk-tkey-t', t('絞り込み', 'Filter')), () => {
     F.panel = !F.panel;
     studyOpen = false;
@@ -1098,55 +1096,11 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     later(250, () => K.fxAtEl('firework-burst', ctx.root.querySelector('.isl-tree-root'), { palette: K.FX_PAL.ours, opts: { core: K.FX_PAL.core }, seed: 5 }));
   }
 
-  // ---------------------------------------------------------------- くわしい板・マウスを乗せたときの札
+  // ---------------------------------------------------------------- 下の札（1 段目）・説明の窓（2 段目）・マウスを乗せたときの札
+  // 束 R（R6b）：下の札は 絵・名前・数字 1 つ・状態の印・主のキー と「くわしく」だけ。効き目・先に要る物・条件は「くわしく」の説明の窓へ
   let gap: ReturnType<typeof uxpGap> | null = null;
-  const need = (ok: boolean, text: string) => el(`div.uxk-need${ok ? '.is-ok' : '.is-ng'}`, uxLamp(ok ? 'good' : '', ok), lite(ok ? 'check' : 'lock', ok ? '#36e08b' : '#97a1cf'), el('span', text));
-  /** 区分の 1 行：研究パネル／お金パネルと、レベルのランプ */
-  function catLine(s: P1State, k: Skill, tut: boolean): HTMLElement {
-    const lv = K.lvOf(s, k.id);
-    const mx = K.maxLv(k);
-    const research = K.isResearch(k);
-    const lamps = (n: number) => {
-      const box = el('span.uxk-lvl');
-      for (let i = 1; i <= n; i++) box.append(uxLamp('good', i <= lv));
-      return box;
-    };
-    let text: string;
-    let dots: HTMLElement | null = null;
-    if (k.inf) text = lv > 0 ? t(`研究パネル（Lv ${lv} / ∞・上限なし）`, `Research panel (Lv ${lv} / ∞, no cap)`) : t('研究パネル（Lv の上限なし ∞）', 'Research panel (no level cap ∞)');
-    else if (k.donate) text = t(`お金パネル（寄付 ${K.donations(s)} 回・上限なし）`, `Money panel (${K.donations(s)} donations, no limit)`);
-    else if (research && K.r2Panel(k)) {
-      text = tut ? t('研究パネル', 'Research panel') : lv <= 0 ? t(`研究パネル（Lv 1〜${mx}・RP で上げる）`, `Research panel (Lv 1–${mx}, level up with RP)`) : lv >= mx ? t(`研究パネル（Lv ${lv} / ${mx}・最大）`, `Research panel (Lv ${lv} / ${mx}, max)`) : t(`研究パネル（Lv ${lv} / ${mx}）`, `Research panel (Lv ${lv} / ${mx})`);
-      if (!tut && lv > 0) dots = lamps(mx);
-    } else if (research) text = t('研究パネル（レベルなし）', 'Research panel (no levels)');
-    else {
-      text = tut ? t('お金パネル', 'Money panel') : lv >= mx ? t(`お金パネル（Lv ${lv} / ${mx}・最大）`, `Money panel (Lv ${lv} / ${mx}, max)`) : t(`お金パネル（Lv ${lv} / ${mx}）`, `Money panel (Lv ${lv} / ${mx})`);
-      if (!tut && lv > 0) dots = lamps(mx);
-    }
-    return el(`div.uxk-cat${research ? '.is-research' : '.is-money'}`, lite(research ? 'chip' : 'dia', research ? '#5fe4ff' : '#ffb81f'), el('span', text), dots);
-  }
-  /** いまの効果と次のレベルの効果（「クラフトの日数 −30% → −35%」） */
-  function effLines(s: P1State, k: Skill): HTMLElement | null {
-    const lv = K.lvOf(s, k.id);
-    const row = (label: string, cur: string, nxt: string | null) => el('div.uxk-eff-row', el('span.uxk-eff-k', label), el('b.uxk-eff-v', cur), nxt != null && nxt !== cur ? [lite('next', '#97a1cf'), el('b.uxk-eff-v.is-next', nxt)] : null);
-    if (k.inf) return el('div.uxk-eff', row(T.INF_LABEL[k.inf](), T.infText(s, k, lv), T.infText(s, k, lv + 1)));
-    const mx = K.maxLv(k);
-    const { base, up } = K.shownOf(k);
-    if (!base.length && !up.length) return null;
-    const box = el('div.uxk-eff');
-    const lin2 = K.r2Panel(k);
-    const line = (x: (typeof base)[number], isUp: boolean) => {
-      const cur = K.shownText(x, lv, isUp, lin2);
-      const nxt = lv < mx ? K.shownText(x, k.branch === 'dig' && K.isResearch(k) && !k.donate ? K.digRpLv(k) : lv + 1, isUp, lin2) : null;
-      box.append(row(x.label, cur ?? t('なし', 'none'), nxt));
-    };
-    for (const x of base) line(x, false);
-    for (const x of up) line(x, true);
-    return box;
-  }
-  /** 先に要るものの札（全部要る・n 個要る）。満たしたものは緑のランプ。押すと、そのパネルへ寄って光らせる */
-  function condRows(s: P1State, k: Skill, go?: (id: string) => void): HTMLElement[] {
-    const out: HTMLElement[] = [];
+  /** 先に要る物（全部要る・n 個要る）：説明の窓の表の 1 行。満たした物は緑のランプ。押すと、そのパネルへ寄って光らせる */
+  function condFacts(s: P1State, k: Skill, go?: (id: string) => void): [string, HTMLElement][] {
     const chip = (id: string, ok: boolean, lv = 1) => {
       const kk = K.SKILL[id];
       const kids = [uxLamp('good', ok), panelIcon(id, 20), el('span', `${kk ? T.shownName(s, kk) : id}${lv > 1 ? ` Lv${lv}` : ''}`)];
@@ -1159,100 +1113,168 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
       c.style.setProperty('--br', kk ? T.colorOf(kk) : 'var(--ux-k4)');
       return c;
     };
+    const out: [string, HTMLElement][] = [];
     const conds = K.condsOf(s, k);
-    for (const c of conds) if (c.kind === 'any') out.push(el(`div.uxk-conds.is-any${c.ok ? '.is-ok' : ''}`, el('span.uxk-conds-k', t(`${c.n} 個要る（${Math.min(c.got, c.n)}/${c.n}）`, `Any ${c.n} (${Math.min(c.got, c.n)}/${c.n})`)), c.ids.map((id) => chip(id, K.has(s, id)))));
     const req = conds.filter((c): c is Extract<(typeof conds)[number], { kind: 'req' }> => c.kind === 'req');
-    if (req.length) out.unshift(el(`div.uxk-conds.is-all${req.every((c) => c.ok) ? '.is-ok' : ''}`, el('span.uxk-conds-k', req.length > 1 ? t(`全部要る（${req.filter((c) => c.ok).length}/${req.length}）`, `All of (${req.filter((c) => c.ok).length}/${req.length})`) : t('先に要る', 'Needs')), req.map((c) => chip(c.id, c.ok, c.lv))));
+    if (req.length) out.push([req.length > 1 ? t(`全部要る ${req.filter((c) => c.ok).length}/${req.length}`, `All of ${req.filter((c) => c.ok).length}/${req.length}`) : t('先に要る', 'Needs'), el(`span.uxk-conds.is-all${req.every((c) => c.ok) ? '.is-ok' : ''}`, req.map((c) => chip(c.id, c.ok, c.lv)))]);
+    for (const c of conds) if (c.kind === 'any') out.push([t(`${c.n} 個要る ${Math.min(c.got, c.n)}/${c.n}`, `Any ${c.n} · ${Math.min(c.got, c.n)}/${c.n}`), el(`span.uxk-conds.is-any${c.ok ? '.is-ok' : ''}`, c.ids.map((id) => chip(id, K.has(s, id))))]);
     return out;
   }
-  /** 修行中の札：職人・残りの日数・進みの計器 */
-  function trainBox(s: P1State, k: Skill): HTMLElement | null {
-    const tr = K.trainingOf(s, k.id);
-    if (!tr) return null;
-    const m = uxMeter(1 - tr.left / tr.total, 'cyan');
-    const face = K.heroIcon(tr.hero, 32);
-    face.classList.add('ux-hero');
-    return el('div.uxk-train', el('span.uxk-train-top', face, el('span', t(`${K.heroName(tr.hero)}が修行中（あと ${tr.left} 日）`, `${K.heroName(tr.hero)} is training (${tr.left} d left)`))), m.el);
+  /** 効き目：いまの値と次のレベルの値（「クラフトの日数 −30% → −35%」）。説明の窓の表の行 */
+  function effFacts(s: P1State, k: Skill): [string, string][] {
+    const lv = K.lvOf(s, k.id);
+    const pair = (cur: string, nxt: string | null) => (nxt != null && nxt !== cur ? `${cur} → ${nxt}` : cur);
+    if (k.inf) return [[T.INF_LABEL[k.inf](), pair(T.infText(s, k, lv), T.infText(s, k, lv + 1))]];
+    const mx = K.maxLv(k);
+    const { base, up } = K.shownOf(k);
+    const lin2 = K.r2Panel(k);
+    // まだ取っていないパネルは「取ったときの値」、取ったパネルは「いま → 次」
+    const at = lv > 0 ? lv : 1;
+    const row = (x: (typeof base)[number], isUp: boolean): [string, string] => {
+      const cur = K.shownText(x, at, isUp, lin2) ?? t('なし', 'none');
+      const nxt = lv > 0 && lv < mx ? K.shownText(x, k.branch === 'dig' && K.isResearch(k) && !k.donate ? K.digRpLv(k) : lv + 1, isUp, lin2) : null;
+      return [x.label, pair(cur, nxt)];
+    };
+    return [...base.map((x) => row(x, false)), ...up.map((x) => row(x, true))];
   }
-  /** パネルの説明の行（くわしい板と、マウスを乗せたときの札で同じもの） */
-  function infoLines(s: P1State, k: Skill, st: TreeState, go?: (id: string) => void): HTMLElement[] {
-    const out: HTMLElement[] = [];
-    const tier = K.skillTier(k);
-    if (st === 'ring' || st === 'sealed') return [need(false, T.ringNeed(k))];
-    if (tier !== 'C') out.push(el('span.uxk-tier', uxTape(T.tierArea(tier), 'dark')));
-    if (st === 'soon') out.push(need(false, t('準備中（まだ取れない）', 'Coming soon (not available yet)')));
-    out.push(...condRows(s, k, go));
-    // 引き継いだ研究パネル（ランクアップの災害で、お金のパネルだけが未取得に戻る。RP のパネルは残って、そのまま効く）
-    if (st === 'done' && K.carriedRp(s, k.id)) {
-      out.push(need(true, t('取得済み（引き継ぎ）：いまも効いています', 'Unlocked (carried over): still active')));
-      const front = K.missingFront(s, k.id);
-      if (front.length) out.push(el('div.uxk-note.is-warn', lite('warn', '#ffb81f'), el('span', t(`手前の「${front.map((r) => K.SKILL[r]?.name ?? r).join('」「')}」は未取得です。開けると線がつながります（この研究は払い直しなし）`, `Not yet re-unlocked in front: ${front.map((r) => K.SKILL[r]?.name ?? r).join(', ')}. Unlock it to reconnect the line (no RP to pay again)`))));
-    }
-    if (k.brand) out.push(need((s.brand ?? 0) >= k.brand, t(`ブランド力 ${k.brand}（いま ${s.brand ?? 0}）`, `Brand ${k.brand} (now ${s.brand ?? 0})`)));
-    if (k.emblem) out.push(need((s.emblem ?? 0) >= k.emblem, t(`エンブレム ${k.emblem}（いま ${s.emblem ?? 0}）`, `${k.emblem} emblem(s) (now ${s.emblem ?? 0})`)));
-    if (k.deptLv) {
-      const d = K.deptOf(k);
-      out.push(need(K.deptLevel(s, d) >= k.deptLv, t(`${K.DEPT[d].name}の理解度 ${k.deptLv}（いま ${K.deptLevel(s, d)}）`, `${K.DEPT[d].name} understanding ${k.deptLv} (now ${K.deptLevel(s, d)})`)));
-    }
-    if (k.train && st !== 'done' && st !== 'training') out.push(el('div.uxk-note', lite('hourglass', '#97a1cf'), el('span', T.trainNote(k))));
-    const tb = trainBox(s, k);
-    if (tb) out.push(tb);
-    return out;
-  }
-  const titleEl = (s: P1State, k: Skill) => el('div.uxk-title', uxTape(T.branchName(k), 'dark'), el('b', T.shownName(s, k)));
-  const iconBox = (k: Skill, st: TreeState) => {
-    const ic = el(`div.uxk-dicon${K.isResearch(k) ? '.is-research' : '.is-money'}.is-${st}`, el('i.uxk-n-f'), st === 'ring' && !T.isGoalTier(k) ? el('span.uxk-n-q.ux-num', '?') : panelIcon(k.id, 32));
+  const iconBox = (k: Skill, st: TreeState, size = 32) => {
+    const ic = el(`div.uxk-dicon${K.isResearch(k) ? '.is-research' : '.is-money'}.is-${st}`, el('i.uxk-n-f'), st === 'ring' && !T.isGoalTier(k) ? el('span.uxk-n-q.ux-num', '?') : panelIcon(k.id, size));
     ic.style.setProperty('--br', T.colorOf(k));
     return ic;
   };
-  const tipRow = () => el('div.uxk-note.is-good', lite('bulb', '#ffb81f'), el('span', t('地図の印によく出る困りごとを無くすパネル', 'Fixes a trouble that keeps showing on the map')));
   /** 足りないぶん（目盛りに出す） */
-  function shortOf(s: P1State, k: Skill, st: TreeState): { have: number; cost: number; unit: string; hint: string } | null {
-    const rpHint = t('発掘で貯まります', 'Digging earns RP');
-    if (k.donate) return st === 'poor' ? { have: s.money, cost: K.nextDonateCost(s), unit: 'G', hint: '' } : null;
-    if (st === 'poor') return K.isResearch(k) ? { have: s.rp ?? 0, cost: K.rpCost(k), unit: 'RP', hint: rpHint } : { have: s.money, cost: k.cost, unit: 'G', hint: '' };
-    if (st === 'done' && !only && K.lvOf(s, k.id) < K.maxLv(k) && !T.canLevel(s, k)) return k.inf || K.r2Panel(k) ? { have: s.rp ?? 0, cost: K.nextLevelRp(s, k), unit: 'RP', hint: rpHint } : { have: s.money, cost: K.nextLevelCost(s, k), unit: 'G', hint: '' };
+  function shortOf(s: P1State, k: Skill, st: TreeState): { have: number; cost: number; unit: string } | null {
+    if (k.donate) return st === 'poor' ? { have: s.money, cost: K.nextDonateCost(s), unit: 'G' } : null;
+    if (st === 'poor') return K.isResearch(k) ? { have: s.rp ?? 0, cost: K.rpCost(k), unit: 'RP' } : { have: s.money, cost: k.cost, unit: 'G' };
+    if (st === 'done' && !only && K.lvOf(s, k.id) < K.maxLv(k) && !T.canLevel(s, k)) return k.inf || K.r2Panel(k) ? { have: s.rp ?? 0, cost: K.nextLevelRp(s, k), unit: 'RP' } : { have: s.money, cost: K.nextLevelCost(s, k), unit: 'G' };
     return null;
   }
-  /** マウスを乗せたときの札（PC）・くわしい板の中身 */
-  function infoCard(s: P1State, k: Skill, mode: 'hover' | 'board'): HTMLElement {
+  /** 値段（まだのパネル）か、次のレベルの値段（取ったパネル）。無ければ null */
+  function priceText(s: P1State, k: Skill, st: TreeState): string | null {
+    if (st === 'ring' || st === 'sealed' || st === 'soon') return null;
+    if (k.donate) return K.money(K.nextDonateCost(s));
+    if (st === 'done') return !only && K.lvOf(s, k.id) < K.maxLv(k) ? T.nextPrice(s, k) : null;
+    if (st === 'training') return null;
+    return K.isResearch(k) ? `${fmt(K.rpCost(k))} RP` : K.money(k.cost);
+  }
+  /** 主のキー：字・押せるか・押すと起きること（下の札と説明の窓で同じ） */
+  function actOf(s: P1State, sel: Skill, st: TreeState): { label: string; on: boolean; off: boolean; run: () => void } {
+    if (sel.donate) return { label: st === 'locked' ? t('まだ寄付できない', 'Not open yet') : T.donateLabel(s), on: st === 'open', off: st !== 'open' && !(only && st !== 'locked'), run: () => tryDonate() };
+    const tr = K.trainingOf(s, sel.id);
+    const lv = K.lvOf(s, sel.id);
+    const mx = K.maxLv(sel);
+    const research = K.isResearch(sel);
+    const levelable = st === 'done' && lv < mx && !only;
+    const label =
+      st === 'done'
+        ? research && !sel.inf && !(K.r2Panel(sel) && !only && lv < mx)
+          ? t('研究済み', 'Researched')
+          : only
+            ? t('開放済み', 'Unlocked')
+            : lv >= mx
+              ? t('最大レベル', 'Max level')
+              : t(`Lv ${lv + 1} に上げる ${T.nextPrice(s, sel)}`, `Level up to ${lv + 1} · ${T.nextPrice(s, sel)}`)
+        : tr
+          ? t(`修行中 あと ${tr.left} 日`, `Training · ${tr.left} d left`)
+          : st === 'ring' || st === 'sealed'
+            ? t('まだ開いていない', 'Not open yet')
+            : st === 'soon'
+              ? t('準備中', 'Coming soon')
+              : st === 'locked'
+                ? t('まだ開放できない', 'Locked')
+                : T.learnLabel(sel);
+    const on = st === 'open' || (levelable && T.canLevel(s, sel));
+    // チュートリアル中のほかのパネルは、押せるがマインちゃんが止める
+    const off = levelable ? !T.canLevel(s, sel) : st !== 'open' && !(only && sel.id !== only && st !== 'done');
+    return { label, on, off, run: () => (st === 'done' ? tryLevel(sel) : tryLearn(sel)) };
+  }
+  /** 説明の窓の文（2 つまで）：パネルの説明と、いまの様子の 1 文 */
+  function infoText(s: P1State, k: Skill, st: TreeState): string[] {
+    if (st === 'ring' || st === 'sealed') return [T.ringNeed(k)];
+    // 取ったパネルで効き目の数字があるものは、説明の代わりに表の「いま → 次」（今までの板と同じ）
+    const out = k.sealed || (st === 'done' && !only && effFacts(s, k).length) ? [] : [k.note];
+    if (st === 'soon') out.push(t('準備中で、まだ取れない。', 'Coming soon. Not available yet.'));
+    else if (st === 'done' && K.carriedRp(s, k.id)) {
+      // 引き継いだ研究パネル（ランクアップの災害で、お金のパネルだけが未取得に戻る）。手前がまだなら、それを言う
+      const front = K.missingFront(s, k.id).map((r) => K.SKILL[r]?.name ?? r);
+      out.push(front.length ? t(`手前の「${front[0]}」を開けると線がつながる`, `Unlock ${front[0]} to reconnect the line`) : t('引き継いだ研究。いまも効いている。', 'Carried over. Still active.'));
+    }
+    else if (k.train && st !== 'done' && st !== 'training') out.push(T.trainNote(k));
+    else if (st !== 'done' && tips.has(k.id)) out.push(t('地図でよく出る困りごとが減る。', 'Fixes a trouble that keeps showing on the map.'));
+    if (k.donate && st !== 'locked') out.push(t(`寄付 ${K.donations(s)} 回。回ごとに額が上がる。`, `${K.donations(s)} donations. Each costs more.`));
+    else if (k.donate) out.push(T.DONATE_NEED());
+    return out.slice(0, 2);
+  }
+  /** 説明の窓の表（5 行まで）：効き目・値段・レベル・先に要る物・条件・修行 */
+  function infoFacts(s: P1State, k: Skill, st: TreeState): [string, Kid][] {
+    if (st === 'ring' || st === 'sealed') return [];
+    const out: [string, Kid][] = [];
+    const tr = K.trainingOf(s, k.id);
+    if (tr) out.push([t('修行', 'Training'), t(`${K.heroName(tr.hero)} あと ${tr.left} 日`, `${K.heroName(tr.hero)} · ${tr.left} d`)]);
+    // 効き目の表は、取ったパネルと、発掘の研究パネル（今までの板と同じ）
+    if ((st === 'done' || (k.branch === 'dig' && K.isResearch(k) && !k.inf && (st === 'open' || st === 'poor' || st === 'locked'))) && !only) out.push(...effFacts(s, k).slice(0, 2));
+    const lv = K.lvOf(s, k.id);
+    const mx = K.maxLv(k);
+    if (!k.donate && lv > 0 && (mx > 1 || k.inf)) out.push([t('レベル', 'Level'), k.inf ? `${lv} / ∞` : `${lv} / ${mx}`]);
+    // 値段は、押せないときだけ（押せるときは主のキーに値段がある）
+    const price = actOf(s, k, st).on ? null : priceText(s, k, st);
+    if (price) out.push([st === 'done' && !k.donate ? t(`Lv ${lv + 1} へ`, `To Lv ${lv + 1}`) : t('値段', 'Price'), price]);
+    if (st !== 'done') {
+      out.push(...condFacts(s, k, (id) => (openInfo()?.close(), flashTo(id))));
+      if (k.brand) out.push([t('ブランド力', 'Brand'), `${s.brand ?? 0} / ${k.brand}`]);
+      if (k.emblem) out.push([t('エンブレム', 'Emblems'), `${s.emblem ?? 0} / ${k.emblem}`]);
+      if (k.deptLv) {
+        const d = K.deptOf(k);
+        out.push([t(`${K.DEPT[d].name}の理解度`, `${K.DEPT[d].name} understanding`), `${K.deptLevel(s, d)} / ${k.deptLv}`]);
+      }
+    }
+    return out.slice(0, 5);
+  }
+  /** 2 段目：パネルの説明の窓（くわしく）。主のキーは下の札と同じ。弱いキーは「ここまで進める」 */
+  function openPanelInfo(s: P1State, k: Skill) {
     const st = T.stateOf(s, k);
-    const tut = !!only;
-    const hoverMode = mode === 'hover';
+    const a = actOf(s, k, st);
+    const goalOk = !k.donate && !only && st !== 'done' && st !== 'open' && st !== 'training' && K.goalable(s, k);
+    const isGoal = s.flags.goal === k.id;
+    uxInfo({
+      ico: iconBox(k, st, 48),
+      title: T.shownName(s, k),
+      lines: infoText(s, k, st),
+      facts: infoFacts(s, k, st),
+      main: a.on || (only && !a.off) ? { label: a.label, onPick: (info) => (info.drop(), a.run()) } : undefined,
+      side: goalOk
+        ? {
+            label: isGoal ? t('目標を外す', 'Clear goal') : t('ここまで進める', 'Go up to here'),
+            onPick: (info) => {
+              info.close();
+              K.setGoal(s, isGoal ? null : k.id);
+              ctx.save();
+              if (!isGoal) ctx.toast(t(`目標：「${k.name}」`, `Goal: ${k.name}`));
+              uxSfx(isGoal ? 'toggle' : 'confirm', isGoal ? { step: 0 } : undefined);
+              K.after(ctx);
+            },
+          }
+        : undefined,
+      cls: 'uxk-pinfo',
+      root: ctx.root.closest<HTMLElement>('#isl-ui') ?? undefined,
+    });
+  }
+  /** マウスを乗せたときの札（PC）：名前・状態・説明・値段 */
+  function infoCard(s: P1State, k: Skill): HTMLElement {
+    const st = T.stateOf(s, k);
     const lampS = lampOf(st);
     const stateTag = el(`span.uxk-state.is-${st}`, uxLamp(lampS.kind, lampS.on || st === 'poor', lampS.blink), el('b', stateWord(st, K.isResearch(k))));
-    const txt = el('div.uxk-dtxt', el('div.uxk-dhead', titleEl(s, k), stateTag));
-    if (st !== 'ring' && st !== 'sealed' && st !== 'soon') txt.append(catLine(s, k, tut));
-    // 取ったパネルで数字の効果の行があるものは、説明の代わりに「いまの効果 → 次のレベル」を出す（札では両方）
-    if ((st !== 'ring' || T.isGoalTier(k)) && !k.sealed && (hoverMode || !(st === 'done' && !tut && K.shownOf(k).base.length))) txt.append(el('p.uxk-desc', k.note));
-    if (st !== 'done' && tips.has(k.id)) txt.append(tipRow());
-    txt.append(...infoLines(s, k, st, hoverMode ? undefined : (id) => flashTo(id)));
-    if ((st === 'done' || (k.branch === 'dig' && K.isResearch(k) && !k.inf && (st === 'open' || st === 'poor' || st === 'locked'))) && !tut) {
-      const eff = effLines(s, k);
-      if (eff) txt.append(eff);
-    }
-    const c = el(`div.uxk-info.is-${mode}`, el('div.uxk-dtop', iconBox(k, st), txt));
+    const txt = el('div.uxk-dtxt', el('div.uxk-dhead', el('div.uxk-title', el('b', T.shownName(s, k))), stateTag));
+    if ((st !== 'ring' || T.isGoalTier(k)) && !k.sealed) txt.append(el('p.uxk-desc', k.note));
+    else txt.append(el('p.uxk-desc', T.ringNeed(k)));
+    const c = el('div.uxk-info.is-hover', el('div.uxk-dtop', iconBox(k, st), txt));
     c.style.setProperty('--br', K.isResearch(k) ? T.colorOf(k) : 'var(--ux-amber)');
-    if (!hoverMode) return c;
-    // 札の最後：値段と、2 度押しで開けられること
-    if (st === 'ring' || st === 'sealed' || st === 'soon') return c;
-    const foot = (tone: string, text: string) => c.append(el(`div.uxk-hfoot.is-${tone}`, text));
-    if (k.donate) {
-      foot(st === 'open' ? 'good' : st === 'poor' ? 'warn' : 'dim', st === 'locked' ? T.DONATE_NEED() : st === 'poor' ? t(`${T.donateLabel(s)}（あと ${K.money(K.nextDonateCost(s) - s.money)}）`, `${T.donateLabel(s)} (${K.money(K.nextDonateCost(s) - s.money)} to go)`) : t(`${T.donateLabel(s)}・ダブルクリック`, `${T.donateLabel(s)} · double-click`));
-      return c;
-    }
-    if (st === 'done' && !tut) {
-      const lv = K.lvOf(s, k.id);
-      if (lv < K.maxLv(k)) foot(T.canLevel(s, k) ? 'good' : 'dim', T.canLevel(s, k) ? t(`Lv ${lv + 1} に上げる ${T.nextPrice(s, k)}・ダブルクリック`, `Lv ${lv + 1} for ${T.nextPrice(s, k)} · double-click`) : t(`Lv ${lv + 1} に上げる ${T.nextPrice(s, k)}（まだ足りない）`, `Lv ${lv + 1} for ${T.nextPrice(s, k)} (not yet)`));
-      return c;
-    }
-    const price = K.isResearch(k) ? `${K.rpCost(k)} RP` : T.priceOf(k);
-    const sh = shortOf(s, k, st);
-    foot(st === 'open' ? 'good' : st === 'poor' ? 'warn' : 'dim', st === 'done' ? stateWord(st, K.isResearch(k)) : st === 'training' ? t('修行中', 'Training') : st === 'locked' ? t(`${price}（手前がまだ）`, `${price} (locked)`) : st === 'poor' && sh ? t(`${price}（あと ${fmt(sh.cost - sh.have)} ${sh.unit}）`, `${price} (${fmt(sh.cost - sh.have)} ${sh.unit} to go)`) : t(`${T.learnLabel(k)}・ダブルクリック`, `${T.learnLabel(k)} · double-click`));
+    const price = priceText(s, k, st);
+    if (price) c.append(el(`div.uxk-hfoot.ux-num.is-${st === 'open' || (st === 'done' && T.canLevel(s, k)) ? 'good' : st === 'poor' ? 'warn' : 'dim'}`, price));
     return c;
   }
   function hqCard(s: P1State): HTMLElement {
-    const c = el('div.uxk-info.is-hover', el('div.uxk-dtxt', el('div.uxk-title', el('b', t('本社', 'HQ'))), el('p.uxk-desc', T.HQ_NOTE), el(`div.uxk-hfoot.is-${sealed ? 'good' : 'dim'}`, sealed ? t('ダブルクリックで開放（無料）', 'Double-click to unlock (free)') : t(`開放したスキル ${s.skills.length} / ${K.LEARNABLE().length}`, `Unlocked ${s.skills.length} / ${K.LEARNABLE().length}`))));
+    const c = el('div.uxk-info.is-hover', el('div.uxk-dtxt', el('div.uxk-title', el('b', t('本社', 'HQ'))), el('p.uxk-desc', T.HQ_NOTE), el(`div.uxk-hfoot.is-${sealed ? 'good' : 'dim'}`, sealed ? t('開放は無料', 'Free to unlock') : `${s.skills.length} / ${K.LEARNABLE().length}`)));
     c.style.setProperty('--br', 'var(--ux-amber)');
     return c;
   }
@@ -1266,114 +1288,55 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     });
     return b;
   }
+  /** 「くわしく」：説明の窓を開く（下の札を上に引いても開く） */
+  let boardMore: (() => void) | null = null;
+  const moreKey = (open: () => void) => ((boardMore = open), uxKey(t('くわしく', 'Details'), () => open(), { ico: 'up', cls: 'uxk-more' }));
+  /** 1 段目の札：絵・名前・数字 1 つ（レベル）・状態の印 */
+  function boardCard(s: P1State, k: Skill, st: TreeState): HTMLElement {
+    const lv = K.lvOf(s, k.id);
+    const mx = K.maxLv(k);
+    const val = !k.donate && lv > 0 && (mx > 1 || k.inf) && !only ? el('b.uxk-dval.ux-num', k.inf ? `Lv${lv}` : `Lv${lv}/${mx}`) : k.donate && K.donations(s) > 0 ? el('b.uxk-dval.ux-num', `×${K.donations(s)}`) : null;
+    const txt = el('div.uxk-dtxt', el('div.uxk-dhead', el('div.uxk-title', el('b', T.shownName(s, k))), val));
+    const c = el('div.uxk-info.is-board', el('div.uxk-dtop', iconBox(k, st), txt));
+    c.style.setProperty('--br', K.isResearch(k) ? T.colorOf(k) : 'var(--ux-amber)');
+    return c;
+  }
   function drawBoard(s: P1State) {
     gap = null;
+    boardMore = null;
     board.className = 'uxk-board isl-tree-detail';
     board.hidden = false;
     const kids: (HTMLElement | null)[] = [];
     const sel = V.sel && V.sel !== HQ ? K.SKILL[V.sel] : null;
-    if (V.sel !== moreFor) {
-      moreFor = V.sel;
-      more = false;
-    }
     if (V.sel === HQ) {
       const ic = el('div.uxk-dicon.is-hq', el<HTMLImageElement>('img.uxk-root-b', { src: K.assetUrl('island/b/hq/rd.png'), alt: '' }));
-      const txt = el('div.uxk-dtxt', el('div.uxk-dhead', el('div.uxk-title', el('b', t('本社', 'HQ'))), el(`span.uxk-state.is-${sealed ? 'open' : 'done'}`, uxLamp(sealed ? '' : 'good', true, sealed), el('b', sealed ? t('開放できる', 'Ready') : t('稼働中', 'Online')))), el('p.uxk-desc', T.HQ_NOTE));
-      if (!sealed) txt.append(el('div.uxk-note', t(`開放したスキル ${s.skills.length} / ${K.LEARNABLE().length}`, `Unlocked ${s.skills.length} / ${K.LEARNABLE().length}`)));
+      const txt = el('div.uxk-dtxt', el('div.uxk-dhead', el('div.uxk-title', el('b', t('本社', 'HQ'))), sealed ? null : el('b.uxk-dval.ux-num', `${s.skills.length}/${K.LEARNABLE().length}`), el(`span.uxk-state.is-${sealed ? 'open' : 'done'}`, uxLamp(sealed ? '' : 'good', true, sealed), el('b', sealed ? t('開放できる', 'Ready') : t('稼働中', 'Online')))));
       kids.push(el('div.uxk-info.is-board', el('div.uxk-dtop', ic, txt)));
-      if (sealed) kids.push(el('div.uxk-acts', mainKey(t('本社を開放する', 'Unlock HQ'), () => unlockHQ(), true, false)));
+      const hqInfo = () => uxInfo({ ico: el('div.uxk-dicon.is-hq', el<HTMLImageElement>('img.uxk-root-b', { src: K.assetUrl('island/b/hq/rd.png'), alt: '' })), title: t('本社', 'HQ'), lines: [T.HQ_NOTE], facts: sealed ? [] : [[t('取ったパネル', 'Panels'), `${s.skills.length} / ${K.LEARNABLE().length}`]], cls: 'uxk-pinfo', root: ctx.root.closest<HTMLElement>('#isl-ui') ?? undefined });
+      kids.push(el('div.uxk-acts', sealed ? mainKey(t('本社を開放する', 'Unlock HQ'), () => unlockHQ(), true, false) : null, moreKey(hqInfo)));
     } else if (sel) {
       const st = T.stateOf(s, sel);
-      const info = infoCard(s, sel, 'board');
-      const tr = K.trainingOf(s, sel.id);
-      const lv = K.lvOf(s, sel.id);
-      const mx = K.maxLv(sel);
-      const research = K.isResearch(sel);
-      const levelable = st === 'done' && lv < mx && !only;
+      const a = actOf(s, sel, st);
+      const key = mainKey(a.label, a.run, a.on, a.off);
+      if (sel.big && a.on) key.classList.add('is-dust');
       const sh = shortOf(s, sel, st);
-      const hints: HTMLElement[] = [];
-      const hint = (text: string, tone = '') => hints.push(el(`div.uxk-hint${tone ? '.is-' + tone : ''}`, text));
-      let key: HTMLButtonElement;
-      if (sel.donate) {
-        key = mainKey(st === 'locked' ? t('まだ寄付できない', 'Not open yet') : T.donateLabel(s), () => tryDonate(), st === 'open', st !== 'open' && !(only && st !== 'locked'));
-        if (st === 'locked') hints.push(need(false, T.DONATE_NEED()));
-        else if (st !== 'poor') hint(t(`寄付した回数 ${K.donations(s)}（押すたびに額が上がる）・パネルを 2 度押ししても寄付できます`, `${K.donations(s)} donations so far (each costs more) · double-tap the panel to donate too`));
-      } else {
-        const label =
-          st === 'done'
-            ? research && !sel.inf && !(K.r2Panel(sel) && !only && lv < mx)
-              ? K.carriedRp(s, sel.id)
-                ? t('研究済み（引き継ぎ）', 'Researched (carried over)')
-                : t('研究済み', 'Researched')
-              : only
-                ? t('開放済み', 'Unlocked')
-                : lv >= mx
-                  ? t('最大レベル', 'Max level')
-                  : t(`Lv ${lv + 1} に上げる ${T.nextPrice(s, sel)}`, `Level up to ${lv + 1} · ${T.nextPrice(s, sel)}`)
-            : tr
-              ? t(`修行中（あと ${tr.left} 日）`, `Training (${tr.left} d left)`)
-              : st === 'ring' || st === 'sealed'
-                ? t('まだ開いていない', 'Not open yet')
-                : st === 'soon'
-                  ? t('準備中', 'Coming soon')
-                  : st === 'locked'
-                    ? t('まだ開放できない', 'Locked')
-                    : T.learnLabel(sel);
-        const on = st === 'open' || (levelable && T.canLevel(s, sel));
-        // チュートリアル中のほかのパネルは、押せるがマインちゃんが止める
-        const off = levelable ? !T.canLevel(s, sel) : st !== 'open' && !(only && sel.id !== only && st !== 'done');
-        key = mainKey(label, () => (st === 'done' ? tryLevel(sel) : tryLearn(sel)), on, off);
-        if (sel.big && on) key.classList.add('is-dust');
-        if (levelable && T.canLevel(s, sel)) hint(t('取ったパネルを 2 度押ししても上げられます', 'Double-tap an unlocked panel to level it up too'));
-        if (st === 'open') hint(research ? t('パネルを 2 度押ししても研究できます', 'Double-tap a panel to research it too') : t('パネルを 2 度押ししても開放できます', 'Double-tap a panel to unlock it too'));
-      }
       if (sh) {
-        gap = uxpGap(sh.have, sh.cost, { unit: sh.unit, hint: sh.hint });
+        gap = uxpGap(sh.have, sh.cost, { unit: sh.unit, hint: '' });
         gap.el.classList.add('uxk-gap');
       }
-      const stamp = uxpStamp(stampWord || stateWord(st, research), { kind: 'good' });
+      const info = boardCard(s, sel, st);
+      const stamp = uxpStamp(stampWord || stateWord(st, K.isResearch(sel)), { kind: 'good' });
       stamp.el.classList.add('uxk-stamp');
-      const acts = el('div.uxk-acts', key);
-      // まだ取れないパネル：「ここまで進める」（目標は 1 つ。別のパネルを選ぶと置き換わる）。目標のパネルなら「目標を外す」
-      if (!sel.donate && !only && st !== 'done' && st !== 'open' && K.goalable(s, sel) && st !== 'training') {
-        const isGoal = s.flags.goal === sel.id;
-        acts.append(
-          uxKey([lite('target'), el('b', isGoal ? t('目標を外す', 'Clear goal') : t('ここまで進める', 'Research up to here'))], () => {
-            K.setGoal(s, isGoal ? null : sel.id);
-            ctx.save();
-            if (!isGoal) ctx.toast(t(`目標：「${sel.name}」。RP とお金が入るたびに、道の順に自動で取ります`, `Goal: ${sel.name}. Panels on the way unlock automatically as RP and funds come in`));
-            uxSfx(isGoal ? 'toggle' : 'confirm', isGoal ? { step: 0 } : undefined);
-            K.after(ctx);
-          }, { ico: null, cls: `uxk-goalkey${isGoal ? ' is-set' : ''}` }),
-        );
-      }
       info.querySelector('.uxk-dhead')?.append(stamp.el);
-      kids.push(info, gap?.el ?? null, ...hints, acts);
+      kids.push(info, gap?.el ?? null, el('div.uxk-acts', key, moreKey(() => openPanelInfo(S(), sel))));
       if (stampWord) {
         const w = stampWord;
         stampWord = '';
         if (w && !isCalm()) later(420, () => stamp.el.isConnected && stamp.hit(board));
         else stamp.show();
-        info.querySelector('.uxk-state')?.classList.add('is-gone');
       }
-      // スマホの板は小さく（名前・区分・足りないぶんとキー）。上に引くか「くわしく」で全部（チュートリアルのあいだは今までどおり全部）
-      if (phone && !only) {
-        // 小さな板でも、止めている理由の 1 行めは出す
-        info.querySelector('.uxk-need.is-ng, .uxk-conds:not(.is-ok)')?.classList.add('uxk-keep');
-        board.classList.add('is-mini');
-        board.classList.toggle('is-more', more);
-        const mb = uxKey(more ? t('とじる', 'Less') : t('くわしく', 'More'), () => {
-          more = !more;
-          uxSfx('toggle', { step: more ? 1 : 0 });
-          drawBoard(S());
-          measure();
-          placeZoom();
-        }, { ico: more ? 'down' : 'up', cls: 'uxk-more' });
-        kids.unshift(mb);
-      }
-    } else if (sealed) kids.push(el('p.uxk-legend', t('真ん中の本社を押して、開放しましょう。開放すると、11 の部門の枝が広がります。', 'Tap HQ in the middle to unlock it. Branches for the 11 departments will spread out.')));
-    else if (!phone || only) kids.push(legend());
-    else board.hidden = true;
+    } else if (sealed || (phone && !only)) board.hidden = true;
+    else kids.push(legend());
     board.replaceChildren(...kids.filter((x): x is HTMLElement => !!x));
   }
   /** 見分け方（形・ランプ・線）。色だけに頼らない */
@@ -1390,19 +1353,14 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
       it(lite('lock', '#97a1cf'), t('手前がまだ', 'Locked')),
     );
   }
-  // 上に引くと広げる・下に引くと閉じる（スマホの小さな板）
+  // 下の札を上に引くと、説明の窓（くわしく）を開く
   let boardY: number | null = null;
   board.addEventListener('pointerdown', (e) => (boardY = e.clientY));
   board.addEventListener('pointerup', (e) => {
-    if (boardY == null || !board.classList.contains('is-mini')) return;
+    if (boardY == null || !V.sel) return;
     const dy = e.clientY - boardY;
     boardY = null;
-    if ((dy < -28 && !more) || (dy > 28 && more)) {
-      more = dy < 0;
-      drawBoard(S());
-      measure();
-      placeZoom();
-    }
+    if (dy < -28) boardMore?.();
   });
 
   // ---- PC：パネルにマウスを乗せると、くわしい説明と、つながり
@@ -1575,12 +1533,12 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     zk('left', t('右の列へ', 'Next column'), () => sendCol(1), 'uxk-zkey-col uxk-flip'),
     zk('plus', t('拡大', 'Zoom in'), () => stepZoom(1)),
     zk('minus', t('縮小', 'Zoom out'), () => stepZoom(-1)),
-    uxKey([lite('fit'), el('b', t('全体', 'All'))], () => {
+    uxKey([lite('fit')], () => {
       // 「全体」：閉じた帯も含めて、木の全部が 1 画面に収まる大きさ。選んでいたパネルは外す（下の板が短くなり、木が隠れない）
       V.zoom = T.ALL;
       if (V.sel) select(null, false);
       place();
-    }, { ico: null, cls: 'uxk-zkey uxk-zkey-all' }),
+    }, { ico: null, cls: 'uxk-zkey uxk-zkey-all', attrs: { title: t('全体', 'All'), 'aria-label': t('全体', 'All') } }),
   );
 
   // ---------------------------------------------------------------- 帯が開く演出（終わるまで操作を受けない。最後にマインちゃんの一言と「OK」）
@@ -1736,7 +1694,9 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
       const hid = hidden(hd.d);
       const st = deptStat(s, hd.d);
       setText(hd.tx, hid ? '?' : `${d.short} ${K.deptLevel(s, hd.d)}`);
-      setText(hd.n, hid ? '' : `${st.got}/${st.all}`);
+      // 束 R（R6b）：取った数は縦の計器だけで見せる（字は読み上げと札の title に）
+      setText(hd.n, '');
+      hd.el.title = hid ? '' : `${st.got}/${st.all}`;
       hd.fill.style.transform = `scaleY(${st.all ? Math.round((st.got / st.all) * 20) / 20 : 0})`;
       const locked = !K.deptOpen(s, hd.d) && !hid;
       hd.lock.hidden = !locked;
