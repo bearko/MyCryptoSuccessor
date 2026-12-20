@@ -38,7 +38,7 @@ describe('並べ方とたたみ方（foldOrder）', () => {
     expect(r2.order.slice(0, r2.shown)).toContain(4);
   });
   it('手を打つ物が無いときの 1 行', () => {
-    expect(CALM()).toBe('いまは手を打つ所がありません');
+    expect(CALM()).toBe('いま打つ手は無い');
   });
 });
 

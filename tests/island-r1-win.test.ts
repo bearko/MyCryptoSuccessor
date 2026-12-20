@@ -3,7 +3,7 @@
 // CSS は html.is-uxc の内側・角なし・日本語 16px 以上・押せる物 44px 以上（行は 48px）・字の後ろに模様を敷かない。
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FACTS_MAX, INFO_IN_MS, INFO_LINES_MAX, INFO_LINE_MAX, INFO_OUT_MS, INFO_SIDE_AT, infoLineIssues, keepVisible, sidePlace } from '../src/island/uix/win';
+import { FACTS_MAX, INFO_IN_MS, INFO_LINES_MAX, INFO_LINE_MAX, INFO_OUT_MS, INFO_SIDE_AT, infoLineIssues, keepVisible, sideFits, sidePlace } from '../src/island/uix/win';
 import { TROPHIES } from '../src/island/p1/trophy';
 
 const src = (f: string) => readFileSync(new URL(`../src/island/${f}`, import.meta.url), 'utf8');
@@ -52,6 +52,19 @@ describe('置き場所（DOM なしの芯）', () => {
     expect(sidePlace({ left: 360, right: 1100 }, 1280)).toEqual({ left: 8, width: 344 });
     // 左も 320px に足りなければ、今までどおり右端に重ねる
     expect(sidePlace({ left: 300, right: 1100 }, 1280)).toEqual({ left: 872, width: 400 });
+  });
+  it('PC：右にも左にも窓の幅ぶん（320px）の空きが無ければ、横に置かず下から出す（一覧の数字を隠さない）', () => {
+    expect(sideFits({ left: 50, right: 810 }, 1280)).toBe(true);
+    expect(sideFits({ left: 500, right: 1100 }, 1280)).toBe(true);
+    // 札が広い画面（進出の確かめ・担当の任命・お店）：左右とも 320px に足りない → 下から
+    expect(sideFits({ left: 204, right: 960 }, 1280)).toBe(false);
+    expect(sideFits({ left: 300, right: 1100 }, 1280)).toBe(false);
+    // 一覧の板が見つからないときは、今までどおり横
+    expect(sideFits(null, 1280)).toBe(true);
+    // スマホの幅は、いつも下から
+    expect(sideFits({ left: 0, right: 0 }, 800)).toBe(false);
+    // 置き場所を決める前に、横に置けるかを見る
+    expect(WIN).toContain('const side = typeof innerWidth === \'number\' && sideFits(');
   });
   it('スマホ：選んだ行が説明の窓に隠れるときだけ、隠れない所まで一覧を送る', () => {
     expect(keepVisible(300, 500)).toBe(0);

@@ -24,15 +24,15 @@ export function surplusView(s: P1State, host: { build: () => void; after: () => 
   const big = bigCost();
   const v: SurplusView = {
     spare: g(spare),
-    why: t(`手元に 3 か月ぶんの費用（${g(monthlyCost(s) * SURPLUS.months)}）と、いちばん高い次の一手（${g(next)}）を残した、その先の分です`, `What’s left after keeping 3 months of costs (${g(monthlyCost(s) * SURPLUS.months)}) and the priciest next move (${g(next)})`),
+    why: t(`費用 3 か月ぶん ${g(monthlyCost(s) * SURPLUS.months)} と次の一手 ${g(next)} を残した分。`, `Left after 3 months of costs (${g(monthlyCost(s) * SURPLUS.months)}) and the next move (${g(next)}).`),
     rnd: {
       label: t(`寄付する ${g(dc)} → +${DIG_BALANCE.buyRp.rp} RP`, `Donate ${g(dc)} → +${DIG_BALANCE.buyRp.rp} RP`),
       ok: lock == null && dc <= Math.max(spare, 0),
-      note: lock === 'closed' || lock === 'hidden' ? t('研究への寄付は、まだ開いていません', 'Research donations aren’t open yet') : t('研究ポイントは、パネルと発掘の深い層に使えます。寄付のたびに値段が上がります', 'RP goes to panels and deeper digs. Each donation costs a little more'),
+      note: lock === 'closed' || lock === 'hidden' ? t('研究への寄付はまだ開いていない。', 'Research donations aren’t open yet.') : t('寄付のたびに値段が上がる。', 'Each donation costs a little more.'),
     },
     towns: towns.map((x) => ({ name: sectorDef(x.id).name, short: t(`直しきるまで あと ${g(x.short)}`, `${g(x.short)} to finish`), label: t(`出資する ${g(Math.min(x.short, spare))}`, `Fund ${g(Math.min(x.short, spare))}`), ok: spare > 0 })),
-    townNote: towns.length ? t('分けてから、進む。置いてきた町が直るほど、その町からの上がりと、都での援軍が増えます', 'Share first, then move on. The more a town is rebuilt, the more it earns you — and the more help it sends at the capital') : t('任せている被災した町がありません（ランドマップで、置いてきた町の復興を任せると出資できます）', 'No rebuilding town is in someone’s hands yet (assign one on the land map to fund it)'),
-    big: { label: t('建築の「大型施設」を開く', 'Open Build: Large sites'), note: big != null ? t(`百貨店・港のような、町の形を変える建物（${g(big)} から）`, `Department stores, harbors — buildings that reshape the town (from ${g(big)})`) : t('町の形を変える建物', 'Buildings that reshape the town') },
+    townNote: towns.length ? t('町が直るほど、上がりと都での援軍が増える。', 'The more a town is rebuilt, the more it earns and helps at the capital.') : t('復興を任せた町が無い。ランドマップで任せる。', 'No town’s recovery is assigned yet. Assign one on the land map.'),
+    big: { label: t('建築の「大型施設」を開く', 'Open Build: Large sites'), note: big != null ? t(`町の形を変える建物。${g(big)} から。`, `Buildings that reshape the town, from ${g(big)}.`) : t('町の形を変える建物。', 'Buildings that reshape the town.') },
     pct: s.flags.surplusPct ?? 0,
     steps: SURPLUS_STEPS,
     donate: () => {

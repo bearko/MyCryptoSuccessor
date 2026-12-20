@@ -50,7 +50,7 @@ describe('切り替え：入のときだけ新しい画面に分かれる（切�
     expect(MAIN).not.toContain("const tabs = h('div', 'isl-bcats');");
     // 任せる画面（UIX3d の deleg.ts）のセクター長の節・ランドマップ（UIX3w の land.ts）の箱
     expect(src('uix/screens/deleg.ts')).toContain('if (uxr.sectorHeads) {\n    body.append(uxr.sectorHeads(s));\n    return;\n  }');
-    expect(src('uix/screens/land.ts')).toContain('box.append(mb.dataset.uxr ? mb : legacyBox(mb));');
+    expect(src('uix/screens/land.ts')).toContain('info.body.append(mb.dataset.uxr ? mb : legacyBox(mb));');
     const boot = src('uix/screens/r-boot.ts');
     for (const k of ['managerBox', 'reviveBox', 'delegate', 'sectorHeads', 'missions', 'build', 'settings']) expect(boot, k).toMatch(new RegExp(`uxr\\.${k} = \\w+;`));
   });
@@ -115,11 +115,11 @@ describe('セクター長の箱・復興の箱・復興を任せる', () => {
     expect(S).toContain('if (R.setSectorHead(s, id, hero)) ctx.toast(');
   });
   it('復興：進み（直した数 / 全部）・支援金の残り・使った額・担当・尽きた・説明 3 つ・主のキー（今と同じ字）', () => {
-    for (const x of ["t('支援金の残り'", "t('使った額'", "t('支援金が尽きた'", "t('担当なし'", 'R.revivePerMonth(st.stats)', 'R.RESET.delegate.costMul', "t('ヒーローに復興支援金を送ると", "t('お題と出土品は手で掘ろう", "t('支援金を送る・担当を替える'", "t('復興を任せる'"]) expect(S).toContain(x);
+    for (const x of ["t('支援金の残り'", "t('使った額'", "t('支援金が尽きた'", "t('担当なし'", 'R.revivePerMonth(st.stats)', 'R.RESET.delegate.costMul', "t('ヒーローに支援金を送ると", "t('お題と出土品は手で掘る", "t('支援金を送る・担当を替える'", "t('復興を任せる'"]) expect(S).toContain(x);
     expect(S).toMatch(/uxKey\(keyLabel\('hammer', label\), \(\) => R\.openDelegate\(ctx, id\), \{ kind: 'main'/);
   });
   it('復興を任せる：担当（1 か月に N 軒・伸びる）・ヒーローを選ぶ（選ぶ引き出し）・支援金 3 つ（N 軒ぶんの見込み・足りなければ「あと N G」）・送ると今と同じ関数', () => {
-    for (const x of ["t('ヒーローを選ぶ'", 'R.pickHero(ctx.root, s, {', "task: 'manager'", "t('復興の担当は、毎月 能力値が大きく伸びる", 'R.fundsOf(d.tier)', "t(`${a.n} 軒ぶんの見込み`", 'uxpGap(s.money, a.v)', 'R.delegate(s, id, hero, a.v)', 'R.openLand(ctx);', 'ctx.delegated?.(id);', "t('自動でやってくれるのは"]) expect(S).toContain(x);
+    for (const x of ["t('ヒーローを選ぶ'", 'R.pickHero(ctx.root, s, {', "task: 'manager'", "t('復興の担当は毎月 能力値 2 つが", 'R.fundsOf(d.tier)', "t(`${a.n} 軒ぶんの見込み`", 'uxpGap(s.money, a.v)', 'R.delegate(s, id, hero, a.v)', 'R.openLand(ctx);', 'ctx.delegated?.(id);', "t('お題と出土品は自分で掘る"]) expect(S).toContain(x);
     // 足りないときは責めない（押すと目盛りが進む）
     expect(S).toMatch(/if \(a\.e === 'money' \|\| s\.money < a\.v\) \{\n\s+gap\.nudge\(\);/);
   });
