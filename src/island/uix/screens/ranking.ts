@@ -34,9 +34,9 @@ export function rankMove(rank: number | null, prev: number | null): RankMove {
 export function moveWord(m: RankMove, prev: number | null): string {
   switch (m) {
     case 'up':
-      return t(`先月 ${prev} 位`, `Up from #${prev}`);
+      return t(`${prev} 位から上がった`, `Up from #${prev}`);
     case 'down':
-      return t(`先月 ${prev} 位`, `Down from #${prev}`);
+      return t(`${prev} 位から下がった`, `Down from #${prev}`);
     case 'keep':
       return t('キープ', `Held #${prev}`);
     case 'new':

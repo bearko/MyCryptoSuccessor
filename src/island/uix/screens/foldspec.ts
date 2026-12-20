@@ -228,7 +228,6 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
       return h ? txt(h) : null;
     },
   },
-  inbox: { notes: NOTE, lists: [{ item: '.uxb-list > .uxb-inq, .uxb-list > .uxp-card', keep: 3 }] },
   sat: { notes: NOTE },
   notes: {
     notes: NOTE,

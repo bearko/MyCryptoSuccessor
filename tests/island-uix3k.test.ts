@@ -283,8 +283,8 @@ describe('企業ランキング', () => {
     expect(rankMove(4, null)).toBe('new');
     expect(rankMove(null, null)).toBe('est');
     // 色だけに頼らない：言葉が付く
-    expect(moveWord('up', 3)).toContain('ランクアップ');
-    expect(moveWord('down', 1)).toContain('ランクダウン');
+    expect(moveWord('up', 3)).toContain('上がった');
+    expect(moveWord('down', 1)).toContain('下がった');
   });
   it('動きを減らす：めくり・行の打ち込み・棒の伸びをせず、すぐ出る', () => {
     expect(RK).toContain('const flip = first && !isCalm()');

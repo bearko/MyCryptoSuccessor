@@ -61,7 +61,8 @@ describe('R1-05：下の帯の「経営企画」で、サブタブの行が見�
 describe('R7-02：DOM の append に null を渡さない（字の「null」が出る）', () => {
   it('企業ランキングのエリアの知らせは、あるときだけ足す', () => {
     const R = src('uix/screens/ranking.ts');
-    expect(R).toContain('...(alerts.childElementCount ? [alerts] : []), r.el);');
+    // 束 R（R6a）：知らせは行（反撃・セール）になった。あるときだけ一覧を足す
+    expect(R).toContain('...(alertRows.length ? [uxRows(alertRows, { cls: \'uxk-rk-alerts\' })] : []), r.el);');
   });
   it('企業ランキングに「null!」で DOM へ渡す所が無い', () => {
     expect(src('uix/screens/ranking.ts')).not.toContain('null!');
