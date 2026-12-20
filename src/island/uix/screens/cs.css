@@ -278,3 +278,13 @@ html.is-uxc #isl-ui .uxb-fore-top {
   gap: 10px;
   margin-bottom: 4px;
 }
+/* 広報の頭（束 R・R6a）：企業の格の星と名前・「？」 */
+html.is-uxc #isl-ui .uxb-grade.uxb-pr-top {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+html.is-uxc #isl-ui .uxb-pr-top > .ux-key {
+  margin-left: auto;
+}

@@ -10,11 +10,11 @@ import { later } from '../loop';
 import { uxKey, uxLamp, uxMeter, uxTape } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
-import { uxpCard, uxpGap, uxpPrice, uxpRank, uxpRow, uxpSelect, uxpStamp, uxpStat } from '../sparts';
-import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
+import { uxpCard, uxpGap, uxpPrice, uxpRank, uxpSelect, uxpStamp } from '../sparts';
+import { openInfo, uxFacts, uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { B } from './b-deps';
 import { bDim, bIcon, bInk } from './b-icons';
-import { bEmpty, bHead, dim, done, fold, histBars, key, noEmoji, num, payFx, put, sheet, stampLater, state } from './b-kit';
+import { bEmpty, bHead, done, histBars, key, noEmoji, num, payFx, put, sheet, stampLater, state } from './b-kit';
 import './cs.css';
 import type { Inquiry } from '../../p1/cs';
 import type { CsHooks } from '../../p1/csui';
@@ -40,95 +40,6 @@ export function firstReply(fit: ReplyKind, locked: (r: ReplyKind) => boolean): R
 export const REPLY_DONE_MS = 900;
 /** 企業の格の星（いまの段まで点く） */
 export const gradeStars = (g: number, n: number) => Array.from({ length: n }, (_x, k) => k < g);
-
-// ---------------------------------------------------------------- 共通：炎上の札・満足度の計器・奥義の予告
-
-/** 炎上のおそれ・炎上中の札（問い合わせ・満足度・広報の上。手を打つキーつき）。今の目印 data-focus＝flame・flame-warn */
-function flameCard(ctx: Ctx, s: P1State, hooks: CsHooks): HTMLElement | null {
-  const C = s.cs;
-  if (!C || (!C.warn && !C.flame)) return null;
-  if (C.flame) {
-    const F = C.flame;
-    const heat = uxMeter(F.heat);
-    heat.el.classList.add('is-full');
-    const lock = B.putLock(s);
-    const cost = B.putCost(s);
-    const gap = uxpGap(s.money, cost);
-    if (lock !== 'money') gap.el.hidden = true;
-    const out = uxpStamp(t('発表済', 'Announced'));
-    const box = el(
-      'div.uxb-flame.is-fire',
-      { 'data-focus': 'flame' },
-      el('div.uxb-flame-head', uxLamp('bad', true, true), bIcon('fire', { scale: 2 }), el('b', t('炎上中', 'Backlash in progress')), out.el),
-      el('p', F.cause === 'out' ? t('品切れが続いたことが、町じゅうのうわさになっています。', 'Word of repeated sell-outs is all over town.') : t('問い合わせを放っておいたことが、町じゅうのうわさになっています。', 'Word that you ignored customers is all over town.')),
-      el('div.uxb-field.is-row', el('span.uxb-field-k', t('熱さ', 'Heat')), heat.el, el('span.uxb-field-v', el('span', t(`来店 −${pct(B.FLAME.hit * F.heat)}`, `Visits −${pct(B.FLAME.hit * F.heat)}`)))),
-      dim(t(`月の締めごとに熱さが ${pct(1 / B.FLAME.months)} ずつ下がり、${B.FLAME.months} か月でおさまります。下げたブランド力（−${F.lost}）は熱さに合わせて戻ります。合う返事 1 件で熱さ −${pct(B.FLAME.reply)}。`, `Heat drops ${pct(1 / B.FLAME.months)} each close and is gone in ${B.FLAME.months} months. The lost brand (−${F.lost}) returns as it cools. Each fitting reply cuts heat ${pct(B.FLAME.reply)}.`)),
-    );
-    const go = uxKey(
-      el('span.uxb-order-l', el('b', t(`火消し（熱さ −${pct(B.putPower(s))}）`, `Damage control (heat −${pct(B.putPower(s))})`)), num(`${B.fmt(cost)} G`)),
-      () => {
-        if (B.putLock(ctx.s()) === 'money') return gap.nudge();
-        if (B.putOut(ctx.s()) != null) return uxSfx('deny');
-        ctx.toast(t('釈明と対策を発表した。炎上の熱さが下がった', 'You announced an explanation and a fix. The heat is down'));
-        payFx(box);
-        out.hit(box);
-        stampLater(() => done(ctx), 700);
-      },
-      { kind: lock ? '' : 'main', disabled: lock === 'cool', strong: true, cls: 'uxb-wide' },
-    );
-    put(box, go, gap.el, lock === 'cool' ? dim(bDim('hour'), t(`次の火消しまで あと ${Math.max(0, (F.cool ?? 0) - s.day)} 日`, `Next damage control in ${Math.max(0, (F.cool ?? 0) - s.day)} days`)) : null, hooks.inbox ? key(t('問い合わせに返事をする', 'Answer inquiries'), () => hooks.inbox!(), { ico: 'next', cls: 'uxb-wide' }) : null);
-    return box;
-  }
-  const W = C.warn!;
-  const cost = B.noticeCost(s);
-  const gap = uxpGap(s.money, cost);
-  const ok = uxpStamp(t('告知済', 'Posted'));
-  if (W.done) ok.show();
-  const box = el(
-    `div.uxb-flame.${W.done ? 'is-done' : 'is-warn'}`,
-    { 'data-focus': 'flame-warn' },
-    el('div.uxb-flame-head', uxLamp(W.done ? 'good' : '', true, !W.done), bIcon(W.done ? 'check' : 'warn', { scale: 2 }), el('b', W.done ? t('炎上のおそれ（手を打った）', 'Backlash risk (handled)') : t('炎上のおそれ', 'Backlash risk')), ok.el),
-    el(
-      'p',
-      W.cause === 'out'
-        ? t(`先月は主力商品の品切れが ${B.FLAME.outDays} 日以上ありました。今月も続くと炎上します。`, `Your main product was sold out ${B.FLAME.outDays}+ days last month. If it happens again this month, a backlash follows.`)
-        : t(`先月は期限切れの問い合わせが ${B.FLAME.ignored} 件以上ありました。今月も続くと炎上します。`, `${B.FLAME.ignored}+ inquiries expired last month. If it happens again this month, a backlash follows.`),
-    ),
-  );
-  if (W.done) box.append(el('span.uxb-gain', bIcon('check', { color: '#36e08b', scale: 1 }), t('お詫びの告知を出しました。この予告からは炎上しません。', 'You posted an apology. This warning will not turn into a backlash.')));
-  else
-    put(
-      box,
-      dim(W.cause === 'out' ? t('手の打ち方：今月の品切れを減らす（作る・運ぶ・品出しを増やす）か、お詫びの告知を出す。', 'Fix it: cut sell-outs this month (make, haul, shelve more) or post an apology.') : t('手の打ち方：受け箱の問い合わせに返事をするか、お詫びの告知を出す。', 'Fix it: answer the inquiries in your inbox or post an apology.')),
-      uxKey(
-        el('span.uxb-order-l', el('b', t('お詫びの告知', 'Post an apology')), num(`${B.fmt(cost)} G`)),
-        () => {
-          if (ctx.s().money < cost) return gap.nudge();
-          if (B.apologize(ctx.s()) != null) return uxSfx('deny');
-          ctx.toast(t('お詫びの告知を出した。炎上のおそれがおさまった', 'Apology posted. The backlash risk has passed'));
-          payFx(box);
-          ok.hit(box);
-          stampLater(() => done(ctx), 700);
-        },
-        { kind: s.money < cost ? '' : 'main', strong: true, cls: 'uxb-wide' },
-      ),
-      gap.el,
-    );
-  return box;
-}
-/** 満足度の計器（桁が回る・目盛り・来店への効き目）。big：満足度の画面の大きい形 */
-function satGauge(s: P1State, big: boolean): HTMLElement {
-  const v = B.satOf(s);
-  const tone = satTone(v);
-  const m = uxMeter(v / 100, tone === 'good' ? 'good' : '');
-  m.el.classList.toggle('is-full', tone === 'bad');
-  const rep = (B.repeatMul(s) - 1) * 100;
-  const stat = uxpStat(t('顧客満足度', 'Satisfaction'), v, { key: 'b.cs.sat', digits: 3, size: big ? 'l' : '', tone: tone === 'good' ? 'good' : tone === 'bad' ? 'bad' : 'amber', ico: 'star', plus: true, note: big ? t(`はじめ ${B.CS.start}・0〜100`, `Start ${B.CS.start} · 0–100`) : undefined });
-  return el('div.uxb-sat', { 'data-focus': 'cs-sat' }, el('div.uxp-stats', stat.el, el('div.uxb-sat-side', state(tone === 'bad' ? 'bad' : tone, satSay(v)), el(`span.uxb-sat-visit${rep >= 0 ? '.is-up' : '.is-down'}`, bIcon(rep >= 0 ? 'up' : 'down', { color: rep >= 0 ? '#36e08b' : '#ff5964', scale: 1 }), t(`来店 ${signed1(rep)}%`, `Visits ${signed1(rep)}%`)))), m.el);
-}
-/** 奥義と掛け合わせ（予告）：折りたたみ */
-const mastery = (lines: string[], cross?: string) => fold(t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), (box) => box.append(el('ul.uxb-ul', [...lines, ...(cross ? cross.split('\n') : [])].map((x) => el('li', noEmoji(x))))), { ico: 'star' }).el;
-const ul = (lines: string[]) => el('ul.uxb-ul', lines.map((x) => el('li', x)));
 
 // ---------------------------------------------------------------- 炎上の行（束 R・R6a：押すと、わけと手を打つキーの説明の窓）
 
@@ -348,54 +259,72 @@ export function openInboxUx(ctx: Ctx, hooks: CsHooks = {}) {
 
 // ---------------------------------------------------------------- 顧客満足度
 
+/**
+ * 束 R（R6a）：1 段目＝要点（満足度と様子）と「？」（上がるとき・下がるとき）・炎上の行・行（来店・ブランド力・推移・調査・奥義の予告）・
+ * 問い合わせへのキー。2 段目＝推移の縦の棒・調査の見込み・奥義の文
+ */
 export function openSatUx(ctx: Ctx, hooks: CsHooks = {}) {
   sheet(ctx, t('顧客満足度', 'Customer satisfaction'), null, 'uxb-satpage', (host, s) => {
     const v = B.satOf(s);
     const C = B.csOf(s);
+    const tone = satTone(v);
+    const info = (row: HTMLElement, o: Omit<Parameters<typeof uxInfo>[0], 'from'>) => uxInfo({ cls: 'is-tall', ...o, from: row });
+    const how = [
+      t(`合う返事 +${B.CS.good}（合わない +${B.CS.ok}）・期限切れ −${Math.abs(B.CS.ignore)}／件。`, `Fitting reply +${B.CS.good} (others +${B.CS.ok}); expired −${Math.abs(B.CS.ignore)} each.`),
+      t(`月の締めごとに ${B.CS.start} へ ${pct(B.CS.drift)} ずつ戻る。`, `Each close it drifts ${pct(B.CS.drift)} back toward ${B.CS.start}.`),
+      t(`Uncommon からの町の来店が、100 で +${pct(B.CS.up)}・0 で −${pct(B.CS.down)}。`, `Visits in Uncommon+ towns: +${pct(B.CS.up)} at 100, −${pct(B.CS.down)} at 0.`),
+      t(`${B.CS.brandHi} 以上で月にブランド力 +1、${B.CS.brandLo} 以下で −1。`, `Brand +1/month at ${B.CS.brandHi}+, −1 at ${B.CS.brandLo} or less.`),
+      t(`品切れ ${B.FLAME.outDays} 日以上・期限切れ ${B.FLAME.ignored} 件以上の月が 2 か月続くと炎上（1 か月目に予告）。`, `${B.FLAME.outDays}+ sell-out days or ${B.FLAME.ignored}+ expired inquiries two months running cause a backlash (warned first).`),
+    ];
     put(
       host,
-      flameCard(ctx, s, hooks),
-      satGauge(s, true),
-      uxpRow(t('来店（リピーター）', 'Visits (regulars)'), B.csOn(s) ? `${signed1((B.repeatMul(s) - 1) * 100)}%` : t('Common の町では効かない', 'No effect in Common towns'), { ico: 'walk', tone: B.csOn(s) ? (B.repeatMul(s) >= 1 ? 'good' : 'bad') : 'dim' }),
-      s.cs?.flame ? uxpRow(t('炎上', 'Backlash'), `${signed1((B.visitMul(s) / B.repeatMul(s) - 1) * 100)}%`, { ico: 'fire', tone: 'bad' }) : null,
-      uxpRow(t('ブランド力（月の締め）', 'Brand (monthly close)'), v >= B.CS.brandHi ? '+1' : v <= B.CS.brandLo ? '−1' : '±0', { ico: 'star', tone: v >= B.CS.brandHi ? 'good' : v <= B.CS.brandLo ? 'bad' : 'dim' }),
+      el(
+        'div.uxb-cs-top',
+        { 'data-focus': 'cs-sat' },
+        el('span.uxb-cs-k', t('満足度', 'Satisfaction')),
+        num(String(Math.round(v)), `uxb-cs-v.is-${tone || 'mid'}`),
+        state(tone === 'bad' ? 'bad' : tone, satSay(v)),
+        uxHelp(t('上がるとき・下がるとき', 'What moves it'), how),
+      ),
+    );
+    const rows: HTMLElement[] = [];
+    const flame = flameRow(ctx, s);
+    if (flame) rows.push(flame);
+    // 効き目（押して開く物は無いので、行ではなく数字の表）
+    host.append(
+      uxFacts([
+        [t('来店（リピーター）', 'Visits (regulars)'), B.csOn(s) ? `${signed1((B.repeatMul(s) - 1) * 100)}%` : t('効かない', 'No effect')],
+        ...(s.cs?.flame ? [[t('炎上', 'Backlash'), `${signed1((B.visitMul(s) / B.repeatMul(s) - 1) * 100)}%`] as [string, string]] : []),
+        [t('ブランド力（月の締め）', 'Brand (monthly close)'), v >= B.CS.brandHi ? '+1' : v <= B.CS.brandLo ? '−1' : '±0'],
+      ]),
     );
     const hist = B.satHist(s.reports);
     if (hist.length) {
       const d = hist.length >= 2 ? hist[hist.length - 1].v - hist[hist.length - 2].v : 0;
-      put(
-        host,
-        bHead(t('月の締めの顧客満足度', 'Satisfaction at each close'), { ico: 'bars' }),
-        hist.length >= 2 ? el(`span.uxb-gain${d >= 0 ? '' : '.is-wait'}`, bIcon(d >= 0 ? 'up' : 'down', { color: d >= 0 ? '#36e08b' : '#ffb81f', scale: 1 }), t(`先月から ${d >= 0 ? '+' : '−'}${Math.abs(d)}`, `${d >= 0 ? '+' : '−'}${Math.abs(d)} since last month`)) : null,
-        histBars(hist.map((x, k) => ({ label: B.monLab(x.month), value: x.v, kind: k === hist.length - 1 ? 'main' : x.v <= B.CS.brandLo ? 'bad' : x.v >= B.CS.brandHi ? 'good' : '', text: String(Math.round(x.v)) })), { max: 100, height: 132 }),
-        dim(t(`${B.CS.brandHi} 以上（緑）で月にブランド力 +1、${B.CS.brandLo} 以下（赤）で −1。`, `Brand +1/month at ${B.CS.brandHi}+ (green), −1 at ${B.CS.brandLo} or less (red).`)),
+      rows.push(
+        uxRow({
+          ico: bIcon('bars', { scale: 2 }),
+          name: t('月の締めの満足度', 'At each close'),
+          value: hist.length >= 2 ? `${d >= 0 ? '+' : '−'}${Math.abs(d)}` : null,
+          attrs: { 'data-sat': 'hist' },
+          onPick: (row) =>
+            info(row, { ico: 'bars', title: t('月の締めの顧客満足度', 'Satisfaction at each close'), lines: [t(`${B.CS.brandHi} 以上（緑）でブランド力 +1、${B.CS.brandLo} 以下（赤）で −1。`, `Brand +1 at ${B.CS.brandHi}+ (green), −1 at ${B.CS.brandLo} or less (red).`)] }).body.append(
+              histBars(hist.map((x, k) => ({ label: B.monLab(x.month), value: x.v, kind: k === hist.length - 1 ? 'main' : x.v <= B.CS.brandLo ? 'bad' : x.v >= B.CS.brandHi ? 'good' : '', text: String(Math.round(x.v)) })), { max: 100, height: 132 }),
+            ),
+        }),
       );
     }
     if (s.skills.includes('cs_survey')) {
       const n = C.inbox.length;
       const good = Math.min(100, Math.round(v + n * B.CS.good * B.careMul(s) + (B.CS.start - (v + n * B.CS.good * B.careMul(s))) * B.CS.drift));
       const bad = Math.max(0, Math.round(v + n * B.CS.ignore + (B.CS.start - (v + n * B.CS.ignore)) * B.CS.drift));
-      host.append(el('span.uxb-gain', bIcon('list', { color: '#36e08b', scale: 1 }), t(`調査：受け箱の ${n} 件にすべて合う返事をすると、来月の締めでおよそ ${good}。放っておくと ${bad}。`, `Survey: answering all ${n} inquiries well puts next close near ${good}; ignoring them, ${bad}.`)));
+      rows.push(uxRow({ ico: bIcon('list', { scale: 2 }), name: t('調査', 'Survey'), value: good, onPick: (row) => info(row, { ico: 'list', title: t('調査', 'Survey'), facts: [[t(`${n} 件に合う返事`, `Answer all ${n}`), String(good)], [t('放っておく', 'Ignore'), String(bad)]] }) }));
     }
+    const ms = [...B.CS_MASTERY(), ...(B.CROSS_MKT_CS() ? B.CROSS_MKT_CS().split('\n') : [])].map((x) => noEmoji(x));
+    rows.push(uxRow({ ico: bIcon('lock', { scale: 2, color: '#97a1cf' }), name: t('奥義の予告', 'Masteries (preview)'), dim: true, onPick: (row) => info(row, { ico: 'lock', title: t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), lines: ms, long: true }) }));
+    host.append(uxRows(rows));
     if (hooks.inbox) host.append(key(t(`問い合わせ（${C.inbox.length} 件）`, `Inquiries (${C.inbox.length})`), () => hooks.inbox!(), { kind: C.inbox.length ? 'main' : '', ico: 'next', cls: 'uxb-wide' }));
-    host.append(
-      fold(
-        t('上がるとき・下がるとき', 'What moves it'),
-        (box) =>
-          put(
-            box,
-            ul([
-              t(`問い合わせに合う返事：+${B.CS.good}（合わない返事 +${B.CS.ok}）・サポートセンターが受けた：+${Math.round(B.CS.good * B.CS.center.q * 10) / 10}`, `Fitting reply: +${B.CS.good} (others +${B.CS.ok}) · handled by the support center: +${Math.round(B.CS.good * B.CS.center.q * 10) / 10}`),
-              t(`期限切れ：−${Math.abs(B.CS.ignore)}／件。月の締めごとに、はじめの ${B.CS.start} へ ${pct(B.CS.drift)} ずつ戻る`, `Expired: −${Math.abs(B.CS.ignore)} each. Each close it drifts ${pct(B.CS.drift)} back toward ${B.CS.start}`),
-              t(`効き目：Uncommon 以上の町の来店が 100 で +${pct(B.CS.up)}・0 で −${pct(B.CS.down)}（満足度の調査で ×${B.CS.survey}）。${B.CS.brandHi} 以上で月にブランド力 +1、${B.CS.brandLo} 以下で −1`, `Effect: visits in Uncommon+ towns +${pct(B.CS.up)} at 100, −${pct(B.CS.down)} at 0 (×${B.CS.survey} with the survey). Brand +1/month at ${B.CS.brandHi}+, −1 at ${B.CS.brandLo} or less`),
-              t(`炎上：主力商品の品切れ ${B.FLAME.outDays} 日以上の月・期限切れ ${B.FLAME.ignored} 件以上の月が、手を打たずに 2 か月続くと起きる（1 か月目に予告）`, `Backlash: ${B.FLAME.outDays}+ sell-out days or ${B.FLAME.ignored}+ expired inquiries two months running, unless you act (warned after the first)`),
-            ]),
-            el('div.uxb-acts', hooks.skills ? key(t('カスタマーサポートのパネル', 'Customer Support panels'), () => hooks.skills!(), { ico: 'star', kind: 'weak' }) : null, hooks.pr ? key(t('広報（火消し）', 'PR (damage control)'), () => hooks.pr!(), { kind: 'weak' }) : null),
-          ),
-        { ico: 'info' },
-      ).el,
-      mastery(B.CS_MASTERY(), B.CROSS_MKT_CS()),
-    );
+    host.append(el('div.uxb-acts', hooks.skills ? key(t('CS のパネル', 'Support panels'), () => hooks.skills!(), { ico: 'star', kind: 'weak' }) : null, hooks.pr ? key(t('広報（火消し）', 'PR (damage control)'), () => hooks.pr!(), { kind: 'weak' }) : null));
   });
 }
 
@@ -487,67 +416,99 @@ export function openForecastUx(ctx: Ctx, hooks: { skills?: () => void; ads?: () 
 
 // ---------------------------------------------------------------- 広報と企業の格
 
+/**
+ * 束 R（R6a）：1 段目＝要点（企業の格：星と名前）と「？」（格の効き目）・次の格の行・炎上の行・発表できるニュースの行（いちばん上だけ行に「発表する」）・
+ * 奥義の予告。2 段目＝格の段と目盛り／ニュースの種類・ブランド力・費用と「発表する」
+ */
 export function openPrUx(ctx: Ctx, hooks: CsHooks = {}) {
   sheet(ctx, t('広報と企業の格', 'PR & standing'), null, 'uxb-pr', (host, s) => {
     const g = B.gradeOf(s);
     const nx = B.gradeNext(s);
     const names = B.GRADE_NAME();
     const stars = gradeStars(g, B.GRADE.at.length - 1);
-    const gm = uxMeter(nx ? Math.max(0, 1 - nx.need / Math.max(1, B.GRADE.at[Math.min(g + 1, B.GRADE.at.length - 1)] - B.GRADE.at[g])) : 1);
+    const info = (row: HTMLElement, o: Omit<Parameters<typeof uxInfo>[0], 'from'>) => uxInfo({ cls: 'is-tall', ...o, from: row });
     put(
       host,
       el(
-        'div.uxb-grade',
+        'div.uxb-grade.uxb-pr-top',
         { 'data-focus': 'mk-grade' },
-        el('span.uxb-jam-k', t('企業の格', 'Company standing')),
-        el('div.uxb-grade-name', el('span.uxb-stars', { role: 'img', 'aria-label': `${g}/${stars.length}` }, stars.map((on) => bIcon('star', on ? { color: '#ffb81f', hi: '#ffe394', lo: '#b8650d', scale: 2 } : { color: '#3a4266', hi: '#4a5486', lo: '#20253d', scale: 2 }))), el('b', B.gradeName(g))),
-        el('div.uxb-grade-steps', names.map((n, k) => el(`span.uxb-grade-step${k <= g ? '.is-on' : ''}${k === g ? '.is-now' : ''}`, uxLamp('', k <= g, k === g), el('b', n), el('span.uxb-dim', bDim('star'), num(B.GRADE.at[k]))))),
-        gm.el,
-        dim(nx ? t(`次の「${nx.name}」まで ブランド力 あと ${nx.need}（格に数えるブランド力 ${B.gradeBrand(s)}）`, `Next: “${nx.name}” — ${nx.need} more brand (counted brand ${B.gradeBrand(s)})`) : t('いちばん上の格です', 'Top standing')),
-        ul([t(`Rare の町の商圏で、自社の店の引き +${pct(B.gradeArea(s) - 1)}（段ごとに +${pct(B.GRADE.area)}）`, `Rare-town trade areas: your store pull +${pct(B.gradeArea(s) - 1)} (+${pct(B.GRADE.area)} per step)`), t(`雇える候補 +${B.gradeHire(s)} 人（地域の有名店で +1・世界ブランドで +2）`, `Hiring candidates +${B.gradeHire(s)} (Regional name +1, Global brand +2)`), t('カリスマ度（雇えるレアリティ）とは別の軸です。法務の契約への効き目は、法務の部門ができてから。', 'Separate from charisma (which rarities you can hire). Effects on legal contracts come with the Legal department.')]),
+        el('span.uxb-stars', { role: 'img', 'aria-label': `${g}/${stars.length}` }, stars.map((on) => bIcon('star', on ? { color: '#ffb81f', hi: '#ffe394', lo: '#b8650d', scale: 2 } : { color: '#3a4266', hi: '#4a5486', lo: '#20253d', scale: 2 }))),
+        el('b', B.gradeName(g)),
+        uxHelp(t('企業の格', 'Company standing'), [
+          t(`Rare の町の商圏で、自社の店の引き +${pct(B.gradeArea(s) - 1)}（段ごとに +${pct(B.GRADE.area)}）。`, `Rare-town trade areas: your store pull +${pct(B.gradeArea(s) - 1)} (+${pct(B.GRADE.area)} per step).`),
+          t(`雇える候補 +${B.gradeHire(s)} 人（地域の有名店で +1・世界ブランドで +2）。`, `Hiring candidates +${B.gradeHire(s)} (Regional name +1, Global brand +2).`),
+          t('カリスマ度（雇えるレアリティ）とは別の軸。', 'Separate from charisma (which rarities you can hire).'),
+          t(`ニュースは ${B.PR.keep} 日で古くなる（${B.PR.max} 件まで）。発表は ${B.PR.cool} 日に 1 回。`, `News goes stale after ${B.PR.keep} days (keeps ${B.PR.max}). One release every ${B.PR.cool} days.`),
+        ]),
       ),
-      flameCard(ctx, s, hooks),
     );
+    const rows: HTMLElement[] = [];
+    rows.push(
+      uxRow({
+        ico: bIcon('star', { scale: 2 }),
+        name: nx ? t(`次の格「${nx.name}」`, `Next: ${nx.name}`) : t('いちばん上の格', 'Top standing'),
+        value: nx ? t(`あと ${nx.need}`, `${nx.need} to go`) : null,
+        attrs: { 'data-pr': 'grade' },
+        onPick: (row) => {
+          const gm = uxMeter(nx ? Math.max(0, 1 - nx.need / Math.max(1, B.GRADE.at[Math.min(g + 1, B.GRADE.at.length - 1)] - B.GRADE.at[g])) : 1);
+          const w = info(row, { ico: 'star', title: t('企業の格', 'Company standing'), lines: [nx ? t(`次の格までブランド力 あと ${nx.need}。`, `${nx.need} more brand to the next step.`) : t('いちばん上の格。', 'Top standing.')], facts: [[t('格に数えるブランド力', 'Counted brand'), String(B.gradeBrand(s))]] });
+          w.body.append(el('div.uxb-grade-steps', names.map((n, k) => el(`span.uxb-grade-step${k <= g ? '.is-on' : ''}${k === g ? '.is-now' : ''}`, uxLamp('', k <= g, k === g), el('b', n), el('span.uxb-dim', bDim('star'), num(B.GRADE.at[k]))))), gm.el);
+        },
+      }),
+    );
+    const flame = flameRow(ctx, s);
+    if (flame) rows.push(flame);
+    host.append(uxRows(rows));
+    // 良いニュースを発表する
     const pr = el('div.uxb-list', { 'data-focus': 'mk-pr' }, bHead(t('良いニュースを発表する', 'Release good news'), { ico: 'horn' }));
-    if (!B.prOn(s)) pr.append(dim(t('広報は Uncommon の町に出店してから。町の制覇・研究成果の発表・新商品・新しいお店など、実際に起きた良いニュースを発表すると、ブランド力が上がります。', 'PR opens once you set up in an Uncommon town. Announce real good news — conquering a town, presenting findings, new products, new shops — to raise your brand.')));
+    if (!B.prOn(s)) pr.append(bEmpty(t('広報は Uncommon の町に出店してから', 'PR opens in Uncommon towns'), { ico: 'horn' }));
     else {
       const wait = B.prWait(s);
       const list = B.newsOf(s);
       const cost = B.prCost(s);
-      if (!list.length) pr.append(bEmpty(t('いまは発表できるニュースがありません', 'No news to announce right now'), { ico: 'horn', sub: t('町の制覇・研究成果の発表・新商品・新しいお店が、ニュースになります。', 'Conquests, findings, new products and new shops become news.') }));
+      if (!list.length) pr.append(bEmpty(t('いまは発表できるニュースがありません', 'No news to announce right now'), { ico: 'horn' }));
+      const news: HTMLElement[] = [];
       list.forEach((x, n) => {
+        if (list.length > 4 && n >= 3) return;
         const lock = B.prLock(s);
-        const gap = uxpGap(s.money, cost);
-        if (lock !== 'money') gap.el.hidden = true;
         const st = uxpStamp(t('発表済', 'Announced'));
-        const card = uxpCard({
-          pic: bIcon('horn', { scale: 2, color: '#ffb81f' }),
-          name: x.label,
-          tags: [uxTape(B.PR_KIND_NAME[x.kind]()), st.el],
-          desc: el('span.uxb-gain', bIcon('star', { color: '#36e08b', scale: 1 }), t(`ブランド力 +${B.prGain(s, x.kind)}`, `Brand +${B.prGain(s, x.kind)}`)),
-          foot: [uxpPrice(cost), gap.el],
-          right: uxKey(
-            t('発表する', 'Announce'),
-            () => {
-              if (B.prLock(ctx.s()) === 'money') return gap.nudge();
-              const v = B.publish(ctx.s(), n);
-              if (typeof v !== 'number') return uxSfx('deny');
-              ctx.toast(t(`「${x.label}」を発表した！ ブランド力 +${v}`, `Announced “${x.label}”! Brand +${v}`));
-              payFx(card);
-              st.hit(card);
-              uxSfx('stamp');
-              stampLater(() => done(ctx), 700);
-            },
-            { kind: lock ? '' : n === 0 ? 'main' : '', disabled: !!lock && lock !== 'money', cls: 'uxb-buykey', strong: true },
-          ),
+        let row!: HTMLElement;
+        const publish = () => {
+          if (B.prLock(ctx.s()) === 'money') return (uxSfx('deny'), ctx.toast(t(`あと ${B.money(cost - ctx.s().money)} 足りない`, `${B.money(cost - ctx.s().money)} short`)));
+          const v = B.publish(ctx.s(), n);
+          if (typeof v !== 'number') return uxSfx('deny');
+          ctx.toast(t(`発表した！ ブランド力 +${v}`, `Announced! Brand +${v}`));
+          payFx(row);
+          st.hit(row);
+          uxSfx('stamp');
+          stampLater(() => done(ctx), 700);
+        };
+        row = uxRow({
+          ico: bIcon('horn', { scale: 2, color: '#ffb81f' }),
+          name: el('span', x.label, st.el),
+          value: `+${B.prGain(s, x.kind)}`,
+          key: n === 0 && !lock ? uxKey(t('発表する', 'Announce'), publish, { kind: 'main', cls: 'uxb-buykey', strong: true }) : null,
           cls: 'uxb-news',
+          onPick: (r) => {
+            const w = info(r, {
+              ico: 'horn',
+              title: x.label,
+              lines: wait > 0 ? [t(`次の発表まで あと ${wait} 日。`, `Next release in ${wait} days.`)] : [],
+              facts: [[t('種類', 'Kind'), B.PR_KIND_NAME[x.kind]()], [t('ブランド力', 'Brand'), `+${B.prGain(s, x.kind)}`], [t('費用', 'Cost'), `${B.fmt(cost)} G`]],
+              main: lock && lock !== 'money' ? undefined : { label: t('発表する', 'Announce'), kind: lock ? undefined : 'main', onPick: (i) => (i.drop(), publish()) },
+            });
+            if (lock === 'money') w.body.append(uxpGap(s.money, cost).el);
+          },
         });
-        pr.append(card);
+        news.push(row);
       });
-      if (wait > 0) pr.append(dim(bDim('hour'), t(`次の発表まで あと ${wait} 日（${B.PR.cool} 日に 1 回）`, `Next release in ${wait} days (once every ${B.PR.cool} days)`)));
-      pr.append(dim(t(`ニュースは ${B.PR.keep} 日で古くなります（${B.PR.max} 件まで）。`, `News goes stale after ${B.PR.keep} days (keeps ${B.PR.max}).`)));
+      // 4 件目からは 1 行にまとめる（押すと名前の一覧）
+      if (list.length > 4) news.push(uxRow({ ico: bIcon('list', { scale: 2 }), name: t('ほかのニュース', 'More news'), value: list.length - 3, onPick: (row) => info(row, { ico: 'list', title: t('ほかのニュース', 'More news'), lines: list.slice(3).map((x) => x.label).slice(0, 4), long: true }) }));
+      if (news.length) pr.append(uxRows(news));
     }
+    const ms = [...B.MKT_MASTERY(), ...`${B.CROSS_MKT_CS()}\n${B.CROSS_HR_MKT()}`.split('\n').filter(Boolean)].map((x) => noEmoji(x));
+    pr.append(uxRows([uxRow({ ico: bIcon('lock', { scale: 2, color: '#97a1cf' }), name: t('奥義の予告', 'Masteries (preview)'), dim: true, onPick: (row) => info(row, { ico: 'lock', title: t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), lines: ms.slice(0, 6), long: true }) })]));
     pr.append(el('div.uxb-acts', hooks.skills ? key(t('マーケのパネル', 'Marketing panels'), () => hooks.skills!(), { ico: 'star', kind: 'weak' }) : null, hooks.sat ? key(t('顧客満足度', 'Satisfaction'), () => hooks.sat!(), { kind: 'weak' }) : null));
-    host.append(pr, mastery(B.MKT_MASTERY(), `${B.CROSS_MKT_CS()}\n${B.CROSS_HR_MKT()}`));
+    host.append(pr);
   });
 }

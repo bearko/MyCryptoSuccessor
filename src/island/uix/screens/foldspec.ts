@@ -156,7 +156,6 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     calm: () => t('品切れのお店はありません', 'No shop is out of stock'),
   },
   diplo: { notes: NOTE },
-  pr: { notes: NOTE, lists: [{ item: '.uxb-news', keep: 2 }] },
   flow: {
     lists: [
       { item: '.uxb-stage .uxp-list > .uxp-card', keep: 1 },
@@ -174,7 +173,6 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
       return h ? txt(h) : null;
     },
   },
-  sat: { notes: NOTE },
   notes: {
     notes: NOTE,
     lists: [
