@@ -66,10 +66,7 @@ export const tourCapMs = (text: string) => Math.max(1000, Math.min(2200, talkLen
 export type TourPhase = 'say' | 'watch' | 'then';
 
 /** チュートリアル：人材登用のアンロック（文はそのまま） */
-export const HIRE_LINES = () => [
-  t('[[人材登用]]が開いたよ！ これでヒーローを雇えるね。', '[[Recruiting]] is open! Now we can hire heroes.'),
-  t('さっそく、[[調達]]の得意なヒーローを雇おう！', 'Let’s hire a hero who’s good at [[buying]]!'),
-];
+export const HIRE_LINES = () => [t('[[人材登用]]が開いたよ！ さっそく調達の得意なヒーローを雇おう。', '[[Recruiting]] is open! Let’s hire a hero who’s good at buying.')];
 /** チュートリアル：研究ポイントの説明の 1 枚（人材の募集の段。文はそのまま） */
 export const RP_LINE = (rp: number) => t(`人材の募集は[[研究ポイント]]（RP）で開くよ。前の世界のノートから ${rp} RP 持ってきたんだ！`, `Recruiting opens with [[research points]] (RP). I brought ${rp} RP from my old-world notes!`);
 
@@ -83,10 +80,7 @@ export const DONATE_LINE = () => t('お金は徴収されるよ。先に[[研究
 // ---------------------------------------------------------------- 会話の文（チュートリアルのほか）
 
 /** 資金が少ない（1 回だけ。ボタン「バイトを探す」） */
-export const SIDE_LINES = () => [
-  t('資金が減ってきたね……。このままだと素材もお給料も払えなくなっちゃう。', 'Funds are getting low… Soon we can’t pay for materials or wages.'),
-  t('ヒーローに[[他店でバイト]]してもらおう！ 日給が出て、腕が上がることもあるよ。', 'Send heroes to [[work part-time]] at other stores! They earn wages and may improve.'),
-];
+export const SIDE_LINES = () => [t('資金が減ってきたね。[[他店でバイト]]なら日給が出て、腕が上がることもあるよ。', 'Funds are low. [[Part-time work]] at other stores pays wages and may build skills.')];
 /** 関所を開けた（ボタン「ランドマップへ」） */
 export const GATE_LINES = (toll: number) => [
   // 束 Q（W4S）：2 枚 → 1 枚（任せる人の話は、移るときの選ぶ窓が言う）
@@ -100,11 +94,8 @@ export const DUNGEON_LINE = () => t('荒れ地の底に[[ダンジョン]]！ �
 export const MUSEUM_LINE = () => t('復興した土地に[[遺物の展示館]]を建てよう！ 遺物を飾ればお客さんが見に来るよ。', 'Build a [[relic museum]] on revived land! Visitors come to see your relics.');
 /** 初めて復刻品のレシピが開いた（ボタン「工房で作る」） */
 export const RELIC_LINE = () => t('昔の作り方が分かった！ [[復刻品]]は他社がしばらく作れないから、いまのうちに売ろう。', 'We learned the old recipe! Rivals can’t make this [[revival]] for a while, so sell it now.');
-/** 最初の月次報告のあと（ボタン「ランキングを見る」）。もとは顔つきのモーダル（151 字） */
-export const RANK_LINES = () => [
-  t('はじめての報告、おつかれさま！ [[企業ランキング]]で他社と売上を比べられるよ。', 'Well done on your first report! The [[company ranking]] compares sales with rivals.'),
-  t('目標は[[エリア 1 位]]を 2 か月続けて、町を制覇すること！', 'The goal: hold [[#1 in the area]] for two months and conquer the town!'),
-];
+/** 最初の月次報告のあと（ボタン「ランキングを見る」）。もとは顔つきのモーダル（151 字）→ 会話 2 枚 → 束 R7a で 1 枚 */
+export const RANK_LINES = () => [t('おつかれさま！ [[企業ランキング]]で他社と比べて、2 か月続けて 1 位を目指そう。', 'Well done! Compare with rivals in the [[company ranking]] and aim for #1 two months running.')];
 /** 初めての制覇（フェーズ 1 クリア！）の文 */
 export const CLEAR_LINE = (toll: number) => t(`2 か月続けて 1 位、研究も発表して[[制覇]]！ ふちの関所は通行料 ${money(toll)} で開くよ。`, `#1 two months running and findings presented: [[conquered]]! The gate opens for ${money(toll)}.`);
 /** ランド制覇の文（ランクごと） */
@@ -249,18 +240,12 @@ export function deptTalkNext(s: P1State, ui: TalkUi, o: { intro: boolean; reset:
   return null;
 }
 
-/** 段 I1：予算で任せるの紹介（2 枚・60 字まで） */
-export const BUDGET_TALK = () => [
-  t('Rare まで来たね！ ここからは全部の部門に部長を置いて、[[月の予算]]で任せられるよ。', 'You made it to Rare! Now every department can have a head, run on a [[monthly budget]].'),
-  t('部長は予算と従業員で施策を打つの。足りなくなったら、増やしてって頼みに来るよ。', 'Heads spend it on moves with their staff. When it runs short, they’ll ask for more.'),
-];
+/** 段 I1：予算で任せるの紹介（束 R7a で 2 枚 → 1 枚・40 字まで） */
+export const BUDGET_TALK = () => [t('全部の部門に部長を置いて、[[月の予算]]で任せられるよ。足りなければ頼みに来るからね。', 'Every department can now have a head, run on a [[monthly budget]]. They’ll ask if it runs short.')];
 /**
- * 段 UI5b：下の帯がグループの帯になったときのマインちゃんの説明（2 枚・60 字まで）。会話のあと、人事の入っているグループ（管理）を光らせる（main.ts の footGuide）
+ * 段 UI5b：下の帯がグループの帯になったときのマインちゃんの説明（束 R7a で 2 枚 → 1 枚）。会話のあと、人事の入っているグループ（管理）を光らせる（main.ts の footGuide）
  */
-export const FOOT_TALK = () => [
-  t('部門が増えたから、下の帯を[[事業・戦略・管理・基盤]]の 4 つにまとめたよ。真ん中は経営企画のまま。', 'With more departments, the bottom bar now has four groups: [[Business, Growth, Admin and Base]]. Strategy stays in the middle.'),
-  t('人を雇う人事は管理の中。光っている[[管理]]を押してみて！', 'HR, for hiring, is under Admin. Try the glowing [[Admin]]!'),
-];
+export const FOOT_TALK = () => [t('部門が増えたから、下の帯を 4 つのグループにまとめたよ。人事は光っている[[管理]]の中！', 'More departments, so the bottom bar has four groups now. HR is in the glowing [[Admin]]!')];
 
 // ---------------------------------------------------------------- 地図の吹き出し・上の帯の「詰まり」の札
 

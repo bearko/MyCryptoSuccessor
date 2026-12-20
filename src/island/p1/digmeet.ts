@@ -318,7 +318,7 @@ export function digTips(s: P1State): DigTip[] {
   const inU = (s.tier ?? 'C') !== 'C' || (s.land?.mine ?? []).some((id) => sectorDef(id).tier !== 'C');
   if (hasLetter(s, 'U') && !inU && s.land) {
     // 発掘 v2 の 7 段目：Uncommon へ進出すると、ランドの復興のため災害と徴収が起きる（入国料は取らない）。先に寄付で RP に
-    out.push({ key: 'letter', tier: 'low', text: t('[[調査依頼状]]で Uncommon に進出できるよ。進出すると災害と徴収が来るから、先に研究への寄付でお金を RP に変えよう！', 'The [[survey request]] lets you expand into Uncommon. That brings a disaster and a levy, so turn funds into RP with a research donation first!') });
+    out.push({ key: 'letter', tier: 'low', text: t('[[調査依頼状]]で Uncommon に進出できるよ。災害と徴収の前に、研究への寄付を！', 'The [[survey request]] opens Uncommon. Before the disaster and levy, make a research donation!') });
   }
   // Common の町で発表したのに、調査依頼状まであと少し（いまいるセクタは発表済み）：別の Common の町でも発表しよう
   if (!hasLetter(s, 'U') && !inU && s.land && d && s.presented.includes(d.sector) && (s.tier ?? 'C') === 'C' && presentedOf(s, 'C') > 0)
@@ -327,7 +327,7 @@ export function digTips(s: P1State): DigTip[] {
   const inR = (s.land?.mine ?? []).some((id) => sectorDef(id).tier === 'R') || s.tier === 'R';
   if (s.tier === 'U' && s.land && !inR) {
     if (hasLetter(s, 'R'))
-      out.push({ key: 'letter', tier: 'low', text: t('[[Rare の調査依頼状]]で Rare に進出できるよ。2 回目の災害と徴収が来るから、先に研究への寄付でお金を RP に変えよう！', 'The [[Rare survey request]] lets you expand into Rare. That brings a second disaster and levy, so turn funds into RP with a research donation first!') });
+      out.push({ key: 'letter', tier: 'low', text: t('[[Rare の調査依頼状]]で Rare に進出できるよ。2 回目の災害と徴収の前に、研究への寄付を！', 'The [[Rare survey request]] opens Rare. Before the second disaster and levy, make a research donation!') });
     else if (d && s.presented.includes(d.sector) && presentedOf(s, 'U') > 0)
       out.push({ key: 'letter-need', tier: 'low', text: t(`Rare へは[[調査依頼状]]が要るよ。Uncommon の町 ${letterNeed('U')} つで発表しよう（いま ${presentedOf(s, 'U')} / ${letterNeed('U')}）。`, `Rare sectors need a [[survey request]]. Present findings in ${letterNeed('U')} Uncommon towns (now ${presentedOf(s, 'U')} / ${letterNeed('U')}).`) });
   }
@@ -335,7 +335,7 @@ export function digTips(s: P1State): DigTip[] {
   const inE = (s.land?.mine ?? []).some((id) => sectorDef(id).tier === 'E') || s.tier === 'E';
   if (s.tier === 'R' && s.land && !inE) {
     if (hasLetter(s, 'E'))
-      out.push({ key: 'letter', tier: 'low', text: t('[[Epic の調査依頼状]]で Epic に進出できるよ。3 回目の災害と徴収が来るから、先に研究への寄付でお金を RP に変えよう！', 'The [[Epic survey request]] lets you expand into Epic. That brings a third disaster and levy, so turn funds into RP with a research donation first!') });
+      out.push({ key: 'letter', tier: 'low', text: t('[[Epic の調査依頼状]]で Epic に進出できるよ。3 回目の災害と徴収の前に、研究への寄付を！', 'The [[Epic survey request]] opens Epic. Before the third disaster and levy, make a research donation!') });
     else if (d && s.presented.includes(d.sector) && presentedOf(s, 'R') > 0)
       out.push({ key: 'letter-need', tier: 'low', text: t(`Epic へは[[調査依頼状]]が要るよ。Rare の町 ${letterNeed('R')} つで発表しよう（いま ${presentedOf(s, 'R')} / ${letterNeed('R')}）。`, `Epic sectors need a [[survey request]]. Present findings in ${letterNeed('R')} Rare towns (now ${presentedOf(s, 'R')} / ${letterNeed('R')}).`) });
   }
