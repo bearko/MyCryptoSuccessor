@@ -951,7 +951,7 @@ function useUpMove(s: P1State, why: string, bal: GoodsBal[]): Move | null {
   }
   return null;
 }
-function storeMove(s: P1State, src: Move['src'], why: string): Move | null {
+export function storeMove(s: P1State, src: Move['src'], why: string): Move | null {
   const fx = storeFix(s);
   if (!fx) return null;
   if (fx.k === 'build') {
@@ -1619,17 +1619,18 @@ export const planReset = () => {
  * 束 Q（W3H の 3 回目）：払うと手元が薄くなる（案内の並びの見方）。着いたばかりの町（その町での締めが 2 回済むまで）は売上がまだ立たないので、
  * ひと月ではなく 2 か月ぶんの費用を残す。ほかは safepay.ts の payThin（推奨の札と同じ）
  */
-const thinNow = (s: P1State, cost: number, monthly = 0) => payThin(s, cost, monthly) || (s.reports.length < 2 && cost > 0 && s.money - cost < 2 * monthFixed(s) + Math.max(0, monthly));
+export const thinNow = (s: P1State, cost: number, monthly = 0) => payThin(s, cost, monthly) || (s.reports.length < 2 && cost > 0 && s.money - cost < 2 * monthFixed(s) + Math.max(0, monthly));
 /** 開いていて人のいるお店が 1 軒も無い：宣伝は出さない（売る所が無いので効かない） */
 const noOpenShop = (s: P1State) => !myShops(s).some((b) => b.left <= 0 && s.shops[b.uid] && (s.shops[b.uid].staff != null || s.shops[b.uid].part > 0));
 /**
  * 束 Q（W3H の 5 回目）：工程を太くするいちばんの手（都の準備）。処理量のいちばん小さい工程から（同じなら 作る力 → 調達 → 物流 → 売り場）。
  * その場で打てて、払っても手元が薄くならない手だけ。無ければ次に細い工程
  */
-export function widenMove(s: P1State, why: string, first?: Stage[]): Move | null {
+export function widenMove(s: P1State, why: string, first?: Stage[], only?: (w: StageIf) => boolean): Move | null {
   const caps = stageCaps(s);
   const byCap = (['craft', 'buy', 'haul', 'sell'] as Stage[]).map((k, i) => ({ k, i })).sort((a, b) => caps[a.k].perMonth - caps[b.k].perMonth || a.i - b.i).map((x) => x.k);
-  const order = [...new Set([...(first ?? []), ...byCap])];
+  // only：その種類の手だけ（first の段だけを見る。束 Q・W3H の 5 回目の直し：都の準備で、詰まりに合う手だけを選ぶ）
+  const order = only ? (first ?? []) : [...new Set([...(first ?? []), ...byCap])];
   const bal = () => goodsBalance(s);
   const ok = (m: Move | null): m is Move => !!m && runnable(m) && m.cost.money <= s.money && m.cost.rp <= (s.rp ?? 0) && !thinNow(s, m.cost.money, m.cost.monthly);
   for (const st of order) {
@@ -1641,7 +1642,7 @@ export function widenMove(s: P1State, why: string, first?: Stage[]): Move | null
       if (m) return m;
       continue;
     }
-    for (const w of whatIf(s, st).filter((x) => x.ok)) {
+    for (const w of whatIf(s, st).filter((x) => x.ok && (!only || only(x)))) {
       const m = fromIf(s, w, 'jam', why, bal);
       if (ok(m)) return m;
     }

@@ -15,7 +15,7 @@ import { clearGoal, gateToll, has, letterProgress, myShops, recipeOf, type P1Sta
 import { sectorDef, sectorState } from './company';
 import { letterLocked } from './land';
 import { digDue, idleBatchMove, planMoves, type Move } from './planmoves';
-import { CAPITAL_ID, TASK_OF, capRatio, capTaskPick, capitalLine, duelLast, tasksDone } from './capital';
+import { CAPITAL_ID, TASK_OF, capDue, capReady, capTaskPick, capitalLine, duelLast, tasksDone } from './capital';
 import { deptOpen } from './dept';
 import { capPrepMove, idleStalls } from './capgo';
 import { lampItems, lampsOf } from './goallamps';
@@ -187,11 +187,13 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     // 2 幕の信用がそろった：3 幕は都の売上の勝負。束 Q（W3H の 5 回目）：都の売上が王者の 85% に届くまでは、工程を太くする手が先頭
     //（「王者に挑む」は 2 番目。都の画面の 3 幕の入口でも押せる）。届いた・打てる手が無いなら「王者に挑む」が先頭（押すと次の締めから 3 幕）
     if (c?.act === 2 && tasksDone(c) >= CAPITAL.tasks) {
-      const prep = capPrepMove(s);
-      const pct = Math.round(capRatio(s.reports[s.reports.length - 1]) * 100);
+      // 束 Q（W3H の 5 回目の直し）：割合は 3 幕の王者（手を打って売上が上がる）に対して。待ちの上限に来たら「王者に挑む」が先頭（押さなくても次の締めで始まる）
+      const due = !c.go && capDue(c);
+      const prep = due ? null : capPrepMove(s);
+      const pct = Math.round(capReady(s) * 100);
       const dare: NextItem = { label: c.go ? t('次の締めから王者との 3 か月', 'Champion showdown from the next close') : t(`王者に挑む（王者の売上の ${pct}%）`, `Challenge the champion (${pct}% of their sales)`), st: c.go ? 'booked' : 'todo' };
       if (prep) return { kind: 'move', title: prep.title, items: [{ label: prep.why, st: 'todo' }, dare], go: { k: 'move', move: prep } };
-      if (!c.go) return { kind: 'goal', title: t(`王者に挑む（王者の売上の ${pct}%）`, `Challenge the champion (${pct}% of their sales)`), items: [{ label: cap.text, st: 'done' }], go: { k: 'challenge' } };
+      if (!c.go) return { kind: 'goal', title: t(`王者に挑む（王者の売上の ${pct}%）`, `Challenge the champion (${pct}% of their sales)`), items: [due ? { label: t('押さなくても、次の締めで始まる', 'Starts at the next close anyway'), st: 'todo' } : { label: cap.text, st: 'done' }], go: { k: 'challenge' } };
       if (ms.length) {
         const top = ms[0];
         return { kind: 'move', title: top.title, items: [dare, ...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : [])], go: { k: 'move', move: top } };

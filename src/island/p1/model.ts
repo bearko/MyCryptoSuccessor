@@ -4629,18 +4629,26 @@ export function step(s: P1State): DayResult {
       const rest = st.stamina - drainOf(s, st) * days <= st.stats.hp * STAMINA.tired ? (st.stats.hp * (STAMINA.back - STAMINA.tired)) / restRateOf(s) : 0;
       const full = fullUse(s);
       const fullLive = live ? fullUse(s, false, live) : null;
-      const wants = procMats(s).map(({ m }) => {
+      // 束 Q（W3H の 5 回目の直し）：bench：作業台（人のいる）で作っている商品の素材の 1 日の量の上限（置き場所が足りないときだけ。下の wants）
+      const mkWants = (bench: Partial<Record<Mat, number>> | null) => procMats(s).map(({ m }) => {
         const onHand = (s.mats[m] ?? 0) + (s.orders ?? []).filter((o) => o.m === m).reduce((a, o) => a + o.qty, 0);
         const manual = s.proc.qty[m] && !s.proc.qty[m]!.auto;
         const plan = manual ? procQty(s, m) : Math.max(procQty(s, m), full[m] ?? 0);
         // たまっていない商品だけ買うとき：その商品の作業台が使うぶんまで（たまっている商品のぶんは買わない）
-        const daily = (fullLive ? Math.min(plan, fullLive[m] ?? 0) : plan) / DAYS;
+        const daily = Math.min(fullLive ? Math.min(plan, fullLive[m] ?? 0) : plan, bench ? bench[m] ?? 0 : Infinity) / DAYS;
         const lots = s.slots.reduce((a, sl) => a + (sl.sku && sl.worker != null && (!live || live.has(sl.sku)) ? recipeOf(sl.sku)[m] ?? 0 : 0), 0);
         // 段 TRADE1a：仕入れ先がとなり町の素材は、取り寄せの納期のぶんも先に（届くまでもつように）
         const src = sourceOf(s, m);
         const span = src ? importLead(s, src) + days + rest : 2 * days + rest;
-        return { m, src, daily, have: onHand, want: Math.max(0, daily * span + lots - onHand) + (s.proc.carry[m] ?? 0) };
+        return { m, src, daily, have: onHand, want: Math.max(0, daily * span + lots - onHand) + (bench && !daily ? 0 : s.proc.carry[m] ?? 0) };
       });
+      let wants = mkWants(null);
+      // 束 Q（W3H の 5 回目の直し）：都で、欲しい量の合計が置き場所の空きを超えるときは、いま作業台で作っている商品の素材だけ買う
+      //（作りたい商品の一覧に残った、どの台も作っていない商品の素材で物置が埋まり、作っている商品の紙・布が買えずに台が止まった：都の 2 幕）
+      if (inCapital(s) && wants.reduce((a, x) => a + Math.floor(x.want), 0) > free) {
+        const onBench = new Set(s.slots.flatMap((sl) => (sl.sku && sl.worker != null && (!live || live.has(sl.sku)) ? [sl.sku] : [])));
+        if (onBench.size) wants = mkWants(fullUse(s, false, onBench));
+      }
       // 段 TRADE1a：取り寄せは納期が長いぶん量が多いので、置き場所の空きは 1 日の量の割合までしか取らない
       // （1 つの素材で物置が埋まり、ほかの素材が買えずに工房が止まらないように）
       const free0 = free;
@@ -4649,9 +4657,10 @@ export function step(s: P1State): DayResult {
       // （先に並んだ素材だけで物置が埋まり、無い素材が買えずに工房が止まらないように。計測 trade1b の 100% のシード 7 で、
       // グリーン・マウスで木材・ガラス・鉄が物置を埋め、布・紙・宝石が買えずに 120 か月止まった）
       const short = wants.reduce((a, x) => a + Math.floor(x.want), 0) > free0 && wants.some((x) => x.want >= 1 && x.have < 1);
-      // 束 Q（W3H の 5 回目）：欲しい量の合計が置き場所の空きを超えるときは、手元の日数の少ない素材から買う
+      // 束 Q（W3H の 5 回目）：都では、欲しい量の合計が置き場所の空きを超えるときは、手元の日数の少ない素材から買う
+      //（都だけ。ほかの町で入れると、最初の町の制覇が 3 か月ほど遅くなった：計測 w3h5-a-weak）
       //（前は素材の並びの順に買い、鉄・宝石で物置が埋まって、紙・布が無く作業台が止まった：都の 3 幕の前に 3 か月）
-      if (wants.reduce((a, x) => a + Math.floor(x.want), 0) > free0) wants.sort((a, b) => a.have / Math.max(1e-9, a.daily) - b.have / Math.max(1e-9, b.daily));
+      if (inCapital(s) && wants.reduce((a, x) => a + Math.floor(x.want), 0) > free0) wants.sort((a, b) => a.have / Math.max(1e-9, a.daily) - b.have / Math.max(1e-9, b.daily));
       for (const { m, src, daily, want } of wants) {
         let n = Math.floor(want);
         s.proc.carry[m] = want - n;
@@ -7801,7 +7810,9 @@ function revealCore(s: P1State, L: DigLayout, f: DigFind, hit: DigHit) {
     const all = Math.floor(v + 1e-9);
     if (s.dig) s.dig.matCarry = v - all;
     // ダンジョンの素材は、置き場所（工房の物置・倉庫）に入るぶんだけ（無尽蔵なので、置き場所があふれて調達が止まらないように。荒れ地は今どおり）
-    const n = L.dungeon ? Math.min(all, poolFree(s)) : all;
+    // 束 Q（W3H の 5 回目の直し）：都の荒れ地は、作業台がひと月に使うぶん（手元を引いて）まで・置き場所の空きの半分まで
+    //（掘った鉄・宝石で物置があふれ、作っている商品の紙・布が買えずに作業台が止まった：都の 2 幕。調達係の買うぶんの空きを残す）
+    const n = L.dungeon ? Math.min(all, poolFree(s)) : inCapital(s) ? Math.max(0, Math.min(all, Math.floor(poolFree(s) / 2), Math.ceil((fullUse(s)[it.mat] ?? 0) - (s.mats[it.mat] ?? 0)))) : all;
     s.mats[it.mat] = (s.mats[it.mat] ?? 0) + n;
     if (s.digRun) s.digRun.got.mat += n;
     hit.mat = n;

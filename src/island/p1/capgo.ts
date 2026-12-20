@@ -4,11 +4,11 @@
  * 本体（main.ts）は画面を開く手だけを渡す（ここは画面の DOM を持たない）。
  */
 import type { DeptId } from './data';
-import type { P1State, Stage } from './model';
+import { craftCheck, poolCap, poolUsed, type P1State, type Stage, type StageIf } from './model';
 import { t } from '../../i18n';
 import { CAPITAL } from './data';
-import { CAPITAL_ID, CAP_READY, capRatio, tasksDone } from './capital';
-import { idleBatchMove, planMoves, runMove, runnable, widenMove, type Move } from './planmoves';
+import { CAPITAL_ID, CAP_READY, capReady, setPrepProbe, tasksDone } from './capital';
+import { idleBatchMove, planMoves, runMove, runnable, storeMove, thinNow, widenMove, type Move } from './planmoves';
 
 /**
  * 都の止まっている所（作業台に職人がいない・調達係がいない・お店に人がいない）へ、手空きの人を置く手（その場で打てる・費用なし）。
@@ -81,15 +81,45 @@ export const CAP_BUNDLE = 3;
  * 準備の 1 手：案内の並び（止まっている所 → 1 位との差を縮める手 → 細い工程の手）の先頭のうち、その場で打てて手元が薄くならない物。
  * 無ければ、処理量のいちばん小さい工程を太くする手（widenMove）
  */
+/** 置き場所の手（倉庫を建てる・倉庫の強化・物置の整理・拠点の保管棚） */
+const roomIf = (w: StageIf) => (w.move.kind === 'build' && w.move.id === 'warehouse') || (w.move.kind === 'invest' && ['rack', 'stockroom', 'dock'].includes(w.move.id));
+/** 作る力の手（職人を置く・作業台を増やす） */
+const benchIf = (w: StageIf) => w.move.kind === 'person' || (w.move.kind === 'invest' && w.move.id === 'bench');
+/** 調達の手（調達係） */
+const buyerIf = (w: StageIf) => w.move.kind === 'person';
+/**
+ * 準備の 1 手：調べで分かった詰まりに合わせて選ぶ（束 Q・W3H の 5 回目の直し）。
+ * (a) 置き場所がいっぱいで、作業台が素材切れで止まる（または作った数が売れた数に届かない）→ 置き場所（倉庫・強化）。素材切れで置き場所に空き → 調達係
+ * (b) 作業台は動いていて、作った数が売れた数に届かない → 作業台・職人
+ * (c) 作った数が売れた数をこえる → 売り場
+ * どれでもないとき（どれも打てないとき）だけ、道具・パネルほか（widenMove のふだんの並び）
+ */
 function prepOne(s: P1State, why: string): Move | null {
   const ok = (x: Move) => runnable(x) && !x.thin && x.cost.money <= s.money && x.cost.rp <= (s.rp ?? 0);
-  // 止まっている所（置き場所がいっぱい・人がいない ほか）を先に
-  const stop = planMoves(s, 8).find((x) => x.src === 'stall' && ok(x));
-  if (stop) return { ...stop, why };
-  // 先月の流れで、実際に細い所：作った数が売れた数に届かない → 作る力（作業台・工房）、作った物が余る → 売り場
+  const manned = s.slots.filter((sl) => sl.sku && sl.worker != null);
+  const matStop = manned.some((sl) => !sl.running && craftCheck(s, sl.sku!, sl.worker) === 'mats');
+  const full = poolUsed(s) >= poolCap(s) * 0.9;
   const f = s.reports[s.reports.length - 1]?.flow;
-  const first: Stage[] = f && f.made < f.sold * 1.05 ? ['craft', 'buy', 'sell'] : ['sell', 'craft', 'buy'];
-  const m = widenMove(s, why, first);
+  const pick = (first: Stage[], only?: (w: StageIf) => boolean) => widenMove(s, why, first, only);
+  let m: Move | null = null;
+  // 都の工房は 1 日に数百個の素材を使う（物置は数日ぶん）。置き場所が埋まっていれば、作業台が止まる前に広げる
+  if (full && (matStop || !f || f.made < f.sold)) {
+    // 倉庫を建てる・強化する（建てる手は置くモードへ。費用は小さい）
+    const sm = storeMove(s, 'jam', why);
+    if (sm && !sm.block && !thinNow(s, sm.cost.money, sm.cost.monthly)) return { ...sm, why };
+    m = pick(['buy', 'craft'], roomIf);
+  }
+  if (m) {
+    /* 置き場所 */
+  } else if (matStop) m = pick(['buy'], buyerIf);
+  else if (f && f.made < f.sold) m = pick(['craft'], benchIf);
+  else if (f && f.made > f.sold) m = pick(['sell']);
+  if (!m) {
+    // 止まっている所（人がいない ほか）
+    const stop = planMoves(s, 8).find((x) => x.src === 'stall' && ok(x));
+    if (stop) return { ...stop, why };
+  }
+  m ??= widenMove(s, why, f && f.made < f.sold * 1.05 ? ['craft', 'buy', 'sell'] : ['sell', 'craft', 'buy']);
   if (m) return { ...m, why };
   const n = planMoves(s, 8).find((x) => ok(x) && x.id !== 'dig' && x.id !== 'present' && x.src !== 'goal');
   return n ? { ...n, why } : null;
@@ -97,12 +127,12 @@ function prepOne(s: P1State, why: string): Move | null {
 export function capPrepMove(s: P1State): Move | null {
   const c = s.capital;
   if (!c || s.tier !== 'L' || (s.sector ?? 'c1') !== CAPITAL_ID || c.act !== 2 || c.go || tasksDone(c) < CAPITAL.tasks) return null;
-  const r = capRatio(s.reports[s.reports.length - 1]);
+  const r = capReady(s);
   if (r >= CAP_READY) return null;
   const why = t(`王者まで売上あと ${Math.max(1, Math.round((1 - r) * 100))}%`, `${Math.max(1, Math.round((1 - r) * 100))}% behind the champion in sales`);
   const m = prepOne(s, why);
   if (!m) return null;
-  if (s.money <= 1e8) return { ...m, why };
+  if (s.money <= 1e8 || !runnable(m)) return { ...m, why };
   return {
     ...m,
     id: 'cap:prep',
@@ -121,3 +151,6 @@ export function capPrepMove(s: P1State): Move | null {
     },
   };
 }
+
+// 束 Q（W3H の 5 回目の直し）：締めで「準備の手が無い月」を数えるのに使う（capital.ts の capStart）
+setPrepProbe((s) => capPrepMove(s) != null);
