@@ -14,7 +14,7 @@ export interface UxhScreens {
   /** ヒーローの配置（職人・運搬係・店員の持ち場と、待機中の名簿） */
   staff?: (ctx: Ctx) => void;
   /** 人材登用（charisma: false＝まとめた画面の前の部分。カリスマの札は出さない） */
-  hire?: (ctx: Ctx, o: { charisma?: boolean }) => void;
+  hire?: (ctx: Ctx, o: { charisma?: boolean; focus?: boolean }) => void;
   /** 経営者（カリスマ度のくわしい札） */
   charisma?: (ctx: Ctx) => void;
   /** 給与・労務 */

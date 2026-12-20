@@ -22,6 +22,7 @@ import { boardAuto, boardDue } from '../../src/island/p1/board';
 import { marksOf, tipPanels, type MapMark } from '../../src/island/p1/mapmarks';
 import { goalMoves, logMove, planAll, runMove, topicSiteToOpen, type Move } from '../../src/island/p1/planmoves';
 import { nextStep } from '../../src/island/p1/nextstep';
+import { propsOpen } from '../../src/island/p1/stage';
 import { FIRSTS_OFF } from '../../src/island/p1/firsts';
 // 束 Q（W3C）：「はじめての手」（誘うだけの手）は出さずに読む（計測の結果を変えない）
 FIRSTS_OFF.on = true;
@@ -610,6 +611,9 @@ export interface WeakOpts {
   dbg?: (s: P1State) => void;
   /** 調べもの：毎日（その日の手を打ったあと・日を進める前） */
   trace?: (s: P1State, moves: string[]) => void;
+  /** 調べもの：この状態から始める（チュートリアルを飛ばす。startAt：その状態の町が route の何番目か） */
+  start?: P1State;
+  startAt?: number;
 }
 
 /**
@@ -635,12 +639,12 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
   const out = newRun(o.wake != null ? `${kind}→guided(${o.wake})` : o.line ? 'guided-line' : o.strict ? 'guided-strict' : o.plus ? 'guided-plus' : kind, seed);
   if (o.noCopy) out.kind += '+nocopy';
   else if (o.copyCap != null) out.kind += `+copy${o.copyCap}`;
-  const s = newP1(seed);
+  const s = o.start ?? newP1(seed);
   const route = (o.route ?? routeOf('normal')).slice(0, o.towns ?? 99);
   const cap = o.monthCap ?? MONTH_CAP;
-  let at = 0;
+  let at = o.start ? (o.startAt ?? 0) : 0;
   let best = newBest();
-  let town: WeakTown = { id: 'c1', arrived: 0, months: null, first: null, clearedDay: null, left: null };
+  let town: WeakTown = { id: route[at] ?? 'c1', arrived: 0, months: null, first: null, clearedDay: null, left: null };
   out.towns.push(town);
   let moves: string[] = [];
   let notes: string[] = [];
@@ -718,7 +722,7 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
   };
 
   // ---- チュートリアル
-  const te = playTutorial(s, onDay);
+  const te = o.start ? null : playTutorial(s, onDay);
   if (te) {
     out.stop = `チュートリアルで止まった（${te}）`;
     out.ms = performance.now() - t0;
@@ -864,6 +868,14 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
         for (const x of missionGuides(s)) {
           if (n >= cap2) break;
           if (tryGuide(x)) n++;
+        }
+        // 束 Q（W3G）：Rare からは地図の印が無い（提案のカードに替わる）。月の 2 手目は、案内の「ほかの手」（打ち手の層の 2 番目から）
+        // （前は Rare の町で月 1 手になり、お店 1 軒 = 建てる＋店員の 2 か月で、案内に従う人が 1 位の他社に追いつけなかった）
+        if (n < cap2 && propsOpen(s)) {
+          for (const m of planAll(s).filter((x) => x.id !== 'dig' && x.id !== 'present' && !x.block && !(x.thin && x.src !== 'setup' && x.src !== 'stall'))) {
+            if (n >= cap2) break;
+            if (tryGuide(fromPlan(s, m))) n++;
+          }
         }
         if (n === 0) waited = true;
       } else if (s.day % 15 === 7) {
@@ -1251,8 +1263,9 @@ export function weakPlan(ref = ''): WeakJob[] {
     add('normal', seq(3), 8, 60);
     return out;
   }
-  add('guided', seq(9), 8, 36);
-  add('guided1', seq(5), 8, 36);
+  // 束 Q（W3G）：案内に従う人は都（10 町目）まで測る（前は Epic の 1 つ目まで：8 町）
+  add('guided', seq(9), 10, 36);
+  add('guided1', seq(5), 10, 36);
   add('normal-real', seq(5), 8, 60);
   add('normal', seq(3), 8, 60);
   for (const k of ['lazy50', 'nohire', 'noinvest', 'dig1', 'waste', 'noshop']) add(`clumsy:${k}`, seq(3), 8, 48);

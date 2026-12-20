@@ -815,7 +815,7 @@ export function openStaff(ctx: Ctx) {
 // ---------------------------------------------------------------- 人材登用
 
 /** opts.charisma=false：まとめた画面（候補の一覧 → カリスマ）の前の部分。カリスマの札は後ろの部分（経営者）に 1 つだけ出す */
-export function openHire(ctx: Ctx, opts: { charisma?: boolean } = {}) {
+export function openHire(ctx: Ctx, opts: { charisma?: boolean; focus?: boolean } = {}) {
   return uxh.hire!(ctx, opts);
 }
 

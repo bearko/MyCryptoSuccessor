@@ -528,6 +528,8 @@ export interface Flags {
   ffTaught?: boolean;
   /** チュートリアル：建ててもらう場所（工房とお店。運ぶ様子が見えるよう、少し離す） */
   spots?: Record<string, [number, number, Dir]>;
+  /** 束 Q（W5F）：開業準備のまま工房が無い町で、マインちゃんが空き地へ連れていった町の id（setupspot.ts の prepNudgeDue。町ごとに 1 回） */
+  prepNudge?: string;
   /** 段 FACTORY1a：建て替えで増えた作業台の番号（工房の画面で「NEW」を一度だけ出す。見たら消す） */
   facNew?: number[];
   /** 「人材の募集」を開放したあと、人事タブで人材登用のアンロックの演出を見た */
@@ -6568,6 +6570,11 @@ function stageCaps0(s: P1State, exact = false, noSell = false): Record<Stage, St
   return { buy, craft, haul, sell };
 }
 
+/**
+ * 束 Q（W3G）：① 調達を、手で決めた量（「売れる数に合わせる」）で絞っている。棒（perMonth）は絞った量で短く見えるが、
+ * 詰まりの判定（bottleneck）は自動の量で比べるので、詰まりではない。画面は棒にこの印を付けて、言い方をそろえる（SCM の列・月次報告の 1 行）
+ */
+export const buyCut = (c: Pick<Record<Stage, StageCap>, 'buy'>) => !c.buy.stopped && c.buy.auto != null && c.buy.auto > c.buy.perMonth;
 /** いちばん細いところ（止まっている段があればそこ） */
 export function bottleneck(c: Record<Stage, StageCap>): Stage {
   const order: Stage[] = ['buy', 'craft', 'haul', 'sell'];
