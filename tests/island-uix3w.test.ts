@@ -259,10 +259,11 @@ describe('ランドマップ（航路図）・進出', () => {
       'セクタごとの先月の売上',
       '失うもの',
       '残るもの',
-      'すべてのセクタの建物（お店・工房・倉庫・展示館など。中の在庫・素材も）',
-      'ダンジョンの最深記録・研究への寄付の回数',
-      '寄付パネルを開く',
-      'まだやめておく',
+      // 束 R：進出の確かめは 4 行（行き先・失うもの・残るもの・被災する町）。中身は説明の窓へ。寄付は「失うもの」の窓の主のキー
+      '所持金と、すべての町の建物と在庫。',
+      '研究・制覇・ブランド力・依頼状も。',
+      '先に寄付する',
+      'やめる',
       'ランドのふちの関所を開くと、ほかのランドセクタへ行けるようになります。',
     ]) {
       // 段 UIX5a：今の画面（p1/landui.ts の openLand）は外したので、新しい画面の側だけを見る
@@ -270,14 +271,14 @@ describe('ランドマップ（航路図）・進出', () => {
     }
     // 操作：出店（レバー）・移動・ランクアップの確かめ・セクター長と復興の箱（今の要素）・寄付パネル・戻る
     // 束 Q（W3B）：支度金は連れていく人の給料ぶんを足した額（reset.ts の grantFor。進出の確かめと同じ額）
-    for (const k of ['W.startMove(ctx, id)', 'W.startMove(ctx, target)', 'openRankUpUx(ctx, id)', 'W.managerBox(ctx, s, id)', 'W.reviveBox(ctx, s, id)', "ctx.skills?.('dig_donate')", 'W.openLand(ctx)', 'W.letterLockOf(s, id)', 'W.needText(s, d)', 'W.TIER_NOTE[d.tier]', 'W.sectorBars(', 'W.antiquesHeld(s, d.tier)', 'W.grantFor(s, d.tier)', 'W.DONATE_LINE()', 'W.clearCondText(']) expect(LN, k).toContain(k);
+    for (const k of ['W.startMove(ctx, id)', 'W.startMove(ctx, target)', 'openRankUpUx(ctx, id)', 'W.managerBox(ctx, s, id)', 'W.reviveBox(ctx, s, id)', "ctx.skills?.('dig_donate')", 'W.openLand(ctx)', 'W.letterLockOf(s, id)', 'W.needText(s, d)', 'W.TIER_NOTE[d.tier]', 'W.sectorBars(', 'W.antiquesHeld(s, d.tier)', 'W.grantFor(s, d.tier)', 'W.clearCondText(']) expect(LN, k).toContain(k);
     // となりの町の窓：他社の数・需要の多い商品・入国料・理由
     for (const k of ['v.rivals', 'v.hot', 'v.fee', 'v.why', 'v.go()']) expect(LN, k).toContain(k);
   });
   it('決める所の手応え：入国料を払う進出・ランクが上がる進出はレバー。足りないときは「あと N G」と目盛り（責めない）', () => {
     expect(LN.match(/leverBox\(\{/g)?.length).toBe(3);
     expect(LN).toContain('uxLever({ label: o.label, aria: o.what, cap: o.cap, doneText: o.done, onDone:');
-    expect(LN).toContain('売上がたまれば届きます。');
+    expect(LN).toContain('`あと ${W.money(Math.max(0, need - have))}`');
     expect(LN).toContain("gapBox(t('出店許可申請', 'Permit'), d.fee, s.money)");
     expect(LN).toContain("gapBox(t('入国料', 'Permit'), v.fee, v.money)");
     // 主役は、レバーか主のキーの 1 つ（どちらも前の層に出る）
