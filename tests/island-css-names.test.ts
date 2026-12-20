@@ -39,4 +39,9 @@ describe('CSS の名前の重なり', () => {
     expect(fold).not.toMatch(/uxf-/);
     expect(fold).toMatch(/uxfd-row/);
   });
+  it('窓の階層の部品（束 R・R1）の頭文字は uxv-（win.css だけ）。画面の側は部品を使い、自分の窓を作らない', () => {
+    const uses = (re: RegExp) => FILES.filter((f) => re.test(f.css)).map((f) => f.name).sort();
+    expect(uses(/\.uxv-[\w-]/)).toEqual(['uix/win.css']);
+    expect(readFileSync(join(ROOT, 'uix/win.ts'), 'utf8')).toMatch(/div\.uxv-row/);
+  });
 });
