@@ -77,7 +77,7 @@ function firstMoveOf(s: P1State): Move | null {
   const tag = FIRST_TAG();
   const base = { cost: { money: 0, rp: 0, monthly: 0 }, units: 0, size: null, trade: [] as string[], src: 'first' as const };
   if (id === 'ad')
-    return { ...base, id: 'first:ad', stage: 'sell', title: t(`${tag}：宣伝を 1 回打つ`, `${tag}: run one ad`), why: t('お客が足りない月は宣伝が効くよ。町を歩く人が増えるのが見えるの。', 'When shoppers run short, ads help. Watch more people walk the streets.'), go: { k: 'screen', id: 'ads' } };
+    return { ...base, id: 'first:ad', stage: 'sell', title: t(`${tag}：宣伝を 1 回打つ`, `${tag}: run one ad`), why: t('お客が足りない月は宣伝が効くよ。町を歩く人が増えるのが見えるの', 'When shoppers run short, ads help. Watch more people walk the streets'), go: { k: 'screen', id: 'ads' } };
   if (id === 'shop2') {
     const c = P1B.general_store;
     return {
@@ -85,20 +85,20 @@ function firstMoveOf(s: P1State): Move | null {
       id: 'first:shop2',
       stage: 'sell',
       title: t(`${tag}：2 軒目のお店を建てる`, `${tag}: build a second shop`),
-      why: t('売り場が詰まったら 2 軒目だよ。地図の色で場所を見くらべてね。', 'Shops full? Time for a second. Compare spots by the map colors.'),
+      why: t('売り場が詰まったら 2 軒目だよ。地図の色で場所を見くらべてね', 'Shops full? Time for a second. Compare spots by the map colors'),
       cost: { money: c.cost, rp: 0, monthly: c.upkeep ?? 0 },
       go: { k: 'build', id: 'general_store' },
     };
   }
   if (id === 'data')
-    return { ...base, id: 'first:data', stage: 'sell', title: t(`${tag}：市場調査を見る`, `${tag}: check market research`), why: t('1 位おめでとう！ 次は市場調査で、足りない品を 1 つ選ぼう。', 'Congrats on #1! Next, pick one item the town lacks in market research.'), go: { k: 'screen', id: 'data' } };
+    return { ...base, id: 'first:data', stage: 'sell', title: t(`${tag}：市場調査を見る`, `${tag}: check market research`), why: t('1 位おめでとう！ 次は市場調査で、足りない品を 1 つ選ぼう', 'Congrats on #1! Next, pick one item the town lacks in market research'), go: { k: 'screen', id: 'data' } };
   const c = P1B.museum;
   return {
     ...base,
     id: 'first:museum',
     stage: 'goal',
     title: t(`${tag}：出土品の展示館を建てる`, `${tag}: build the relic museum`),
-    why: t('町の人が出土品を見たいって。復興した土地に展示館を建てよう。', 'Townsfolk want to see the finds. Build a museum on revived land.'),
+    why: t('町の人が出土品を見たいって。復興した土地に展示館を建てよう', 'Townsfolk want to see the finds. Build a museum on revived land'),
     cost: { money: c.cost, rp: 0, monthly: c.upkeep ?? 0 },
     go: { k: 'build', id: 'museum' },
   };

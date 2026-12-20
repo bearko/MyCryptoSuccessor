@@ -184,8 +184,8 @@ export const salesPanels = () => SALES_SKILLS;
 /** 撤退の決まりの一文（営業の画面・ヘルプ） */
 export const quitRule = () =>
   t(
-    `取り分が開店のときの ${Math.round(RARE_AREA.quitAt * 100)}% を下回る月が ${RARE_AREA.quitMonths} か月続くと、その店は撤退して空き店舗になる（放っておくと ${RARE_AREA.refill} か月後の締めから毎月 ${Math.round(RARE_AREA.refillChance * 100)}% で、${RARE_AREA.refillMax} か月までには別の他社が入る。町から撤退した会社が戻ってくることもある）`,
-    `A store below ${Math.round(RARE_AREA.quitAt * 100)}% of its opening share for ${RARE_AREA.quitMonths} months closes and leaves a vacant store (left empty, a rival may move in from ${RARE_AREA.refill} month later — ${Math.round(RARE_AREA.refillChance * 100)}% each month, surely within ${RARE_AREA.refillMax} months. A rival that left town may come back)`,
+    `取り分が開店時の ${Math.round(RARE_AREA.quitAt * 100)}% 未満の月が ${RARE_AREA.quitMonths} か月続くと、その店は撤退する`,
+    `A store below ${Math.round(RARE_AREA.quitAt * 100)}% of its opening share for ${RARE_AREA.quitMonths} months closes`,
   );
 /**
  * 空き店舗に他社が入る見込み（撤退してからの月の締めの数 v.months から）：from＝何か月後の締めから入るかもしれないか（1 なら次の締め）・by＝何か月後までには必ず入るか
