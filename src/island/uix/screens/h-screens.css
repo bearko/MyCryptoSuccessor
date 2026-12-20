@@ -347,7 +347,16 @@ html.is-uxc #isl-ui .uxh-footbox .uxp-foot {
   flex-wrap: wrap;
 }
 
-/* ==================================================================== ヒーローの配置 */
+/* ==================================================================== ヒーローの配置（束 R・R4：一覧の窓） */
+/* 要点 1 つと「？」 */
+html.is-uxc #isl-ui .uxh-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html.is-uxc #isl-ui .uxh-top > .uxp-stat {
+  flex: 1 1 auto;
+}
 html.is-uxc #isl-ui .uxh-lanes.isl-lanes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
@@ -372,156 +381,31 @@ html.is-uxc #isl-ui .uxh-lane-c {
   color: var(--ux-k5);
   font-size: var(--ux-n15);
 }
-html.is-uxc #isl-ui .uxh-lane-note {
-  margin: 0;
-  color: var(--ux-k5);
-  line-height: 1.5;
-}
-html.is-uxc #isl-ui .uxh-slots.isl-slots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-html.is-uxc #isl-ui .uxh-slotbox {
-  position: relative;
-  flex: 0 1 148px;
-  min-width: 132px;
-}
-/* 枠：押すキー。今の目印（isl-slot）の形（幅・縁・丸み・光り方）は外す */
-html.is-uxc #isl-ui .uxh-slot.isl-slot {
-  display: block;
-  width: 100%;
-  min-height: 0;
-  padding: 2px 2px 8px;
-  border: 0;
-  border-radius: 0;
-  background: linear-gradient(var(--ux-k0) 0 8px, var(--ux-side) 8px);
-  animation: none;
-  transition: none;
-  transform: none;
-  font-family: inherit;
-}
-html.is-uxc #isl-ui .uxh-slot > .ux-cap {
-  padding: 6px 6px 8px;
-}
-html.is-uxc #isl-ui .uxh-slot-in {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  min-height: 160px;
-}
-html.is-uxc #isl-ui .uxh-slot-label {
-  align-self: stretch;
-  padding: 0 4px;
-  background: var(--ux-k0);
-  color: var(--ux-k5);
-  text-align: center;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-html.is-uxc #isl-ui .uxh-slot.has-x .uxh-slot-label {
-  margin-right: 30px;
-}
-html.is-uxc #isl-ui .uxh-slot-name {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  line-height: 1.25;
-}
-html.is-uxc #isl-ui .uxh-slot-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-html.is-uxc #isl-ui .uxh-slot-sta {
-  align-self: stretch;
-  padding: 0 4px;
-}
-html.is-uxc #isl-ui .uxh-slot-sta .ux-meter {
-  height: 8px;
-}
-html.is-uxc #isl-ui .uxh-slot-rest {
-  padding: 0 6px;
-  background: var(--ux-cyan-lo);
-  color: var(--ux-white);
-}
-html.is-uxc #isl-ui .uxh-slot.is-empty > .ux-cap {
-  --ux-face: #1a1e33;
-  box-shadow: inset 0 0 0 2px var(--ux-k4);
-  background-image: var(--ux-dz25);
-}
-html.is-uxc #isl-ui .uxh-slot-plus {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  margin-top: 12px;
-  box-shadow: inset 0 0 0 2px var(--ux-k4);
-}
-html.is-uxc #isl-ui .uxh-slot-hint {
-  color: var(--ux-k5);
-}
-/* チュートリアルの強調（今の is-hot と同じ意味）・待機中の人を選んだときの「置ける枠」：琥珀の面とまたたき */
-html.is-uxc #isl-ui .uxh-slot.is-hot {
-  --ux-face: var(--ux-amber);
-  --ux-hi: var(--ux-amber-hi);
-  --ux-lo: var(--ux-amber-lo);
-  --ux-side: #7a3f06;
-  --ux-txt: var(--ux-ink);
-}
-html.is-uxc #isl-ui .uxh-slot.is-hot > .ux-cap {
-  background-image: none;
-  box-shadow: inset 2px 2px 0 var(--ux-hi), inset -2px -2px 0 var(--ux-lo);
-}
-html.is-uxc #isl-ui .uxh-slot.is-hot .uxh-slot-label,
-html.is-uxc #isl-ui .uxh-slot.is-hot .uxh-slot-hint {
-  color: var(--ux-ink);
-}
-html.is-uxc #isl-ui .uxh-slot.is-hot .uxh-slot-label {
-  background: rgba(26, 28, 46, 0.18);
-}
-html.is-uxc #isl-ui .uxh-slot.is-hot .uxh-slot-plus {
-  box-shadow: inset 0 0 0 2px var(--ux-ink);
-  animation: uxh-blink 900ms steps(1, end) infinite;
-}
+/* 枠の札：空き（is-empty）・手引きの強調（is-hot）の形は、窓の部品（win.css）の行の形 */
 @keyframes uxh-blink {
   50% {
     opacity: 0.35;
   }
-}
-/* 外す（枠の右上） */
-html.is-uxc #isl-ui .uxh-slot-x {
-  position: absolute;
-  right: -4px;
-  top: -6px;
-  z-index: 1;
-}
-html.is-uxc #isl-ui .uxh-slot-x > .ux-cap {
-  min-height: 30px;
-  padding: 2px 6px;
 }
 html.is-uxc #isl-ui .uxh-hold {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 6px 10px;
+  padding: 4px 4px 4px 10px;
   background: var(--ux-amber);
   color: var(--ux-ink);
 }
+html.is-uxc #isl-ui .uxh-hold > span {
+  flex: 1 1 auto;
+}
 
-/* ==================================================================== 人材登用 */
+/* ==================================================================== 人材登用（束 R・R4：一覧の窓 → 説明の窓） */
 html.is-uxc #isl-ui .uxh-gorow {
   display: flex;
 }
 html.is-uxc #isl-ui .uxh-gorow > .isl-btn {
   flex: 1 1 auto;
-}
-html.is-uxc #isl-ui .uxh-money .uxp-stat-k {
-  display: inline-flex;
-  align-items: center;
 }
 /* 名簿の顔の列（雇った人が飛んで入る） */
 html.is-uxc #isl-ui .uxh-rbox {
@@ -536,9 +420,7 @@ html.is-uxc #isl-ui .uxh-rbox {
 html.is-uxc #isl-ui .uxh-rbox-k {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   flex: none;
-  color: var(--ux-k5);
 }
 html.is-uxc #isl-ui .uxh-rlist {
   display: flex;
@@ -558,137 +440,16 @@ html.is-uxc #isl-ui .uxh-rmore {
   color: var(--ux-k5);
   font-size: var(--ux-n15);
 }
-html.is-uxc #isl-ui .uxh-cands.isl-hire-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  align-items: start;
-  gap: 10px;
-}
-/* 候補の札：今の目印（isl-hero-card・is-rec）の形は外す */
-html.is-uxc #isl-ui .uxh-cand.isl-hero-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border: 0;
-  border-radius: 0;
-  background: var(--ux-k2);
-  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 4px 4px 0 0 var(--ux-k3), inset -4px -4px 0 0 #191d31;
-}
-html.is-uxc #isl-ui .uxh-cand.is-open {
-  box-shadow: inset 0 0 0 2px var(--ux-amber), inset 4px 4px 0 0 var(--ux-k3), inset -4px -4px 0 0 #191d31;
-}
-html.is-uxc #isl-ui .uxh-cand.is-rec {
-  margin-top: 12px;
-}
-html.is-uxc #isl-ui .uxh-cand.is-rec::before {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--ux-amber), var(--ux-amber)) left top / 14px 4px no-repeat,
-    linear-gradient(var(--ux-amber), var(--ux-amber)) left top / 4px 14px no-repeat,
-    linear-gradient(var(--ux-amber), var(--ux-amber)) right top / 14px 4px no-repeat,
-    linear-gradient(var(--ux-amber), var(--ux-amber)) right top / 4px 14px no-repeat,
-    linear-gradient(var(--ux-amber), var(--ux-amber)) left bottom / 14px 4px no-repeat,
-    linear-gradient(var(--ux-amber), var(--ux-amber)) left bottom / 4px 14px no-repeat,
-    linear-gradient(var(--ux-amber), var(--ux-amber)) right bottom / 14px 4px no-repeat,
-    linear-gradient(var(--ux-amber), var(--ux-amber)) right bottom / 4px 14px no-repeat;
-  animation: uxh-pulse 1200ms steps(2, end) infinite;
-}
-@keyframes uxh-pulse {
-  50% {
-    opacity: 0.4;
-  }
-}
-html.is-uxc #isl-ui .uxh-rec.isl-best {
-  position: absolute;
-  left: 8px;
-  top: -14px;
-  z-index: 1;
-  padding: 0 8px;
-  background: var(--ux-amber);
-  box-shadow: inset 0 -2px 0 var(--ux-amber-lo), 2px 2px 0 rgba(4, 6, 14, 0.5);
-  color: var(--ux-ink);
-  border-radius: 0;
-  font-size: var(--ux-t1);
-}
-html.is-uxc #isl-ui .uxh-cand-front {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px 10px;
-  min-height: 44px;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-html.is-uxc #isl-ui .uxh-cand-pic {
-  display: grid;
-  place-items: center;
-  background: #11131f;
-  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 0 4px 0 0 rgba(0, 0, 0, 0.5);
-}
-html.is-uxc #isl-ui .uxh-cand-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-html.is-uxc #isl-ui .uxh-cand-pay {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
-  color: var(--ux-amber);
-}
-html.is-uxc #isl-ui .uxh-cand-flip {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-}
-/* めくる：横に縮んで、裏（人事票）が出る */
-html.is-uxc #isl-ui .uxh-cand.is-flip {
-  animation: uxh-flip 120ms steps(3, end) 1;
-}
-@keyframes uxh-flip {
-  to {
-    transform: scaleX(0.1);
-  }
-}
-html.is-uxc #isl-ui .uxh-cand.is-open .uxh-cand-back {
-  animation: uxh-unflip 180ms steps(4, end) backwards;
-}
-@keyframes uxh-unflip {
-  from {
-    opacity: 0;
-    transform: scaleY(0.4);
-  }
-}
-html.is-uxc #isl-ui .uxh-cand-back {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  background: var(--ux-paper);
-  color: var(--ux-ink);
-  box-shadow: inset 0 0 0 2px #8a7f5c;
-  transform-origin: 50% 0;
-}
-html.is-uxc #isl-ui .uxh-sheet-k {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-html.is-uxc #isl-ui .uxh-cand-rows {
+/* 説明の窓：顔の横に段の札と得意な仕事 */
+html.is-uxc .uxh-cand-info .uxh-ci-best {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 6px 8px;
 }
-html.is-uxc #isl-ui .uxh-cand-back .uxp-gap {
-  color: var(--ux-ink);
+/* 説明の窓：能力の縦の棒 */
+html.is-uxc .uxh-cand-info .uxh-apt {
+  margin-top: 8px;
 }
 html.is-uxc #isl-ui .uxh-why > p {
   margin: 0;
@@ -856,8 +617,7 @@ html.is-uxc #isl-ui .uxh-paycard-mor {
   gap: 4px;
 }
 html.is-uxc #isl-ui .uxh-paycard-mor .ux-meter.is-bad > i,
-html.is-uxc #isl-ui .uxh-sta .ux-meter.is-low > i,
-html.is-uxc #isl-ui .uxh-slot-sta .ux-meter.is-low > i {
+html.is-uxc #isl-ui .uxh-sta .ux-meter.is-low > i {
   background-color: var(--ux-bad);
 }
 html.is-uxc #isl-ui .uxh-quit {
@@ -2034,10 +1794,6 @@ html.is-uxc #isl-ui .uxh-study-x {
 
 /* ==================================================================== 動きを減らす */
 html.is-uxc.is-calm #isl-ui .uxh-in,
-html.is-uxc.is-calm #isl-ui .uxh-cand.is-flip,
-html.is-uxc.is-calm #isl-ui .uxh-cand.is-open .uxh-cand-back,
-html.is-uxc.is-calm #isl-ui .uxh-cand.is-rec::before,
-html.is-uxc.is-calm #isl-ui .uxh-slot.is-hot .uxh-slot-plus,
 html.is-uxc.is-calm #isl-ui .uxh-free.is-armed > .ux-cap,
 html.is-uxc.is-calm .uxh-pf.isl-hpfx,
 html.is-uxc.is-calm .uxh-pf-box,

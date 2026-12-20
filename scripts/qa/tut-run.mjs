@@ -175,7 +175,8 @@ const VIEW = () => {
     // 人材登用の「調達にいちばん向いている」候補の「雇う」
     const cta = one('.isl-tree-root .uxk-root-cta', sheet);
     const treeKey = [...sheet.querySelectorAll('.isl-tree-detail .isl-btn.is-on')].find((e) => vis(e) && !e.disabled);
-    const hire = one('.uxh-cand.is-rec .uxh-hire', sheet);
+    // 束 R（R4）：雇うキーは候補の説明の窓（.isl-picker）の主のキー。手引きのおすすめの人は is-hot
+    const hire = one('.isl-picker .uxh-hire.is-hot') ?? one('.uxh-cand.is-rec .uxh-hire', sheet);
     if (treeKey) out.cta = { ...reach(treeKey), text: text(treeKey) };
     else if (cta) out.cta = { ...mid(cta.closest('.isl-tree-root') ?? cta), text: text(cta) };
     else if (hire && !hire.disabled) out.cta = { ...reach(hire), text: text(hire) };

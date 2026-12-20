@@ -43,7 +43,8 @@ describe('並べ方とたたみ方（foldOrder）', () => {
 });
 
 describe('当てる画面（指示書の表の 10 画面）には決まりがある', () => {
-  const MUST: ScreenId[] = ['data', 'outlook', 'buy', 'bom', 'growth', 'pay', 'patent', 'invest', 'staff', 'org', 'side', 'budget', 'props', 'hire', 'ceo'];
+  // staff・hire は束 R（R4）で外した（要点 1 つと一覧の窓・説明の窓。island-uix3h.test.ts）
+  const MUST: ScreenId[] = ['data', 'outlook', 'buy', 'bom', 'growth', 'pay', 'patent', 'invest', 'org', 'side', 'budget', 'props', 'ceo'];
   it.each(MUST)('%s', (id) => {
     expect(FOLD_SPECS[id], id).toBeTruthy();
   });
@@ -58,8 +59,8 @@ describe('当てる画面（指示書の表の 10 画面）には決まりがあ
     expect(FOLD_SPECS.buy.press).toBe('.ux-key--main');
     expect(FOLD_SPECS.buy.lists?.[0].hot).toBe('.ux-key--main');
   });
-  it('持ち場の ①→④ の順は並べ替えない', () => {
-    expect(FOLD_SPECS.staff.lists?.[0].sort).toBe(false);
+  it('持ち場の ①→④ の順は並べ替えない（束 R・R4：持ち場の画面には、たたむ型を当てない）', () => {
+    expect(FOLD_SPECS.staff).toBeUndefined();
   });
 });
 

@@ -340,3 +340,32 @@ html.is-uxc .uxv-rows.is-paper .uxv-lamp-t {
 html.is-uxc .uxv-rows.is-paper .uxv-lamp canvas.ux-ico {
   filter: brightness(0.3);
 }
+
+/* ---------- 手引きの強調（is-hot）・いま押すとよい行（R4 で足した）：琥珀の面と、絵のまたたき */
+html.is-uxc .uxv-row.is-hot {
+  background: var(--ux-amber);
+  box-shadow: inset 2px 2px 0 var(--ux-amber-hi), inset -2px -4px 0 var(--ux-amber-lo);
+  color: var(--ux-ink);
+}
+html.is-uxc .uxv-row.is-hot > .uxv-go {
+  border-left-color: var(--ux-ink);
+}
+html.is-uxc .uxv-row.is-hot .uxv-val,
+html.is-uxc .uxv-row.is-hot .uxv-lamp-t {
+  color: var(--ux-ink);
+}
+html.is-uxc .uxv-row.is-hot > .uxv-ico {
+  animation: uxv-hot 900ms steps(1, end) infinite;
+}
+@keyframes uxv-hot {
+  50% {
+    opacity: 0.35;
+  }
+}
+html.is-uxc.is-calm .uxv-row.is-hot > .uxv-ico {
+  animation: none;
+}
+/* 空きの枠（点線の代わりに、細い縁だけ） */
+html.is-uxc .uxv-row.is-empty {
+  box-shadow: inset 0 0 0 2px var(--ux-k4);
+}
