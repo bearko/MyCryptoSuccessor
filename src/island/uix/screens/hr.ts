@@ -240,7 +240,8 @@ function payScreen(ctx: Ctx, body: HTMLElement) {
         ico: face(st.hero, 40, { off: !!st.resting }),
         name: H.heroName(st.hero),
         value: Math.round(H.moraleOf(st)),
-        lamp: st.quit != null ? { kind: 'bad', on: true, blink: true, text: t('辞めたい', 'Quitting') } : { kind: MORALE_LAMP[b], on: true, text: H.BAND_NAME[b] },
+        // 印の字は、手を打つとよい帯（低い・とても低い）と辞めたい人だけ（ふつう・やる気は士気の数で分かる）
+        lamp: st.quit != null ? { kind: 'bad', on: true, blink: true, text: t('辞めたい', 'Quitting') } : { kind: MORALE_LAMP[b], on: true, text: b === 'low' || b === 'bad' ? H.BAND_NAME[b] : undefined },
         cls: `uxh-payrow isl-paycard${st.quit != null ? ' is-quit' : ''}`,
         attrs: { 'data-hero': String(st.hero) },
         onPick: (row) => payInfo(st, row),
