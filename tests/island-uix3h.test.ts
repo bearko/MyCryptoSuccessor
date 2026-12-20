@@ -162,19 +162,29 @@ describe('共通の道具（ヒーローの札・段の札・ランクの札・�
 });
 
 describe('ヒーローの配置', () => {
-  it('今の目印：枠は .isl-slot（is-empty・is-hot）。チュートリアルの強調は今と同じ条件', () => {
-    expect(ST).toContain("cls: `uxh-slot isl-slot${st ? '' : ' is-empty'}${o.hot ? ' is-hot' : ''}`");
+  it('手引きの目印：枠の札に is-empty・is-hot・data-task。チュートリアルの強調は今と同じ条件', () => {
+    // 束 R（R4）：枠は窓の部品の札（uxRow）。手引きの光る枠（.isl-sheet .is-hot）は札に付く
+    expect(ST).toContain("cls: `uxh-slot${st ? '' : ' is-empty'}${o.hot ? ' is-hot' : ''}`");
+    expect(ST).toContain("attrs: { 'data-task': o.task");
     expect(ST).toContain("hot: hot || ((ctx.step?.() ?? ctx.learn?.()) === 'hire' && !buyer),");
     expect(ST).toContain("hot: hot || (ctx.step?.() === 'haul' && !haulers.length),");
     expect(ST).toContain("H.mineTip(ctx, 'staff', tipBox);");
     expect(ST).toContain("'div.uxh-lanes.isl-lanes'");
     expect(ST).toContain("'section.uxh-sec.uxh-bench.isl-bench-free'");
   });
-  it('出す中身が今の画面とそろう：4 つの持ち場・運搬係は 3 人まで・役目の札（1 か月目は出さない）・そのほかの仕事・待機中の名簿・3 つのキー', () => {
-    for (const x of ["t('調達', 'Buy')", "t('製造', 'Craft')", "t('物流', 'Haul')", "t('販売', 'Sell')", 'if (haulers.length < H.MAX_HAULERS)', 'if (!ctx.step?.()) {', 'H.rolesCard(ctx, s)', "x.task === 'explore' || x.task === 'intel' || x.task === 'train'", 'H.jobLabel(s, x)', "t('人材登用（雇う）', 'Recruit')", "t('給与・労務', 'Pay & welfare')", "t('ヒーローの育成', 'Hero growth')", "if (s.staff.some((x) => (x.level ?? 1) > 1))", "t('お店が開いたら店員を置けます', 'Assign a clerk once a shop opens')"]) expect(ST, x).toContain(x);
+  it('出す中身：4 つの持ち場・運搬係は 3 人まで・役目の列（1 か月目は出さない）・ほかの仕事・待機中の名簿・主のキー 1 つ', () => {
+    for (const x of ["t('調達', 'Buy')", "t('製造', 'Craft')", "t('物流', 'Haul')", "t('販売', 'Sell')", 'if (haulers.length < H.MAX_HAULERS)', 'if (!ctx.step?.()) {', 'H.rolesCard(ctx, s)', "x.task === 'explore' || x.task === 'intel' || x.task === 'train'", 'H.jobLabel(s, x)', "t('雇う', 'Hire')", "t('お店が開いたら置ける', 'Once a shop opens')"]) expect(ST, x).toContain(x);
     // 押した先は今と同じ（持っている人をそのまま置く／ヒーローを選ぶ引き出し）
     expect(ST).toContain('H.assign(s, holding, task, target);');
     expect(ST).toContain('H.pickHero(ctx.root, s, {');
+  });
+  it('束 R（R4）：一覧の窓。要点は待機中の人数 1 つ・説明は「？」の窓・枠と待機中の人は棚の札（顔と名前）', () => {
+    expect(ST).toContain("uxpStat(t('待機中', 'Free'), free.length");
+    expect(ST).toContain("uxHelp(t('ヒーローの配置', 'Hero assignment'), [");
+    expect(ST).toContain("uxRows(slots, { grid: true, cls: 'uxh-slots' })");
+    expect(ST).toContain("{ grid: true, cls: 'uxh-roster' }");
+    // 前の画面の説明の段落（p.uxh-note）・仕事ごとの説明（p.uxh-lane-note）は画面に出さない
+    expect(ST).not.toMatch(/p\.uxh-note|uxh-lane-note/);
   });
   it('置いた枠に「配置」が打たれる（前と今の枠の中身を比べる）', () => {
     expect(slotKey('craft', 1)).toBe('craft:1:0');
@@ -185,34 +195,35 @@ describe('ヒーローの配置', () => {
     expect(newlyPut(a, b)).toEqual(['buy::0']);
     expect(newlyPut(new Map(), b)).toEqual([]);
   });
-  it('主役のキー（人材登用）は主のキー＝前の層', () => {
+  it('主役のキー（雇う）は主のキー＝前の層', () => {
     expect(FRONT_SEL).toContain('.ux-key--main');
     expect(ST).toContain("{ kind: 'main', ico: null, cls: 'uxh-k-hire' }");
   });
 });
 
 describe('人材登用', () => {
-  it('今の目印：.isl-hero-card（is-rec）の中の .isl-btn.is-on で雇う・待機中の人の配置は .isl-btn.is-on（チュートリアルの段で is-guide）', () => {
-    expect(ST).toContain("el(`div.uxh-cand.isl-hero-card${rec ? '.is-rec' : ''}");
-    expect(ST).toContain("el<HTMLButtonElement>('button.isl-btn.is-on.ux-front.uxh-hire'");
-    expect(ST).toContain("el<HTMLButtonElement>(`button.isl-btn.is-on.uxh-go${(ctx.step?.() ?? ctx.learn?.()) === 'hire' ? '.is-guide' : ''}`");
+  it('手引きの目印：雇うキーは .uxh-hire（おすすめの人は is-hot）・待機中の人の配置は .isl-btn.is-on（チュートリアルの段で is-guide）', () => {
+    expect(ST).toContain("cls: `uxh-cand${rec ? ' is-rec is-hot' : ''}`");
+    expect(ST).toContain("cls: `uxh-hire${rec ? ' is-hot' : ''}`");
+    expect(ST).toContain("el<HTMLButtonElement>(`button.isl-btn.is-on.uxh-go${learn ? '.is-guide' : ''}`");
+    expect(ST).toContain("const learn = (ctx.step?.() ?? ctx.learn?.()) === 'hire';");
     expect(ST).toContain("H.mineTip(ctx, 'hire', tipBox);");
   });
-  it('はじめにめくっておく札は、チュートリアルなら調達にいちばん向いている人（押す回数は今と同じ）', () => {
+  it('手引きなら調達にいちばん向いている人を先頭にして、その人の説明の窓をはじめから開く（押す回数は今と同じ 1 回）', () => {
     expect(APPRENTICES).toEqual([10001, 10002, 10003]);
-    // 段 UIX5a：前の画面（同じ条件で並べ替えていた）は外したので、新しい画面の条件だけを見る
-    expect(ST).toContain("(ctx.step?.() ?? ctx.learn?.()) === 'hire' && !s.staff.some((x) => !APPRENTICES.includes(x.hero))");
-    expect(ST).toContain('flipped = recBuy ?? pool[0] ?? null;');
+    expect(ST).toContain("learn && !s.staff.some((x) => !APPRENTICES.includes(x.hero))");
+    expect(ST).toContain('if (recBuy != null && !recShown) {');
+    expect(ST).toContain('candInfo(ctx, recBuy, true, r)');
   });
-  it('出す中身：契約金と月給・能力（6 つの仕事のランクと数）・候補が 0 人の理由・カリスマ度（1 か月目は出さない）・足りないときは「あと N G」', () => {
-    for (const x of ['H.signFee(s, id)', 'H.wageOf(id)', 'aptBars(stats)', 'H.hireEmptyLines(s)', 'charismaPanel(s)', 'H.charismaNeeds(s)', 'uxpGap(s.money, fee)', "if (e === 'money') {", 'gap.nudge();', "t('候補のなかで調達がいちばん得意', 'Best buyer here')", "t('スキル「人材の募集」（人材）を習得すると、ヒーローを雇えるようになります。'"]) expect(ST, x).toContain(x);
+  it('出す中身：候補の行（得意な仕事とランク）→ 説明の窓（契約金と月給・能力・足りないときは「あと N G」）・候補が 0 人の理由・カリスマ度（1 か月目は出さない）', () => {
+    for (const x of ['H.signFee(s, id)', 'H.wageOf(id)', 'aptBars(H.heroStats(id)', 'H.hireEmptyLines(s)', 'charismaRow(ctx, s)', 'H.charismaNeeds(s)', 'uxpGap(s.money, fee', "if (e === 'money') {", 'gap.nudge();', "t('スキル「人材の募集」（人材）を習得すると、ヒーローを雇えるようになります。'"]) expect(ST, x).toContain(x);
     expect(ST).toContain("const later = s.reports.length || (s.sector ?? 'c1') !== 'c1';");
-    expect(ST).toContain('if (later && opts.charisma !== false) out.push(charismaPanel(s));');
+    expect(ST).toContain('if (later && opts.charisma !== false)');
   });
-  it('雇った手応え：札が名簿へ飛び、「採用」が打たれる。契約金は金貨が飛ぶ', () => {
+  it('雇った手応え：顔が名簿へ飛び、「採用」が打たれる。契約金は金貨が飛ぶ', () => {
     expect(ST).toContain('flyTo(j.from, target, j.ghost);');
     expect(ST).toContain("uxpStamp(t('採用', 'Hired'), { kind: 'good' })");
-    expect(ST).toContain('coinsFly(mid(moneyStat)');
+    expect(ST).toContain('coinsFly(mid(roster)');
   });
 });
 

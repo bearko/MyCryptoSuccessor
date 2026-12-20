@@ -810,7 +810,8 @@ describe('案内の文の誤り（所見 R1 の付録）', () => {
   });
   it('人材登用：その人の得意な仕事の行と、「候補のなかで調達がいちばん得意」の札で、言い方がぶつからない', () => {
     const ST = readFileSync(new URL('../src/island/uix/screens/staff.ts', import.meta.url), 'utf8');
-    expect(ST).toContain("t('候補のなかで調達がいちばん得意', 'Best buyer here')");
+    // 束 R（R4）：札の字はやめて、おすすめの人の行を光らせる（is-hot）。言い方がぶつかる「いちばん向いている」も出さない
+    expect(ST).toContain("cls: `uxh-cand${rec ? ' is-rec is-hot' : ''}`");
     expect(ST).not.toContain("t('いちばん向いている', 'Best at')");
     const TUT = readFileSync(new URL('../src/island/p1/tut.ts', import.meta.url), 'utf8');
     expect(TUT).toContain('[[調達]]のいちばん得意な人');

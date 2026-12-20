@@ -20,6 +20,7 @@ import { dotEmoji, kIcon } from './k-icons';
 import './d-card.css';
 import './d-deleg.css';
 import { uxr } from './r-slots';
+import { uxRow, uxRows } from '../win';
 
 const stars = (n: number) => `${'★'.repeat(n)}${'☆'.repeat(3 - n)}`;
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -283,31 +284,33 @@ export function propsBody(ctx: Ctx, body: HTMLElement) {
 }
 
 // ---------------------------------------------------------------- 人事の「役目」の列
+/** 束 R（R4）：1 人 1 行（顔・名前・役目の名前）。押すと、その部門の担当の画面（セクター長は押せない） */
 export function rolesCardUx(ctx: Ctx, s: P1State): HTMLElement | null {
   const K = Q.delegKit;
   const rows = s.staff.map((st) => ({ st, r: K.roleOf(st) as Role | null })).filter((x): x is { st: Staff; r: Role } => !!x.r);
   const c = el('div.uxd-roles.isl-roles.ux-root', uxpHead(t('役目', 'Roles'), { kind: 'amber', ico: 'people', right: el('span.ux-num.uxd-dl-cnt', String(rows.length)) }));
   if (!rows.length) {
-    c.append(uxpEmpty(t('役目のあるヒーローはまだいません', 'No heroes with roles yet'), { ico: 'people', sub: t(`部門の理解度 ${K.DELEG.leaderAt} でチームリーダー、${K.DELEG.headAt} で事業部長を置けます（部門の画面の上の「担当」）。同じヒーローを リーダー → 部長 → セクター長 と昇進させられます。`, `At understanding ${K.DELEG.leaderAt} you can place team leaders, at ${K.DELEG.headAt} division heads (“Lead” on a department’s band). The same hero can rise from leader to head to sector head.`) }));
+    c.append(uxpEmpty(t('まだいません', 'None yet'), { ico: 'people', sub: t(`理解度 ${K.DELEG.leaderAt} でリーダー、${K.DELEG.headAt} で部長を置ける`, `Leaders at understanding ${K.DELEG.leaderAt}, heads at ${K.DELEG.headAt}`) }));
     return c;
   }
   const order = { sector: 0, head: 1, leader: 2 } as const;
   rows.sort((a, b) => order[a.r.kind] - order[b.r.kind]);
-  const list = el('div.uxp-list.uxd-roles-list');
-  for (const { st, r } of rows) {
-    const what = r.kind === 'leader' ? t(`${Q.DEPT[r.dept].name}・${K.DUTY[r.duty].name}`, `${Q.DEPT[r.dept].name} · ${K.DUTY[r.duty].name}`) : r.kind === 'head' ? t(`${Q.DEPT[r.dept].name}を丸ごと`, `All of ${Q.DEPT[r.dept].name}`) : K.sectorDef(r.sector).name;
-    list.append(
-      uxpCard({
-        pic: uxpFace(Q.heroIcon(st.hero, 64), { win: 48 }),
-        name: dText(Q.heroNm(st.hero)),
-        tags: [roleTape(r), el('span.ux-num.uxd-dl-lv', `Lv ${st.level ?? 1}`)],
-        desc: [r.kind !== 'sector' ? dDept(r.dept) : null, el('span', dText(what))],
-        cls: 'uxd-roles-row isl-roles-row',
-        onTap: r.kind !== 'sector' ? () => Q.delegOpen(ctx, r.dept) : undefined,
-      }),
-    );
-  }
-  c.append(list);
+  c.append(
+    uxRows(
+      rows.map(({ st, r }) =>
+        uxRow({
+          ico: uxpFace(Q.heroIcon(st.hero, 64), { win: 40 }),
+          name: dText(Q.heroNm(st.hero)),
+          // 印は役目の名前だけ（どの部門かは、押して開く担当の画面で）
+          lamp: { text: r.kind === 'sector' ? t('セクター長', 'Sector') : r.kind === 'head' ? t('部長', 'Head') : t('リーダー', 'Leader') },
+          cls: 'uxd-roles-row',
+          attrs: { 'data-hero': st.hero },
+          onPick: r.kind !== 'sector' ? () => Q.delegOpen(ctx, r.dept) : undefined,
+        }),
+      ),
+      { cls: 'uxd-roles-list' },
+    ),
+  );
   return c;
 }
 
