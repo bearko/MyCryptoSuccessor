@@ -296,7 +296,7 @@ let recShown = false;
 /** 束 Q（W5F）：「次の一手」（都で 2 人を雇う）から開いたとき、先頭の候補の説明の窓をもう開いたか（「雇う」がすぐ見えるように、はじめから開く） */
 let focusShown = true;
 
-export function openHireUx(ctx: Ctx, opts: { charisma?: boolean; focus?: boolean } = {}) {
+export function openHireUx(ctx: Ctx, opts: { charisma?: boolean; focus?: boolean; task?: Task } = {}) {
   justHired = null;
   recShown = false;
   focusShown = !opts.focus;
@@ -308,7 +308,7 @@ export function openHireUx(ctx: Ctx, opts: { charisma?: boolean; focus?: boolean
  * 候補の行を押すと説明の窓（大きい顔・能力の縦の棒・契約金と月給の表・主のキー「雇う」）。キーは窓の下に最初から見えている。
  * 手引きの「買う人を雇おう」では、調達にいちばん向いている人の説明の窓をはじめから開いておく（押す回数は今と同じ 1 回）
  */
-function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean; focus?: boolean }) {
+function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean; focus?: boolean; task?: Task }) {
   const root = el('div.uxh-hr');
   const tipBox = el('div.uxh-tip');
   const page = el('div.uxh-page');
@@ -358,7 +358,9 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean; foc
     if (later && opts.charisma !== false) out.push(uxRows([charismaRow(ctx, s)], { cls: 'uxh-cha-rows1' }));
     // ---- 候補の行（手引きなら、調達にいちばん向いている人を先頭に）
     const recBuy = learn && !s.staff.some((x) => !APPRENTICES.includes(x.hero)) ? [...s.hirePool].sort((a, b) => H.aptitude(H.heroStats(b), 'buy') - H.aptitude(H.heroStats(a), 'buy'))[0] : null;
-    const pool = [...s.hirePool].sort((x, y) => (x === recBuy ? -1 : y === recBuy ? 1 : 0));
+    // 束 Q（W3H の 2 回目）：「店員を雇う」の行から来たときは、販売に向いている人を先頭に（その人の説明の窓が開く）
+    const want = opts.task;
+    const pool = [...s.hirePool].sort((x, y) => (x === recBuy ? -1 : y === recBuy ? 1 : want ? H.aptitude(H.heroStats(y), want) - H.aptitude(H.heroStats(x), want) : 0));
     const cands = pool.map((id) => candRow(ctx, s, id, id === recBuy));
     if (pool.length) out.push(el('section.uxh-sec', sect(t('候補', 'Candidates'), 'hire', { kind: 'dark' }), uxRows(cands, { cls: 'uxh-cands' })));
     page.replaceChildren(...out);

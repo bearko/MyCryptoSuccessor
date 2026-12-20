@@ -49,6 +49,7 @@ import {
   knownOf,
   lvOf,
   market,
+  freeRanked,
   myShops,
   needFor,
   myWorkshop,
@@ -96,7 +97,8 @@ import { tplDue, tplMove, tplRun, type TplPick } from './template';
 
 /** 実行できない・自分で選ぶ手の行き先（画面は scm.ts の moveGo が開く） */
 export type MoveGo =
-  | { k: 'screen'; id: 'buy' | 'workshop' | 'staff' | 'hire' | 'store' | 'data' | 'ads' | 'supply' }
+  /** task：人材登用で、その仕事に向いている人を先頭に（説明の窓を開いておく） */
+  | { k: 'screen'; id: 'buy' | 'workshop' | 'staff' | 'hire' | 'store' | 'data' | 'ads' | 'supply'; task?: Task }
   | { k: 'shop'; uid: number }
   | { k: 'skill'; id: string }
   /** 荒れ地の吹き出し（掘る・許可を申請する） */
@@ -649,7 +651,7 @@ function fromSell(s: P1State, m: SellMove, src: Move['src'], why: string): Move 
       if (shopsEnough(s)) return null;
       const at = m.at;
       const ok = canBuild(s, 'general_store');
-      const mv = mk({ ...base, id: 'build:general_store', title: myShops(s).length >= 2 ? t('次のお店を建てる', 'Build another shop') : t('2 軒目のお店を建てる', 'Build a 2nd shop'), cost: { money: m.cost, rp: 0, monthly: m.monthly }, trade: [t('近いお店どうしは、お客さんを取り合います', 'Shops close together share customers'), t(`毎月 ${g(m.monthly)}（維持費と売り場の人）`, `${g(m.monthly)}/mo (upkeep and floor staff)`)], go: { k: 'build', id: 'general_store', ...(at ? { at } : {}) } });
+      const mv = mk({ ...base, id: 'build:general_store', title: myShops(s).length >= 2 ? t('次のお店を建てる', 'Build another shop') : t('2 軒目のお店を建てる', 'Build a 2nd shop'), cost: { money: m.cost, rp: 0, monthly: m.monthly }, trade: [t('近いお店どうしは、お客さんを取り合います', 'Shops close together share customers'), t(`毎月 ${g(m.monthly)}（維持費と売り場の人）`, `${g(m.monthly)}/mo (upkeep and floor staff)`), ...clerkNote(s)], go: { k: 'build', id: 'general_store', ...(at ? { at } : {}) } });
       if (ok !== null && ok !== 'money') mv.block = t('いまは建てられません', 'Can’t build now');
       else if (s.money < m.cost) mv.block = t(`資金があと ${g(m.cost - s.money)} 足りません`, `${g(m.cost - s.money)} short`);
       return mv;
@@ -763,7 +765,7 @@ function fromIf(s: P1State, w: StageIf, src: Move['src'], why: string, bal: () =
     case 'build': {
       if (P1B[m.id]?.kind === 'shop' && (shopInWork(s) || (m.id === 'general_store' && shopsEnough(s)))) return null;
       const lot = findLot(s, m.id);
-      const mv = mk({ ...base, id: `build:${m.id}`, title: t(`${nameOfB(m.id)}を建てる`, `Build a ${nameOfB(m.id)}`), cost: { money: m.cost, rp: 0, monthly: P1B[m.id]?.upkeep ?? 0 }, trade: P1B[m.id]?.upkeep ? [t(`毎月 ${g(P1B[m.id].upkeep)}（維持費）`, `${g(P1B[m.id].upkeep)}/mo upkeep`)] : [], go: { k: 'build', id: m.id, ...(lot ? { at: [lot[0], lot[1]] as [number, number] } : {}) } });
+      const mv = mk({ ...base, id: `build:${m.id}`, title: t(`${nameOfB(m.id)}を建てる`, `Build a ${nameOfB(m.id)}`), cost: { money: m.cost, rp: 0, monthly: P1B[m.id]?.upkeep ?? 0 }, trade: [...(P1B[m.id]?.upkeep ? [t(`毎月 ${g(P1B[m.id].upkeep)}（維持費）`, `${g(P1B[m.id].upkeep)}/mo upkeep`)] : []), ...(P1B[m.id]?.kind === 'shop' ? clerkNote(s) : [])], go: { k: 'build', id: m.id, ...(lot ? { at: [lot[0], lot[1]] as [number, number] } : {}) } });
       if (s.money < m.cost) mv.block = t(`資金があと ${g(m.cost - s.money)} 足りません`, `${g(m.cost - s.money)} short`);
       return mv;
     }
@@ -1262,21 +1264,28 @@ export const shopInWork = (s: Pick<P1State, 'buildings'>) => s.buildings.some((b
  * 地図の印（人がいない → 担当を置く）と同じ所を指す：お店を建てたあとの次の一歩が切れて、閉まったお店が残らないように
  */
 function clerkMove(s: P1State, why?: string): Move | null {
-  const b = myShops(s).find((x) => x.left <= 0 && s.shops[x.uid] && s.shops[x.uid].staff == null && s.shops[x.uid].part <= 0);
+  const open = myShops(s).find((x) => x.left <= 0 && s.shops[x.uid] && s.shops[x.uid].staff == null && s.shops[x.uid].part <= 0);
+  // 束 Q（W3H の 2 回目）：工事中で店員のいないお店があり、待機中の人がいない：開いた日に付く人を、いま雇っておく
+  const work = open ? undefined : !freeRanked(s, 'shop').length ? s.buildings.find((x) => x.owner === 'me' && P1B[x.id]?.kind === 'shop' && x.left > 0 && !s.shops[x.uid]?.staff) : undefined;
+  const b = open ?? work;
   if (!b) return null;
   const nm = shopNm(s, b.uid);
-  const w = why ?? t(`${nm}の売り場に人がいません（お店が閉まっています）`, `${nm} has nobody on the floor (the shop is closed)`);
+  const w = why ?? (work ? t(`${nm}が開いた日に、雇った人が店員に付きます`, `Whoever you hire runs ${nm} when it opens`) : t(`${nm}の売り場に人がいません（お店が閉まっています）`, `${nm} has nobody on the floor (the shop is closed)`));
   const base = { src: 'stall' as const, stage: 'sell' as const, why: w };
-  const hero = idleFor(s, 'shop');
+  const hero = open ? idleFor(s, 'shop') : null;
   if (hero != null) return { ...withPlan(s, mk({ ...base, id: 'assign:shop', title: t(`手空きの${heroNm(hero)}を${nm}の店員に置く`, `Put idle ${heroNm(hero)} on the floor at ${nm}`) }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'shop', target: b.uid } }])), free: true };
   const cand = hireFor(s, 'shop');
   if (cand != null) {
+    // 押すと人材登用（販売に向いている人が先頭・説明の窓）。雇うと、その日に店員に付く（model.ts の hireClerk・開く前なら autoClerk）
     const wage = Math.round(wageOf(cand) * wageMul(s));
-    return withPlan(s, mk({ ...base, id: 'hire:shop', title: t(`${heroNm(cand)}を雇って、${nm}の店員に置く`, `Hire ${heroNm(cand)} as the clerk at ${nm}`), cost: { money: signFee(s, cand), rp: 0, monthly: wage }, trade: [t(`毎月 ${g(wage)}（月給）`, `${g(wage)}/mo salary`)] }), manual([{ k: 'act', a: { k: 'hire', hero: cand, task: 'shop', target: b.uid } }]));
+    return mk({ ...base, id: 'hire:shop', title: t('店員を雇う', 'Hire a clerk'), cost: { money: signFee(s, cand), rp: 0, monthly: wage }, trade: [t(`毎月 ${g(wage)}（月給）`, `${g(wage)}/mo salary`)], go: { k: 'screen', id: 'hire', task: 'shop' } });
   }
+  if (work) return null;
   return withPlan(s, mk({ ...base, id: `part:${b.uid}`, title: t(`${nm}の売り場にアルバイトを置く`, `Put a part-timer on the floor at ${nm}`), cost: { money: 0, rp: 0, monthly: SHOP.partTimeWage * DAYS }, trade: [t(`毎月 ${g(SHOP.partTimeWage * DAYS)}（アルバイト代）`, `${g(SHOP.partTimeWage * DAYS)}/mo (part-timer pay)`)] }), planOf(s, [{ k: 'part', uid: b.uid }]));
 }
 
+/** 束 Q（W3H の 2 回目）：お店を建てる手の確かめの 1 枚：待機中の人がいなければ「店員は雇うと付きます」（いれば開いた日に付く） */
+const clerkNote = (s: P1State): string[] => (freeRanked(s, 'shop').length ? [] : [t('店員は雇うと付きます', 'A clerk joins once you hire one')]);
 /** いま実際に止めている理由からの手（無ければ空）。stage：止まっている段 */
 function stallMoves(s: P1State, st: Stall | null, bal: () => GoodsBal[], sells: () => Move[]): Move[] {
   const out: Move[] = [];
@@ -1559,7 +1568,7 @@ function decide(s: P1State): Move[] {
   if (tm) return [tm];
   // 1. 立ち上げ：工房・お店
   // 立ち上げの「お店を建てる」（工房が工事中のあいだも、並べて建てられる。所見 W5Q1-06）
-  const firstShop = (): Move[] => [mk({ id: 'build:general_store', src: 'setup', stage: 'sell', why: t('作った物を売るお店を建てます', 'Build a shop to sell what you make'), title: t('お店を建てる', 'Build a shop'), cost: { money: P1B.general_store.cost, rp: 0, monthly: P1B.general_store.upkeep ?? 0 }, go: { k: 'build', id: 'general_store' } })];
+  const firstShop = (): Move[] => [mk({ id: 'build:general_store', src: 'setup', stage: 'sell', why: t('作った物を売るお店を建てます', 'Build a shop to sell what you make'), title: t('お店を建てる', 'Build a shop'), cost: { money: P1B.general_store.cost, rp: 0, monthly: P1B.general_store.upkeep ?? 0 }, trade: clerkNote(s), go: { k: 'build', id: 'general_store' } })];
   if (!myWorkshop(s)) {
     // 工房が工事中：お店がまだ無ければ「お店を建てる」。両方とも工事中なら、手は無い（次の一手は「完成を待つ」。nextstep.ts）
     if (mine.some((b) => b.id === 'workshop')) return mine.some((b) => P1B[b.id]?.kind === 'shop') ? [] : firstShop();
