@@ -423,7 +423,7 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
         list,
         lastLine,
         el('p.uxd-bd-praise', t(`社長の決裁で、第 ${A!.q} 四半期の計画が動き出します。部長たちはもう走り出しています。`, `Your sign-off sets Q${A!.q} in motion. The heads are already on it.`)),
-        el('p.uxd-bd-dim', t('決めた予算・目標は、この四半期のあいだ効きます。目標を上げた部長は士気の目標が下がり、届けば上がります。', 'Budgets and targets apply this quarter. Raised targets weigh on morale until met.')),
+        el('p.uxd-bd-dim', t('決めた予算・目標はこの四半期のあいだ効きます。目標を上げた部長は士気の目標が下がり、届けば上がります。', 'Budgets and targets apply this quarter. Raised targets weigh on morale until met.')),
       ),
     );
     footSlot.replaceChildren(

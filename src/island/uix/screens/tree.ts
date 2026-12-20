@@ -681,7 +681,7 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     studyOpen = !studyOpen;
     F.panel = false;
     sync();
-  }, { ico: null, cls: 'uxk-tkey uxk-tkey-study', attrs: { title: t('出土品の整理・文献調査（月に 1 回ずつ）と、月の研究ポイントの入り方', 'Sorting finds and literature surveys (once a month each), and monthly RP by source') } });
+  }, { ico: null, cls: 'uxk-tkey uxk-tkey-study', attrs: { title: t('出土品の整理・文献調査（月に 1 回ずつ）と、月の研究ポイントの内訳', 'Sorting finds and literature surveys (once a month each), and monthly RP by source') } });
   studyKey.firstElementChild?.prepend(lite('flask'), studyLamp);
   const fchipT = el('b');
   const fchip = uxKey(el('span.uxk-fchip', fchipT, lite('close')), () => {
@@ -1036,7 +1036,7 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     if (e === 'emblem') return deny(k, t(`エンブレム ${k.emblem} が要ります（いま ${s.emblem ?? 0}）`, `Needs ${k.emblem} emblem(s) (now ${s.emblem ?? 0})`));
     if (e === 'ring' || e === 'sealed') return deny(k, T.ringNeed(k));
     if (e === 'soon') return deny(k, t('準備中です', 'Coming soon'));
-    if (e === 'requires') return deny(k, t('先に要るパネルがあります（くわしい板の「先に要る」を押すと、そこへ寄ります）', 'Needs earlier panels first (tap one under “Needs” to jump there)'));
+    if (e === 'requires') return deny(k, t('先に要るパネルがあります', 'Needs earlier panels first'));
     if (e === 'dept') return deny(k, t(`${K.DEPT[K.deptOf(k)].name}の理解度 ${k.deptLv} が要ります（いま ${K.deptLevel(s, K.deptOf(k))}）`, `Needs ${K.DEPT[K.deptOf(k)].name} understanding ${k.deptLv} (now ${K.deptLevel(s, K.deptOf(k))})`));
     if (e === 'hidden') return deny(k, t('まだ雲の向こう（発掘と出会うと開く）', 'Still beyond the clouds (opens once you meet digging)'));
     if (e) return deny(k, t('いまは開けられません', 'Can’t unlock this now'));

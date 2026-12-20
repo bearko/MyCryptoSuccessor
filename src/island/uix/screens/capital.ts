@@ -125,7 +125,7 @@ function act3(v: CapitalView, dr?: { drop: () => void }): HTMLElement[] {
     if (d.jam) {
       out.push(el('p.uxb-dim', t(`先月の細い所：${d.jam.stage}`, `Last month’s weak link: ${d.jam.stage}`)));
       if (d.jam.title && d.jam.go) out.push(uxKey(d.jam.title, () => (dr?.drop(), d.jam!.go!()), { kind: 'weak', ico: 'next' }));
-    } else out.push(el('p.uxb-dim', t('足りないぶんは、都の売上を伸ばす。', 'For the rest, grow your capital sales.')));
+    } else out.push(el('p.uxb-dim', t('足りないぶんは都の売上を伸ばす。', 'For the rest, grow your capital sales.')));
   }
   const grid = el('div.uxb-cap-hand');
   const pick = el('p.uxb-cap-pick');

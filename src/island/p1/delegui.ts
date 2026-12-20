@@ -30,7 +30,7 @@ export function pickNote(_dept: DeptId, want: PickRole): string {
   const base = t(`数字は「出来」（手でやると 100%）。`, `Numbers are quality (by hand = 100%). `);
   return want.kind === 'head'
     ? base + t('持ち場の仕事とは兼ねられ、ほかの部長とは兼ねられない。', 'They keep their job, but can’t head another division.')
-    : base + t('仕事中の人は、その仕事から外れる。', 'Picking someone with a job moves them off it.');
+    : base + t('仕事中の人はその仕事から外れる。', 'Picking someone with a job moves them off it.');
 }
 /**
  * 任命の候補の引き出し：出来の高い順（向く能力値・Lv・パッシブで）。いまの担当・役目は札で。

@@ -50,7 +50,7 @@ function vacantPop(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks):
     meta([
       [t('費用', 'Cost'), money(vacantCost(s))],
       [t('工期', 'Work'), t(`${RARE_AREA.vacant.days} 日`, `${RARE_AREA.vacant.days} days`)],
-      [t('ほかの他社が入るまで', 'Until a rival moves in'), rh.by <= 1 ? t('次の締めで入る', 'At the next close') : rh.from <= 1 ? t(`次の締めから（${rh.by} か月までに必ず）`, `From next close (within ${rh.by} mo)`) : t(`${rh.from} か月後から（${rh.by} か月までに必ず）`, `From ${rh.from} mo (within ${rh.by} mo)`)],
+      [t('別の会社が入るまで', 'Until a rival moves in'), rh.by <= 1 ? t('次の締めで入る', 'At the next close') : rh.from <= 1 ? t(`次の締めから（${rh.by} か月までに必ず）`, `From next close (within ${rh.by} mo)`) : t(`${rh.from} か月後から（${rh.by} か月までに必ず）`, `From ${rh.from} mo (within ${rh.by} mo)`)],
     ]),
   );
   if (surveyed(s)) body.append(h('p', 'isl-good', t(`シェアの予測：この店 ${pct(areaShares(s, [{ i: b.i, j: b.j, w: newStorePull(s) }]).extra[0])}`, `Share forecast: ${pct(areaShares(s, [{ i: b.i, j: b.j, w: newStorePull(s) }]).extra[0])} for this store`)));
@@ -312,14 +312,14 @@ function runOrder(ctx: Ctx, box: OrderBox, o: Order, b: PBuilding, hooks: TileHo
       if (o.k === 'staff') {
         const n = Math.max(sh.part + 1, SELF_RUN.min);
         act = { k: 'staff', uid, n };
-        say = sh.part >= SELF_RUN.min ? t(`いまの従業員は[[ ${sh.part} 人]]。もう 1 人いると、混む日も回せます`, `We have [[${sh.part} staff]]. One more handles the rush`) : t(`わたしが休む日は、[[従業員 ${SELF_RUN.min} 人]]いれば店を開けておけます`, `With [[${SELF_RUN.min} staff]], the shop stays open on my days off`);
+        say = sh.part >= SELF_RUN.min ? t(`従業員はいま[[ ${sh.part} 人]]です。もう 1 人いると、混む日も回せます`, `We have [[${sh.part} staff]]. One more handles the rush`) : t(`わたしが休む日は、[[従業員 ${SELF_RUN.min} 人]]いれば店を開けておけます`, `With [[${SELF_RUN.min} staff]], the shop stays open on my days off`);
       } else {
         const pick = o.k === 'field' || o.inv === 'shelves' ? fieldPick(s, uid) : null;
         if (pick) {
           const [key, rar] = skuParts(pick.x);
           const free = sh.shelves.indexOf(null);
           act = { k: 'stock', uid, key, rar: rar as 'C' | 'U', idx: pick.add ? -1 : free, add: pick.add, ...(pick.make != null ? { make: pick.make } : {}) };
-          say = t(`お客さんから「[[${skuName(pick.x)}]]は無いの？」とよく聞かれます。月[[ +${Math.round(pick.units)} 個]]は売れそうです`, `Customers keep asking for [[${skuName(pick.x)}]]. About [[+${Math.round(pick.units)}]] a month would sell`);
+          say = t(`お客様から「[[${skuName(pick.x)}]]は無いの？」とよく聞かれます。月[[ +${Math.round(pick.units)} 個]]は売れそうです`, `Customers keep asking for [[${skuName(pick.x)}]]. About [[+${Math.round(pick.units)}]] a month would sell`);
         } else if (o.inv) {
           act = { k: 'invest', id: o.inv, uid };
           say = t(`[[${INVEST[o.inv]?.name ?? o.inv}]]で、月[[ +${Math.round(o.units ?? 0)} 個]]ほど売れるようになります`, `[[${INVEST[o.inv]?.name ?? o.inv}]] would sell about [[+${Math.round(o.units ?? 0)}]] more a month`);

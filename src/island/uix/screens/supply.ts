@@ -121,7 +121,7 @@ function build(ctx: Ctx) {
       uxTape([bInk('bars'), el('b', t('流れ', 'Flow'))], 'amber'),
       // 束 R（R3）：数字の見方は「？」の窓へ（前は見出しの横の注記と、下の「数字の見方」の折りたたみ）
       uxHelp(t('数字の見方', 'How to read the numbers'), [
-        t('数字は、その工程の月の処理量。いちばん小さい工程が詰まり。', 'Goods flow through four stages. Each number is how many products that stage can move per month; the smallest stage is the jam.'),
+        t('数字はその工程の月の処理量。いちばん小さい工程が詰まり。', 'Goods flow through four stages. Each number is how many products that stage can move per month; the smallest stage is the jam.'),
         t('詰まりより多くは売れないので、そこを太くするのが近道。', 'You can’t sell more than the jam allows, so widen it first.'),
       ]),
     ), colRow, belt);
@@ -251,7 +251,7 @@ function build(ctx: Ctx) {
           caps[bn].stopped
             ? [el('b', a), t('を動かすと、次は', ' moving → next jam: '), el('b', b), t(`（${nx.n} 個／月）が詰まります。`, ` (${nx.n} / mo).`)]
             : nx.same
-              ? [el('b', a), t('は、30% 太くしてもまだ詰まりです。思い切って太くしよう。', ' is still the jam even 30% wider. Widen it boldly.')]
+              ? [el('b', a), t('は 30% 太くしてもまだ詰まりです。思い切って太くしましょう。', ' is still the jam even 30% wider. Widen it boldly.')]
               : [t(`ここ（${B.STAGE[bn].n}）を太くすると、次は`, `Widen this (${B.STAGE[bn].n}) → next jam: `), el('b', b), t(`（${nx.n} 個／月）が詰まります。`, ` (${nx.n} / mo).`)],
         ),
       );
@@ -498,7 +498,7 @@ function build(ctx: Ctx) {
       box,
       el(`div.uxb-bd-why.is-${info.why}`, el('span.uxb-jam-k', t('売れる数が頭打ちの理由', 'Why sales are capped')), el('b', B.WHY_NAME[info.why]), el('p', why.text)),
       el('div.uxb-lims', lim(t('需要から取れる数', 'From demand'), info.potential, info.why !== 'capacity'), lim(t('お店の処理力（品出し）', 'Shelving capacity'), info.capacity, info.why === 'capacity')),
-      dim(t('小さいほう（ランプが点いているほう）が、販売の数字です。', 'The smaller one (lamp on) is the Sell number.')),
+      dim(t('小さいほう（ランプが点いているほう）が販売の数字です。', 'The smaller one (lamp on) is the Sell number.')),
     );
     // いちばんの改善案は上の「詰まりの札」と同じ手（販売が詰まりのとき）。ここでは、ふつうのキーで
     const big = B.bestSell(st);
@@ -511,7 +511,7 @@ function build(ctx: Ctx) {
     } else put(box, key(why.act[0], why.act[1], { ico: 'next' }));
     if (mineW && !(big && big.kind === mineW.kind)) {
       const u = B.whatIfUp(ctx, st, mineW);
-      box.append(dim(t(`頭打ちの理由の手「${u.label}」は ${B.gainText(mineW)}${mineW.kind === 'shop' ? `・毎月 ${B.money(B.shopMonthly())} かかる` : ''}`, `The reason’s own move, ${u.label}: ${B.gainText(mineW)}${mineW.kind === 'shop' ? `, plus ${B.money(B.shopMonthly())}/mo` : ''}`)));
+      box.append(dim(t(`頭打ちの理由に合う手「${u.label}」は ${B.gainText(mineW)}${mineW.kind === 'shop' ? `・毎月 ${B.money(B.shopMonthly())} かかる` : ''}`, `The reason’s own move, ${u.label}: ${B.gainText(mineW)}${mineW.kind === 'shop' ? `, plus ${B.money(B.shopMonthly())}/mo` : ''}`)));
     }
     // 打ち手ごとの見込み（効き目の大きい順に 3 つ。残りは折りたたみ）
     const row = (w: WhatIf, k: number | null) => {
@@ -546,7 +546,7 @@ function build(ctx: Ctx) {
       });
       box.append(card);
     }
-    box.append(dim(t('札を押すと、その商品が取れていない理由。シェア 30% 未満は赤と「30% 未満」。', 'Tap a card for why. Shares under 30% are red and marked.')));
+    box.append(dim(t('札を押すと取れていない理由が出る。シェア 30% 未満は赤と「30% 未満」。', 'Tap a card for why. Shares under 30% are red and marked.')));
     // お店ごと（押すと、そのお店の札）
     put(box, bHead(t('お店ごと', 'By shop'), { ico: 'shop' }));
     for (const r of info.shops)
@@ -586,8 +586,8 @@ function build(ctx: Ctx) {
     t('数字の見方', 'How to read the numbers'),
     (box) => {
       box.append(
-        el('p.uxb-how', t('4 つの工程を商品が流れます。数字は、その工程の月の処理量です。数字は大きいほどよく、いちばん小さい工程が詰まり（赤いランプと「詰まり」の札）。詰まりの工程より多くは売れないので、そこを太くするのが近道。全部をそろえる必要はなく、詰まりを順に直していきましょう。', 'Goods flow through four stages. Each number is how many products that stage can move per month. Bigger is better; the smallest stage is the jam (red lamp and the Jam tag). You can’t sell more than the jam allows, so widen it first. No need to even out everything — fix the jams one by one.')),
-        el('p.uxb-how', t('④ 販売は「並べている商品の需要のうち自社が取れる数」（とお店の品出しの速さの小さいほう）。棚やお店を増やしただけでは増えず、別の商品・遠い家の近くの 2 軒目・集客力・認知で増えます。', '④ Sell is how much of your items’ demand you can take (or how fast shops shelve, whichever is smaller). More shelves or shops alone won’t raise it; another item, a 2nd shop near far homes, stronger shops, or awareness will.')),
+        el('p.uxb-how', t('4 つの工程を商品が流れます。数字はその工程の月の処理量です。大きいほどよく、いちばん小さい工程が詰まり（赤いランプと「詰まり」の札）。詰まりの工程より多くは売れないので、そこを太くするのが近道。全部をそろえる必要はなく、詰まりを順に直していきましょう。', 'Goods flow through four stages. Each number is how many products that stage can move per month. Bigger is better; the smallest stage is the jam (red lamp and the Jam tag). You can’t sell more than the jam allows, so widen it first. No need to even out everything — fix the jams one by one.')),
+        el('p.uxb-how', t('④ 販売は「並べている商品の需要のうち自社が取れる数」と「お店の品出しの速さ」の小さいほう。棚やお店を増やしただけでは増えず、別の商品・遠い家の近くの 2 軒目・集客力・認知で増えます。', '④ Sell is how much of your items’ demand you can take (or how fast shops shelve, whichever is smaller). More shelves or shops alone won’t raise it; another item, a 2nd shop near far homes, stronger shops, or awareness will.')),
       );
     },
     { ico: 'info', open: typeof innerWidth === 'number' && innerWidth >= 600 },
