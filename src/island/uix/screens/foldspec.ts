@@ -250,7 +250,7 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
   },
   dev: { notes: NOTE, lists: [{ item: '.uxp-card', keep: 4 }] },
   museum: { notes: NOTE },
-  trophy: { notes: NOTE, lists: [{ item: '.uxh-shelf > *', keep: 4, row: false }] },
+  // trophy：束 R・R1 で決まりを外した（手を打つ物が無い画面。記章は絵と名前の札で全部見せ、説明は「？」と説明の窓へ）
   settings: {},
   mapset: { notes: NOTE },
   contract: LEGAL,

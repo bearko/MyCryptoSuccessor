@@ -1,0 +1,307 @@
+/*
+ * 束 R（読みやすさ）R1：窓の階層の部品（win.ts。class の頭は uxv-）。docs/ISLAND_UIX.md「窓の階層（一覧 → 説明 → 確かめ）」。
+ * 角は丸めない・日本語は 16px 以上・押せる物は 44px 以上（行は 48px 以上）・字の後ろに模様を敷かない。
+ */
+
+/* ---------- 一覧の 1 行：絵・名前・数字 1 つ・状態の印 1 つ・▶ */
+html.is-uxc .uxv-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+html.is-uxc .uxv-row {
+  position: relative;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 30px 4px 8px;
+  background: var(--ux-k2);
+  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 0 -4px 0 0 var(--ux-k1);
+  color: var(--ux-paper);
+  font-size: var(--ux-t1);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+html.is-uxc .uxv-row.is-ux-down {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 2px var(--ux-k0);
+}
+html.is-uxc .uxv-row:focus-visible {
+  outline: 2px solid var(--ux-cyan);
+  outline-offset: 0;
+}
+html.is-uxc .uxv-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  line-height: 0;
+}
+html.is-uxc .uxv-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  /* 1 行。長ければ 2 行まで */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+html.is-uxc .uxv-val {
+  flex: none;
+  color: var(--ux-amber);
+  font-size: var(--ux-t1);
+  white-space: nowrap;
+}
+html.is-uxc .uxv-val .ux-num {
+  font-size: var(--ux-n15);
+}
+html.is-uxc .uxv-lamp {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 0;
+}
+html.is-uxc .uxv-lamp-t {
+  color: var(--ux-k5);
+  font-size: var(--ux-t1);
+  line-height: 1.4;
+}
+html.is-uxc .uxv-key {
+  flex: none;
+}
+/* ▶：絵で描く（字に数えない）。選んだ行は向きが変わる（スマホ：▼＝下に説明の窓・PC：▶ が琥珀で前へ） */
+html.is-uxc .uxv-go {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  margin-top: -6px;
+  border-style: solid;
+  border-width: 6px 0 6px 8px;
+  border-color: transparent transparent transparent var(--ux-k5);
+  transition: transform 90ms steps(2, end);
+}
+html.is-uxc .uxv-row.is-dim {
+  background: #171a2c;
+  color: var(--ux-k5);
+}
+/* 選んだ行：色（明るい面）・枠（琥珀）・▶ の向き の 3 つ */
+html.is-uxc .uxv-row.is-sel {
+  background: var(--ux-k3);
+  box-shadow: inset 0 0 0 2px var(--ux-amber), inset 0 0 0 4px var(--ux-k0);
+  color: var(--ux-paper);
+}
+html.is-uxc .uxv-row.is-sel > .uxv-go {
+  border-left-color: var(--ux-amber);
+  transform: rotate(90deg);
+}
+@media (min-width: 900px) {
+  html.is-uxc .uxv-row.is-sel > .uxv-go {
+    transform: translateX(4px) scale(1.3);
+  }
+}
+
+/* ---------- 札を並べる形（記章の棚）：絵＋名前＋印。スマホで 3 列・PC で 6 列まで */
+html.is-uxc .uxv-rows.is-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(100px, calc((100% - 40px) / 6)), 1fr));
+  gap: 6px;
+}
+html.is-uxc .uxv-rows.is-grid > .uxv-row {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 112px;
+  padding: 10px 4px 8px;
+  text-align: center;
+}
+html.is-uxc .uxv-rows.is-grid .uxv-name {
+  flex: none;
+  width: 100%;
+  font-size: var(--ux-t1);
+  line-height: 1.35;
+  -webkit-line-clamp: 3;
+}
+html.is-uxc .uxv-rows.is-grid .uxv-lamp {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+}
+html.is-uxc .uxv-rows.is-grid .uxv-go {
+  top: auto;
+  right: 4px;
+  bottom: 4px;
+  margin-top: 0;
+  border-width: 4px 0 4px 6px;
+}
+
+/* ---------- 数字の表 */
+html.is-uxc .uxv-facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+}
+html.is-uxc .uxv-fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding: 6px 4px;
+  box-shadow: inset 0 -2px 0 0 var(--ux-k2);
+  font-size: var(--ux-t1);
+  line-height: 1.5;
+}
+html.is-uxc .uxv-fact > dt {
+  flex: none;
+  color: var(--ux-k5);
+}
+html.is-uxc .uxv-fact > dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--ux-paper);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+html.is-uxc .uxv-fact .ux-num {
+  font-size: var(--ux-n15);
+  color: var(--ux-amber);
+}
+
+/* ---------- 説明の窓（器は選ぶ引き出し uxpDrawer） */
+/* 後ろの窓が見えるよう、幕は薄く（模様は敷かない） */
+html.is-uxc #isl-ui .uxp-drawer.uxv-info,
+html.is-uxc .uxp-drawer.uxv-info {
+  background: rgba(9, 11, 24, 0.38);
+}
+/* スマホ：高さは画面の半分まで */
+html.is-uxc .uxv-info .uxp-drawer-box {
+  max-height: 50vh;
+  max-height: 50dvh;
+  animation-duration: 200ms;
+}
+html.is-uxc .uxv-info.is-out .uxp-drawer-box,
+html.is-uxc .uxv-info.is-out {
+  animation-duration: 150ms;
+}
+html.is-uxc .uxv-info .uxp-drawer-body {
+  flex: 0 1 auto;
+  gap: 10px;
+  padding: 12px 10px;
+}
+html.is-uxc .uxv-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+html.is-uxc .uxv-pic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  min-height: 64px;
+  line-height: 0;
+}
+html.is-uxc .uxv-lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+html.is-uxc .uxv-lines > p {
+  margin: 0;
+  font-size: var(--ux-t1);
+  line-height: 1.5;
+}
+html.is-uxc .uxv-info.is-help .uxv-lines > p {
+  color: var(--ux-paper);
+}
+/* PC：一覧の右に並ぶ。幕は無し（外を押すと閉じる・ほかの行を押すとその行の窓） */
+html.is-uxc #isl-ui .uxp-drawer.uxv-info.is-side,
+html.is-uxc .uxp-drawer.uxv-info.is-side {
+  display: block;
+  padding: 0;
+  background: none;
+  pointer-events: none;
+  animation: none;
+}
+html.is-uxc .uxv-info.is-side .uxp-drawer-box {
+  position: absolute;
+  left: var(--uxv-x, auto);
+  right: auto;
+  top: var(--uxv-y, 8px);
+  width: var(--uxv-w, 400px);
+  max-height: var(--uxv-h, calc(100% - 16px));
+  pointer-events: auto;
+  animation: uxv-side-in 200ms steps(4, end) backwards;
+}
+html.is-uxc .uxv-info.is-side.is-out .uxp-drawer-box {
+  animation: uxv-side-out 150ms steps(3, end) both;
+}
+html.is-uxc .uxv-info.is-side .uxp-drawer-grip {
+  display: none;
+}
+@keyframes uxv-side-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes uxv-side-out {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+  }
+}
+
+/* ---------- 3 段目：確かめの窓（説明の窓の上） */
+html.is-uxc .uxv-confirm {
+  pointer-events: auto;
+}
+html.is-uxc .uxv-confirm-t {
+  margin: 0 0 12px;
+  font-size: var(--ux-t1);
+  line-height: 1.5;
+}
+html.is-uxc .uxv-confirm-keys {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- 見出しの「？」 */
+html.is-uxc .uxv-help {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* ---------- 動きを減らす：出すだけ */
+html.is-uxc.is-calm .uxv-info .uxp-drawer-box,
+html.is-uxc.is-calm .uxv-info.is-side .uxp-drawer-box,
+html.is-uxc.is-calm .uxv-go {
+  animation: none;
+  transition: none;
+}
