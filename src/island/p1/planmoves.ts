@@ -887,10 +887,11 @@ function benchMove(s: P1State, src: Move['src'], why: string, units: number, bal
  * 束 Q（W3H の 6 回目）：工房を町工場（次は大工場）に建て替える手（段 FACTORY1a の今ある建て替えを、案内が勧めるだけ）。
  * 自動プレイ（sim.ts：作業台が全部うまり、製造の詰まりが 2 か月続いたら）と同じ考え方：作業台の投資が終わり（2 段目まで）、
  * 作業台が全部うまっていて、作る数が売れる数に足りない月が 2 か月続いた（先月・先々月の締めで、作った数 < 売れた数）。
- * Common の町では出さない（最初の町の資金を枯らさない）。払うと手元が薄くなるなら出さない（thinNow）
+ * Common・Uncommon の町では出さない（最初の町の資金を枯らさない）。払うと手元が薄くなるなら出さない（thinNow）
  */
 export function factoryMove(s: P1State, src: Move['src'], why?: string): Move | null {
-  if ((s.tier ?? 'C') === 'C') return null;
+  // Rare の町から（Uncommon で出すと、月 1 手の人のヤツカノタウンが 1 シード 4 か月延びた：計測 w3h6-a-weak）
+  if ((s.tier ?? 'C') === 'C' || s.tier === 'U') return null;
   const up = upCheck(s);
   if (!up.lv || (up.err && up.err !== 'money')) return null;
   if (s.slots.length < benchCount(s) || !s.slots.every((x) => x.worker != null && !!x.sku)) return null;

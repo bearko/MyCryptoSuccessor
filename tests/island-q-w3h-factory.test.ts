@@ -1,13 +1,13 @@
 /**
  * 束 Q（W3H の 6 回目）：案内が工房の建て替え（町工場・大工場）を勧める条件（planmoves.ts の factoryMove）。
- * 出る：Common でない町・作業台の投資が 2 段・作業台が全部うまっている・作った数 < 売れた数が 2 か月・払っても手元が薄くならない
- * 出ない：Common の町・作業台の空きがある・詰まりが 1 か月だけ・作った数が売れた数に届いている
+ * 出る：Rare からの町・作業台の投資が 2 段・作業台が全部うまっている・作った数 < 売れた数が 2 か月・払っても手元が薄くならない
+ * 出ない：Common・Uncommon の町・作業台の空きがある・詰まりが 1 か月だけ・作った数が売れた数に届いている
  */
 import { describe, expect, it } from 'vitest';
 import { build, invest, newP1, step, tutSpot, type P1State, type Report } from '../src/island/p1/model';
 import { factoryMove } from '../src/island/p1/planmoves';
 
-function town(tier: 'C' | 'R', sector: string): P1State {
+function town(tier: 'C' | 'U' | 'R', sector: string): P1State {
   const s = newP1(5, tier, sector);
   s.money = 1e7;
   s.tut = 99;
@@ -35,10 +35,13 @@ describe('束 Q（W3H の 6 回目）工房の建て替えの行', () => {
     expect(m.go?.k).toBe('rebuild');
     expect(m.trade.some((x) => /工事は \d+ 日/.test(x))).toBe(true);
   });
-  it('出ない：Common の町・詰まりが 1 か月だけ・作った数が足りている・作業台に空き', () => {
+  it('出ない：Common・Uncommon の町・詰まりが 1 か月だけ・作った数が足りている・作業台に空き', () => {
     const c = town('C', 'c1');
     c.reports.push(rep(100, 200), rep(120, 220));
     expect(factoryMove(c, 'stall')).toBeNull();
+    const u = town('U', 'u1');
+    u.reports.push(rep(100, 200), rep(120, 220));
+    expect(factoryMove(u, 'stall')).toBeNull();
     const one = town('R', 'r1');
     one.reports.push(rep(300, 200), rep(120, 220));
     expect(factoryMove(one, 'stall')).toBeNull();
