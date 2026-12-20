@@ -8,8 +8,8 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { sku } from '../src/island/p1/data';
-import { assign, clearWaiting, deserializeP1, fullUse, grantFirst, liveSkus, myShops, myWorkshop, newP1, poolUsed, procMats, procQty, serializeP1, setProcQty, stallOf, step, type P1State, type Report } from '../src/island/p1/model';
+import { aptitude, sku } from '../src/island/p1/data';
+import { assign, clearWaiting, deserializeP1, heroStats, hire, hireClerk, fullUse, grantFirst, liveSkus, myShops, myWorkshop, newP1, poolUsed, procMats, procQty, serializeP1, setProcQty, stallOf, step, type P1State, type Report } from '../src/island/p1/model';
 import { coreOfCard, newCards, type Card } from '../src/island/p1/card';
 import { newDeleg } from '../src/island/p1/deleg';
 import { planOf } from '../src/island/p1/plan';
@@ -667,7 +667,13 @@ describe('打ち手の層：建てたお店を開ける・売る棚を増やす�
     expect(['hire:shop', 'assign:shop', `part:${closed[0].uid}`]).toContain(m.id);
     // 閉まったお店があるあいだ、次のお店は「いちばんの案」にしない
     expect(m.id).not.toBe('build:general_store');
-    expect(runMove(s, m).ok).toBe(true);
+    // 束 Q（W3H の 2 回目）：「店員を雇う」は人材登用を開く手（販売に向いている人が先頭）。画面で「雇う」を押すと、その日に店員に付く（hireClerk）
+    if (m.id === 'hire:shop') {
+      expect(m.go).toEqual({ k: 'screen', id: 'hire', task: 'shop' });
+      const c = [...s.hirePool].sort((a, b) => aptitude(heroStats(b), 'shop') - aptitude(heroStats(a), 'shop'))[0];
+      expect(hire(s, c)).toBeNull();
+      expect(hireClerk(s, c)).toBe(closed[0].uid);
+    } else expect(runMove(s, m).ok).toBe(true);
     const sh = s.shops[closed[0].uid];
     expect(sh.staff != null || sh.part > 0).toBe(true);
   });
