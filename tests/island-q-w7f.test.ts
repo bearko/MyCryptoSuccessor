@@ -51,3 +51,14 @@ describe('W5Q4-01：工事中のお店の店員は、開いた日に付く', () 
     expect(src).toContain('const left = free - (wait?.n ?? 0);');
   });
 });
+
+describe('W5Q3-02 の残り：作る物を選ぶ一覧', () => {
+  it('行の数字の見出しは 1 つ（見込み利益（月）／作れる数）。品名は語の切れ目で折る', () => {
+    const ts = readFileSync(new URL('../src/island/uix/screens/picker.ts', import.meta.url), 'utf8');
+    expect(ts).toContain("t('見込み利益（月）', 'Est. profit / mo')");
+    expect(ts).toContain("t('作れる数', 'Can make')");
+    const css = readFileSync(new URL('../src/island/uix/screens/picker.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.uxc-ext-name \{\s*word-break: keep-all;\s*overflow-wrap: anywhere;/);
+    expect(css).toMatch(/\.uxc-ext-head \{[^}]*position: sticky;/);
+  });
+});
