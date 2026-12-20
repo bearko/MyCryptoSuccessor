@@ -928,6 +928,18 @@ export function routeStuck(s: P1State): boolean {
     return gaps.some((m) => (r[m] ?? 0) > 0 && (s.mats[m] ?? 0) < (r[m] ?? 0));
   });
 }
+/** パネルを順に全部取れるか（研究ポイント・お金。お金は払ったあとも手元にひと月の固定費の半分が残る） */
+function chainOk(s: P1State, chain: string[]): boolean {
+  const c = { ...s, skills: [...s.skills], routes: [...s.routes] } as P1State;
+  for (const id of chain) {
+    const k = SKILL[id];
+    if (!k || skillLock(c, k) !== null) return false;
+    if (isResearch(k)) c.rp = (c.rp ?? 0) - rpCost(k);
+    else c.money -= k.cost;
+    c.skills.push(id);
+  }
+  return c.money >= reserveOf(s) * 0.5 || c.money >= s.money;
+}
 /** ルートのパネル（布 → 紙 → 宝石）のうち、その素材のルートまでに取るもの（取った物は除く。前のパネルから順に） */
 function routeChain(s: P1State, m: Mat): string[] {
   const out: string[] = [];
@@ -953,26 +965,10 @@ function routeMove(s: P1State, src: Move['src'], why?: string): Move | null {
   const units = users.reduce((a, x) => a + (goodsBalance(s).find((r) => r.x === x)?.sell ?? 0), 0);
   const base = { src, stage: 'buy' as const, why: w, units, size: sizeOf(s, units), id: `route:${m}` };
   const chain = routeChain(s, m);
-  // パネル：写しで順に取れるか（前のパネルを取れば次が開く）
-  if (chain.length) {
-    const c = { ...s, skills: [...s.skills], routes: [...s.routes] } as P1State;
-    let ok = true;
-    let cost = 0;
-    for (const id of chain) {
-      const k = SKILL[id];
-      if (!k || skillLock(c, k) !== null) {
-        ok = false;
-        break;
-      }
-      cost += k.cost;
-      c.money -= k.cost;
-      c.skills.push(id);
-    }
-    if (ok && s.money - cost >= reserveOf(s) * 0.5) {
-      const names = chain.map((id) => `「${SKILL[id].name}」`).join('→');
-      const mv = withPlan(s, mk({ ...base, title: t(`${nm}のルートを開く（パネル${names}）`, `Open the ${nm} route (panel${chain.length > 1 ? 's' : ''} ${chain.map((id) => SKILL[id].name).join(' → ')})`), trade: [t(`取ったその日から、調達係が「${nm}」を買えます`, `Your buyer can buy ${nm} from that day on`)] }), planOf(s, chain.map((id) => ({ k: 'skill', id }) as PropAct)));
-      return mv;
-    }
+  // パネル：写しで順に取れるか（前のパネルを取れば次が開く。ルートのパネルは研究ポイントのものと、お金のものがある）
+  if (chain.length && chainOk(s, chain)) {
+    const names = chain.map((id) => `「${SKILL[id].name}」`).join('→');
+    return withPlan(s, mk({ ...base, title: t(`${nm}のルートを開く（パネル${names}）`, `Open the ${nm} route (panel${chain.length > 1 ? 's' : ''} ${chain.map((id) => SKILL[id].name).join(' → ')})`), trade: [t(`取ったその日から、調達係が「${nm}」を買えます`, `Your buyer can buy ${nm} from that day on`)] }), planOf(s, chain.map((id) => ({ k: 'skill', id }) as PropAct)));
   }
   // 開拓：手空きの人（休んでいない人を先に）
   const days = Math.round(MATS[m].exploreDays * scoutMul(s));
@@ -1071,8 +1067,7 @@ export function lineMove(s: P1State, src: Move['src'], why: string): Move | null
   }
   if (need?.kind === 'route') {
     const chain = routeChain(s, need.mat);
-    if (!chain.length || chain.some((id) => !SKILL[id]) || chain.reduce((a, id) => a + SKILL[id].cost, 0) > s.money - reserveOf(s) * 0.5) return null;
-    if (skillLock(s, SKILL[chain[0]]) !== null) return null;
+    if (!chain.length || !chainOk(s, chain)) return null;
     return withPlan(s, mk({ ...base, id: `line:${key}`, title: t(`「${nm}」を作る準備：${MATS[need.mat]?.name ?? need.mat}のルートを開く`, `Prepare to make ${nm}: open the ${MATS[need.mat]?.name ?? need.mat} route`), trade: [ready] }), planOf(s, chain.map((id) => ({ k: 'skill', id }) as PropAct)));
   }
   if (need?.kind === 'pot' || need?.kind === 'dev') {
@@ -1588,7 +1583,11 @@ function decide(s: P1State): Move[] {
   const jamWhy = t(`${STAGE_NM(bn)}がいちばん細いところです`, `${STAGE_NM(bn)} is the narrowest stage`);
   // 束 Q（W3G）：アンコモンの町からは、作っている商品をアンコモンにする手（開発 → 作業台を替える）を、販売の手の先頭に
   const up = upgradeMove(s, 'jam', t('いまはコモンの商品だけを作っています（アンコモンの町では、アンコモンがよく売れます）', 'You only make Commons (in Uncommon towns and above, Uncommons sell far better)')) ?? lineMove(s, 'jam', t('作りすぎている商品があります（売れる数の何倍も作っています）', 'Some goods are overproduced (made several times faster than they sell)'));
-  if (bn === 'sell') jams.push(...(up ? [up] : []), ...sells());
+  // 束 Q（W3G）：お店に品が残っていて「販売が細い」と見える月でも、作っている商品が売れる見込みに作る数で追いつかないなら、作業台を足す手を先に
+  //（売れ残りは作らなくなった前の商品。ウメコタウンで、アンコモンに替えた主力が売れる数の半分しか作れないまま 10 か月、作業台が 2 台のままだった）
+  const short = bn === 'sell' && (s.tier ?? 'C') !== 'C' ? needGoods(bal())[0] : undefined;
+  const bm = short && short.sell > Math.max(unitsX(1), short.make) * 1.3 ? benchMove(s, 'jam', t(`「${goodsName(short.x)}」は、売れる見込みに作る数が追いついていません（月 ${Math.round(short.make)} / ${Math.round(short.sell)} 個）`, `${goodsName(short.x)}: crafting can’t keep up with demand (${Math.round(short.make)} / ${Math.round(short.sell)} a month)`), short.sell - short.make, bal()) : null;
+  if (bn === 'sell') jams.push(...(up ? [up] : []), ...(bm && !bm.block ? [bm] : []), ...sells());
   else {
     // 束 Q（W3G）：① 調達が細いのは、作っている商品の素材にルートが無いから（その素材は 0 と数える）：ルートを開く手を先に
     if (bn === 'buy') {
