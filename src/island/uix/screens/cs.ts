@@ -10,7 +10,7 @@ import { later } from '../loop';
 import { uxKey, uxLamp, uxMeter, uxTape } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
-import { uxpBars, uxpCard, uxpGap, uxpPrice, uxpRank, uxpRow, uxpSelect, uxpStamp, uxpStat } from '../sparts';
+import { uxpCard, uxpGap, uxpPrice, uxpRank, uxpRow, uxpSelect, uxpStamp, uxpStat } from '../sparts';
 import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { B } from './b-deps';
 import { bDim, bIcon, bInk } from './b-icons';
@@ -401,82 +401,86 @@ export function openSatUx(ctx: Ctx, hooks: CsHooks = {}) {
 
 // ---------------------------------------------------------------- 市場の見通し（先読み）
 
+/**
+ * 束 R（R6a）：1 段目＝「？」・宣伝の打ち時の行（すぐ打てる宣伝は行に「打つ」）・需要の見通しの行（商品・いまのニーズ・真似される印）・
+ * 他社の売れ筋の行。2 段目＝打ち時のわけ／商品の月ごとのニーズ・他社の数・特許／他社の売れ筋の順位（横の棒）
+ */
 export function openForecastUx(ctx: Ctx, hooks: { skills?: () => void; ads?: () => void } = {}) {
   sheet(ctx, t('市場の見通し', 'Market outlook'), null, 'uxb-fore', (host, s) => {
     const f = B.forecast(s);
+    const info = (row: HTMLElement, o: Omit<Parameters<typeof uxInfo>[0], 'from'>) => uxInfo({ cls: 'is-tall', ...o, from: row });
+    const help = [
+      t('需要の伸び（月 +1.5%）と、他社が真似してくるまでの月から読む見通し。', 'Read from demand growth (+1.5%/mo) and when rivals copy you.'),
+      B.horizon(s) === 1 ? t('見通せるのは 1 か月先まで。マーケのパネルで先まで見える。', 'You see 1 month ahead. Marketing panels show more.') : B.horizon(s) === 2 ? t('「需要の読み」（パネル）で 3 か月先と真似の予報。', 'Demand modeling (panel) adds a 3rd month and copy forecasts.') : t(`${f.h} か月先まで見えている。`, `You see ${f.h} months ahead.`),
+    ];
+    host.append(el('div.uxb-fore-top', el('span.uxb-cs-k', t(`${f.h} か月先まで`, `${f.h} mo ahead`)), uxHelp(t('市場の見通し', 'Market outlook'), help)));
     // 宣伝の打ち時
-    const tips = el('div.uxb-list', { 'data-focus': 'mk-hints' }, bHead(t('宣伝の打ち時', 'When to advertise'), { ico: 'horn' }));
+    const tips: HTMLElement[] = [];
+    // 同じ宣伝の打ち時は 1 行にまとめる（わけは説明の窓に 2 つまで）
+    const seen = new Map<string, string[]>();
+    for (const x of f.hints) if (x.ad) seen.set(x.ad, [...(seen.get(x.ad) ?? []), noEmoji(x.text)]);
+    const used = new Set<string>();
     for (const x of f.hints) {
+      if (x.ad && used.has(x.ad)) continue;
+      if (x.ad) used.add(x.ad);
+      const why = x.ad ? (seen.get(x.ad) ?? []).slice(0, 2) : [noEmoji(x.text)];
       const ad = x.ad ? B.ADS.find((a) => a.id === x.ad) : null;
       const can = !!ad && x.kind !== 'copy' && (s.ads[ad.id] ?? 0) <= 0;
-      const gap = uxpGap(s.money, ad?.cost ?? 0);
-      if (!can) gap.el.hidden = true;
-      tips.append(
-        uxpCard({
-          pic: bIcon(x.kind === 'calm' ? 'info' : 'horn', { scale: 2, color: x.kind === 'calm' ? '#97a1cf' : '#ffb81f' }),
-          name: el('span.uxb-hint', noEmoji(x.text)),
-          foot: can ? [uxpPrice(ad!.cost), gap.el] : null,
-          right:
-            can && ad
-              ? key(
-                  t(`${ad.name}を打つ`, `Run ${ad.name}`),
-                  () => {
-                    if (ctx.s().money < ad.cost) return gap.nudge();
-                    if (B.runAd(ctx.s(), ad.id) != null) return uxSfx('deny');
-                    ctx.toast(t(`${ad.name}を始めた`, `Started ${ad.name}`));
-                    payFx(tips);
-                    done(ctx);
-                  },
-                  { strong: true },
-                )
-              : null,
-          cls: `uxb-hintcard${x.kind === 'calm' ? '' : ' is-hot2'}`,
+      const run = () => {
+        if (!ad) return;
+        if (ctx.s().money < ad.cost) return (uxSfx('deny'), ctx.toast(t(`あと ${B.money(ad.cost - ctx.s().money)} 足りない`, `${B.money(ad.cost - ctx.s().money)} short`)));
+        if (B.runAd(ctx.s(), ad.id) != null) return uxSfx('deny');
+        ctx.toast(t(`${ad.name}を始めた`, `Started ${ad.name}`));
+        payFx(host);
+        done(ctx);
+      };
+      tips.push(
+        uxRow({
+          ico: bIcon(x.kind === 'calm' ? 'info' : 'horn', { scale: 2, color: x.kind === 'calm' ? '#97a1cf' : '#ffb81f' }),
+          name: can && ad ? ad.name : noEmoji(x.text),
+          lamp: x.kind === 'calm' ? null : { kind: 'cyan', on: true, blink: true },
+          cls: `uxb-hintrow${x.kind === 'calm' ? '' : ' is-hot2'}`,
+          onPick: (row) => info(row, { ico: 'horn', title: t('宣伝の打ち時', 'When to advertise'), lines: why, long: true, facts: can && ad ? [[t('費用', 'Cost'), `${B.fmt(ad.cost)} G`]] : undefined, main: can && ad ? { label: t(`${ad.name}を打つ`, `Run ${ad.name}`), kind: 'main', onPick: (i) => (i.drop(), run()) } : undefined }),
         }),
       );
     }
-    if (hooks.ads) tips.append(key(t('宣伝広報を開く', 'Open Advertising'), () => hooks.ads!(), { ico: 'next', kind: 'weak' }));
-    host.append(tips);
-    // 需要の見通し：商品ごとの国民のニーズ（いま）の縦の棒と、先の月・他社
-    const box = el('div.uxb-list', { 'data-focus': 'mk-fore' }, bHead(t(`需要の見通し（${f.h} か月先まで）`, `Demand outlook (${f.h} month${f.h > 1 ? 's' : ''} ahead)`), { ico: 'scope' }), dim(t('いまの需要の伸び（月 +1.5%）と、他社が真似してくるまでの数えから読む見通しです。', 'Read from current demand growth (+1.5%/month) and how long until rivals copy you.')));
+    host.append(el('div', { 'data-focus': 'mk-hints' }, bHead(t('宣伝の打ち時', 'When to advertise'), { ico: 'horn' }), uxRows(tips)));
+    // 需要の見通し：商品ごと（いまのニーズ・先の月・他社）
     const rows = f.rows.slice(0, 10);
-    const bars = [...rows].sort((a, b) => b.demand[0] - a.demand[0]);
-    if (bars.length) {
-      const top = bars[0];
-      const up = f.h ? Math.round(((top.demand[f.h] - top.demand[0]) / Math.max(1, top.demand[0])) * 100) : 0;
-      put(
-        box,
-        el('span.uxb-cap', t('商品ごとの国民のニーズ（いま・月）。琥珀の棒は自社の商品', 'Demand by product (now, per month). Amber bars are yours')),
-        uxpBars(bars.slice(0, 8).map((r) => ({ label: r.name, value: r.demand[0], kind: r.mine ? 'main' : '' })), { height: 148, cls: 'uxb-fore-bars' }).el,
-        f.h ? el('span.uxb-gain', bIcon('up', { color: '#36e08b', scale: 1 }), t(`${f.h} か月先には、どの商品も +${up}% ほど`, `In ${f.h} mo every item is +${up}% or so`)) : null,
-      );
-    }
-    for (const r of rows) {
-      const tags: (HTMLElement | null)[] = [r.mine ? uxTape(t('自社', 'Ours'), 'amber') : null];
-      const notes: (HTMLElement | null)[] = [
-        r.copyIn != null ? el(`span.uxb-gain.is-wait${r.copyIn <= 1 ? '.is-bad' : ''}`, bIcon('warn', { scale: 1 }), t(`${r.copyIn} か月で真似されそう`, `copied in ~${r.copyIn} mo`)) : null,
-        r.patent > 0 ? el('span.uxb-gain', bIcon('lock', { color: '#36e08b', scale: 1 }), t(`特許で真似されない（あと ${r.patent} か月）`, `Patented: no copies (${r.patent} mo left)`)) : null,
-        r.topOf.length ? el('span.uxb-dim', t(`${r.topOf.join('・')}の売れ筋`, `best-seller of ${r.topOf.join(', ')}`)) : null,
-      ];
-      box.append(
-        uxpCard({
-          name: r.name,
-          tags,
-          desc: [el('div.uxb-months', el('span', el('span.uxb-cap', t('いま', 'Now')), num(B.fmt(r.demand[0]))), ...r.demand.slice(1).map((d, k) => el('span', el('span.uxb-cap', t(`${k + 1} か月後`, `+${k + 1} mo`)), num(B.fmt(d)))), el('span', el('span.uxb-cap', t('他社', 'Rivals')), el('span', num(String(r.sellers)), t(' 社', '')))), ...notes],
-          cls: `uxb-forecard${r.mine ? ' is-mine' : ''}`,
-        }),
-      );
-    }
-    host.append(box);
+    const items = rows.map((r) =>
+      uxRow({
+        ico: bIcon(r.mine ? 'star' : 'box', { scale: 2, color: r.mine ? '#ffb81f' : '#97a1cf' }),
+        name: r.name,
+        value: B.fmt(r.demand[0]),
+        lamp: r.copyIn != null ? { kind: r.copyIn <= 1 ? 'bad' : '', on: true, blink: r.copyIn <= 1, text: t(`${r.copyIn} か月`, `${r.copyIn} mo`) } : r.patent > 0 ? { ico: 'lock' } : null,
+        cls: `uxb-forerow${r.mine ? ' is-mine' : ''}`,
+        onPick: (row) => {
+          const facts: [string, string][] = [[t('いま', 'Now'), B.fmt(r.demand[0])], ...r.demand.slice(1, 3).map((d, k) => [t(`${k + 1} か月後`, `+${k + 1} mo`), B.fmt(d)] as [string, string]), [t('他社', 'Rivals'), t(`${r.sellers} 社`, `${r.sellers}`)]];
+          const lines: string[] = [];
+          if (r.copyIn != null) lines.push(t(`${r.copyIn} か月で真似されそう。`, `Copied in ~${r.copyIn} mo.`));
+          if (r.patent > 0) lines.push(t(`特許で真似されない（あと ${r.patent} か月）。`, `Patented (${r.patent} mo left).`));
+          if (r.topOf.length && lines.length < 2) lines.push(t(`${r.topOf.slice(0, 2).join('・')}の売れ筋。`, `Best-seller of ${r.topOf.slice(0, 2).join(', ')}.`));
+          info(row, { title: r.name, lines, facts });
+        },
+      }),
+    );
+    host.append(el('div', { 'data-focus': 'mk-fore' }, bHead(t('需要の見通し', 'Demand outlook'), { ico: 'scope' }), uxRows(items)));
     // 他社の売れ筋（順位だけは横の棒）
-    host.append(bHead(t('他社の売れ筋', 'Rivals’ best-sellers'), { ico: 'shop' }));
-    if (!f.rivals.length) host.append(dim(t('「市場調査の部署」（パネル）で、他社ごとのいちばん売れている商品と先月の売上が見えます。', 'The Research desk (panel) shows each rival’s best-seller and last month’s sales.')));
-    else {
+    if (f.rivals.length) {
       const mine = s.reports[s.reports.length - 1]?.revenue ?? null;
       const rb = B.rivalBars(f.rivals, mine, (k) => B.PRODUCT[k]?.name ?? k);
       const max = Math.max(1, ...rb.map((b) => b.v));
-      host.append(el('div.uxp-ranks', rb.map((b, n) => uxpRank({ n: n + 1, name: b.name, value: `${B.fmt(b.v)} G`, ratio: b.v / max, me: b.me, note: b.item ? t(`売れ筋：${b.item}`, `Best: ${b.item}`) : undefined }))));
+      host.append(
+        uxRows([
+          uxRow({
+            ico: bIcon('shop', { scale: 2 }),
+            name: t('他社の売れ筋', 'Rivals’ best-sellers'),
+            value: t(`${f.rivals.length} 社`, `${f.rivals.length}`),
+            onPick: (row) => info(row, { ico: 'shop', title: t('他社の売れ筋', 'Rivals’ best-sellers') }).body.append(el('div.uxp-ranks', rb.slice(0, 6).map((b, n) => uxpRank({ n: n + 1, name: b.name, value: `${B.fmt(b.v)} G`, ratio: b.v / max, me: b.me, note: b.item ? t(`売れ筋：${b.item}`, `Best: ${b.item}`) : undefined })))),
+          }),
+        ]),
+      );
     }
-    if (B.horizon(s) < 3) host.append(dim(B.horizon(s) === 1 ? t('見通せるのは 1 か月先まで。マーケのパネル「市場調査の部署」で 2 か月先・他社の売れ筋、「需要の読み」で 3 か月先・真似されるまでの予報。', 'You see 1 month ahead. Marketing panels: Research desk → 2 months and rivals’ best-sellers; Demand modeling → 3 months and copy forecasts.') : t('「需要の読み」（パネル）で 3 か月先と、他社が真似してくる時期の予報が見えます。', 'Demand modeling (panel) adds a 3rd month and copy forecasts.')));
     if (hooks.skills) host.append(key(t('マーケのパネル', 'Marketing panels'), () => hooks.skills!(), { ico: 'star', kind: 'weak' }));
   });
 }

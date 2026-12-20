@@ -271,3 +271,10 @@ html.is-uxc #isl-ui .uxb-cs-v.is-bad {
 html.is-uxc #isl-ui .uxb-cs-top > .ux-key {
   margin-left: auto;
 }
+html.is-uxc #isl-ui .uxb-fore-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
