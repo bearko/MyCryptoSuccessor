@@ -273,7 +273,7 @@ function payScreen(ctx: Ctx, body: HTMLElement) {
         facts: [
           [t('月給', 'Pay'), H.money(Math.round(H.payOf(s, st)))],
           [t('相場', 'Market'), `${H.money(Math.round(H.marketPay(s, st)))}`],
-          [t('給与の段', 'Pay step'), `${lvP > 0 ? '+' : ''}${lvP}（${H.gapText(st)}）`],
+          [t('給与の段', 'Pay step'), t(`${lvP > 0 ? '+' : ''}${lvP}（${H.gapText(st)}）`, `${lvP > 0 ? '+' : ''}${lvP} (${H.gapText(st)})`)],
           [t('スタミナ', 'Stamina'), st.resting ? t('休憩中', 'Resting') : `${Math.round(st.stamina)}/${st.stats.hp}`],
           [t('相場の段', 'Market step'), H.marketStep(st).toFixed(1)],
         ],
