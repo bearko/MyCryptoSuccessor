@@ -349,7 +349,7 @@ function itemOpts(ctx: Ctx, s: P1State, item: CheckItem, opt: OptFn) {
         ctx.toast(e === 'money' ? t(`資金不足：あと ${money(Math.max(0, p.cost - s.money))}（保留にしました）`, `Not enough funds: ${money(Math.max(0, p.cost - s.money))} short (held)`) : t('研究ポイント不足（保留にしました）', 'Not enough RP (held)'));
         return next();
       }
-      if (e) ctx.toast(t('もう打てない手でした（受け箱から消しました）', 'That move is no longer possible (removed)'));
+      if (e) ctx.toast(t('もう打てない手でした（受信箱から消しました）', 'That move is no longer possible (removed)'));
       else {
         ctx.sfx?.('levelup');
         ctx.toast(t(`✔ 承認：${actName(s, p.act)}`, `✔ Approved: ${actName(s, p.act)}`));
@@ -384,8 +384,8 @@ function itemOpts(ctx: Ctx, s: P1State, item: CheckItem, opt: OptFn) {
 }
 
 const CARD_ERR: Record<string, () => string> = {
-  money: () => t('資金が足りません（受け箱に残しました）', 'Not enough funds (kept in the inbox)'),
-  rp: () => t('研究ポイントが足りません（受け箱に残しました）', 'Not enough RP (kept in the inbox)'),
+  money: () => t('資金が足りません（受信箱に残しました）', 'Not enough funds (kept in the inbox)'),
+  rp: () => t('研究ポイントが足りません（受信箱に残しました）', 'Not enough RP (kept in the inbox)'),
   stock: () => t('在庫がありません', 'No stock'),
   cool: () => t('まだ打てません', 'Not available yet'),
 };
@@ -415,7 +415,7 @@ export function decideCard(ctx: Ctx, card: Card, k: number) {
   const res = chooseCard(s, card.id, k);
   if (!res.ok) {
     ctx.sfx?.('error');
-    ctx.toast(CARD_ERR[res.err ?? '']?.() ?? t('もう打てない手でした（受け箱から消しました）', 'That move is no longer possible (removed)'));
+    ctx.toast(CARD_ERR[res.err ?? '']?.() ?? t('もう打てない手でした（受信箱から消しました）', 'That move is no longer possible (removed)'));
   } else {
     ctx.sfx?.('levelup');
     ctx.toast(res.did ? `✔ ${res.did}` : t(`✔ ${choiceText(s, card, ch).label}`, `✔ ${choiceText(s, card, ch).label}`));
@@ -580,7 +580,7 @@ function delegData(s: P1State, dept: DeptId, hero: number): HTMLElement[] {
   const fl = fitLine(hero, dept);
   if (fl) box.append(h('p', 'isl-ht-fitline', fl));
   const fx = headFx(s, dept);
-  box.append(h('p', 'isl-dim', t(`部門の効き目の補正 ${fx >= 0 ? '+' : ''}${(fx * 100).toFixed(1)}%（出来しだい）`, `Department effect ${fx >= 0 ? '+' : ''}${(fx * 100).toFixed(1)}% (by quality)`)));
+  box.append(h('p', 'isl-dim', t(`部門の効果の補正 ${fx >= 0 ? '+' : ''}${(fx * 100).toFixed(1)}%（出来しだい）`, `Department effect ${fx >= 0 ? '+' : ''}${(fx * 100).toFixed(1)}% (by quality)`)));
   const duties = h('div', 'isl-card2 isl-ht-duties');
   duties.append(h('h3', '', t('部長が回している業務', 'Run by your head')));
   for (const u of DEPT_DUTIES[dept]) duties.append(h('p', '', t(`${DUTY[u].icon} ${DUTY[u].name}：${DUTY[u].note}`, `${DUTY[u].icon} ${DUTY[u].name}: ${DUTY[u].note}`)));

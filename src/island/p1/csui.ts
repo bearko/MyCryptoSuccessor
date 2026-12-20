@@ -64,7 +64,7 @@ export function flameCard(ctx: Ctx, s: P1State, hooks: CsHooks = {}): HTMLElemen
   );
   if (W.done) box.append(h('small', 'isl-good', t('お詫びの告知を出しました。この予告からは炎上しません。', 'You posted an apology. This warning will not turn into a backlash.')));
   else {
-    box.append(h('small', 'isl-dim', W.cause === 'out' ? t('手の打ち方：今月の品切れを減らす（作る・運ぶ・品出しを増やす）か、お詫びの告知を出す。', 'Fix it: cut sell-outs this month (make, haul, shelve more) or post an apology.') : t('手の打ち方：受け箱の問い合わせに返事をするか、お詫びの告知を出す。', 'Fix it: answer the inquiries in your inbox or post an apology.')));
+    box.append(h('small', 'isl-dim', W.cause === 'out' ? t('手の打ち方：今月の品切れを減らす（作る・運ぶ・品出しを増やす）か、お詫びの告知を出す。', 'Fix it: cut sell-outs this month (make, haul, shelve more) or post an apology.') : t('手の打ち方：受信箱の問い合わせに返事をするか、お詫びの告知を出す。', 'Fix it: answer the inquiries in your inbox or post an apology.')));
     const cost = noticeCost(s);
     const b = btn(t(`お詫びの告知（${money(cost)}）`, `Post an apology (${money(cost)})`), () => {
       if (apologize(s) == null) ctx.toast(t('お詫びの告知を出した。炎上のおそれがおさまった', 'Apology posted. The backlash risk has passed'));

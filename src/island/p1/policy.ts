@@ -517,13 +517,13 @@ export function tabletKnow(s: Pick<P1State, 'tablets'>, tab: string): { know: st
   return { know, line, open, policy: p };
 }
 /** マインちゃんの一言（初めて石板のノウハウを読んだとき・初めて全社方針の枠が増えたとき。60 字まで） */
-export const KNOW_TALK = () => [t('石板には、昔の Lime の[[運営のノウハウ]]も刻まれていたんだ！ 読むと[[経営方針]]が増えるよ。', 'The tablets also hold old Lime’s [[know-how]]! Reading them adds [[management policies]].'), t('選べる方針は、経営企画の[[受け箱]]の上の「経営方針」で見られるよ。', 'See your policies under Strategy → [[Inbox]] → “Management policy”.')];
+export const KNOW_TALK = () => [t('石板には、昔の Lime の[[運営のノウハウ]]も刻まれていたんだ！ 読むと[[経営方針]]が増えるよ。', 'The tablets also hold old Lime’s [[know-how]]! Reading them adds [[management policies]].'), t('選べる方針は、経営企画の[[受信箱]]の上の「経営方針」で見られるよ。', 'See your policies under Strategy → [[Inbox]] → “Management policy”.')];
 /** 段 K2：初めて「全社方針の枠 +1」が受け取れるようになったとき（段 K の「初めて枠が増えたとき」の一言をまとめた） */
-export const SLOT_TALK = (n: number) => [t(`社長、全社方針をもう 1 つ掲げられます！ 進出の特典で[[枠 +1]]が無償で受け取れるよ。`, `Chief, you can raise one more company policy! Expanding earned a free [[+1 slot]].`), t(`方針の画面で受け取ると[[ ${n} 枠]]に。方針を組み合わせると効き目が重なるの。`, `Claim it on the policy screen for [[${n} slots]]. Policies stack their effects.`)];
+export const SLOT_TALK = (n: number) => [t(`社長、全社方針をもう 1 つ掲げられます！ 進出の特典で[[枠 +1]]が無償で受け取れるよ。`, `Chief, you can raise one more company policy! Expanding earned a free [[+1 slot]].`), t(`方針の画面で受け取ると[[ ${n} 枠]]に。方針を組み合わせると効果が重なるの。`, `Claim it on the policy screen for [[${n} slots]]. Policies stack their effects.`)];
 
 /** マインちゃんが方針を聞く時期：チュートリアルのあと・まだ聞いていない（最初の提案書を開くとき） */
 export const askDue = (s: P1State) => !s.flags.policyAsked && !(typeof s.tut === 'number' && s.tut < 99);
 /** マインちゃんの一言（1 回だけ） */
-export const askLine = () => t('社長、提案を判断する前に 1 つだけ。社長は何をいちばん大事にしますか？ 推奨の出し方がこれで変わります（あとで経営企画の「受け箱」から変えられます）。', 'Chief, one thing before you judge proposals: what matters most to you? It shapes my recommendations (change it later under Strategy → Inbox).');
+export const askLine = () => t('社長、提案を判断する前に 1 つだけ。社長は何をいちばん大事にしますか？ 推奨の出し方がこれで変わります（あとで経営企画の「受信箱」から変えられます）。', 'Chief, one thing before you judge proposals: what matters most to you? It shapes my recommendations (change it later under Strategy → Inbox).');
 /** 段 UI7c の 7 つ（マインちゃんが聞くとき） */
 export const START_IDS = POLICY.ids;

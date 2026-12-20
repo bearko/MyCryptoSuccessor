@@ -225,7 +225,7 @@ export function cardView(s: P1State, c: Card): CardView {
   let trust: CardView['trust'] = null;
   if (canTrust(s, c) && c.hero != null) {
     const x = trustText();
-    trust = two ? { mode: 'switch', who: heroName(c.hero), label: t(`今後の判断を委任（同じ種類の手は ${heroName(c.hero)} に任せる・受け箱から戻せる）`, `Delegate from now on (${heroName(c.hero)} handles this kind of move; undo from the inbox)`), sub: '' } : { mode: 'row', who: heroName(c.hero), label: x.label, sub: x.sub };
+    trust = two ? { mode: 'switch', who: heroName(c.hero), label: t(`今後の判断を委任（同じ種類の判断は ${heroName(c.hero)} に任せる・受信箱から戻せる）`, `Delegate from now on (${heroName(c.hero)} handles this kind of move; undo from the inbox)`), sub: '' } : { mode: 'row', who: heroName(c.hero), label: x.label, sub: x.sub };
   }
   const star = cardStar(s, c);
   let footNote = '';
@@ -260,7 +260,7 @@ export function cardView(s: P1State, c: Card): CardView {
     footNote,
     star: star ?? 0,
     err: Math.round((1 - c.q) * 100),
-    left: left > 0 ? t(`あと ${left} 件`, `${left} more`) : box > 0 ? t(`受け箱 ${box} 件`, `${box} in inbox`) : '',
+    left: left > 0 ? t(`あと ${left} 件`, `${left} more`) : box > 0 ? t(`受信箱 ${box} 件`, `${box} in inbox`) : '',
     up: c.up ? upText(c.up, c.choices[rk >= 0 ? rk : 0] ? callCost(c.choices[rk >= 0 ? rk : 0]) : 0) : null,
   };
 }

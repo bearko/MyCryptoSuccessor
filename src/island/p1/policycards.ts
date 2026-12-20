@@ -189,7 +189,7 @@ export function cardLines(s: P1State, p: PolicyDef, base: string[]): CardLine[] 
     const a = A.ev[x.ev] ?? 1;
     const b = B.ev[x.ev] ?? 1;
     const good = isGoodEv(x.ev);
-    const label = good ? t(`良いできごと「${EV_NAME[x.ev]()}」の起きやすさ`, `Chance of the good event “${EV_NAME[x.ev]()}”`) : t(`困りごと「${EV_NAME[x.ev]()}」の起きやすさ`, `Chance of the trouble “${EV_NAME[x.ev]()}”`);
+    const label = good ? t(`よいできごと「${EV_NAME[x.ev]()}」の起きやすさ`, `Chance of the good event “${EV_NAME[x.ev]()}”`) : t(`困りごと「${EV_NAME[x.ev]()}」の起きやすさ`, `Chance of the trouble “${EV_NAME[x.ev]()}”`);
     const d = dirOf(a, b);
     out.push({ kind: 'ev', label, now: mulTxt(a), next: mulTxt(b), dir: d, good: d === 0 ? null : good ? d > 0 : d < 0 });
   }

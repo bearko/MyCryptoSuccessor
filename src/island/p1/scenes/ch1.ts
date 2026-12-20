@@ -28,7 +28,7 @@ export const CHIEF_CHEER: Record<string, () => string> = {
   r4: () => t('帆を上げた店があるな。港が、少しにぎやかになったぜ。', 'A shop has raised its sails. The port’s a bit livelier.'),
   e1: () => t('ええ町になったぜよ。皆で持ち寄った分、皆に返っちゅう。', 'A good town now. What everyone brought, everyone gets back.'),
   e2: () => t('……そう見えた。畑も店も、よう実ったのう。', '…As I foresaw. Fields and shops alike bear fruit.'),
-  e3: () => t('測ってみればわかります。この町の灯は、去年より多い。', 'Measure it and you’ll see: this town has more lights than last year.'),
+  e3: () => t('測ってみれば分かります。この町の灯は、去年より多い。', 'Measure it and you’ll see: this town has more lights than last year.'),
   // 都（名前で売る老舗に、仕事で勝った）。このあと終章の「最後の発表」が続くので、ひと言だけ
   l1: () => t('……勝ちましたね。名前ではなく、仕事で。', '…You have won. Not by name, but by work.'),
 };

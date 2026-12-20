@@ -173,7 +173,7 @@ export function openProposalUx(ctx: Ctx, plan: Plan, o: ProposalOpts = {}) {
 
   // ---- 下に貼りつく帯
   const skip = uxKey(t('見送る', 'Pass'), () => close('skip'), { kind: 'weak', cls: 'uxd-prop-skip', attrs: DC.rec === 'skip' ? { 'data-rec': '1' } : {} });
-  const laterKey = o.later ? uxKey(innerWidth < 600 ? t('あとで', 'Later') : t('あとで（受け箱へ）', 'Later (inbox)'), () => close('later'), { kind: 'weak', cls: 'uxd-prop-later' }) : null;
+  const laterKey = o.later ? uxKey(innerWidth < 600 ? t('あとで', 'Later') : t('あとで（受信箱へ）', 'Later (inbox)'), () => close('later'), { kind: 'weak', cls: 'uxd-prop-later' }) : null;
   const prev = uxKey(el('span', kIcon('left', { ...LITE, scale: 2 }), el('span.ux-vh', t('前のスライド', 'Previous slide'))), () => go(cur - 1), { cls: 'uxd-prop-prev', attrs: { 'aria-label': t('前のスライド', 'Previous slide'), 'data-ux-quiet': '' } });
   const nextLab = el('b', t('つぎへ', 'Next'));
   const next = uxKey(nextLab, () => go(cur + 1), { kind: 'main', big: true, ico: 'next', cls: 'uxd-prop-next', attrs: { 'data-ux-quiet': '' } });

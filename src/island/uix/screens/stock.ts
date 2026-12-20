@@ -281,7 +281,7 @@ export function openRankUpUx(ctx: Ctx, x: Sku, worker: number | null, onMake: (u
       el('span.uxb-rank-pic', skuPic(r.from, 48)),
       el('span.uxb-rank-arrow', bIcon('next', { scale: 2, color: '#ffb81f' })),
       el('span.uxb-rank-pic.is-to', skuPic(r.to, 48), uxTape('U', 'amber')),
-      el('span.uxb-rank-price', el('span.uxb-rank-yen', num(B.money(B.skuPrice(r.from))), bIcon('next', { scale: 1, color: '#97a1cf' }), num(B.money(B.upPrice(r.from)), 'uxb-rank-up')), el('span.uxb-dim', t(`アンコモン：値段 ${B.UNCOMMON.price} 倍・売り場の強さ ${B.UNCOMMON.pull} 倍`, `Uncommon: ${B.UNCOMMON.price}× price, ${B.UNCOMMON.pull}× pull`))),
+      el('span.uxb-rank-price', el('span.uxb-rank-yen', num(B.money(B.skuPrice(r.from))), bIcon('next', { scale: 1, color: '#97a1cf' }), num(B.money(B.upPrice(r.from)), 'uxb-rank-up')), el('span.uxb-dim', t(`アンコモン：値段 ${B.UNCOMMON.price} 倍・集客力 ${B.UNCOMMON.pull} 倍`, `Uncommon: ${B.UNCOMMON.price}× price, ${B.UNCOMMON.pull}× pull`))),
     ),
   );
   // 要るもの：そろった数の計器と、行（済み＝緑のチェック・まだ＝琥珀の矢印。言葉でも）

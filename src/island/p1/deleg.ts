@@ -1538,7 +1538,7 @@ export function propWhy(_s: P1State, p: Proposal): string {
         ? t(`${by}部長：この荒れ地は ${p.dig.tablet} 層目に石板があります（出土品 ${p.dig.finds} 個${p.dig.topic ? '・お題も' : ''}）`, `${by} head: there is a tablet in layer ${p.dig.tablet} here (${p.dig.finds} finds${p.dig.topic ? ', and a target' : ''})`)
         : t(`${by}部長：この荒れ地には出土品が ${p.dig?.finds ?? 0} 個ほど眠っています${p.dig?.topic ? '（お題も）' : ''}`, `${by} head: about ${p.dig?.finds ?? 0} finds sleep here${p.dig?.topic ? ' (and a target)' : ''}`);
     case 'share':
-      return t(`${by}部長：ここに出すと、町のお客さんの取り分が +${p.est.toFixed(1)}% ほど伸びます`, `${by} head: opening here grows your share by about +${p.est.toFixed(1)}%`);
+      return t(`${by}部長：ここに出すと、町のシェアが +${p.est.toFixed(1)}% ほど伸びます`, `${by} head: opening here grows your share by about +${p.est.toFixed(1)}%`);
     case 'legal':
       return p.act.k === 'ma'
         ? t(`${by}部長：この会社は安く買えます（値段の目安 ${Math.round(p.cost).toLocaleString('en-US')} G。打診から）`, `${by} head: this company is cheap to buy (guide ${Math.round(p.cost).toLocaleString('en-US')} G; start with an approach)`)
@@ -1560,7 +1560,7 @@ export function propEst(p: Proposal): string {
     case 'finds':
       return t(`期待効果：出土品 ${g(p.est)} 個ぶん（${err}）`, `Expected: ${g(p.est)} finds (${err})`);
     case 'share':
-      return t(`期待効果：取り分 +${p.est.toFixed(1)}%（${err}）`, `Expected: share +${p.est.toFixed(1)}% (${err})`);
+      return t(`期待効果：シェア +${p.est.toFixed(1)}%（${err}）`, `Expected: share +${p.est.toFixed(1)}% (${err})`);
     case 'legal':
       return t(`期待効果：月の売上 +${g(p.est)} G を守る・増やす（${err}）`, `Expected: +${g(p.est)} G / mo kept or gained (${err})`);
   }
@@ -1579,7 +1579,7 @@ export function resultText(s: P1State, x: DelegReport['results'][number]): strin
     case 'finds':
       return t(`${name}：研究ノート ${g(x.real)} 個`, `${name}: notebook ${g(x.real)}`);
     case 'share':
-      return t(`${name}：取り分 ${x.real >= 0 ? '+' : '−'}${Math.abs(x.real).toFixed(1)}%（見込み +${x.est.toFixed(1)}%）`, `${name}: share ${x.real >= 0 ? '+' : '−'}${Math.abs(x.real).toFixed(1)}% (expected +${x.est.toFixed(1)}%)`);
+      return t(`${name}：シェア ${x.real >= 0 ? '+' : '−'}${Math.abs(x.real).toFixed(1)}%（見込み +${x.est.toFixed(1)}%）`, `${name}: share ${x.real >= 0 ? '+' : '−'}${Math.abs(x.real).toFixed(1)}% (expected +${x.est.toFixed(1)}%)`);
     case 'legal':
       return t(`${name}：売上 ${g(x.real)} G（先月から）`, `${name}: sales ${g(x.real)} G vs last month`);
   }

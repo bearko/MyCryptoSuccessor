@@ -44,7 +44,7 @@ export function openTradeUx(ctx: Ctx, hooks: { areaView: () => void; panels: () 
       host,
       el(
         'div.uxb-tr-top',
-        el('span.uxb-tr-k', t('自社の取り分', 'Your share')),
+        el('span.uxb-tr-k', t('自社のシェア', 'Your share')),
         num(pct(mine?.share ?? 0), 'uxb-tr-v'),
         d != null ? el(`span.uxb-gain${d >= 0 ? '' : '.is-wait'}`, bIcon(d >= 0 ? 'up' : 'down', { color: d >= 0 ? '#36e08b' : '#ffb81f', scale: 1 }), `${d >= 0 ? '+' : '−'}${Math.abs(Math.round(d * 10) / 10)}`) : null,
         uxHelp(t('商圏の取り合い', 'Trade areas'), [t('町のお客さんを、店の近さと強さで取り合う。', 'Stores compete for the town’s customers by distance and pull.'), noEmoji(B.quitRule())]),
@@ -58,11 +58,11 @@ export function openTradeUx(ctx: Ctx, hooks: { areaView: () => void; panels: () 
     rows.push(
       uxRow({
         ico: bIcon('people', { scale: 2 }),
-        name: t('会社ごとの取り分', 'Share by company'),
+        name: t('会社ごとのシェア', 'Share by company'),
         value: t(`${shares.length} 社`, `${shares.length}`),
         attrs: { 'data-tr': 'shares' },
         onPick: (row) =>
-          info(row, { ico: 'people', title: t('町のお客さんの取り分', 'Share of the town’s customers') }).body.append(
+          info(row, { ico: 'people', title: t('町のシェア', 'Share of the town’s customers') }).body.append(
             el(
               'div.uxp-ranks',
               [...shares]
@@ -77,9 +77,9 @@ export function openTradeUx(ctx: Ctx, hooks: { areaView: () => void; panels: () 
       rows.push(
         uxRow({
           ico: bIcon('bars', { scale: 2 }),
-          name: t('取り分の推移', 'Share by month'),
+          name: t('シェアの推移', 'Share by month'),
           attrs: { 'data-tr': 'hist' },
-          onPick: (row) => info(row, { ico: 'bars', title: t('自社の取り分の推移', 'Your share at each close') }).body.append(histBars(sh.map((x, k) => ({ label: B.monLab(x.month), value: x.v, kind: k === sh.length - 1 ? 'main' : '', text: `${Math.round(x.v * 10) / 10}%` })), { height: 132 })),
+          onPick: (row) => info(row, { ico: 'bars', title: t('自社のシェアの推移', 'Your share at each close') }).body.append(histBars(sh.map((x, k) => ({ label: B.monLab(x.month), value: x.v, kind: k === sh.length - 1 ? 'main' : '', text: `${Math.round(x.v * 10) / 10}%` })), { height: 132 })),
         }),
       );
     // 商圏の地図（今の canvas のまま）
@@ -135,7 +135,7 @@ export function openTradeUx(ctx: Ctx, hooks: { areaView: () => void; panels: () 
             const w = info(r, {
               ico: 'flag',
               title: label,
-              lines: [sv ? t(`この店 ${pct(c.own)}・自社 +${pct(c.gain)}`, `This store ${pct(c.own)} · you +${pct(c.gain)}`) : t('取り分の予測は、立地調査（パネル）で見える。', 'Share forecast needs Site survey (panel).')],
+              lines: [sv ? t(`この店 ${pct(c.own)}・自社 +${pct(c.gain)}`, `This store ${pct(c.own)} · you +${pct(c.gain)}`) : t('シェアの予測は、立地調査（パネル）で見える。', 'Share forecast needs Site survey (panel).')],
               facts: [[t('費用', 'Cost'), `${B.fmt(cost)} G`], [t('開店まで', 'Opens in'), t(`${B.RARE_AREA.vacant.days} 日`, `${B.RARE_AREA.vacant.days} d`)]],
               main: err && err !== 'money' ? undefined : { label: t('ここに入る', 'Move in'), kind: err ? undefined : 'main', onPick: (i) => moveIn(uid, i) },
             });
@@ -144,7 +144,7 @@ export function openTradeUx(ctx: Ctx, hooks: { areaView: () => void; panels: () 
             info(r, {
               ico: 'flag',
               title: label,
-              lines: [sv ? t(`この店 ${pct(c.own)}・自社 +${pct(c.gain)}`, `This store ${pct(c.own)} · you +${pct(c.gain)}`) : t('取り分の予測は、立地調査（パネル）で見える。', 'Share forecast needs Site survey (panel).')],
+              lines: [sv ? t(`この店 ${pct(c.own)}・自社 +${pct(c.gain)}`, `This store ${pct(c.own)} · you +${pct(c.gain)}`) : t('シェアの予測は、立地調査（パネル）で見える。', 'Share forecast needs Site survey (panel).')],
               main: { label: t('ここに建てる', 'Build here'), ico: 'hammer', onPick: (i) => (i.drop(), ctx.build?.('general_store', [c.i, c.j])) },
             });
         },

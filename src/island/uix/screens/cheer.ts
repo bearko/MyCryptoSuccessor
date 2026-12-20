@@ -70,7 +70,7 @@ export function openCelebrateUx(v: CelebrateView): { close: () => void } {
       ),
     );
   }
-  body.push(el('p.uxw-cel-hint.ux-t-dim', v.main ? t('ほかの所を押すと閉じます', 'Tap elsewhere to close') : t('押すと閉じます', 'Tap to close')));
+  body.push(el('p.uxw-cel-hint.ux-t-dim', v.main ? t('ほかのところを押すと閉じます', 'Tap elsewhere to close') : t('押すと閉じます', 'Tap to close')));
   const card = el('section.uxw-cel-card', stand ? el('div.uxw-cel-stand', stand.el) : null, el('div.uxw-cel-plate.ux-plate', el('div.ux-screws'), body));
   m.append(card);
   v.host.append(m);

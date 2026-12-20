@@ -591,7 +591,7 @@ export function makerFor(s: P1State, x: Sku): Maker {
       steps.push({ k: 'make', slot, x }, ...ordersFor(s, x));
       return { k: 'bench', slot, hero: hero ?? cand!, hire: hero == null, steps, ...(swap ? { swap } : {}) };
     }
-    return { k: 'none', steps: [], why: t('作業台に置く人がいません（手空きの人も、雇える候補もいない）', 'Nobody to put on a bench (no idle hero, no candidate)'), ...(swap ? { swap } : {}) };
+    return { k: 'none', steps: [], why: t('作業台に置く人がいません（待機中の人も、雇える候補もいない）', 'Nobody to put on a bench (no idle hero, no candidate)'), ...(swap ? { swap } : {}) };
   }
   return { k: 'none', steps: [], why: t('作業台をこれ以上増やせません', 'No more benches can be added'), ...(swap ? { swap } : {}) };
 }
@@ -688,7 +688,7 @@ function fromSell(s: P1State, m: SellMove, src: Move['src'], why: string): Move 
       return withPlan(s, mk({ ...base, id: 'famous', title: t(`${shop}に名物店主を置く`, `Celebrity shopkeeper at ${shop}`) }), planOf(s, [a as PropAct]));
     case 'ad':
       if (!a || a.k !== 'ad') return null;
-      return withPlan(s, mk({ ...base, id: `ad:${a.id}`, title: t('宣伝を出す', 'Run an ad'), cost: { money: adCost(s, a.id), rp: 0, monthly: 0 }, trade: [t('期間が終わると、効き目も終わります', 'The effect ends with the run')] }), planOf(s, [a as PropAct]));
+      return withPlan(s, mk({ ...base, id: `ad:${a.id}`, title: t('宣伝を出す', 'Run an ad'), cost: { money: adCost(s, a.id), rp: 0, monthly: 0 }, trade: [t('期間が終わると、効果も終わります', 'The effect ends with the run')] }), planOf(s, [a as PropAct]));
     default: {
       // パネル（接客の研修・VMD・ゴールデンゾーン）
       if (!a || a.k !== 'skill') return null;
@@ -810,7 +810,7 @@ function personMove(s: P1State, stage: Exclude<Stage, 'sell'>, src: Move['src'],
   const more: Step[] = stage === 'craft' && !x ? makeForFree(s, free!) : [];
   if (hero != null) {
     const step: Step = stage === 'craft' ? benchHero(free!, hero) : { k: 'act', a: { k: 'assign', hero, task, target: null } };
-    return { ...withPlan(s, mk({ ...base, id: `assign:${task}`, title: t(`手空きの${heroNm(hero)}を${post}に置く`, `Put idle ${heroNm(hero)} to work as ${post}`) }), manual([step, ...more])), free: true };
+    return { ...withPlan(s, mk({ ...base, id: `assign:${task}`, title: t(`待機中の${heroNm(hero)}を${post}に置く`, `Put idle ${heroNm(hero)} to work as ${post}`) }), manual([step, ...more])), free: true };
   }
   const cand = hireFor(s, task);
   if (cand == null) return null;
@@ -840,7 +840,7 @@ function benchMove(s: P1State, src: Move['src'], why: string, units: number, bal
   const cand = hero == null ? hireFor(s, 'craft') : null;
   const nm = goodsName(need.x);
   const base = { src, stage: 'craft' as const, why, units: Math.min(units, need.sell - need.make), size: sizeOf(s, Math.min(units, need.sell - need.make)), id: 'invest:bench' };
-  if (hero == null && cand == null) return mk({ ...base, title: t(`作業台を足して「${nm}」を作る`, `Add a bench for ${nm}`), cost: { money: cost, rp: 0, monthly: 0 }, block: t('作業台に置く人がいません（手空きの人も、雇える候補もいない）', 'Nobody to put on a bench (no idle hero, no candidate)'), go: { k: 'screen', id: 'hire' } });
+  if (hero == null && cand == null) return mk({ ...base, title: t(`作業台を足して「${nm}」を作る`, `Add a bench for ${nm}`), cost: { money: cost, rp: 0, monthly: 0 }, block: t('作業台に置く人がいません（待機中の人も、雇える候補もいない）', 'Nobody to put on a bench (no idle hero, no candidate)'), go: { k: 'screen', id: 'hire' } });
   const steps: Step[] = [{ k: 'bench' }, hero != null ? benchHero(slot, hero) : { k: 'act', a: { k: 'hire', hero: cand!, task: 'craft', target: slot } }, { k: 'make', slot, x: need.x }, ...ordersFor(s, need.x)];
   const who = hero ?? cand!;
   return withPlan(s, mk({ ...base, title: t(`作業台を足して、${heroNm(who)}が「${nm}」を作る`, `Add a bench; ${heroNm(who)} makes ${nm}`), trade: hero == null ? [t(`${heroNm(who)}を雇います（月給が増えます）`, `Hires ${heroNm(who)} (adds a salary)`)] : [] }), manual(steps));
@@ -1000,7 +1000,7 @@ function routeMove(s: P1State, src: Move['src'], why?: string): Move | null {
   if (hero != null && days > 0) {
     const st = staffOf(s, hero);
     const d = Math.max(1, Math.round(days / Math.max(0.2, st ? speed(st, 'explore', s) : 1)));
-    return { ...withPlan(s, mk({ ...base, title: t(`${nm}のルートを開拓する`, `Scout a ${nm} route`), trade: [t(`手空きの${heroNm(hero)}が、およそ ${d} 日で開きます（費用なし）`, `Idle ${heroNm(hero)} opens it in about ${d} days (free)`)] }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'explore', target: m } }])), free: true };
+    return { ...withPlan(s, mk({ ...base, title: t(`${nm}のルートを開拓する`, `Scout a ${nm} route`), trade: [t(`待機中の${heroNm(hero)}が、およそ ${d} 日で開きます（費用なし）`, `Idle ${heroNm(hero)} opens it in about ${d} days (free)`)] }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'explore', target: m } }])), free: true };
   }
   return null;
 }
@@ -1264,7 +1264,7 @@ function cashMove(s: P1State, why: string, stopped = false): Move | null {
   return {
     ...withPlan(
       s,
-      mk({ id: 'cash', src: 'stall', stage: 'buy', why, title: t(`手空きの ${free.length} 人に、他店でバイトをしてもらう`, `Send ${free.length} idle hero${free.length > 1 ? 'es' : ''} to work side jobs`), trade: [t(`ひと月でおよそ +${g(pay)}（適性で前後します）。人事でいつでも戻せます`, `About +${g(pay)} a month (varies by aptitude). Call them back anytime in HR`)] }),
+      mk({ id: 'cash', src: 'stall', stage: 'buy', why, title: t(`待機中の ${free.length} 人に、他店でバイトをしてもらう`, `Send ${free.length} idle hero${free.length > 1 ? 'es' : ''} to work side jobs`), trade: [t(`ひと月でおよそ +${g(pay)}（適性で前後します）。人事でいつでも戻せます`, `About +${g(pay)} a month (varies by aptitude). Call them back anytime in HR`)] }),
       manual(free.map((x) => ({ k: 'act', a: { k: 'assign', hero: x.hero, task: 'side', target: rival } }) as Step)),
     ),
     free: true,
@@ -1294,7 +1294,7 @@ function clerkMove(s: P1State, why?: string): Move | null {
   const w = why ?? (work ? t(`${nm}が開いた日に、雇った人が店員に付きます`, `Whoever you hire runs ${nm} when it opens`) : t(`${nm}の売り場に人がいません（お店が閉まっています）`, `${nm} has nobody on the floor (the shop is closed)`));
   const base = { src: 'stall' as const, stage: 'sell' as const, why: w };
   const hero = open ? idleFor(s, 'shop') : null;
-  if (hero != null) return { ...withPlan(s, mk({ ...base, id: 'assign:shop', title: t(`手空きの${heroNm(hero)}を${nm}の店員に置く`, `Put idle ${heroNm(hero)} on the floor at ${nm}`) }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'shop', target: b.uid } }])), free: true };
+  if (hero != null) return { ...withPlan(s, mk({ ...base, id: 'assign:shop', title: t(`待機中の${heroNm(hero)}を${nm}の店員に置く`, `Put idle ${heroNm(hero)} on the floor at ${nm}`) }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'shop', target: b.uid } }])), free: true };
   const cand = hireFor(s, 'shop');
   if (cand != null) {
     // 押すと人材登用（販売に向いている人が先頭・説明の窓）。雇うと、その日に店員に付く（model.ts の hireClerk・開く前なら autoClerk）
@@ -1395,7 +1395,7 @@ function stallMoves(s: P1State, st: Stall | null, bal: () => GoodsBal[], sells: 
     else {
       const b = myShops(s).find((x) => s.shops[x.uid] && s.shops[x.uid].staff == null);
       const hero = b ? idleFor(s, 'shop') : null;
-      if (b && hero != null) add({ ...withPlan(s, mk({ id: 'assign:shop', src: 'stall', stage: 'sell', why, title: t(`手空きの${heroNm(hero)}を${shopNm(s, b.uid)}の店長に置く`, `Make idle ${heroNm(hero)} the manager at ${shopNm(s, b.uid)}`) }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'shop', target: b.uid } }])), free: true });
+      if (b && hero != null) add({ ...withPlan(s, mk({ id: 'assign:shop', src: 'stall', stage: 'sell', why, title: t(`待機中の${heroNm(hero)}を${shopNm(s, b.uid)}の店長に置く`, `Make idle ${heroNm(hero)} the manager at ${shopNm(s, b.uid)}`) }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'shop', target: b.uid } }])), free: true });
     }
   }
   return out;

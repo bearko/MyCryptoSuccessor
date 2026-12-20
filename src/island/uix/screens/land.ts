@@ -316,7 +316,7 @@ function render(ctx: Ctx, body: HTMLElement) {
     body.append(
       el(
         'section.uxw-ln-sales',
-        { 'aria-label': t('セクタごとの先月の売上', 'Last month’s sales by sector') },
+        { 'aria-label': t('セクターごとの先月の売上', 'Last month’s sales by sector') },
         secHead(t('先月の売上', 'Last month’s sales'), 'coin'),
         el(
           'div.uxw-vbars',
@@ -465,7 +465,7 @@ function detail(ctx: Ctx, s: P1State, id: string): HTMLElement {
       }),
     );
   } else if (kind === 'go') {
-    box.append(uxKey(t('このセクタへ移動する', 'Go to this sector'), safe(() => (openInfo()?.drop(), W.startMove(ctx, id))), { kind: 'main', big: true, ico: 'next' }));
+    box.append(uxKey(t('このセクターへ移動する', 'Go to this sector'), safe(() => (openInfo()?.drop(), W.startMove(ctx, id))), { kind: 'main', big: true, ico: 'next' }));
   } else if (kind === 'locked') {
     const have = d.need ? land.mine.filter((x) => W.sectorDef(x).tier === d.need!.tier).length : 0;
     const m = uxMeter(gapRate(have, d.need?.n ?? 1), 'cyan');

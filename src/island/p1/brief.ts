@@ -1013,7 +1013,7 @@ function projWhy(P: Proj, M: number): string {
       c > 0 ? t(`売れ残りのぶん処理量が月 ${c} 個減る。売上は減らない`, `throughput drops ${c}/mo from unsold goods; sales don’t drop`) : '',
     ].filter(Boolean).join(t('・', '; '));
     bits.push(t(`${w}、そこから調達係は空いたぶんしか買えない。${after}`, `${w}; then buyers only refill freed space. ${after}`));
-    bits.push(P.full1 == null ? t(`To-Be：${M} か月のうちにあふれない`, `To-Be: doesn’t fill within ${M} months`) : P.full1 > P.full0 + 0.5 ? t(`To-Be：${Math.round(P.full1)} 日目にあふれる・${Math.round(P.full1 - P.full0)} 日遅れ`, `To-Be: fills on day ${Math.round(P.full1)} (${Math.round(P.full1 - P.full0)} days later)`) : t('この手ではあふれる日は変わらない', 'This move doesn’t change the fill day'));
+    bits.push(P.full1 == null ? t(`実施後：${M} か月のうちにあふれない`, `After: doesn’t fill within ${M} months`) : P.full1 > P.full0 + 0.5 ? t(`実施後：${Math.round(P.full1)} 日目にあふれる・${Math.round(P.full1 - P.full0)} 日遅れ`, `After: fills on day ${Math.round(P.full1)} (${Math.round(P.full1 - P.full0)} days later)`) : t('この手ではあふれる日は変わらない', 'This move doesn’t change the fill day'));
   }
   const u = P.use;
   if (u) {
@@ -1195,7 +1195,7 @@ export function bgOf(s: P1State, p: Plan, b: Pick<Brief, 'now' | 'vals' | 'theme
       if (th === 'flow' || th === 'legal') {
         const c = stageCaps(s, true);
         const bn = bottleneck(c);
-        out.push(t(`いちばん細い段は${STAGE[bn]()}・月 ${Math.round(c[bn].perMonth)} 個 — サプライチェーン`, `The lowest throughput of the 4 stages is ${STAGE[bn]()}: ${Math.round(c[bn].perMonth)}/mo — flow`));
+        out.push(t(`いちばん細い工程は${STAGE[bn]()}・月 ${Math.round(c[bn].perMonth)} 個 — サプライチェーン`, `The lowest throughput of the 4 stages is ${STAGE[bn]()}: ${Math.round(c[bn].perMonth)}/mo — flow`));
       }
     }
   }

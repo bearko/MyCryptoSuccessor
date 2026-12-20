@@ -88,7 +88,7 @@ export function mergedText(group: NewsGroup, parts: Part[]): string {
   const ns = (unit: string) => joinNames(parts, unit);
   switch (group) {
     case 'sector':
-      return v >= 0 ? t(`${k} つのセクタで利益 ${G(v)}（${ns('つ')}）`, `${k} sectors: profit ${G(v)} (${ns('')})`) : t(`${k} つのセクタで赤字 ${G(v)}（${ns('つ')}・本社が負担）`, `${k} sectors: loss ${G(v)} (${ns('')}, paid by HQ)`);
+      return v >= 0 ? t(`${k} つのセクターで利益 ${G(v)}（${ns('つ')}）`, `${k} sectors: profit ${G(v)} (${ns('')})`) : t(`${k} つのセクターで赤字 ${G(v)}（${ns('つ')}・本社が負担）`, `${k} sectors: loss ${G(v)} (${ns('')}, paid by HQ)`);
     case 'levelup':
       return t(`${k} 人がレベルアップ（${ns('人')}）`, `${k} heroes leveled up (${ns('')})`);
     case 'delivered':

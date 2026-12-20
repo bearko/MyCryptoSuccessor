@@ -772,8 +772,8 @@ export function planRows(s: P1State, p: Plan, after = afterOf(s, p)): { rows: Ro
     rows.push({
       kind: 'buy',
       label: t('置き場所', 'Storage space'),
-      asIs: { text: t(`${cap0} 個（${parts(s)}）・${pc(cap0)}% 埋まり`, `${cap0} (${parts(s)}) · ${pc(cap0)}% full`) },
-      toBe: { text: t(`${cap1} 個（${cap1 > cap0 ? '+' : ''}${cap1 - cap0}）・${pc(cap1)}% 埋まり`, `${cap1} (${cap1 > cap0 ? '+' : ''}${cap1 - cap0}) · ${pc(cap1)}% full`), plus: cap1 > cap0 },
+      asIs: { text: t(`${cap0} 個（${parts(s)}）・使用率 ${pc(cap0)}%`, `${cap0} (${parts(s)}) · ${pc(cap0)}% full`) },
+      toBe: { text: t(`${cap1} 個（${cap1 > cap0 ? '+' : ''}${cap1 - cap0}）・使用率 ${pc(cap1)}%`, `${cap1} (${cap1 > cap0 ? '+' : ''}${cap1 - cap0}) · ${pc(cap1)}% full`), plus: cap1 > cap0 },
       changed: true,
     });
   }
