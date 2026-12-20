@@ -960,7 +960,7 @@ function routeMove(s: P1State, src: Move['src'], why?: string): Move | null {
   const m = routeGaps(s)[0];
   if (!m) return null;
   const nm = MATS[m]?.name ?? m;
-  const w = why ?? t(`素材「${nm}」のルートがなく、作業台の一部が止まっています`, `No route for ${nm}, so part of the workshop is idle`);
+  const w = why ?? t(`${nm}のルートが無く、作業台が止まっています`, `No ${nm} route; a bench is idle`);
   const users = s.slots.map((_sl, k) => benchSku(s, k)).filter((x): x is Sku => !!x && Object.keys(recipeOf(x)).includes(m));
   const units = users.reduce((a, x) => a + (goodsBalance(s).find((r) => r.x === x)?.sell ?? 0), 0);
   const base = { src, stage: 'buy' as const, why: w, units, size: sizeOf(s, units), id: `route:${m}` };
@@ -968,7 +968,7 @@ function routeMove(s: P1State, src: Move['src'], why?: string): Move | null {
   // パネル：写しで順に取れるか（前のパネルを取れば次が開く。ルートのパネルは研究ポイントのものと、お金のものがある）
   if (chain.length && chainOk(s, chain)) {
     const names = chain.map((id) => `「${SKILL[id].name}」`).join('→');
-    return withPlan(s, mk({ ...base, title: t(`${nm}のルートを開く（パネル${names}）`, `Open the ${nm} route (panel${chain.length > 1 ? 's' : ''} ${chain.map((id) => SKILL[id].name).join(' → ')})`), trade: [t(`取ったその日から、調達係が「${nm}」を買えます`, `Your buyer can buy ${nm} from that day on`)] }), planOf(s, chain.map((id) => ({ k: 'skill', id }) as PropAct)));
+    return withPlan(s, mk({ ...base, title: t(`${nm}のルートを開く`, `Open a ${nm} route`), trade: [t(`パネル${names}を取ります。その日から、調達係が「${nm}」を買えます`, `Takes ${chain.map((id) => SKILL[id].name).join(' → ')}; your buyer can buy ${nm} from that day`)] }), planOf(s, chain.map((id) => ({ k: 'skill', id }) as PropAct)));
   }
   // 開拓：手空きの人（休んでいない人を先に）
   const days = Math.round(MATS[m].exploreDays * scoutMul(s));
@@ -976,7 +976,7 @@ function routeMove(s: P1State, src: Move['src'], why?: string): Move | null {
   if (hero != null && days > 0) {
     const st = staffOf(s, hero);
     const d = Math.max(1, Math.round(days / Math.max(0.2, st ? speed(st, 'explore', s) : 1)));
-    return { ...withPlan(s, mk({ ...base, title: t(`手空きの${heroNm(hero)}に、${nm}のルートを開拓してもらう`, `Have idle ${heroNm(hero)} scout a ${nm} route`), trade: [t(`およそ ${d} 日でルートが開きます（そのあいだ、${heroNm(hero)}は開拓にかかりきり）`, `The route opens in about ${d} days (${heroNm(hero)} is busy scouting until then)`)] }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'explore', target: m } }])), free: true };
+    return { ...withPlan(s, mk({ ...base, title: t(`${nm}のルートを開拓する`, `Scout a ${nm} route`), trade: [t(`手空きの${heroNm(hero)}が、およそ ${d} 日で開きます（費用なし）`, `Idle ${heroNm(hero)} opens it in about ${d} days (free)`)] }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'explore', target: m } }])), free: true };
   }
   return null;
 }
@@ -1018,7 +1018,7 @@ export function upgradeMove(s: P1State, src: Move['src'], why: string): Move | n
     const trade = [t(`アンコモンは単価が ${UNCOMMON.price} 倍、お客さんを引き寄せる力が ${UNCOMMON.pull} 倍です`, `Uncommons sell for ${UNCOMMON.price}× and draw ${UNCOMMON.pull}× the customers`)];
     if (s.dev.includes(key)) {
       if (auto || ![null, 'mats', 'full'].includes(craftCheck(s, xu, c.w))) continue;
-      return withPlan(s, mk({ ...base, id: `upgrade:${key}`, title: t(`作業台 ${c.k + 1} の「${nmC}」を、アンコモンに替える`, `Switch bench ${c.k + 1} from ${nmC} to its Uncommon`), trade: [...trade, t(`コモンの「${nmC}」は、在庫を売り切ったら棚から消えます`, `The Common ${nmC} leaves the shelves once sold out`)] }), manual([{ k: 'make', slot: c.k, x: xu }, ...ordersFor(s, xu)]));
+      return withPlan(s, mk({ ...base, id: `upgrade:${key}`, title: t(`「${nmC}」をアンコモンに替える`, `Make ${nmC} Uncommon`), trade: [...trade, t(`コモンの「${nmC}」は、在庫を売り切ったら棚から消えます`, `The Common ${nmC} leaves the shelves once sold out`)] }), manual([{ k: 'make', slot: c.k, x: xu }, ...ordersFor(s, xu)]));
     }
     if (s.lab || devIdle(s) || s.money - devCost(key) < reserveOf(s) * 0.5) return null;
     const steps: Step[] = [];
@@ -1027,7 +1027,7 @@ export function upgradeMove(s: P1State, src: Move['src'], why: string): Move | n
       steps.push({ k: 'act', a: { k: 'skill', id: 'pot' } });
     }
     steps.push({ k: 'dev', key });
-    const mv = withPlan(s, mk({ ...base, id: `dev:${key}`, title: t(`「${PRODUCT[key]?.name ?? key}」のアンコモンを開発する`, `Develop an Uncommon ${PRODUCT[key]?.name ?? key}`), trade: [...trade, t(`開発に ${devDays(s)} 日。済んだら、作業台をアンコモンに替える手が出ます`, `Takes ${devDays(s)} days; then a move to switch the bench appears`)] }), manual(steps));
+    const mv = withPlan(s, mk({ ...base, id: `dev:${key}`, title: t(`「${PRODUCT[key]?.name ?? key}」のアンコモンを開発`, `Develop Uncommon ${PRODUCT[key]?.name ?? key}`), trade: [...trade, t(`開発に ${devDays(s)} 日。済んだら、作業台をアンコモンに替える手が出ます`, `Takes ${devDays(s)} days; then a move to switch the bench appears`)] }), manual(steps));
     return mv;
   }
   return null;
@@ -1059,17 +1059,17 @@ export function lineMove(s: P1State, src: Move['src'], why: string): Move | null
   const xu = sku(key, 'U');
   const est = sellEstimate(s, key, 'U');
   const base = { src, stage: 'sell' as const, why, units: est, size: sizeOf(s, est) };
-  const ready = t(`この町で「${nm}」のアンコモンは、月 ${Math.round(est)} 個ほど売れる見込みです`, `About ${Math.round(est)} Uncommon ${nm} a month could sell here`);
+  const ready = t(`「${nm}」のアンコモンを作る準備です（この町で月 ${Math.round(est)} 個ほど売れる見込み）`, `Prep for Uncommon ${nm} (about ${Math.round(est)} a month could sell here)`);
   const need = needFor(s, key);
   if (need?.kind === 'tech') {
     const k = SKILL[need.skill];
     if (!k || s.training || skillLock(s, k) !== null) return null;
-    return withPlan(s, mk({ ...base, id: `line:${key}`, title: t(`「${nm}」を作る準備：技「${k.name}」を身につける`, `Prepare to make ${nm}: learn ${k.name}`), trade: [ready, t('職人がひとり、修行のあいだ作業台を離れます', 'One crafter leaves the bench while training')] }), planOf(s, [{ k: 'skill', id: need.skill }]));
+    return withPlan(s, mk({ ...base, id: `line:${key}`, title: t(`技「${k.name}」を身につける`, `Learn ${k.name}`), trade: [ready, t('職人がひとり、修行のあいだ作業台を離れます', 'One crafter leaves the bench while training')] }), planOf(s, [{ k: 'skill', id: need.skill }]));
   }
   if (need?.kind === 'route') {
     const chain = routeChain(s, need.mat);
     if (!chain.length || !chainOk(s, chain)) return null;
-    return withPlan(s, mk({ ...base, id: `line:${key}`, title: t(`「${nm}」を作る準備：${MATS[need.mat]?.name ?? need.mat}のルートを開く`, `Prepare to make ${nm}: open the ${MATS[need.mat]?.name ?? need.mat} route`), trade: [ready] }), planOf(s, chain.map((id) => ({ k: 'skill', id }) as PropAct)));
+    return withPlan(s, mk({ ...base, id: `line:${key}`, title: t(`${MATS[need.mat]?.name ?? need.mat}のルートを開く`, `Open a ${MATS[need.mat]?.name ?? need.mat} route`), trade: [ready] }), planOf(s, chain.map((id) => ({ k: 'skill', id }) as PropAct)));
   }
   if (need?.kind === 'pot' || need?.kind === 'dev') {
     if (s.lab || devIdle(s) || s.money - devCost(key) < reserveOf(s) * 0.5) return null;
@@ -1079,7 +1079,7 @@ export function lineMove(s: P1State, src: Move['src'], why: string): Move | null
       steps.push({ k: 'act', a: { k: 'skill', id: 'pot' } });
     }
     steps.push({ k: 'dev', key });
-    return withPlan(s, mk({ ...base, id: `dev:${key}`, title: t(`「${nm}」のアンコモンを開発する`, `Develop an Uncommon ${nm}`), trade: [ready, t(`開発に ${devDays(s)} 日。済んだら、作りすぎている作業台を「${nm}」に替える手が出ます`, `Takes ${devDays(s)} days; then a move to switch an overstocked bench to ${nm} appears`)] }), manual(steps));
+    return withPlan(s, mk({ ...base, id: `dev:${key}`, title: t(`「${nm}」のアンコモンを開発`, `Develop Uncommon ${nm}`), trade: [ready, t(`開発に ${devDays(s)} 日。済んだら、作りすぎている作業台を「${nm}」に替える手が出ます`, `Takes ${devDays(s)} days; then a move to switch an overstocked bench to ${nm} appears`)] }), manual(steps));
   }
   if (need || auto) return null;
   // 準備ができている：いちばん作りすぎている商品の作業台（適性の足りる職人の台）を替える
@@ -1091,7 +1091,7 @@ export function lineMove(s: P1State, src: Move['src'], why: string): Move | null
     const months = Math.floor(o.all / Math.max(unitsX(1), o.sell));
     return withPlan(
       s,
-      mk({ ...base, id: `make:${key}`, title: t(`作業台 ${k + 1} を「${a}」から「${goodsName(xu)}」に替える`, `Switch bench ${k + 1} from ${a} to ${goodsName(xu)}`), ...(sole ? { stops: o.x } : {}), trade: [ready, sole ? t(`「${a}」は在庫が ${o.all} 個（約 ${months} か月ぶん）あります。売り切るまで棚に並びます`, `${a}: ${o.all} in stock (about ${months} months). It stays on shelves until sold out`) : t(`「${a}」は、ほかの台で作り続けます`, `${a} keeps being made on another bench`)] }),
+      mk({ ...base, id: `make:${key}`, title: t(`作業台 ${k + 1} を「${goodsName(xu)}」に`, `Bench ${k + 1} → ${goodsName(xu)}`), ...(sole ? { stops: o.x } : {}), trade: [t(`この町で月 ${Math.round(est)} 個ほど売れる見込みです`, `About ${Math.round(est)} a month could sell here`), sole ? t(`「${a}」は在庫が ${o.all} 個（約 ${months} か月ぶん）あります。売り切るまで棚に並びます`, `${a}: ${o.all} in stock (about ${months} months). It stays on shelves until sold out`) : t(`「${a}」は、ほかの台で作り続けます`, `${a} keeps being made on another bench`)] }),
       manual([{ k: 'make', slot: k, x: xu }, ...ordersFor(s, xu)], [], sole ? { drop: o.x } : {}),
     );
   }
@@ -1595,11 +1595,11 @@ function decide(s: P1State): Move[] {
   const jams: Move[] = [];
   const jamWhy = t(`${STAGE_NM(bn)}がいちばん細いところです`, `${STAGE_NM(bn)} is the narrowest stage`);
   // 束 Q（W3G）：アンコモンの町からは、作っている商品をアンコモンにする手（開発 → 作業台を替える）を、販売の手の先頭に
-  const up = upgradeMove(s, 'jam', t('いまはコモンの商品だけを作っています（アンコモンの町では、アンコモンがよく売れます）', 'You only make Commons (in Uncommon towns and above, Uncommons sell far better)')) ?? lineMove(s, 'jam', t('作りすぎている商品があります（売れる数の何倍も作っています）', 'Some goods are overproduced (made several times faster than they sell)'));
+  const up = upgradeMove(s, 'jam', t('コモンだけ作っています（アンコモンが売れる町）', 'Only Commons made; Uncommons sell better here')) ?? lineMove(s, 'jam', t('売れる数の何倍も作っている商品があります', 'Some goods are made far faster than they sell'));
   // 束 Q（W3G）：お店に品が残っていて「販売が細い」と見える月でも、作っている商品が売れる見込みに作る数で追いつかないなら、作業台を足す手を先に
   //（売れ残りは作らなくなった前の商品。ウメコタウンで、アンコモンに替えた主力が売れる数の半分しか作れないまま 10 か月、作業台が 2 台のままだった）
   const short = (s.tier ?? 'C') !== 'C' ? needGoods(bal())[0] : undefined;
-  const bm = short && short.sell > Math.max(unitsX(1), short.make) * 1.3 ? benchMove(s, 'jam', t(`「${goodsName(short.x)}」は、売れる見込みに作る数が追いついていません（月 ${Math.round(short.make)} / ${Math.round(short.sell)} 個）`, `${goodsName(short.x)}: crafting can’t keep up with demand (${Math.round(short.make)} / ${Math.round(short.sell)} a month)`), short.sell - short.make, bal()) : null;
+  const bm = short && short.sell > Math.max(unitsX(1), short.make) * 1.3 ? benchMove(s, 'jam', t(`「${goodsName(short.x)}」を作る数が足りません`, `Not enough ${goodsName(short.x)} made`), short.sell - short.make, bal()) : null;
   if (bn === 'sell') jams.push(...(up ? [up] : []), ...(bm && !bm.block ? [bm] : []), ...sells());
   else {
     // 束 Q（W3G）：① 調達が細いのは、作っている商品の素材にルートが無いから（その素材は 0 と数える）：ルートを開く手を先に

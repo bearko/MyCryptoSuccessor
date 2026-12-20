@@ -6,7 +6,7 @@
  */
 import { t } from '../../i18n';
 import { TOP_STREAK } from './data';
-import { stageCaps, type P1State, type Report, type Stage } from './model';
+import { buyCut, stageCaps, type P1State, type Report, type Stage } from './model';
 import { boughtAsGoods, monthNote, type MoveGo } from './planmoves';
 import { didCount, didLines } from './headrun';
 import { handDid } from './handover';
@@ -60,7 +60,19 @@ export interface MonthNote {
   key?: { label: string; go: string };
 }
 /** 束 Q（W3A）：月次報告の 1 枚に行を足す口（ほかの束も、ここへ関数を 1 つ足す） */
+const JAM_NAME = (k: Stage) => ({ buy: t('① 調達', '① Buy'), craft: t('② 製造', '② Craft'), haul: t('③ 物流', '③ Haul'), sell: t('④ 販売', '④ Sell') })[k];
 export const monthNoteHooks: ((s: P1State, r: Report, latest: boolean) => MonthNote | null)[] = [
+  // 束 Q（W3G）：棒（今月の実績）がいちばん短い段と、詰まり（能力で見る）の段が違う月は、そのわけを 1 行で（棒と言い方をそろえる）。
+  // ① 調達：手で絞っている（売れる数に合わせ中）か、手元の素材を使った月。ほかの段：棒は実績・詰まりは能力
+  (s, r, latest) => {
+    const jam = r.stall?.stage ?? r.bottleneck;
+    if (!jam || !r.flow) return null;
+    const f = flowSum(s, r, false);
+    const low = [...f].sort((a, b) => a.got - b.got)[0];
+    if (!low || low.stage === jam || f.some((x) => x.stage === jam && x.got <= low.got)) return null;
+    if (low.stage === 'buy') return latest && buyCut(stageCaps(s)) ? { text: t('① 調達は売れる数に合わせて絞り中（詰まりではない）', '① Buying is throttled to sales (not a jam)'), tone: 'even' } : { text: t('① 調達が少ないのは、手元の素材を使ったから', '① Less bought: stored materials were used'), tone: 'even' };
+    return { text: t(`棒は今月の実績、詰まりは能力（${JAM_NAME(jam)}）で見ています`, `Bars = this month; the jam (${JAM_NAME(jam)}) is by capacity`), tone: 'even' };
+  },
   (s, r) => {
     const x = landslideNote(r, s);
     return x ? { text: x, tone: 'good' } : null;
