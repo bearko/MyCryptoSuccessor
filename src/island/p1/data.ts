@@ -4027,7 +4027,7 @@ export const MISSIONS: Mission[] = [
   { id: 'first_sale', from: t('町内会', 'Neighborhood council'), title: t('はじめての売上', 'First sale'), text: t('お店で商品を 1 つ売る', 'Sell one item in your shop'), reward: 1000 },
   { id: 'sensu100', from: t('近所の住民', 'A neighbor'), title: t('夏祭りにセンスを', 'Fans for the festival'), text: t(`ひと月にセンスを ${MU.sensu100} 個売る`, `Sell ${MU.sensu100} Sensu in one month`), reward: 3000 },
   { id: 'ad', from: t('町内会', 'Neighborhood council'), title: t('お店を知ってほしい', 'Let people know'), text: t('宣伝広報をする', 'Run an ad'), reward: 1000 },
-  { id: 'two_shops', from: t('商店会', 'Merchants’ association'), title: t('通りににぎわいを', 'Liven up the street'), text: t('お店を 2 軒にする', 'Open a second shop'), reward: 3000, note: t('近くに建てると、自社のお店どうしでお客さんを食い合います。維持費とアルバイト代が毎月かかります（よろず屋は月 2,100 G）。', 'Built close by, your shops split the same customers. Upkeep and part-time pay cost every month (2,100 G for a general store).') },
+  { id: 'two_shops', from: t('商店会', 'Merchants’ association'), title: t('通りににぎわいを', 'Liven up the street'), text: t('お店を 2 軒にする', 'Open a second shop'), reward: 3000, note: t('近い店どうしは客を食い合う・よろず屋の費用は月 2,100 G', 'Nearby shops split customers; a general store costs 2,100 G a month') },
   { id: 'research', from: t('商店会', 'Merchants’ association'), title: t('ライバルを知る', 'Know your rivals'), text: t('他社のお店を調査する', 'Research a rival store'), reward: 1500 },
   { id: 'lantern50', from: t('駅長', 'Stationmaster'), title: t('夜道を明るく', 'Light up the night'), text: t(`ひと月にランタンを ${MU.lantern50} 個売る`, `Sell ${MU.lantern50} Lanterns in one month`), reward: 3000 },
   { id: 'uncommon', from: t('収集家', 'A collector'), title: t('めずらしい品を', 'Something rare'), text: t(`アンコモンを合わせて ${MU.uncommon} 個売る`, `Sell ${MU.uncommon} Uncommons in total`), reward: 5000, rp: 40 },
@@ -4291,16 +4291,16 @@ export const FATIGUE = { from: 0.6, to: 0.85, work: 0.08, morale: 6, check: 0.5,
 /** 経理・総務の奥義（理解度 15・25・40。効き目は段 I。表示だけ） */
 export const ACCT_MASTERY = () => [
   t('奥義 1：税率 −5%（準備中）', 'Mastery 1: tax rate −5% (coming soon)'),
-  t('奥義 2：繰越の損失がいつでも使える（リセット後の税が軽い。準備中）', 'Mastery 2: loss carryforward always on (lighter tax after a reset; coming soon)'),
+  t('奥義 2：繰越の損失がいつでも使える（準備中）', 'Mastery 2: loss carryforward always on (coming soon)'),
   t('奥義 3：経理の助言どおりに自動で節約（準備中）', 'Mastery 3: savings follow the accountant’s advice automatically (coming soon)'),
 ];
 export const GA_MASTERY = () => [
   t('奥義 1：疲れの回復 ×2（準備中）', 'Mastery 1: fatigue recovery ×2 (coming soon)'),
   t('奥義 2：士気が下がらない（準備中）', 'Mastery 2: morale never drops (coming soon)'),
-  t('奥義 3：疲れが極限まで下がり、最高の働きを続ける（準備中）', 'Mastery 3: fatigue drops to the minimum; peak work every day (coming soon)'),
+  t('奥義 3：疲れが下がりきり、最高の働きが続く（準備中）', 'Mastery 3: fatigue bottoms out; peak work every day (coming soon)'),
 ];
 /** 掛け合わせの予告（経理 × 総務。効き目は段 I。表示だけ） */
-export const CROSS_ACCT_GA = () => t('掛け合わせ（経理 × 総務）：節税になる設備投資 — 設備の費用の 30% を税から引く（両方の理解度 10 で開く・準備中）', 'Cross panel (Accounting × General Affairs): tax-saving capex — 30% of upgrade costs off your tax (opens at understanding 10 in both; coming soon)');
+export const CROSS_ACCT_GA = () => t('経理 × 総務：設備の費用の 30% を税から引く（両方の理解度 10・準備中）', 'Accounting × General Affairs: 30% of upgrade costs off your tax (opens at understanding 10 in both; coming soon)');
 
 // ---------------------------------------------------------------- カスタマーサポートとマーケ（ロードマップ段 G。docs/ISLAND_PHASE1.md「カスタマーサポート」「マーケ（市場調査・広報・企業の格）」「炎上」）
 
@@ -4418,8 +4418,8 @@ export const MKT_MASTERY = () => [
   t('奥義 3：宣伝の効き目が切れない（準備中）', 'Mastery 3: ads never wear off (coming soon)'),
 ];
 /** 掛け合わせの予告（効き目は段 I。表示だけ） */
-export const CROSS_MKT_CS = () => t('掛け合わせ（マーケ × カスタマーサポート）：ファンのコミュニティ — 炎上の被害 半分・リピーター +15%（両方の理解度 10 で開く・準備中）', 'Cross panel (Marketing × Customer Support): fan community — half the backlash damage, regulars +15% (opens at understanding 10 in both; coming soon)');
-export const CROSS_HR_MKT = () => t('掛け合わせ（人事 × マーケ）：採用マーケ — 雇う候補 +2・カリスマ +5 相当の候補（両方の理解度 10 で開く・準備中）', 'Cross panel (HR × Marketing): recruiting marketing — +2 candidates, as if charisma +5 (opens at understanding 10 in both; coming soon)');
+export const CROSS_MKT_CS = () => t('マーケ × カスタマーサポート：炎上の被害 半分・リピーター +15%（両方の理解度 10・準備中）', 'Marketing × Customer Support: half the backlash damage, regulars +15% (opens at understanding 10 in both; coming soon)');
+export const CROSS_HR_MKT = () => t('人事 × マーケ：雇う候補 +2・カリスマ +5 相当の候補（両方の理解度 10・準備中）', 'HR × Marketing: +2 candidates, as if charisma +5 (opens at understanding 10 in both; coming soon)');
 
 /** 法務の奥義（理解度 15・25・40。効き目は段 I。表示だけ。ロードマップ 4-8） */
 export const LEGAL_MASTERY = () => [
@@ -4428,8 +4428,8 @@ export const LEGAL_MASTERY = () => [
   t('奥義 3：裁判で負けない（準備中）', 'Mastery 3: never lose a trial (coming soon)'),
 ];
 /** 掛け合わせの予告（法務。効き目は段 I。表示だけ。特許そのものは法務のパネルで開く＝二重にしない） */
-export const CROSS_RND_LEGAL = () => t('掛け合わせ（R&D × 法務）：特許の取得 — 研究の成果を守り、使用料を受け取る力が上がる（両方の理解度 10 で開く・準備中）', 'Cross panel (R&D × Legal): patent strategy — stronger protection and royalties for your research (opens at understanding 10 in both; coming soon)');
-export const CROSS_SALES_LEGAL = () => t('掛け合わせ（営業 × 法務）：有利な契約の雛形 — 契約の条項を 1 つ多く選べる（両方の理解度 10 で開く・段 I・準備中）', 'Cross panel (Sales × Legal): favorable contract templates — pick one more clause (opens at understanding 10 in both; stage I; coming soon)');
+export const CROSS_RND_LEGAL = () => t('R&D × 法務：研究の成果を守り、使用料を受け取る力が上がる（両方の理解度 10・準備中）', 'R&D × Legal: stronger protection and royalties for your research (opens at understanding 10 in both; coming soon)');
+export const CROSS_SALES_LEGAL = () => t('営業 × 法務：契約の条項を 1 つ多く選べる（両方の理解度 10・段 I・準備中）', 'Sales × Legal: pick one more clause (opens at understanding 10 in both; stage I; coming soon)');
 
 // ---------------------------------------------------------------- 段 UI7g：契約金・課題の一覧
 

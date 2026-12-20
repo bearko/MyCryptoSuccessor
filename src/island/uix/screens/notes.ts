@@ -65,7 +65,7 @@ export function notesUx(body: HTMLElement, v: NotesView) {
   // 描き直しで行が作り直されたら、開いていた説明の窓は閉じる（中身が古くなるため）
   openInfo()?.drop();
   const help = [t('出土品は何度も出る。重なるほど研究 Lv が上がる。', 'Finds repeat. More finds raise research level.'), t('お題は各層に 1 つ。そろえて町の長に発表する。', 'One target per layer. Find them all and present.')];
-  if (v.far) help.push(t('まだ出店していない町は、出店すると掘れる。', 'Open a shop in a town to dig there.'));
+  if (v.far) help.push(t('まだ出店していない町は出店すると掘れる。', 'Open a shop in a town to dig there.'));
   if (v.dungeon) help.push(v.dungeon.note);
   const top = el('div.uxnt-top', el('span.uxnt-sum', el('span', t('出土品', 'Finds')), el('b.ux-num', `${v.found}/${v.all}`)), uxHelp(t('研究ノート', 'Notebook'), help));
   const rows: HTMLElement[] = [];
