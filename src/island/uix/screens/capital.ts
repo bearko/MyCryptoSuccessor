@@ -60,7 +60,21 @@ function act2(v: CapitalView, d?: { drop: () => void }): HTMLElement[] {
   const out: HTMLElement[] = [bHead(t(`都の信用 ${v.done} / ${v.need}`, `Capital trust ${v.done} / ${v.need}`), { ico: 'target' })];
   out.push(el('div.uxb-cap-meter', ...Array.from({ length: v.need }, (_, k) => el(`i${k < v.done ? '.is-on' : ''}`))));
   // 束 Q（W3H の 5 回目）：信用がそろった：都の売上が王者の何 % か（85% から 3 幕。押せば、届く前でも挑める）
-  if (v.ready) out.push(uxpRow(t('王者の売上の', 'Of the champion’s sales'), `${v.ready.pct}%`, { tone: v.ready.pct >= 85 ? 'good' : 'dim' }), v.ready.go ? el('p.uxb-dim', t('次の締めから 3 幕', 'Act 3 from the next close')) : uxKey(t('王者に挑む', 'Challenge'), () => v.ready!.press(), { kind: 'weak', ico: 'next' }));
+  if (v.ready) {
+    // 押したら、その場で「次の締めから 3 幕」に替える（札は開いたときの中身なので、キーが残ると押せたか分からない）
+    const booked = () => el('p.uxb-dim', t('次の締めから 3 幕', 'Act 3 from the next close'));
+    const key: HTMLElement = v.ready.go
+      ? booked()
+      : uxKey(
+          t('王者に挑む', 'Challenge'),
+          () => {
+            v.ready!.press();
+            key.replaceWith(booked());
+          },
+          { kind: 'weak', ico: 'next' },
+        );
+    out.push(uxpRow(t('王者の売上の', 'Of the champion’s sales'), `${v.ready.pct}%`, { tone: v.ready.pct >= 85 ? 'good' : 'dim' }), key);
+  }
   out.push(el('p.uxb-dim', t('部長のいる部門は、部長が解いて報告する。', 'Departments with a head solve it and report.')));
   const list = el('div.uxp-list');
   for (const x of v.tasks) {

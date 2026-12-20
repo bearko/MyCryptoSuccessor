@@ -152,9 +152,9 @@ function screen(ctx: Ctx, body: HTMLElement) {
     // 説明の窓：部門の板（決める所＝段のキー・−／＋・頼みのキー）
     function showDept(d: DeptId, r: HTMLElement) {
       openD = d;
-      const H = K.headOf(s, d);
       const info = uxInfo({
-        title: H ? t(`${K.DEPT[d].name}・${K.heroNm(H.hero)}`, `${K.DEPT[d].name} · ${K.heroNm(H.hero)}`) : K.DEPT[d].name,
+        // 束 R（R9c）：部長の名前は窓の中の札にあるので、題は部門だけ
+        title: K.DEPT[d].name,
         long: true,
         cls: 'is-tall uxk-bd-info',
         from: r,

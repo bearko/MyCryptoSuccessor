@@ -161,7 +161,8 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
     const price = el('span.uxk-iv-price');
     const gap = uxpGap(0, 0);
     const key = uxKey(t('買う', 'Buy'), () => buy(), { cls: 'uxk-iv-buy', strong: true, attrs: { 'data-ux-quiet': '' } });
-    const c = uxpCard({ pic, name: it0.name, tags: [pips, stamp.el], desc: [el('span', it0.note), gain], foot: [price, gap.el], right: key, cls: 'uxk-iv-card', attrs: { 'data-invest': it0.id } });
+    // 束 R（R9c）：値段は「買う」の上へ（カード 1 枚が 1 行ぶん低くなり、設備 5 つの窓が送らずに入る）
+    const c = uxpCard({ pic, name: it0.name, tags: [pips, stamp.el], desc: [el('span', it0.note), gain], foot: [gap.el], right: el('span.uxk-iv-side', price, key), cls: 'uxk-iv-card', attrs: { 'data-invest': it0.id } });
     const tag = `${b0.uid}:${it0.id}`;
     const view: CardView = { uid: b0.uid, id: it0.id, el: c, key, sync: () => {} };
     cards.push(view);
