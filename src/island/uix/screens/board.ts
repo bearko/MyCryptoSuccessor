@@ -294,11 +294,36 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
     } else if (pick.budget !== it.rec.budget) pick.budget = it.rec.budget;
     dotEmoji(card);
     panel.append(card);
-    const ok = uxKey(t('判を押す', 'Stamp it'), () => stamp(it, pick, card), { kind: 'main', big: true, ico: 'check', cls: 'uxd-bd-ok', strong: true });
-    footSlot.replaceChildren(uxpFoot(queue.length > 1 ? uxKey(t('残りはこのまま', 'Leave the rest as is'), () => bulk(), { kind: 'weak', cls: 'uxd-bd-bulk' }) : null, el('span.uxp-foot-main', ok)));
+    // 束 Q（W7F・所見 W5Q4-06）：送らないと見えない項目（予算の要求など）があるあいだは、主のキーは「次の項目へ」（下へ送る）。
+    // 全部見えたら「判を押す」（前は 1 押しで、見ていない要求まで決まった）
+    const bulkKey = queue.length > 1 ? uxKey(t('残りはこのまま', 'Leave the rest as is'), () => bulk(), { kind: 'weak', cls: 'uxd-bd-bulk' }) : null;
+    let shownAll: boolean | null = null;
+    const foot = () => {
+      const all = seenAll(panel);
+      if (all === shownAll) return;
+      shownAll = all;
+      const ok = all
+        ? uxKey(t('判を押す', 'Stamp it'), () => stamp(it, pick, card), { kind: 'main', big: true, ico: 'check', cls: 'uxd-bd-ok', strong: true })
+        : uxKey(t('次の項目へ', 'Next item'), () => nextBlock(panel, card), { kind: 'main', big: true, ico: 'next', cls: 'uxd-bd-ok uxd-bd-more', strong: true });
+      footSlot.replaceChildren(uxpFoot(bulkKey, el('span.uxp-foot-main', ok)));
+    };
+    panel.onscroll = foot;
+    foot();
+    requestAnimationFrame(foot);
     hooks.sfx('page');
   }
 
+  /** 束 Q（W7F）：話し手の札が、送らずに最後まで見えている（か、最後まで送った） */
+  function seenAll(p: HTMLElement): boolean {
+    return p.scrollTop + p.clientHeight >= p.scrollHeight - 8;
+  }
+  /** 束 Q（W7F）：まだ見えていない次の項目まで送る（無ければ札の終わりまで） */
+  function nextBlock(p: HTMLElement, card: HTMLElement) {
+    const bottom = p.getBoundingClientRect().bottom;
+    const nx = [...card.querySelectorAll<HTMLElement>('.uxd-bd-block')].find((b) => b.getBoundingClientRect().bottom > bottom + 1);
+    uxSfx('page');
+    p.scrollTo({ top: nx ? p.scrollTop + nx.getBoundingClientRect().bottom - bottom + 8 : p.scrollHeight, behavior: isCalm() ? 'auto' : 'smooth' });
+  }
   /** 判 → 次の話し手 */
   function stamp(it: BoardItem, pick: BoardPick, card: HTMLElement) {
     if (busy) return;

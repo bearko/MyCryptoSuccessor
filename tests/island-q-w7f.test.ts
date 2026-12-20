@@ -96,3 +96,12 @@ describe('W5Q4-05：部長の席が空いている月の行', () => {
     expect(headMove({ ...s, tut: 3 })).toBeNull();
   });
 });
+
+describe('W5Q4-06：経営会議の「判を押す」', () => {
+  it('送らないと見えない項目があるあいだは、主のキーは「次の項目へ」（全部見えたら「判を押す」）', () => {
+    const src = readFileSync(new URL('../src/island/uix/screens/board.ts', import.meta.url), 'utf8');
+    expect(src).toContain("uxKey(t('次の項目へ', 'Next item'), () => nextBlock(panel, card)");
+    expect(src).toContain('const all = seenAll(panel);');
+    expect(src).toContain('panel.onscroll = foot;');
+  });
+});
