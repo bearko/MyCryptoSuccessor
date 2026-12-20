@@ -45,7 +45,7 @@ export function foldOrder(flags: RowFlag[], keep: number): { order: number[]; sh
   return { order, shown };
 }
 /** 答えの 1 行（手を打つ物が無いとき） */
-export const CALM = () => t('いまは手を打つ所がありません', 'Nothing needs you here right now');
+export const CALM = () => t('いま打つ手は無い', 'Nothing needs you now');
 /** 「ほか N 件」 */
 export const moreText = (n: number) => t(`ほか ${n} 件`, `${n} more`);
 
@@ -218,7 +218,7 @@ function answer(host: HTMLElement, id: string, spec: FoldSpec, hot: HTMLElement[
   const name = first ? shortName(first.dataset.uxfName ?? rowName(first, spec)) : '';
   const main = [...host.querySelectorAll<HTMLButtonElement>('.ux-key--main')].find((b) => !b.closest('.uxfd-ans') && !b.closest('.uxfd-more') && !b.disabled) ?? null;
   host.querySelectorAll('.uxfd-proxied, .uxfd-dim-main').forEach((b) => b.classList.remove('uxfd-proxied', 'uxfd-dim-main'));
-  let text = n ? (spec.say?.(n, name) ?? t(`手を打つ物が ${n} つあります`, `${n} things need you`)) : (spec.calm?.() ?? CALM());
+  let text = n ? (spec.say?.(n, name) ?? t(`打つ手 ${n} つ`, `${n} things need you`)) : (spec.calm?.() ?? CALM());
   const metric = !n && spec.metric ? spec.metric(host) : null;
   let key: HTMLElement | null = null;
   const target = (n && spec.press ? (first.matches(spec.press) ? (first as HTMLButtonElement) : first.querySelector<HTMLButtonElement>(spec.press)) : null) ?? (spec.main && main && (n || spec.mainCalm) ? main : null);
