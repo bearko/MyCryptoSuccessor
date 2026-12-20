@@ -272,7 +272,7 @@ export function stepText(x: TplStep): string {
     case 'bench':
       return t('作業台を 1 台足す', 'Add a workbench');
     case 'worker':
-      return t(`作業台 ${x.slot + 1} に、手の空いた職人を置く`, `Put a free crafter on bench ${x.slot + 1}`);
+      return t(`作業台 ${x.slot + 1} に、待機中の職人を置く`, `Put a free crafter on bench ${x.slot + 1}`);
     case 'make':
       return t(`作業台 ${x.slot + 1} で${PRODUCT[skuParts(x.x)[0]]?.name ?? x.x}を作る`, `Bench ${x.slot + 1} makes ${PRODUCT[skuParts(x.x)[0]]?.name ?? x.x}`);
     case 'order':

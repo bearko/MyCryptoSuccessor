@@ -2889,13 +2889,13 @@ const W7 = POLICY.w;
  */
 export const POLICIES: PolicyDef[] = [
   // ---- 全社方針：はじめから（段 UI7c の 7 つの価値観）
-  { id: 'balance', kind: 'corp', dept: 'strategy', icon: '⚖', name: t('バランス', 'Balanced'), note: t('バランスト・スコアカード：お金・お客様・仕事の流れ・人材育成の 4 つを、ほどよく見る', 'Balanced scorecard: weigh money, customers, workflow and growth evenly'), fx: [{ k: 'upkeep', v: 0.03 }], w: W7.balance, themes: [], open: { k: 'start' } },
+  { id: 'balance', kind: 'corp', dept: 'strategy', icon: '⚖', name: t('バランス', 'Balanced'), note: t('バランスト・スコアカード：お金・お客様・仕事の流れ・人材育成の 4 つをバランスよく見る', 'Balanced scorecard: weigh money, customers, workflow and growth evenly'), fx: [{ k: 'upkeep', v: 0.03 }], w: W7.balance, themes: [], open: { k: 'start' } },
   { id: 'profit', kind: 'corp', dept: 'accounting', icon: '💰', name: t('利益重視', 'Profit first'), note: t('コスト・リーダーシップ：むだな費用を削り、お金になる提案だけを通す', 'Cost leadership: cut waste and approve what makes money'), fx: [{ k: 'matPrice', v: 0.045 }], w: W7.profit, themes: ['cost', 'store'], open: { k: 'start' } },
-  { id: 'growth', kind: 'corp', dept: 'strategy', icon: '📈', name: t('成長重視（長期）', 'Growth (long term)'), note: t('成長戦略：目先が赤字でも、1 年で取り戻せる投資を先に打つ', 'Growth strategy: invest now if it pays back within a year'), fx: [{ k: 'demand', v: 0.03 }], w: W7.growth, themes: ['sell', 'people'], open: { k: 'start' } },
+  { id: 'growth', kind: 'corp', dept: 'strategy', icon: '📈', name: t('成長重視（長期）', 'Growth (long term)'), note: t('成長戦略：目先が赤字でも、1 年で取り戻せるなら先に投資する', 'Growth strategy: invest now if it pays back within a year'), fx: [{ k: 'demand', v: 0.03 }], w: W7.growth, themes: ['sell', 'people'], open: { k: 'start' } },
   { id: 'brand', kind: 'corp', dept: 'marketing', icon: '★', name: t('ブランド重視', 'Brand first'), note: t('ブランド・エクイティ：名前そのものを会社の財産として育てる', 'Brand equity: grow the name itself as a company asset'), fx: [{ k: 'brand', v: 1.5 }], w: W7.brand, themes: ['brand'], open: { k: 'start' } },
   { id: 'people', kind: 'corp', dept: 'hr', icon: '😊', name: t('人を大事に（士気）', 'People first (morale)'), note: t('人的資本経営：働く人を費用でなく資本とみて、士気と育成に投資する', 'Human-capital management: treat staff as capital, invest in morale and growth'), fx: [{ k: 'morale', v: 3 }], w: W7.people, themes: ['morale', 'workplace'], open: { k: 'start' } },
   { id: 'customer', kind: 'corp', dept: 'support', icon: '🤝', name: t('お客様第一（満足度）', 'Customers first'), note: t('顧客満足経営：お客様の満足をいちばんの物差しにする', 'Customer-satisfaction management: make satisfaction the main yardstick'), fx: [{ k: 'pull', v: 0.0225 }], w: W7.customer, themes: ['sat', 'sell'], open: { k: 'start' } },
-  { id: 'research', kind: 'corp', dept: 'rnd', icon: '🔬', name: t('研究重視', 'Research first'), note: t('研究開発型経営：研究に投じて、他社にない技で勝つ', 'R&D-led management: invest in research to win with unique skills'), fx: [{ k: 'rp', v: 0.09 }], w: W7.research, themes: ['rp'], open: { k: 'start' } },
+  { id: 'research', kind: 'corp', dept: 'rnd', icon: '🔬', name: t('研究重視', 'Research first'), note: t('研究開発型経営：研究に投資して、他社にない技で勝つ', 'R&D-led management: invest in research to win with unique skills'), fx: [{ k: 'rp', v: 0.09 }], w: W7.research, themes: ['rp'], open: { k: 'start' } },
   // ---- 全社方針：Common の石板
   { id: 'empower', kind: 'corp', dept: 'hr', icon: '🙌', name: t('権限委譲', 'Empowerment'), note: t('現場に決める力を渡し、任された人が自分で考えて速く動く', 'Hand decisions to the front line so people think and act fast'), fx: [{ k: 'apt', v: 1.5 }], w: { short: 0.4, long: 0.6, morale: 1, sat: 0.4, brand: 0.3, rp: 0.3 }, themes: ['people', 'morale'], open: { k: 'tablet', ids: ['tab_c1'] } },
   { id: 'focus', kind: 'corp', dept: 'logistics', icon: '🎯', name: t('選択と集中', 'Focus'), note: t('強い商品と得意な仕事に、人とお金を集める', 'Pour people and money into your strongest goods and skills'), fx: [{ k: 'price', v: 0.0225 }], w: { short: 0.6, long: 0.5, morale: 0.2, sat: 0.2, brand: 0.4, rp: 0.2 }, themes: ['sell'], open: { k: 'tablet', ids: ['tab_c3'] } },
@@ -2910,14 +2910,14 @@ export const POLICIES: PolicyDef[] = [
   { id: 'stp', kind: 'dept', dept: 'marketing', icon: '🎯', name: t('STP マーケティング', 'STP marketing'), note: t('お客さんを分け、狙う相手を決め、他社とちがう立ち位置で届ける', 'Segment customers, pick a target, and position apart from rivals'), fx: [{ k: 'ads', v: 0.09 }], w: wOf('brand'), themes: ['sell', 'brand'], open: { k: 'panel', id: 'pol_mk' } },
   { id: 'blueOcean', kind: 'dept', dept: 'marketing', icon: '🌊', name: t('ブルー・オーシャン戦略', 'Blue ocean strategy'), note: t('他社と奪い合う市場を避け、まだ競う相手のいない市場をつくる', 'Skip the crowded market and create one with no rivals yet'), fx: [{ k: 'rally', v: 0.12 }], w: wOf('brand'), themes: ['brand', 'sell'], open: { k: 'tablet', ids: ['tab_u1a', 'tab_u1b'] } },
   // ---- 事業別：物流
-  { id: 'tqm', kind: 'dept', dept: 'logistics', icon: '🔧', name: t('TQM（総合的品質管理）', 'TQM'), note: t('全員で品質を見張り、小さな直しを毎日つみ重ねる', 'Everyone guards quality and stacks small fixes every day'), fx: [{ k: 'craftDays', v: 0.045 }], w: wOf('short', 0.8), themes: ['flow'], open: { k: 'panel', id: 'pol_lg' } },
+  { id: 'tqm', kind: 'dept', dept: 'logistics', icon: '🔧', name: t('TQM（総合的品質管理）', 'TQM'), note: t('全員で品質に目を配り、小さな改善を毎日積み重ねる', 'Everyone guards quality and stacks small fixes every day'), fx: [{ k: 'craftDays', v: 0.045 }], w: wOf('short', 0.8), themes: ['flow'], open: { k: 'panel', id: 'pol_lg' } },
   { id: 'jit', kind: 'dept', dept: 'logistics', icon: '⏱', name: t('ジャスト・イン・タイム', 'Just in time'), note: t('要るものを、要るときに、要るだけ。待ち時間と置き場所のむだを消す', 'What’s needed, when needed, as much as needed — no waiting, no piles'), fx: [{ k: 'buyDays', v: 0.06 }], w: wOf('short', 0.8), themes: ['store', 'flow'], open: { k: 'tablet', ids: ['tab_c2'] } },
   { id: 'lean', kind: 'dept', dept: 'logistics', icon: '📉', name: t('リーン生産', 'Lean production'), note: t('運ぶ・待つ・積み直すを「むだ」として数え、1 つずつ消す', 'Count hauling, waiting and re-stacking as waste and remove it one by one'), fx: [{ k: 'haulDays', v: 0.06 }], w: wOf('short', 0.8), themes: ['flow', 'store'], open: { k: 'tablet', ids: ['tab_u2a', 'tab_u2b'] } },
   // ---- 事業別：システム
   { id: 'agile', kind: 'dept', dept: 'systems', icon: '🔁', name: t('アジャイル開発', 'Agile development'), note: t('小さく作って、すぐ使ってもらい、短い周期で直していく', 'Build small, ship fast, improve in short cycles'), fx: [{ k: 'flow', v: 0.0225 }], w: wOf('long', 1), themes: ['flow'], open: { k: 'panel', id: 'pol_sy' } },
   { id: 'dx', kind: 'dept', dept: 'systems', icon: '💻', name: t('DX（デジタル・トランスフォーメーション）', 'Digital transformation'), note: t('帳簿と仕事の流れをデジタルでそろえ、仕組みごと変える', 'Unify records and workflows digitally and change how work is done'), fx: [{ k: 'procCap', v: 0.075 }], w: wOf('long', 1), themes: ['flow', 'store'], open: { k: 'tablet', ids: ['tab_u3a', 'tab_u3b'] } },
   // ---- 事業別：R&D
-  { id: 'openInnov', kind: 'dept', dept: 'rnd', icon: '🔓', name: t('オープン・イノベーション', 'Open innovation'), note: t('社内だけで抱えず、外の知恵と組んで研究を速める', 'Team up with outside know-how instead of researching alone'), fx: [{ k: 'rp', v: 0.09 }], w: wOf('rp'), themes: ['rp'], open: { k: 'panel', id: 'pol_rd' } },
+  { id: 'openInnov', kind: 'dept', dept: 'rnd', icon: '🔓', name: t('オープン・イノベーション', 'Open innovation'), note: t('社内だけで抱えず、外の知恵を借りて研究を速める', 'Team up with outside know-how instead of researching alone'), fx: [{ k: 'rp', v: 0.09 }], w: wOf('rp'), themes: ['rp'], open: { k: 'panel', id: 'pol_rd' } },
   { id: 'stageGate', kind: 'dept', dept: 'rnd', icon: '🚪', name: t('ステージゲート法', 'Stage-gate'), note: t('研究を段階に分け、関門ごとに続けるかを決める', 'Split research into stages and decide go or stop at each gate'), fx: [{ k: 'dig.mat', v: 0.09 }], w: wOf('rp'), themes: ['rp'], open: { k: 'tablet', ids: ['tab_u5a', 'tab_u5b'] } },
   { id: 'designThinking', kind: 'dept', dept: 'rnd', icon: '💡', name: t('デザイン思考', 'Design thinking'), note: t('使う人の暮らしを見て、困りごとから品を考える', 'Watch how people live and design from their problems'), fx: [{ k: 'known', v: 0.09 }], w: wOf('rp'), themes: ['rp', 'sat'], open: { k: 'tablet', ids: ['tab_e2a', 'tab_e2b'] } },
   // ---- 事業別：人事
@@ -4297,7 +4297,7 @@ export const ACCT_MASTERY = () => [
 export const GA_MASTERY = () => [
   t('奥義 1：疲れの回復 ×2（準備中）', 'Mastery 1: fatigue recovery ×2 (coming soon)'),
   t('奥義 2：士気が下がらない（準備中）', 'Mastery 2: morale never drops (coming soon)'),
-  t('奥義 3：疲れが下がりきり、最高の働きが続く（準備中）', 'Mastery 3: fatigue bottoms out; peak work every day (coming soon)'),
+  t('奥義 3：疲れが抜けきり、最高の働きが続く（準備中）', 'Mastery 3: fatigue bottoms out; peak work every day (coming soon)'),
 ];
 /** 掛け合わせの予告（経理 × 総務。効き目は段 I。表示だけ） */
 export const CROSS_ACCT_GA = () => t('経理 × 総務：設備の費用の 30% を税から引く（両方の理解度 10・準備中）', 'Accounting × General Affairs: 30% of upgrade costs off your tax (opens at understanding 10 in both; coming soon)');
