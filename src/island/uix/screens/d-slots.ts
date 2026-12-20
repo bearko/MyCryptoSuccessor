@@ -29,6 +29,8 @@ export interface UxdScreens {
   deleg?: (ctx: Ctx, dept: DeptId) => void;
   props?: (ctx: Ctx) => void;
   roles?: (ctx: Ctx, s: P1State) => HTMLElement | null;
+  /** 束 R（R9b6）：前の画面（方針カードの詳細）の「？」から開く説明の窓 */
+  info?: (title: string, lines: string[], root?: HTMLElement) => void;
 }
 // 入れ物は uix/hooks.ts に置く（理由はそこに）。ここは型と、同じ物の名前だけ
 export { uxdSlots as uxd } from '../hooks';

@@ -90,7 +90,7 @@ function workshopKey(s: P1State): PopKey | null {
     const step = m?.plan?.steps.find((st) => st.k === 'act' && (st.a.k === 'assign' || st.a.k === 'hire'));
     const hero = step && step.k === 'act' && (step.a.k === 'assign' || step.a.k === 'hire') ? step.a.hero : null;
     if (m && !m.block && hero != null) {
-      if (hires(m)) return { kind: 'hirecraft', why: t(`作業台 ${free + 1} が空いています`, `Bench ${free + 1} is free`), label: t(`${heroNm(hero)}を雇って置く`, `Hire ${heroNm(hero)} for bench ${free + 1}`), move: m, confirm: true, done: clip(t(`${heroNm(hero)}を雇いました`, `Hired ${heroNm(hero)}`)) };
+      if (hires(m)) return { kind: 'hirecraft', why: t(`作業台 ${free + 1} が空いています`, `Bench ${free + 1} is free`), label: t(`${heroNm(hero)}を雇って作業台に置く`, `Hire ${heroNm(hero)} for bench ${free + 1}`), move: m, confirm: true, done: clip(t(`${heroNm(hero)}を雇いました`, `Hired ${heroNm(hero)}`)) };
       return { kind: 'crafter', why: t(`作業台 ${free + 1} が空いています`, `Bench ${free + 1} is free`), label: t(`作業台 ${free + 1} に${heroNm(hero)}を置く`, `Put ${heroNm(hero)} on bench ${free + 1}`), move: m, confirm: needsConfirm(m), done: clip(t(`${heroNm(hero)}を作業台 ${free + 1} に置きました`, `${heroNm(hero)} is on bench ${free + 1}`)) };
     }
   }

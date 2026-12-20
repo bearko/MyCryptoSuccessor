@@ -171,7 +171,7 @@ function payScreen(ctx: Ctx, body: HTMLElement) {
         uxHelp(t('給与・労務', 'Pay & welfare'), [
           t('給料は月の締めに払う。相場（レアリティと Lv で決まる）より上だと士気が上がり、下だと下がる。', 'Wages are paid at each month’s close. Above market (set by rarity and Lv) lifts morale; below lowers it.'),
           t(`士気が ${H.MORALE.band.hi} を超えると働きが速く（100 で ×${H.MORALE.band.top}）、${H.MORALE.band.lo} を切ると遅くなる。`, `Over ${H.MORALE.band.hi} heroes work faster (×${H.MORALE.band.top} at 100); under ${H.MORALE.band.lo} they slow down.`),
-          t('休み・昇給・賞与・昇進で上がり、働きすぎと同じ仕事の続きすぎで下がる。', 'Rest, raises, bonuses and promotions lift it; overwork and long stints in one job lower it.'),
+          t('休み・昇給・賞与・昇進で上がり、働きすぎと同じ仕事の連続で下がる。', 'Rest, raises, bonuses and promotions lift it; overwork and long stints in one job lower it.'),
           H.has(s, 'lounge') ? t('休憩室があるので、スタミナの戻りが 1.5 倍。', 'The lounge makes stamina recover 1.5× faster.') : t('スキル「休憩室」（総務）で、スタミナの戻りが速くなる。', 'The Lounge skill (General Affairs) speeds up stamina recovery.'),
         ]),
       ),

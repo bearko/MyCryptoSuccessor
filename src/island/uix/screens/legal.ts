@@ -137,7 +137,7 @@ export function openLegalMAUx(ctx: Ctx, hooks: LegalHooks = {}, focusRid?: strin
       const M = s.area?.ma;
       const out: HTMLElement[] = [];
       // 束 R（R9a）：頭の題（伸びしろのある他社を見抜いて、買い取る）と説明の段落はやめ、しくみは「町の他社」の「？」の窓へ
-      const maHelp = uxHelp(t('M&A', 'M&A'), [t(`打診 → 調査 → 値段の交渉と条項 → 成立。成立すると、次の月の締めで相手の店が自社の店になり（建物・棚・売れ筋）、相手のエクステ以外の売上を引き継ぎます。町の 1 位は売らない。買えるのは町の他社の半分（${LL.maMax(s)} 社）まで。`, `Approach → diligence → price & clauses → signed. At the next close the rival’s stores become yours (buildings, shelves, best-sellers) and you keep its non-extension sales. The town’s #1 won’t sell; you can buy up to half the rivals (${LL.maMax(s)}).`)]);
+      const maHelp = uxHelp(t('M&A', 'M&A'), [t(`打診 → 調査 → 値段の交渉と条項 → 成立。成立すると、次の月の締めで相手の店が自社の店になり（建物・棚・売れ筋）、相手のエクステ以外の売上を引き継ぎます。町の 1 位は売りません。買えるのは町の他社の半分（${LL.maMax(s)} 社）まで。`, `Approach → diligence → price & clauses → signed. At the next close the rival’s stores become yours (buildings, shelves, best-sellers) and you keep its non-extension sales. The town’s #1 won’t sell; you can buy up to half the rivals (${LL.maMax(s)}).`)]);
       const d = LL.dealOf(s);
       if (d) out.push(dealCard(c, s, d));
       // 町の他社
@@ -232,7 +232,7 @@ function dealCard(ctx: Ctx, s: P1State, d: Deal): HTMLElement {
       cell(t('訴えの種', 'Pending claims'), d.dd && f.seed != null ? (f.seed ? H.money(f.seed) : t('なし', 'None')) : null, d.dd && f.seed != null ? (f.seed ? 'bad' : 'good') : 'locked', d.dd ? t('調査の目利き（パネル）', 'Diligence eye (panel)') : '???'),
     );
     box.append(el('p.uxh-it', hIcon('search', lite), el('b', d.dd ? t('調査の結果（本当の数字）', 'Diligence results (true numbers)') : t('公開の数字（調べると本当の数字が見える）', 'Public numbers (diligence shows the truth)'))), grid);
-    if (d.dd && f.debt) box.append(el('p.is-good', t('見つけた借金は、売り手が払って片づけます（調べなければ、成立のときにこちらが払う）。', 'Debt you found is settled by the seller (unchecked debt is yours at closing).')));
+    if (d.dd && f.debt) box.append(el('p.is-good', t('見つけた借金は、売り手が払って片づけます（調べなければ、成立のときにこちらが払います）。', 'Debt you found is settled by the seller (unchecked debt is yours at closing).')));
     if (d.dd && f.seed) box.append(el('p.is-good', t('見つけた訴えの種は、売り手が片づけます。', 'Pending claims you found are cleared by the seller.')));
   }
   if (d.stage === 'talk') {
@@ -290,7 +290,7 @@ function dealCard(ctx: Ctx, s: P1State, d: Deal): HTMLElement {
       offers.append(uxpCard({ name: el('span.uxh-name', el('b', LEVEL_NAME[lv]()), el('b.ux-num.uxh-amber', H.money(LL.totalPrice(s, d.rid, lv, c)))), foot, right: key, cls: `uxh-offer isl-ma-offer${lv === 'mid' ? ' is-on' : ''}` }));
     }
     nego.append(offers);
-    nego.append(el('p.uxh-note', t(`見込みは企業の格・法務の理解度・M&A 部門（パネル）・相手の状態（弱っていると上がる・2 位は下がる）と条項で決まります。断られたら ${LL.LEGAL.ma.wait} 日待つか、条件を上げよう。`, `Odds depend on your standing, legal understanding, the M&A department panel, the rival’s state (weak: up; #2: down) and clauses. If refused, wait ${LL.LEGAL.ma.wait} days or raise your offer.`)));
+    nego.append(el('p.uxh-note', t(`見込みは企業の格・法務の理解度・M&A 部門（パネル）・相手の状態（弱っていると上がる・2 位は下がる）と条項で決まります。断られたら ${LL.LEGAL.ma.wait} 日待つか、条件を上げましょう。`, `Odds depend on your standing, legal understanding, the M&A department panel, the rival’s state (weak: up; #2: down) and clauses. If refused, wait ${LL.LEGAL.ma.wait} days or raise your offer.`)));
     if (!d.dd) nego.append(el('p.uxh-warn', t('調べずに買うと、隠れた借金は成立のときにこちらが払い、訴えの種はあとで訴えになります。', 'Skip diligence and you pay any hidden debt at closing; pending claims turn into suits later.')));
     box.append(nego);
   }
@@ -332,7 +332,7 @@ export function openContractUx(ctx: Ctx, hooks: LegalHooks = {}) {
         );
         stampIf('sign', box, t('締結', 'Signed'));
       } else if (LL.legalHere(s)) {
-        if (cur) box.append(el('p.uxh-warn', t('前の契約は切れています。結び直そう。', 'The last contract has ended. Sign again.')));
+        if (cur) box.append(el('p.uxh-warn', t('前の契約は切れています。結び直しましょう。', 'The last contract has ended. Sign again.')));
         const seg = uxpSeg(
           LL.LEGAL.supply.terms.map((m) => ({ value: m, label: t(`${m} か月・−${pct(LL.cutOf(m, supplyPick.c.excl))}`, `${m} mo · −${pct(LL.cutOf(m, supplyPick.c.excl))}`) })),
           supplyPick.months,

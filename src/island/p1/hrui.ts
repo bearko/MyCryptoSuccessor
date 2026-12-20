@@ -146,7 +146,7 @@ export function partsText(s: P1State, st: Staff): string {
     p.env ? t(`職場の環境 ${sg(p.env)}`, `workplace ${sg(p.env)}`) : '',
     p.role ? t(`役目 ${sg(p.role)}`, `role ${sg(p.role)}`) : '',
     p.table ? t(`給与テーブル ${sg(p.table)}`, `pay scale ${sg(p.table)}`) : '',
-    p.same ? t(`同じ仕事の続きすぎ ${sg(p.same)}`, `same job too long ${sg(p.same)}`) : '',
+    p.same ? t(`同じ仕事の連続 ${sg(p.same)}`, `same job too long ${sg(p.same)}`) : '',
     // 総務（段 F）：疲れ
     Math.round(p.tired) ? t(`疲れ ${sg(p.tired)}`, `fatigue ${sg(p.tired)}`) : '',
     // 段 P2：ヒーローの組み合わせ
