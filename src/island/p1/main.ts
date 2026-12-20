@@ -80,6 +80,7 @@ import {
   moveCost,
   myShops,
   myWorkshop,
+  hireClerk,
   newP1,
   occupant,
   relocate,
@@ -488,6 +489,12 @@ function voiceFlush() {
   placeToasts();
   setTimeout(() => e.remove(), VOICE_MS);
 }
+/** 束 Q（W3H）：店員を置いた知らせ（押すとそのお店の吹き出し）。開いた日（autoClerk）・雇った日（hireClerk） */
+function clerkToast(uid: number, hero: number) {
+  const msg = t(`${heroName(hero)}を店員に置きました`, `${heroName(hero)} now runs the shop`);
+  toastGo.set(msg, () => ctx.showShop?.(uid));
+  toast(msg);
+}
 /** 束 Q（W3H）：押すと行き先へ連れていくお知らせ（文 → 行き先）。会話・カードのあいだにためて、あとで出したときも押せる */
 const toastGo = new Map<string, () => void>();
 /** お知らせを出す。出したトーストの要素を返す（ためたときは null。同じ文が続いたときは前のトースト） */
@@ -600,7 +607,13 @@ const ctx: Ctx = {
   tip: (screen) => tutTip(screen),
   closeGlow: (screen) => !!tutStep()?.closeOn?.includes(screen),
   sfx: (k, gain, rate) => sfx.play(k, gain, rate),
-  hired: (id) => cheerHire(id),
+  hired: (id) => {
+    const shown = cheerHire(id);
+    // 束 Q（W3H の 2 回目）：店員のいない開いたお店があれば、雇った人を店員に（工事中のお店は、開いた日に付く）
+    const uid = hireClerk(s, id);
+    if (uid != null) clerkToast(uid, id);
+    return shown;
+  },
   moved: (target, fresh, manager) => afterMove(target, fresh, manager),
   // 初めて復興を任せた（1 回だけ。発掘 v2 の 7 段目）
   delegated: () => {
@@ -6236,11 +6249,7 @@ function advance(days: number) {
       sfx.play('done');
     }
     // 束 Q（W3H）：開いた日に店員を置いた：知らせ（押すとそのお店の吹き出し。替えるのは今の操作のまま）
-    for (const c of r.clerked ?? []) {
-      const msg = t(`${heroName(c.hero)}を店員に置きました`, `${heroName(c.hero)} now runs the shop`);
-      toastGo.set(msg, () => ctx.showShop?.(c.uid));
-      toast(msg);
-    }
+    for (const c of r.clerked ?? []) clerkToast(c.uid, c.hero);
     // 段 FACTORY1a：建て替えが終わった日：形と台の数が替わる。キラキラと、足場が外れる土ぼこり・光（pixelfx。reduced-motion では光らない）
     for (const b of r.rebuilt ?? []) {
       fx.push({ uid: b.uid, start: performance.now() });
