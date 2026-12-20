@@ -236,7 +236,7 @@ import type { Stage } from './model';
 import { daySlicer } from './dayslice';
 import { openBooks, openBrand, openLand, openRankUp, startMove } from './landui';
 import { pendingReset, rankUpTier } from './reset';
-import { CAPITAL_ID, TASK_OF, buildFlagship, aidTowns, capitalCleared, capitalLine, ensureCapital, inCapital, unseenReports } from './capital';
+import { CAPITAL_ID, TASK_OF, buildFlagship, aidTowns, capitalCleared, capitalLine, finaleOwed, ensureCapital, inCapital, unseenReports } from './capital';
 import { CAP_GO, openCapital, openCapitalQuake } from './capitalui';
 import { playDisaster } from './disaster';
 import { markSeen as storyMark, seenList, storyBefore, storyClear, storyDue, storyEmit, storyHooks, storyLoaded, storyNext, storyReady, storyTaken, chapterName, sceneOf, allScenes, storySeen, type StoryEvent, type StoryPage, type StoryScene } from './story';
@@ -3076,6 +3076,7 @@ function capitalCheck() {
     save();
     return onCapitalClear();
   }
+  if (finaleOwed(s)) return finaleWhenClear(); // 束 Q（W5Q3）：お祝いのあと、終章の前に閉じて読み直したとき
   // 月次報告がこれから開く（締めの次のコマ）・発掘のあいだ持ち越している・流れの案内のあとに出す、のあいだは待つ：報告 → 題のカード・札の順
   //（所見 W5Q1-07 の 14：3 幕に入る月の締めで、都の札が月次報告の上に重なって開いた）
   if (reportSoon || tourReport || heldNews.length || s.digRun) return;
@@ -3126,14 +3127,21 @@ function onCapitalClear() {
   finaleWhenClear();
 }
 /** 終章の入口：待っている会話・場面・札が全部済んでから（終章の幕の上や、エンディングのあとに割りこませない） */
+let finaleWaiting = false;
 function finaleWhenClear() {
+  if (finaleWaiting) return;
+  finaleWaiting = true;
   const busy = () => arriveBusy || storyPlaying || storyCard || !!talkQ.length || storyWaiting() || !!lessonQ.length || !!lessonWait || !!trophyQ.length || trophyWait !== 0 || !!root.querySelector('.isl-modal, .isl-rp-reveal, .isl-talk');
   let calm = 0;
   let n = 0;
   const tick = () => {
     // 続けて 2 回（0.6 秒）空いていたら始める（場面と場面のすきまで始めない）。1 分待っても空かなければ始める（終章の側でも、ほかの窓が閉じるのを待つ）
     calm = busy() ? 0 : calm + 1;
-    if (calm >= 2 || ++n > 200) return startFinale();
+    if (calm >= 2 || ++n > 200) {
+      // 始めたら待ちの印を戻す（startFinale は、その場で s.finale を立てるので、二度は始まらない。読み直さずに別の状態へ替えたあとも待てるように）
+      finaleWaiting = false;
+      return startFinale();
+    }
     window.setTimeout(tick, 300);
   };
   window.setTimeout(tick, 600);

@@ -452,6 +452,8 @@ export function capitalMoveMul(s: P1State, rid: string): number {
 export const capitalWon = (s: Pick<P1State, 'capital'>) => !!s.capital?.won;
 /** 都を制覇した（終章の束が見る 1 か所） */
 export const capitalCleared = (s: Pick<P1State, 'capital' | 'flags'>) => !!s.flags.landLegend || s.capital?.act === 4;
+/** 束 Q（W5Q3）：都の制覇のお祝いは出したのに、終章がまだ始まっていない（お祝いの札のあいだに閉じて読み直した）。本体は、ここで終章を始め直す */
+export const finaleOwed = (s: Pick<P1State, 'capital' | 'flags' | 'finale'>) => capitalCleared(s) && !!s.capital?.cheered && !s.finale;
 /** 都の制覇の瞬間（model.ts の endMonth・present から 1 回）：印を立てる */
 export function capitalConquer(s: P1State, via: 'present' | 'month' = 'month') {
   const c = s.capital ?? (s.capital = newCapital(s.day));
