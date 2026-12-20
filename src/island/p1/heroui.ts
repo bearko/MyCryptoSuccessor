@@ -326,7 +326,7 @@ export function extCard(s: P1State, x: Sku, o: { worker?: number | null; on?: bo
   stat(t('生産ペース', 'Pace'), t(`${craftDays(s, x).toFixed(1)} 日（1 ロット）`, `${craftDays(s, x).toFixed(1)} d / lot`));
   stat(t('粗利', 'Margin'), t(`${money(m.margin)}／個`, `${money(m.margin)} / pc`));
   stat(t('需要', 'Demand'), t(`${m.demand} 個／月`, `${m.demand} / mo`));
-  stat(t('見込利益', 'Est. profit'), t(`${money(m.profit)}／月`, `${money(m.profit)} / mo`), 'is-gold');
+  stat(t('見込み利益', 'Est. profit'), t(`${money(m.profit)}／月`, `${money(m.profit)} / mo`), 'is-gold');
   right.lastElementChild?.append(h('small', '', t(`売れる見込み ${m.sell} 個／月`, `~${m.sell} sold / mo`)));
   stat(t('取扱企業', 'Sellers'), sellers ? (sat ? t(`${sellers} 社（供給が足りている）`, `${sellers} (well supplied)`) : t(`${sellers} 社`, `${sellers}`)) : t('なし', 'None'), sellers ? (sat ? 'is-bad' : '') : 'is-good');
   // 新商品の認知（このセクタで知られている割合。最初の町では出さない）
@@ -359,7 +359,7 @@ export function extView(s: P1State, x: Sku, worker: number | null = null) {
     if (left > 0) notes.push(t(`復刻品。独占 あと ${left} か月`, `Revival. Monopoly ${left} mo left`));
   }
   const facts: [string, string][] = [
-    [t('見込利益', 'Est. profit'), t(`${money(m.profit)}／月`, `${money(m.profit)} / mo`)],
+    [t('見込み利益', 'Est. profit'), t(`${money(m.profit)}／月`, `${money(m.profit)} / mo`)],
     [t('売れる見込み', 'Est. sales'), t(`${m.sell} 個／月`, `${m.sell} / mo`)],
     [t('粗利', 'Margin'), t(`${money(m.margin)}／個`, `${money(m.margin)} / pc`)],
     [t('作れる数', 'Can make'), t(`${lots * batch} 個`, `${lots * batch}`)],

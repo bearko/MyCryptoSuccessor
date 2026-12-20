@@ -389,9 +389,10 @@ function causeBody(c: Cause): string {
 }
 
 /** 打ち手の効き目の言い方：流れ（「製造が月 +3 個」）か、段 I2c の税・経費（「税と経費が月 4,200 G 減る」）。両方なら流れ・税と経費 */
-export function effOf(L: Extract<Lever, { k: 'panel' }>): string {
+export function effOf(L: Extract<Lever, { k: 'panel' }>, talk = false): string {
   const flow = L.units >= BOARD.lever.minUnits ? t(`${STAGE_JA[L.stage]()}が月 +${n1(L.units)} 個`, `+${n1(L.units)}/mo ${STAGE_JA[L.stage]()}`) : '';
-  const money = L.save ? t(`税と経費が月 ${g(L.save.total)} 減る`, `tax and costs −${g(L.save.total)}/mo`) : '';
+  // 束 R（R9b6）：talk＝部長のセリフの形（文末を「減ります」に）。札（forecastHint の括弧書き）は言い切りのまま
+  const money = L.save ? (talk ? t(`税と経費が月 ${g(L.save.total)} 減ります`, `tax and costs −${g(L.save.total)}/mo`) : t(`税と経費が月 ${g(L.save.total)} 減る`, `tax and costs −${g(L.save.total)}/mo`)) : '';
   return [flow, money].filter(Boolean).join(t('・', ', ')) || flow;
 }
 /**
@@ -401,7 +402,7 @@ export function leverCore(L: Lever, st: HeroStyle): string {
   if (L.k !== 'panel') return fitCore(leverText(L, st), leverText(L, { atk: 0, spd: 0, odd: 0, grow: 0 }));
   // 長い名前：前提のパネルを外す → 好みの言い回しを外す → いちばん短い形
   const bare = { ...L, pre: [] };
-  return fitCore(leverText(L, st), leverText(bare, st), leverText(bare, { atk: 0, spd: 0, odd: 0, grow: 0 }), t(`『${L.nm}』を開き、${effOf(L)}`, `Open “${L.nm}”: ${effOf(L)}`));
+  return fitCore(leverText(L, st), leverText(bare, st), leverText(bare, { atk: 0, spd: 0, odd: 0, grow: 0 }), t(`『${L.nm}』を開き、${effOf(L, true)}`, `Open “${L.nm}”: ${effOf(L)}`));
 }
 function leverText(L: Lever, st: HeroStyle): string {
   if (L.k === 'budget') {
@@ -411,7 +412,7 @@ function leverText(L: Lever, st: HeroStyle): string {
   }
   if (L.k === 'crew') return st.grow ? t(`従業員の上限を ${L.cap} 人に。人を入れて育て、手を止めません`, `raise the staff cap to ${L.cap}; I’ll hire and train them`) : t(`従業員の上限を ${L.cap} 人にしてください。足りない ${L.lab} 人日を埋めます`, `raise the staff cap to ${L.cap} to cover ${L.lab} person-days`);
   const pn = L.pre.length ? t(`『${L.pre[0]}』から『${L.nm}』`, `“${L.pre[0]}” then “${L.nm}”`) : `『${L.nm}』`;
-  const eff = effOf(L);
+  const eff = effOf(L, true);
   const up = L.lv ? t('を強化し、', ' upgraded,') : t('を開き、', ' opened,');
   if (!L.now) return t(`次のボトルネックの${STAGE_JA[L.stage]()}に備え、${pn}${up}${eff}`, `ahead of the next bottleneck: ${pn}${up} ${eff}`);
   if (st.atk > 0 && st.spd > 0) return t(`すぐ${pn}${up}${eff}。迷う暇はありません`, `${pn}${up} right now: ${eff}`);
@@ -454,7 +455,7 @@ export function leverOpts(L: Lever): { name: string; val: string }[] {
 }
 /** 打ち手の推奨の理由（1 行） */
 export function leverWhy(s: P1State, L: Lever, rec: 0 | 1): string {
-  if (L.k === 'crew') return rec === 0 ? t(`給料は月の予算の内に収まる（月 +${g(L.wage)} まで）`, `Wages fit the budget (up to +${g(L.wage)}/mo)`) : t('給料が月の予算を圧迫する', 'Wages would squeeze the budget');
+  if (L.k === 'crew') return rec === 0 ? t(`給料は月の予算内に収まる（月 +${g(L.wage)} まで）`, `Wages fit the budget (up to +${g(L.wage)}/mo)`) : t('給料が月の予算を圧迫する', 'Wages would squeeze the budget');
   if (L.k !== 'panel') return '';
   if (!L.now) return t('次のボトルネックへの備え。いまの売れる数は増えない', 'Prep for the next bottleneck; no gain today');
   const free = Math.max(0, s.money - headReserve(s));

@@ -100,7 +100,7 @@ export function mergedText(group: NewsGroup, parts: Part[]): string {
     case 'closed':
       return t(`${k} 軒が閉まった（店長が休み：${ns('軒')}）`, `${k} shops closed (manager off: ${ns('')})`);
     case 'late':
-      return t(`依頼が ${k} 件期限切れ…仲が下がった（${ns('件')}）`, `${k} requests expired… relations fell (${ns('')})`);
+      return t(`依頼が ${k} 件期限切れ…友好度が下がった（${ns('件')}）`, `${k} requests expired… relations fell (${ns('')})`);
     case 'grew':
       return t(`${k} 人の能力が上がった（バイトの経験：${ns('人')}）`, `${k} heroes gained a stat (part-time work: ${ns('')})`);
     case 'route':

@@ -83,7 +83,7 @@ export function drawSlack(el: HTMLElement, s: P1State, it: BoardItem, pick: Boar
     c.append(h('small', '', lab), h('b', '', big), h('small', '', sub));
     kp.append(c);
   };
-  cell(t('会社の余力（月）', 'Company slack (per month)'), g(left), d ? t(`いま ${g(co.slack)} から ${d > 0 ? '増額' : '減額'} ${g(Math.abs(d))}`, `now ${g(co.slack)}, ${d > 0 ? 'raise' : 'cut'} ${g(Math.abs(d))}`) : t('あと月これだけ増やしても、月の利益の内', 'How much more fits within monthly profit'), `is-main ${left < 0 ? 'is-bad' : 'is-good'}`);
+  cell(t('会社の余力（月）', 'Company slack (per month)'), g(left), d ? t(`いま ${g(co.slack)} から ${d > 0 ? '増額' : '減額'} ${g(Math.abs(d))}`, `now ${g(co.slack)}, ${d > 0 ? 'raise' : 'cut'} ${g(Math.abs(d))}`) : t('あと月これだけ増やしても、月の利益の範囲内', 'How much more fits within monthly profit'), `is-main ${left < 0 ? 'is-bad' : 'is-good'}`);
   const r0 = co.earn > 0 ? Math.round((co.caps / co.earn) * 100) : null;
   const r1 = co.earn > 0 ? Math.round((caps / co.earn) * 100) : null;
   cell(t('全部門の予算', 'All budgets'), r1 == null ? t('利益なし', 'No profit') : t(`利益の ${r1}%`, `${r1}% of profit`), r0 != null && r0 !== r1 ? t(`いま ${r0}% ・月 ${g(caps)}`, `now ${r0}% · ${g(caps)}/mo`) : t(`月 ${g(caps)}`, `${g(caps)}/mo`), r1 != null && r1 > 100 ? 'is-bad' : '');

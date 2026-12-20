@@ -10,7 +10,7 @@
  * - 手引き（tut < 99）・発掘中・工事中は null（手引きが光らせる目印と段の進み方を変えない）
  * 仕様は docs/ISLAND_PHASE1.md「建物の吹き出しの主のキー（W6T）」。
  */
-import { t } from '../../i18n';
+import { isEn, t } from '../../i18n';
 import { MATS, P1B, skuParts, unitsX, type Mat, type Sku } from './data';
 import { craftCheck, hasRoute, myWorkshop, poolFree, procLeft, recipeOf, unitPrice, LOT, type P1State, type PBuilding } from './model';
 import { benchMakeMove, benchPersonMove, matOrderMove, routeFixMove, shopClerkMove, storeFixMove, moveOfPlan, planStateKey, type Move } from './planmoves';
@@ -40,7 +40,11 @@ const g = (v: number) => `${Math.round(v).toLocaleString('en-US')} G`;
 const inTut = (s: Pick<P1State, 'tut'>) => typeof s.tut === 'number' && s.tut < 99;
 /** 知らせは 20 字まで（長い名前は切る） */
 export const TOAST_MAX = 20;
-const clip = (x: string) => (x.length <= TOAST_MAX ? x : `${x.slice(0, TOAST_MAX - 1)}…`);
+/** 英語は字の数え方が違うので、48 字まで（名前を切らない） */
+const clip = (x: string) => {
+  const max = isEn ? 48 : TOAST_MAX;
+  return x.length <= max ? x : `${x.slice(0, max - 1)}…`;
+};
 /** 手に、人を雇う段があるか */
 const hires = (m: Move) => !!m.plan?.steps.some((st) => st.k === 'act' && st.a.k === 'hire');
 /** 確かめの 1 枚が要るか：お金・研究ポイント・毎月の費用を使う・人を雇う */
@@ -86,7 +90,7 @@ function workshopKey(s: P1State): PopKey | null {
     const step = m?.plan?.steps.find((st) => st.k === 'act' && (st.a.k === 'assign' || st.a.k === 'hire'));
     const hero = step && step.k === 'act' && (step.a.k === 'assign' || step.a.k === 'hire') ? step.a.hero : null;
     if (m && !m.block && hero != null) {
-      if (hires(m)) return { kind: 'hirecraft', why: t(`作業台 ${free + 1} が空いています`, `Bench ${free + 1} is free`), label: t(`${heroNm(hero)}を雇って置く`, `Hire ${heroNm(hero)} for bench ${free + 1}`), move: m, confirm: true, done: clip(t(`${heroNm(hero)}を雇いました`, `Hired ${heroNm(hero)}`)) };
+      if (hires(m)) return { kind: 'hirecraft', why: t(`作業台 ${free + 1} が空いています`, `Bench ${free + 1} is free`), label: t(`${heroNm(hero)}を雇って作業台に置く`, `Hire ${heroNm(hero)} for bench ${free + 1}`), move: m, confirm: true, done: clip(t(`${heroNm(hero)}を雇いました`, `Hired ${heroNm(hero)}`)) };
       return { kind: 'crafter', why: t(`作業台 ${free + 1} が空いています`, `Bench ${free + 1} is free`), label: t(`作業台 ${free + 1} に${heroNm(hero)}を置く`, `Put ${heroNm(hero)} on bench ${free + 1}`), move: m, confirm: needsConfirm(m), done: clip(t(`${heroNm(hero)}を作業台 ${free + 1} に置きました`, `${heroNm(hero)} is on bench ${free + 1}`)) };
     }
   }

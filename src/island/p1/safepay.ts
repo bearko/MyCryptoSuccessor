@@ -25,4 +25,4 @@ export function payThin(s: P1State, cost: number, monthly = 0): boolean {
   return s.money - cost < monthFixed(s) + Math.max(0, monthly);
 }
 /** 言い方（カードの選択肢の添え書き。確かめの 1 枚の「残る資金」の注 uix/screens/moveconfirm.ts も同じ文：起動の束を増やさないよう、そちらは文をじかに持つ） */
-export const thinNote = () => t('ひと月の費用を切ります', 'Below one month of costs');
+export const thinNote = () => t('ひと月の費用を下回ります', 'Below one month of costs');

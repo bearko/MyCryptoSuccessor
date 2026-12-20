@@ -10,6 +10,7 @@ import { openProposalUx } from './proposal';
 import { openBoardUx } from './board';
 import { openDelegUx, openPropsUx, pickForUx, rolesCardUx } from './deleg';
 import { openCorpPickUx, openDeptPickUx, openPolicyPickUx, openPolicyViewUx } from './policy';
+import { uxInfo } from '../win';
 
 /** 本体の関数の束を受け取って、差し込み口へ入れる */
 export function installD(d: UxdDeps) {
@@ -25,4 +26,5 @@ export function installD(d: UxdDeps) {
   uxd.deleg = openDelegUx;
   uxd.props = openPropsUx;
   uxd.roles = rolesCardUx;
+  uxd.info = (title, lines, root) => void uxInfo({ title, lines, long: true, root });
 }

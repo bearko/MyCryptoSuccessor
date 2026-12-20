@@ -163,7 +163,7 @@ export function delegBody(ctx: Ctx, dept: DeptId, body: HTMLElement) {
       el('i.uxd-dl-gap'),
       uxHelp(t('任せ方', 'Delegating'), [
         dText(t(`${K.stageName(K.L0.leaderFrom)} の町を開くと、理解度 ${K.DELEG.leaderAt} で業務を 1 つずつチームリーダーに任せられる。`, `From a ${K.stageName(K.L0.leaderFrom)} town, at understanding ${K.DELEG.leaderAt} you can hand single tasks to team leaders.`)),
-        dText(t(`${K.stageName(K.L0.headFrom)} の町を開くと、部門を丸ごと事業部長に任せられる。任せたあともいつでも外して手に戻せる。`, `From a ${K.stageName(K.L0.headFrom)} town, the whole department to a division head. You can take any of it back at any time.`)),
+        dText(t(`${K.stageName(K.L0.headFrom)} の町を開くと、部門を丸ごと事業部長に任せられる。任せたあともいつでも外して自分で回せる。`, `From a ${K.stageName(K.L0.headFrom)} town, the whole department to a division head. You can take any of it back at any time.`)),
         t(`部長がいると業務がすべて自動で回り、月に 1 回、提案を持ってくる。部門の効果に小さな補正（出来しだい ±）。`, 'With a head, every task runs on its own and a proposal arrives monthly. A small ± to the department’s effects.'),
         t(`リーダーは部長の下で出来 +${Math.round(K.DELEG.q.underHead * 100)}%。`, `Leaders under a head get +${Math.round(K.DELEG.q.underHead * 100)}% quality.`),
         // 束 R（R9a）：業務ごとの細かい条件（1 業務 1 行）
@@ -243,7 +243,7 @@ function dutyRow(ctx: Ctx, s: P1State, dept: DeptId, id: DutyId, lock: string | 
         from: row,
         cls: 'uxd-dl-info',
         main: lock ? undefined : { label: L ? t('替える', 'Change') : t('リーダーを置く', 'Place a leader'), ico: 'people', cls: L ? '' : 'isl-dl-add', onPick: (inf) => (inf.drop(), pick()) },
-        side: L && !lock ? { label: t('外す', 'Dismiss'), onPick: (inf) => (inf.drop(), K.done(ctx, K.setLeader(s, id, null), t(`${def.name}を手に戻しました`, `${def.name} is back in your hands`))) } : undefined,
+        side: L && !lock ? { label: t('外す', 'Dismiss'), onPick: (inf) => (inf.drop(), K.done(ctx, K.setLeader(s, id, null), t(`${def.name}を自分で回します`, `${def.name} is back in your hands`))) } : undefined,
       });
     },
   });
