@@ -210,10 +210,13 @@ describe('R4-19：文字 130% の上の帯', () => {
 });
 
 describe('R4-15：最初から は危ない操作の形', () => {
-  it('セーブの札の「最初から」に is-danger', () => {
+  // 束 R（R6a）：セーブは設定の一覧の窓。「最初から」は危ないキー（赤）で、押すと確かめの窓
+  it('セーブの窓の「最初から」は危ない操作の形', () => {
     const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
-    const f = main.slice(main.indexOf('function openSaveMenu()'), main.indexOf('function restart()'));
-    expect(f).toMatch(/t\('最初から', 'Start over'\),[\s\S]*'is-danger',\s*\],\s*\]\);/);
+    const f = main.slice(main.indexOf('function openSettingsUx('), main.indexOf('function restart()'));
+    expect(f).toMatch(/label: t\('最初から', 'Start over'\), danger: true, confirm: t\('いまの会社は消えます。'/);
+    const sys = readFileSync(new URL('../src/island/uix/screens/sys.ts', import.meta.url), 'utf8');
+    expect(sys).toContain("kind: r.danger ? 'danger' : 'weak'");
   });
 });
 
@@ -229,7 +232,7 @@ describe('R4-05：横に送れる列の端の印', () => {
     const src = (f: string) => readFileSync(new URL(`../src/island/uix/screens/${f}`, import.meta.url), 'utf8');
     expect(src('together.ts')).toContain('edgeHint(jump);');
     expect(src('build.ts')).toContain('edgeHint(cats);');
-    expect(src('books.ts')).toContain('edgeHint(chips);');
+    // 束 R（R6a）：決算書の四半期は、前・次のキーで送る（横に送る列は無くした）
   });
 });
 

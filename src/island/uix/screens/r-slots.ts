@@ -52,13 +52,29 @@ export interface BuildView {
 
 /** 設定：1 行（今のキーの列の 1 つと同じ中身・同じ押した先） */
 export type SetRow =
-  | { k: 'seg'; id: string; label: string; opts: { value: string; label: string }[]; value: string; set: (v: string) => void; note?: string }
-  | { k: 'switch'; id: string; label: string; value: boolean; set: (v: boolean) => void; on?: string; off?: string; note?: string }
+  | { k: 'seg'; id: string; label: string; opts: { value: string; label: string }[]; value: string; set: (v: string) => void; note?: string; /** 押せない値（押すと onLock） */ lock?: string[]; onLock?: (v: string) => void }
+  | { k: 'switch'; id: string; label: string; value: boolean; set: (v: boolean) => void; on?: string; off?: string; note?: string; locked?: boolean }
   | { k: 'fader'; id: string; label: string; value: number; max: number; set: (v: number) => void; note?: string }
-  | { k: 'key'; id: string; label: string; fn: () => void; note?: string; danger?: boolean };
+  | { k: 'key'; id: string; label: string; fn: () => void; note?: string; danger?: boolean; /** 確かめの窓の文（取り消せない操作） */ confirm?: string };
+/** 束 R（R6a）：設定の 1 段目の行 1 つ（押すと、その設定の説明の窓） */
+export interface SetGroup {
+  id: string;
+  title: string;
+  ico: string;
+  /** 行の数字 1 つ（今の値） */
+  value?: string;
+  /** 状態の印（入・切） */
+  on?: boolean;
+  /** 説明の窓の文（2 つまで） */
+  lines?: string[];
+  rows: SetRow[];
+  /** 説明の窓に足す欄（入のときの欄：見え方・演出） */
+  more?: (body: HTMLElement) => void;
+}
 export interface SettingsView {
-  note: string;
-  groups: { title: string; ico: string; rows: SetRow[] }[];
+  groups: SetGroup[];
+  /** はじめに開く説明の窓（行の id） */
+  open?: string | null;
 }
 
 export interface UxrScreens {
