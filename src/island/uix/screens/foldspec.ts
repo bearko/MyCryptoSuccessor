@@ -67,17 +67,6 @@ const LEGAL: FoldSpec = {
 
 export const FOLD_SPECS: Record<string, FoldSpec> = {
   // マーケ → 市場調査
-  data: {
-    notes: NOTE,
-    lists: [
-      { item: '.uxb-datacard:not(.is-relic):not(.is-soon)', hot: '.is-rec', done: '.is-off', keep: 3 },
-      { item: '.uxb-datacard.is-relic, .uxb-datacard.is-soon', done: '.is-off, .is-soon', keep: 2 },
-    ],
-    say: (_n, nm) => t(`いちばんの狙い目は「${nm}」です`, `Your best bet: ${nm}`),
-    main: true,
-    mainCalm: true,
-  },
-  outlook: { notes: NOTE, lists: [{ item: '.uxp-card', keep: 4 }] },
   // 物流 → 調達
   buy: {
     notes: NOTE,

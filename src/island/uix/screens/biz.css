@@ -246,3 +246,18 @@ html.is-uxc #isl-ui .uxb-ads-top > .ux-key {
 html.is-uxc #isl-ui .uxb-ad .uxp-stamp {
   margin-left: 6px;
 }
+
+/* 市場データ（束 R・R6a）：おすすめの主のキーと「？」 */
+html.is-uxc #isl-ui .uxb-data-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+html.is-uxc #isl-ui .uxb-data-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
