@@ -1287,3 +1287,7 @@ html.is-uxc #isl-ui .uxk-rk-tap.is-sel > .uxk-rk-go {
 html.is-uxc #isl-ui .uxk-rk-alerts {
   margin-bottom: 8px;
 }
+html.is-uxc #isl-ui .uxk-bk-detail .uxk-bk-row {
+  padding: 0;
+  line-height: 1.4;
+}

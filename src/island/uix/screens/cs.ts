@@ -288,6 +288,7 @@ export function openInboxUx(ctx: Ctx, hooks: CsHooks = {}) {
     const cards = new Map<ReplyKind, HTMLElement>();
     const w = uxInfo({
       from: row,
+      cls: 'is-tall',
       ico: 'mail',
       title: t(`${B.KIND_NAME[q.kind]()}・${name}`, `${B.KIND_NAME[q.kind]()}: ${name}`),
       lines: [B.inquiryText(q)],

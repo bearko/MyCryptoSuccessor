@@ -66,7 +66,7 @@ function ctl(r: SetRow, info: () => UxInfo | null): HTMLElement {
 /** 1 つの設定の説明の窓（欄の名前とつまみ） */
 function openGroup(g: SetGroup, row: HTMLElement | null): UxInfo {
   let w: UxInfo | null = null;
-  w = uxInfo({ from: row, ico: g.ico, title: g.title, lines: g.lines, cls: 'uxr-set-info' });
+  w = uxInfo({ from: row, ico: g.ico, title: g.title, lines: g.lines, cls: 'uxr-set-info is-tall' });
   const box = el('div.uxr-set.ux-root');
   for (const r of g.rows) box.append(el('div.ux-set-row.uxr-set-row', { 'data-set': r.id }, r.k === 'key' ? null : uxTape(r.label), el('div.ux-set-ctl', ctl(r, () => w))));
   w.body.append(box);
