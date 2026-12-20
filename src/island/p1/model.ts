@@ -4477,6 +4477,23 @@ export function autoClerk(s: P1State, b: PBuilding): number | null {
   if (!st) return null;
   return assign(s, st.hero, 'shop', b.uid) == null ? st.hero : null;
 }
+/**
+ * 束 Q（W3H の 2 回目）：雇った日に、店員のいない開いたお店があれば、雇った人を店員に置く（置いたお店の uid。置かなければ null）。
+ * お店の順は「店員のいないお店に置く」（sales.ts の staffEmptyShops）と同じ＝商圏の家の多い順。
+ * 工事中のお店しか無ければ置かない（開いた日に autoClerk が待機中の人から置く）。置かない決まりは autoClerk と同じ
+ */
+export function hireClerk(s: P1State, hero: number): number | null {
+  if (AUTO_CLERK_OFF.on) return null;
+  if (typeof s.tut === 'number' && s.tut < 99) return null;
+  if (s.flags.tpl) return null;
+  const st = staffOf(s, hero);
+  if (!st || st.task != null) return null;
+  const b = myShops(s)
+    .filter((x) => x.left <= 0 && s.shops[x.uid] && s.shops[x.uid].staff == null)
+    .sort((a, c) => shopArea(s, c).homes - shopArea(s, a).homes)[0];
+  if (!b) return null;
+  return assign(s, hero, 'shop', b.uid) == null ? b.uid : null;
+}
 
 export function step(s: P1State): DayResult {
   // 段 UI8：きのうの終わりの資金で、今月のいちばん高い・安いを更新する（表示だけ。資金のろうそく足）

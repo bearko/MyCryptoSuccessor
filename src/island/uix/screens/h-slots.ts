@@ -4,7 +4,7 @@
  * 入のときだけ、h-boot.ts（s-boot.ts から呼ぶ。動的に読む）が中身を入れる。型だけを読むので、切のときも数行ぶんしか増えない。
  */
 import type { Ctx } from '../../p1/screens';
-import type { HeroRarity } from '../../p1/data';
+import type { HeroRarity, Task } from '../../p1/data';
 import type { TrophyDef } from '../../p1/trophy';
 import type { LegalHooks } from '../../p1/legalui';
 import type { P1State } from '../../p1/model';
@@ -14,7 +14,8 @@ export interface UxhScreens {
   /** ヒーローの配置（職人・運搬係・店員の持ち場と、待機中の名簿） */
   staff?: (ctx: Ctx) => void;
   /** 人材登用（charisma: false＝まとめた画面の前の部分。カリスマの札は出さない） */
-  hire?: (ctx: Ctx, o: { charisma?: boolean; focus?: boolean }) => void;
+  /** task：その仕事に向いている候補を先頭に（束 Q・W3H の 2 回目：「店員を雇う」の行から） */
+  hire?: (ctx: Ctx, o: { charisma?: boolean; focus?: boolean; task?: Task }) => void;
   /** 経営者（カリスマ度のくわしい札） */
   charisma?: (ctx: Ctx) => void;
   /** 給与・労務 */

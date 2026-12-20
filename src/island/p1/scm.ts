@@ -276,7 +276,8 @@ export function moveGo(ctx: Ctx, go: MoveGo) {
       if (go.id === 'buy') return openBuy(ctx);
       if (go.id === 'workshop') return openWorkshop(ctx);
       if (go.id === 'staff') return openStaff(ctx);
-      if (go.id === 'hire') return openHire(ctx);
+      // 束 Q（W3H の 2 回目）：「店員を雇う」の行からは、その仕事に向いている人を先頭に、説明の窓を開いておく
+      if (go.id === 'hire') return openHire(ctx, go.task ? { focus: true, task: go.task } : {});
       if (go.id === 'store') return openWorkshop(ctx, { invest: true });
       if (go.id === 'data') return openData(ctx);
       if (go.id === 'supply') return openSupply(ctx);

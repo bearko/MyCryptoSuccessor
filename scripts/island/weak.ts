@@ -10,6 +10,7 @@
  *
  * 月ごとの記録（資金・売上・順位・詰まりの段・打った手・画面が出していた案内・何も進まない月）を残す。
  * 使い方は tests/island-p1-weak.test.ts の頭と、束 Q の道具の README。
+ * - 束 Q（W3H の 2 回目）：お店を建てた手のすぐあとの「店員を雇う」は、建てる手と合わせて 1 手に数える（建てて働かせるまでが 1 つの手。tryGuide）
  */
 import { ADS, DIG_BALANCE, MISSIONS, P1B, PRODUCT, SELF_RUN, SIDE, SKILL, aptitude, isResearch, rpCost, sku, skuParts, type Mat, type Sku, type Task } from '../../src/island/p1/data';
 import { managerApt, sectorDef } from '../../src/island/p1/company';
@@ -53,6 +54,7 @@ import {
   hasLetter,
   heroStats,
   hire,
+  hireClerk,
   jamOf,
   learn,
   lvOf,
@@ -357,6 +359,18 @@ export function fromPlan(s: P1State, m: Move): Guide {
   // 束 Q（W3A）：前の町の型で開業（m.tpl）も同じ runMove で打つ
   if (m.plan || m.proc || m.tpl) return g('fix', name, m.cost.money, m.cost.rp, () => { const r = runMove(s, m); return r.ok ? null : (r.err ?? 'gone'); });
   const go = m.go;
+  // 束 Q（W3H の 2 回目）：「店員を雇う」は人材登用を開く手（販売に向いている人が先頭）。画面で「雇う」を押すのと同じ：雇って、店員のいない開いたお店があれば置く
+  if (m.id === 'hire:shop' && go?.k === 'screen' && go.id === 'hire') {
+    return g('fix', name, m.cost.money, 0, () => {
+      const c = [...s.hirePool].sort((a, b) => aptitude(heroStats(b), 'shop') - aptitude(heroStats(a), 'shop'))[0];
+      if (c == null) return 'none';
+      const e = hire(s, c);
+      if (e) return e;
+      hireClerk(s, c);
+      logMove(s, m);
+      return null;
+    });
+  }
   if (go?.k === 'build') {
     const dir = go.at ? (allowedDirs(s, go.id, go.at[0], go.at[1])[0] as Dir | undefined) : undefined;
     const lot: [number, number, Dir] | null = go.at && dir ? [go.at[0], go.at[1], dir] : (tutSpot(s, go.id) ?? anyLot(s, go.id));
@@ -694,6 +708,16 @@ export function runWeak(kind: 'idle' | 'guided', seed: number, o: WeakOpts = {})
       return false;
     }
     did(x);
+    // 束 Q（W3H の 2 回目）：お店を建てた手のすぐあとの「店員を雇う」は、建てる手と合わせて 1 手に数える（建てて働かせるまでが 1 つの手）。
+    // 月の手の数（n）は呼んだ側が建てる手の 1 つだけ数える
+    if (/build:(general_store|import|boutique|department)/.test(x.label)) {
+      const h = planAll(s).find((y) => y.id === 'hire:shop');
+      const hg = h ? fromPlan(s, h) : null;
+      if (hg?.run && afford(s, hg) && hg.run() == null) {
+        moves.push(`${hg.src}:${hg.label}（建てる手と 1 手）`);
+        count('clerk');
+      }
+    }
     return true;
   };
   const onDay = (d: DayResult) => {

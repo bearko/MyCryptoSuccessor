@@ -6,7 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { aptitude } from '../src/island/p1/data';
-import { allowedDirs, assign, build, deserializeP1, freeRanked, myShops, newP1, step, type P1State } from '../src/island/p1/model';
+import { allowedDirs, assign, build, deserializeP1, freeRanked, heroStats, hire, hireClerk, myShops, newP1, step, type P1State } from '../src/island/p1/model';
+import { planAll } from '../src/island/p1/planmoves';
 import { safeRec, type Choice } from '../src/island/p1/card';
 import { monthFixed, payThin } from '../src/island/p1/safepay';
 import { staffEmptyShops } from '../src/island/p1/sales';
@@ -192,5 +193,62 @@ describe('D：承認したときの一言が見える', () => {
     const ms = Number(/const VOICE_MS = (\d+);/.exec(main)?.[1]);
     expect(ms).toBeGreaterThanOrEqual(1500);
     expect(ms).toBeLessThanOrEqual(2500);
+  });
+});
+
+// ---------------------------------------------------------------- 2 回目：雇った日に店員が付く・「店員を雇う」の行
+
+describe('雇った日に店員が付く・「店員を雇う」の行', () => {
+  /** 待機中の人がいない会社（休ませるのではなく、持ち場に就いている形）：待機中の人を全員バイトに出す */
+  const busy = (s: P1State) => {
+    for (const st of s.staff) if (st.task == null) st.task = 'side';
+  };
+  it('雇った日：店員のいない開いたお店があれば、雇った人がその店員に付く。お店が無ければ待機のまま', () => {
+    const s = fresh(1);
+    s.skills.push('hire');
+    const sh = myShops(s)[0];
+    const prev = s.shops[sh.uid].staff;
+    if (prev != null) assign(s, prev, null);
+    busy(s);
+    const c = s.hirePool[0];
+    expect(hire(s, c)).toBeNull();
+    expect(hireClerk(s, c)).toBe(sh.uid);
+    expect(s.shops[sh.uid].staff).toBe(c);
+    // もう店員のいないお店は無い：次に雇った人は待機のまま
+    const c2 = s.hirePool[0];
+    expect(hire(s, c2)).toBeNull();
+    expect(hireClerk(s, c2)).toBeNull();
+  });
+  it('手引きのあいだは置かない', () => {
+    const s = fresh(2);
+    s.skills.push('hire');
+    const sh = myShops(s)[0];
+    const prev = s.shops[sh.uid].staff;
+    if (prev != null) assign(s, prev, null);
+    s.tut = 40;
+    const c = s.hirePool[0];
+    hire(s, c);
+    expect(hireClerk(s, c)).toBeNull();
+  });
+  it('工事中で店員のいないお店があり、待機中の人がいない：次の一手に「店員を雇う」（押すと人材登用・販売に向いている人が先頭）。建てる手の確かめには「店員は雇うと付きます」', () => {
+    const s = fresh(3);
+    s.skills.push('hire');
+    busy(s);
+    // 建てる前：建てる手の引き換えに 1 行
+    const bm = planAll(s).find((m) => m.go?.k === 'build' && /general_store|import|boutique/.test(m.go.id));
+    if (bm) expect(bm.trade).toContain('店員は雇うと付きます');
+    const b = build(s, 'general_store', ...lot(s, 'general_store'));
+    if (typeof b === 'string') throw new Error(b);
+    const m = planAll(s).find((x) => x.id === 'hire:shop');
+    expect(m?.title).toBe('店員を雇う');
+    expect(m?.plan).toBeUndefined();
+    expect(m?.go).toEqual({ k: 'screen', id: 'hire', task: 'shop' });
+    // 雇うと待機中になり、開いた日に付く（A）
+    const c = [...s.hirePool].sort((x, y) => aptitude(heroStats(y), 'shop') - aptitude(heroStats(x), 'shop'))[0];
+    hire(s, c);
+    expect(hireClerk(s, c)).toBeNull();
+    expect(planAll(s).some((x) => x.id === 'hire:shop')).toBe(false);
+    openIt(s, b.uid);
+    expect(s.shops[b.uid].staff).toBe(c);
   });
 });
