@@ -388,7 +388,8 @@ describe('お知らせ：管制卓の信号の帯', () => {
   it('せまい画面：帯が出ているあいだ、ミッションの札は見出しだけにたたんで下へよける（クリアの印が出ているあいだは、たたまない）', () => {
     expect(TS).toContain("root.classList.toggle('uxc-toasting', hgt > 0);");
     // 印のある札の目印は c-dress.ts が付ける（段 UIX3k：:not(:has(...)) だと、せまい画面でどこを書き換えても文書全体の見た目の計算が走る）
-    expect(CSS).toMatch(/\.uxc-toasting \.isl-missions:not\(\.uxc-stamped\) > :not\(\.isl-missions-head\) \{\s*display: none;/);
+    // 束 Q（W5F・所見 W5Q1-07 の 2）：「次の一手」の 1 行はたたまない（お知らせのあいだ行が消えて押せなかった）。小項目だけたたむ
+    expect(CSS).toMatch(/\.uxc-toasting \.isl-missions:not\(\.uxc-stamped\) > :not\(\.isl-missions-head\):not\(\.isl-nextline\),\s*html\.is-uxc #isl-ui\.uxc-toasting \.isl-missions:not\(\.uxc-stamped\) \.isl-nextline-items \{\s*display: none;/);
     expect(TS).toContain("m.classList.toggle('uxc-stamped', !!m.querySelector('.isl-mis-stamp'))");
     expect(CSS).not.toMatch(/:not\(:has\(/);
     expect(CSS).toMatch(/translate: 0 var\(--uxc-toast-h, 0px\);/);

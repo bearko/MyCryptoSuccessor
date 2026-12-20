@@ -324,6 +324,8 @@ let flipped: number | null = null;
 let justHired: { hero: number; from: DOMRect | null; ghost: HTMLElement | null; fee: number } | null = null;
 /** 前に描いたときの候補の並び（候補が替わったら、めくり直す） */
 let pool0 = '';
+/** 束 Q（W5F・所見 W5Q2-06）：いまめくった札（描き直したあと「雇う」のキーが見える所まで送る。前は画面の下に出て、2 回なぞらないと見えなかった） */
+let flipTo: number | null = null;
 
 export function openHireUx(ctx: Ctx, opts: { charisma?: boolean } = {}) {
   flipped = null;
@@ -386,6 +388,11 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
     for (const id of pool) list.append(candCard(ctx, s, id, id === recBuy));
     if (pool.length) out.push(el('section.uxh-sec', sect(t(`候補（${pool.length}）`, `Candidates (${pool.length})`), 'hire', { kind: 'dark', note: t('押すと、めくれて人事票', 'Tap to turn over') }), list));
     page.replaceChildren(...out);
+    if (flipTo != null) {
+      const key = list.querySelector<HTMLElement>(`.uxh-cand[data-hero="${flipTo}"] .uxh-hire`);
+      flipTo = null;
+      if (key) requestAnimationFrame(() => key.scrollIntoView({ block: 'nearest', behavior: isCalm() ? 'auto' : 'smooth' }));
+    }
 
     if (motion) enter([...list.querySelectorAll<HTMLElement>('.uxh-cand')]);
     // ---- 雇った：札が名簿へ飛んで入り、名簿の顔に「採用」が打たれる。契約金は資金から金貨が飛ぶ
@@ -429,6 +436,7 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
     const flip = () => {
       if (flipped === id) return;
       flipped = id;
+      flipTo = id;
       uxSfx('page', { step: 3 });
       // めくる：札が横に縮んで、裏（人事票）が出る（4 段）
       const after = () => H.after(ctx);

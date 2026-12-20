@@ -32,6 +32,8 @@ import type { P1State } from './model';
 import type { Ctx } from './screens';
 import { uxb } from '../uix/screens/b-slots';
 
+/** 束 Q（W5F・所見 W5Q2-06）：「社長の手」の行を押した先（本体 main.ts が入れる：p1/capgo.ts の capTaskGo） */
+export const CAP_GO: { task?: (d: DeptId) => void } = {};
 /** 都の課題 1 行 */
 export interface CapTaskRow {
   dept: DeptId;
@@ -43,6 +45,8 @@ export interface CapTaskRow {
   heroName: string;
   /** 部長が解き終えるまでの日数 */
   left: number;
+  /** 社長の手：その画面へ（state が self のときだけ） */
+  go?: () => void;
 }
 /** 部長の 3 行の報告 */
 export interface CapReport {
@@ -68,7 +72,7 @@ export interface CapitalView {
   text: string;
   sector: string;
   /** 1 幕 */
-  flag: { built: boolean; open: boolean; left: number };
+  flag: { built: boolean; open: boolean; left: number; /** 束 Q（W5F）：工房（本店）がまだ無い（旗艦店は工房のあと。キーは工房を建てる） */ noWs?: boolean };
   aid: { towns: string[]; perMonth: number; lead: number | null; got: number; retries: number };
   /** 2 幕 */
   tasks: CapTaskRow[];
@@ -120,7 +124,8 @@ export function capitalView(ctx: Ctx, money: (n: number) => string, showShop: (u
     const head = headOf(s, T.dept);
     const hero = x.hero ?? head?.hero ?? null;
     const state: CapTaskRow['state'] = x.done != null ? (x.by === 'head' ? 'done-head' : 'done-self') : head && c.act >= 2 ? 'head' : 'self';
-    return { dept: T.dept, name: DEPT[T.dept].name, what: T.what(), how: T.how(), state, hero, heroName: hero != null ? heroName(hero) : '', left: x.due != null ? Math.max(0, x.due - s.day) : 0 };
+    const go = state === 'self' && c.act === 2 && CAP_GO.task ? () => CAP_GO.task!(T.dept) : undefined;
+    return { dept: T.dept, name: DEPT[T.dept].name, what: T.what(), how: T.how(), state, hero, heroName: hero != null ? heroName(hero) : '', left: x.due != null ? Math.max(0, x.due - s.day) : 0, go };
   });
   const reports: CapReport[] = unseenReports(c).map((d) => {
     const hero = c.tasks[d]!.hero!;
@@ -136,7 +141,7 @@ export function capitalView(ctx: Ctx, money: (n: number) => string, showShop: (u
     title: line.title,
     text: line.text,
     sector: sectorDef('l1').name,
-    flag: { built: !!f, open: !!f && f.left <= 0, left: f?.left ?? 0 },
+    flag: { built: !!f, open: !!f && f.left <= 0, left: f?.left ?? 0, noWs: !s.buildings.some((b) => b.owner === 'me' && b.id === 'workshop') },
     aid: { towns: aidTowns(s).map((x) => sectorDef(x.id).name), perMonth: aidPerMonth(s), lead: aidLead(s), got: c.aidGot ?? 0, retries: c.retries ?? 0 },
     tasks: rows,
     done: tasksDone(c),
@@ -161,7 +166,8 @@ export function capitalView(ctx: Ctx, money: (n: number) => string, showShop: (u
     fitName: (x) => FIT_NAME[x](),
     fitMul: (x) => CAPITAL.duel.fit[x],
     money,
-    buildFlag: () => ctx.build?.(FLAGSHIP),
+    // 工房がまだ無いあいだは、工房から（前は旗艦店の置くモードが「先に工房（本店）を建てよう」で止まった。所見 W5Q2-05）
+    buildFlag: () => ctx.build?.(ctx.s().buildings.some((b) => b.owner === 'me' && b.id === 'workshop') ? FLAGSHIP : 'workshop'),
     showFlag: () => {
       const b = flagshipOf(ctx.s());
       if (b) showShop(b.uid);

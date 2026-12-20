@@ -134,6 +134,7 @@ import {
   hqOpen,
   openHQ,
 } from './model';
+import { PREP_NUDGE, placeStart, prepNudgeDue, setupSpot } from './setupspot';
 import type { LevelUp } from './hero';
 import { openMuseum } from './museumui';
 import { along, newAnim, type Walker } from './anim';
@@ -233,7 +234,7 @@ import { daySlicer } from './dayslice';
 import { openBooks, openBrand, openLand, openRankUp, startMove } from './landui';
 import { pendingReset, rankUpTier } from './reset';
 import { CAPITAL_ID, TASK_OF, buildFlagship, aidTowns, capitalCleared, capitalLine, ensureCapital, inCapital, unseenReports } from './capital';
-import { openCapital, openCapitalQuake } from './capitalui';
+import { CAP_GO, openCapital, openCapitalQuake } from './capitalui';
 import { playDisaster } from './disaster';
 import { markSeen as storyMark, seenList, storyBefore, storyClear, storyDue, storyEmit, storyHooks, storyLoaded, storyNext, storyReady, storyTaken, chapterName, sceneOf, allScenes, storySeen, type StoryEvent, type StoryPage, type StoryScene } from './story';
 import { finaleDebug, finaleInit, finaleReplay, isFinScene, startFinale } from './finaleui';
@@ -244,7 +245,8 @@ import { STRIP, corners, overviewScale, worldOf } from './worldrender';
 import { landCleared, letterLockOf, letterLocked, moveTo as moveSector, playable } from './land';
 import { prologueStage, PRO_SCENE } from './prologue';
 import { awayMark, hasBuyer, learnDue, learnOn, learnPart, nextStep, welcomeText, type AwayMark, type NextGo, type NextStep } from './nextstep';
-import { planRev } from './planmoves';
+import { planMoves, planRev } from './planmoves';
+import { capTaskGo } from './capgo';
 import { defaultName, fitName, NAME_MAX, nameWidth } from './disaster';
 import { actOf, FIRST_SKU, hlOf, keepMats, LEARN_TALK, LEARN_TIPS, pointOf, TRY_RP, TUT, TUT_DONE, TUT_END, tutFix, tutOf, type TutGo, type TutPage, type TutStep } from './tut';
 import { btn, h, heroIcon, heroName, matIcon, money, plain, rich, signed, skuIcon, skuName } from './ui';
@@ -556,7 +558,9 @@ const ctx: Ctx = {
   toast,
   build: (id, at) => {
     closeSheet();
-    startPlacing(id, at ? { at } : {});
+    // 束 Q（W5F・所見 W5Q2-05）：置くモードは置けるマスから（最初の工房・お店は手引きと同じ場所。前は地図のまん中＝建物の上で始まった）
+    const sp = placeStart(s, id, at, centerCell());
+    startPlacing(id, sp ? { at: [sp[0], sp[1]], dir: sp[2] } : {});
   },
   rebuild: () => startRebuild(),
   tip: (screen) => tutTip(screen),
@@ -1619,15 +1623,21 @@ function startRebuild() {
 function mapSpotNow(): [number, number, Dir] | null {
   if (placing) return null;
   const st = tutStep();
-  if (!st?.spot || introPending() || root.querySelector('.isl-talk')) return null;
-  return tutSpot(s, st.spot);
+  if (introPending() || root.querySelector('.isl-talk')) return null;
+  if (st?.spot) return tutSpot(s, st.spot);
+  // 束 Q（W5F・所見 W5Q2-05）：手引きのあとも、最初の工房（都など）は同じ光る空き地。押すと、そのマスから置くモード
+  const nx = nextNow();
+  return setupSpot(s, nx?.go?.k === 'move' ? nx.go.move.id : null);
 }
 /** 光る空き地を押した：その場で建てる（工房は待たずに建つ・2 秒の演出。お店は工事を ⏩ で進める）。押した所が違えば false */
 function quickBuild(i: number, j: number): boolean {
   const sp = mapSpotNow();
-  const id = tutStep()?.spot;
-  if (!sp || !id) return false;
+  const tid = tutStep()?.spot;
+  const id = tid ?? 'workshop';
+  if (!sp) return false;
   if (!cells(DEF[id], sp[0], sp[1], sp[2]).some(([x, y]) => Math.abs(x - i) <= 1 && Math.abs(y - j) <= 1)) return false;
+  // 手引きのあとの光る空き地（W5F）：その場で建てずに、そのマスから置くモード（費用と工事の日数は確かめてから）
+  if (!tid) return (startPlacing(id, { at: [sp[0], sp[1]], dir: sp[2] }), true);
   const r = build(s, id, sp[0], sp[1], sp[2]);
   if (typeof r === 'string') {
     toast(errOf(id, r));
@@ -3435,7 +3445,23 @@ function nextGo(g: NextGo | null) {
     return;
   }
   if (g.k === 'surplus') return void surplusOpen();
+  if (g.k === 'capTask') return capTaskOpen(g.dept);
 }
+/** 束 Q（W5F・所見 W5Q2-06）：都の 2 幕の「社長の手」の画面へ（次の一手の行・都の札の行から。p1/capgo.ts） */
+function capTaskOpen(d: DeptId) {
+  closeSheet();
+  capTaskGo(d, {
+    sub: (m, key) => goSub(m, key),
+    build: (id) => ctx.build?.(id),
+    policy: () => openPolicyView(ctx),
+    dig: () => {
+      const mv = planMoves(s, 6).find((m) => m.id === 'dig' || m.go?.k === 'site');
+      if (mv) return openMove(ctx, mv, () => renderAll());
+      goSub('rnd', 'notes');
+    },
+  });
+}
+CAP_GO.task = (d) => capTaskOpen(d);
 /** 束 Q（W3A）：余った資金の行き先の 1 枚（p1/surplusui.ts。月次報告の行のキーからも：notego.ts） */
 function surplusOpen() {
   openSurplus(ctx, {
@@ -5452,6 +5478,13 @@ function deptTalk() {
     s.flags.talkDay = s.day;
     save();
     talk(HEAD_OPEN_TALK(hd).map((text) => ({ text })), t('組織図を開く', 'Open the org chart'), () => goSub('hr', 'org'));
+    return;
+  }
+  // 束 Q（W5F・所見 W5Q2-05）：開業準備のまま 30 日たっても工房が無い：マインちゃんが 1 回だけ空き地へ連れていく
+  if (prepNudgeDue(s) && !talkWaits(uiNow()) && !needsIntro(s) && !pendingReset(s) && !placing) {
+    s.flags.prepNudge = s.sector ?? 'c1';
+    save();
+    talk([{ text: PREP_NUDGE() }], t('ここに建てる', 'Build here'), () => ctx.build?.('workshop'));
     return;
   }
   const k = deptTalkNext(s, uiNow(), { intro: needsIntro(s), reset: !!pendingReset(s) });

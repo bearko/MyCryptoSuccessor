@@ -9,11 +9,12 @@
  * 画面は uix/screens/nextline.ts（本体 main.ts は差し込むだけ）。
  */
 import { t } from '../../i18n';
-import { TOP_STREAK, type Mat } from './data';
+import { CAPITAL, TOP_STREAK, type DeptId, type Mat } from './data';
 import { DEF } from '../defs';
 import { clearGoal, gateToll, has, myShops, recipeOf, type P1State } from './model';
 import { digDue, planMoves, type Move } from './planmoves';
-import { capitalLine, duelLast } from './capital';
+import { TASK_OF, capTaskPick, capitalLine, duelLast, tasksDone } from './capital';
+import { deptOpen } from './dept';
 import { lampItems, lampsOf } from './goallamps';
 import { surplusOf } from './surplus';
 
@@ -39,7 +40,9 @@ export type NextGo =
   /** 束 Q（所見 W5Q1-04）：発掘との出会いの途中：光っている荒れ地へ寄って吹き出しを開く／スキルツリーを開く */
   | { k: 'meet' }
   /** 束 Q（W3A）：余った資金の行き先の 1 枚 */
-  | { k: 'surplus' };
+  | { k: 'surplus' }
+  /** 束 Q（W5F・所見 W5Q2-06）：都の 2 幕の「社長の手」の画面（人事の登用・建築・方針…）。main.ts の capTaskOpen */
+  | { k: 'capTask'; dept: DeptId };
 export interface NextStep {
   kind: 'learn' | 'rescue' | 'move' | 'goal';
   title: string;
@@ -138,10 +141,19 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     const last = duelLast(s);
     const gap: NextItem[] = duel && last && !last.win ? [{ label: t(`先月は王者まで あと ${last.gap.toLocaleString('en-US')} G`, `Last month: ${last.gap.toLocaleString('en-US')} G short of the champion`), st: 'todo' }] : [];
     if (c?.act === 3 && (c.won || duel?.card) && ms.length) {
-      const top = ms[0];
+      // 束 Q（W5F・所見 W5Q2-07）：先月の自社の売上の細い所（月次報告の ①〜④）の手を先に。売上が頭打ちだと、カードを替えても数えは同じ
+      const jam = s.reports[s.reports.length - 1]?.bottleneck;
+      const top = (jam && ms.find((m) => m.stage === jam)) || ms[0];
       const head: NextItem[] = c.won ? [{ label: cap.text, st: 'booked' }] : gap.length ? gap : [{ label: cap.text, st: 'booked' }];
-      const list = [...head, ...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : []), ...ms.slice(1, 3).map((m) => ({ label: m.title, st: 'todo' as NextState }))].slice(0, 3);
+      const list = [...head, ...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : []), ...ms.filter((m) => m !== top).slice(0, 2).map((m) => ({ label: m.title, st: 'todo' as NextState }))].slice(0, 3);
       return { kind: 'move', title: top.title, items: list, go: { k: 'move', move: top } };
+    }
+    // 束 Q（W5F・所見 W5Q2-06）：2 幕は、残っている「社長の手」のうちいちばん早く済む物が題（押すとその画面）。前は「都の総力戦：2 幕…」のままで、押すと札が開くだけだった
+    const pick = c?.act === 2 ? capTaskPick(s, (d) => deptOpen(s, d)) : null;
+    if (pick && c) {
+      const T = TASK_OF[pick];
+      const n = `${tasksDone(c)} / ${CAPITAL.tasks}`;
+      return { kind: 'goal', title: t(`${T.what()}（信用 ${n}）`, `${T.what()} (trust ${n})`), items: [{ label: T.how(), st: 'todo' }, { label: cap.text, st: 'todo' }], go: { k: 'capTask', dept: pick } };
     }
     const items: NextItem[] = [{ label: cap.text, st: cap.act >= 4 ? ('done' as NextState) : ('todo' as NextState) }, ...gap, ...ms.slice(0, 2).map((m) => ({ label: m.title, st: 'todo' as NextState }))].slice(0, 3);
     const title = duel && !duel.card ? t('都の総力戦：今月のカードを出す', 'Capital showdown: play this month’s card') : t(`都の総力戦：${cap.title}`, `Capital showdown: ${cap.title}`);

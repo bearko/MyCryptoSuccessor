@@ -45,7 +45,7 @@ function act1(v: CapitalView, d: { drop: () => void }): HTMLElement[] {
   );
   if (!v.flag.built) {
     out.push(el('p.uxb-dim', t('老舗 4 社の商圏のまん中に割り込む場所を、置くモードの塗り（見込み客）で選ぼう。', 'Use the placement heat map (expected customers) to cut into the four old houses’ trade areas.')));
-    out.push(uxKey(t('旗艦店を建てる', 'Build the flagship'), () => (d.drop(), v.buildFlag()), { kind: 'main', big: true, ico: 'next' }));
+    out.push(uxKey(v.flag.noWs ? t('工房を建てる', 'Build a workshop') : t('旗艦店を建てる', 'Build the flagship'), () => (d.drop(), v.buildFlag()), { kind: 'main', big: true, ico: 'next' }));
   } else out.push(uxKey(t('旗艦店を見る', 'See the flagship'), () => (d.drop(), v.showFlag()), { kind: 'weak' }));
   out.push(bHead(t('援軍', 'Reinforcements'), { ico: 'town' }));
   out.push(uxpRow(t('援軍', 'Reinforcements'), t(`${v.aid.towns.length} 町・月に ${v.aid.perMonth} 個`, `${v.aid.towns.length} towns · ${v.aid.perMonth}/mo`), { tone: v.aid.towns.length ? 'good' : 'bad' }));
@@ -62,7 +62,7 @@ function act1(v: CapitalView, d: { drop: () => void }): HTMLElement[] {
   return out;
 }
 
-function act2(v: CapitalView): HTMLElement[] {
+function act2(v: CapitalView, d?: { drop: () => void }): HTMLElement[] {
   const out: HTMLElement[] = [bHead(t(`都の信用 ${v.done} / ${v.need}`, `Capital trust ${v.done} / ${v.need}`), { ico: 'target' })];
   out.push(el('div.uxb-cap-meter', ...Array.from({ length: v.need }, (_, k) => el(`i${k < v.done ? '.is-on' : ''}`))));
   out.push(el('p.uxb-dim', t('部長を置いた部門は、部長が自分で解いて報告してくれる。置いていない部門は、社長の手で。', 'Departments with a head solve it themselves and report. The rest is up to you.')));
@@ -81,7 +81,8 @@ function act2(v: CapitalView): HTMLElement[] {
         pic: x.hero != null && x.state !== 'done-self' ? facePic(x.hero, 40) : el('span.uxb-cut', bIcon('people', { scale: 2 })),
         name: x.name,
         desc: x.what,
-        foot: el(`span.uxb-cap-st.is-${x.state}`, st),
+        // 束 Q（W5F・所見 W5Q2-06）：「社長の手」の行は、その画面へのキー（字は同じ。押すと札を閉じて画面を開く）
+        foot: x.go && d ? uxKey(st, () => (d.drop(), x.go!()), { kind: 'weak', ico: 'next', cls: `uxb-cap-st is-${x.state}` }) : el(`span.uxb-cap-st.is-${x.state}`, st),
         attrs: { 'data-dept': x.dept },
         ...(x.state.startsWith('done') ? { selected: true } : {}),
       }),
@@ -183,7 +184,7 @@ export function openCapitalUx(ctx: Ctx, v: CapitalView, mode: 'main' | 'report')
   if (mode === 'report' || v.reports.length) host.append(...reportsEl(v));
   if (v.cleared) host.append(el('p.uxb-cap-say', t('都を制覇した。ランドのまん中で、いちばんの名前になった。', 'The capital is yours — the first name at the heart of the land.')));
   else if (v.act === 1) host.append(...act1(v, d));
-  else if (v.act === 2) host.append(...act2(v));
+  else if (v.act === 2) host.append(...act2(v, d));
   else if (v.duel) host.append(...act3(v), ...act2(v).slice(0, 2));
 }
 
