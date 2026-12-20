@@ -281,11 +281,11 @@ const STAGE_NM: Record<Stage, () => string> = { buy: () => t('① 調達', '① 
 const GREET: Record<Tone, () => string> = {
   scholar: () => t('データは揃っています。ご指示をどうぞ。', 'The data is ready. Your orders?'),
   warrior: () => t('ご命令をお待ちしております！', 'Awaiting your command!'),
-  leader: () => t('次の一手を決めましょう。', 'Let us choose the next move.'),
+  leader: () => t('次の一手をお決めください。', 'Let us choose the next move.'),
   polite: () => t('何なりとお申し付けください。', 'How may I help, chief?'),
-  cheer: () => t('社長、次は何をしますか？', 'What’s next, chief?'),
+  cheer: () => t('次は何をしましょう？', 'What’s next?'),
   merchant: () => t('稼ぎどころ、ありますよ！', 'There’s money to be made!'),
-  easy: () => t('次は何をしましょう？', 'What should we do?'),
+  easy: () => t('次は何をしましょうか？', 'What should we do?'),
   quiet: () => t('…ご指示を。', '…Orders?'),
 };
 /** 指示を受けたひと言の言い出し（口調の型ごと。束 R・4b：社長への返事は丁寧語） */
