@@ -25,7 +25,7 @@ import { FX_PAL, fxLevel, playFx } from '../fx/layer';
 import type { Ctx } from './screens';
 import { btn, h, heroIcon, recTag } from './ui';
 import type { P1State } from './model';
-import { uxHelp } from '../uix/win';
+import { uxd } from '../uix/screens/d-slots';
 import './policycards.css';
 
 /** 開放のしかたの札（色だけに頼らず字で） */
@@ -97,11 +97,14 @@ function detailEl(s: P1State, p: PolicyDef, base: string[], act: { text: string;
   };
   sec(t('主要な効果', 'Main effect'), main);
   // 束 R（R9b6）：副次効果の読み方は「？」の窓へ（1 つ 1 行）
-  const sideHelp = uxHelp(t('副次効果', 'Side effects'), [
+  // 説明の窓は差し込み口（uix/screens/d-slots.ts の info）から開く（本体から uix/win を読まない）
+  const sideLines = [
     t('副次効果は、強さによらず一定。', 'Side effects don’t scale with strength.'),
     t('士気は、目指す値。毎日そこへ近づく。', 'Morale is a target; it drifts there daily.'),
     t('できごとは、同じ種類（よい・困りごと）の中での出やすさ。', 'Event odds are within the same kind (good or trouble).'),
-  ]);
+  ];
+  const sideHelp: HTMLElement = btn(t('？', '?'), () => uxd.info?.(t('副次効果', 'Side effects'), sideLines, sideHelp.closest<HTMLElement>('#isl-ui') ?? undefined), 'uxv-help pc-det-help');
+  sideHelp.setAttribute('aria-label', t('説明', 'Explain'));
   sec(t('副次効果', 'Side effects'), side, sideHelp);
   const w = whenOf(p);
   if (w) box.append(h('p', 'pc-det-when', t(`🗓 向いている時期：${w}`, `🗓 Best when: ${w}`)));
