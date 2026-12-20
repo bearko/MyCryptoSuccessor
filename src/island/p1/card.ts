@@ -51,7 +51,7 @@ import { applyEvent, eventDue, evIcon, evSay, evTitle, isGood, optIcon, optName,
 import { applyDiplo, diploCompany, dipOptText, dipOpts, dipRec, dipSay, dipTitle, landDef, relOf, type DipData } from './diplo';
 import { applyDuo, duoDraft, duoDue, duoHead, duoOptSub, duoOptText, duoSay, type DuoData } from './duo';
 import { voiceQuip, voiceSay } from './voice';
-import { numsOf, speakCore, type Spoken, type SummaryCore } from './summary';
+import { mineSay, numsOf, speakCore, type Spoken, type SummaryCore } from './summary';
 import { budgetOpen, budgetRetry, laborNeed, budgetDepts, deptBudget, nextUp, setBudget, setCrewCap, amountOf, crewWageMonth, lvName, type BudgetAsk, type BudgetLv } from './budget';
 import { propsOpen } from './stage';
 import { noteMarks } from './mapmarks';
@@ -1677,60 +1677,60 @@ function core(s: P1State, c: Card, pick?: number): string {
       const wari = Math.max(1, Math.round(i.share * 10));
       const pct = Math.round(i.share * 100);
       return i.pile >= unitsX(10)
-        ? t(`[[お客さんの ${wari} 割]]しか来ず、在庫が工房に[[ ${i.pile} 個]]たまっている`, `only [[${pct}% of customers]] come in, and [[${i.pile}]] items pile up in the workshop`)
-        : t(`この売り場には[[お客さんの ${wari} 割]]しか来ない`, `only [[${pct}% of customers]] come to our shops`);
+        ? t(`[[お客さんの ${wari} 割]]しか来ず、工房に在庫が[[ ${i.pile} 個]]たまっています`, `only [[${pct}% of customers]] come in, and [[${i.pile}]] items pile up in the workshop`)
+        : t(`この売り場には[[お客さんの ${wari} 割]]しか来ていません`, `only [[${pct}% of customers]] come to our shops`);
     }
     case 'craft':
-      return t(`作業台が手いっぱいで、月[[ ${i.n} 個]]しか作れない`, `the benches are maxed out at [[${i.n}]] a month`);
+      return t(`作業台が手いっぱいで、月[[ ${i.n} 個]]しか作れません`, `the benches are maxed out at [[${i.n}]] a month`);
     case 'buy':
-      return t(`素材が足りず、月[[ ${i.n} 個]]ぶんしか集まらない`, `materials only cover [[${i.n}]] a month`);
+      return t(`素材が足りず、月[[ ${i.n} 個]]ぶんしか集まりません`, `materials only cover [[${i.n}]] a month`);
     case 'haul':
-      return t(`運ぶのが追いつかず、月[[ ${i.n} 個]]しか運べない`, `hauling can only move [[${i.n}]] a month`);
+      return t(`運ぶのが追いつかず、月[[ ${i.n} 個]]しか運べません`, `hauling can only move [[${i.n}]] a month`);
     case 'idle':
       return i.what === 'assign'
-        ? t(`手が空いている。[[${STAGE_NM[i.stage ?? 'craft']()}]]なら手伝える`, `my hands are free. I can help with [[${STAGE_NM[i.stage ?? 'craft']()}]]`)
+        ? t(`手が空いています。[[${STAGE_NM[i.stage ?? 'craft']()}]]なら手伝えます`, `my hands are free. I can help with [[${STAGE_NM[i.stage ?? 'craft']()}]]`)
         : i.what === 'ad'
-          ? t('手が空いている。[[宣伝]]なら売上を伸ばせる', 'my hands are free. An [[ad]] would lift sales')
-          : t('手が空いている。[[荒れ地]]を掘りに行ける', 'my hands are free. I could dig the [[wasteland]]');
+          ? t('手が空いています。[[宣伝]]で売上を伸ばせます', 'my hands are free. An [[ad]] would lift sales')
+          : t('手が空いています。[[荒れ地]]を掘りに行けます', 'my hands are free. I could dig the [[wasteland]]');
     case 'hire':
       // 段 UI7g：ボトルネックの段の人の手（販売なら店員・従業員）。課題の定義から言う（古い受け箱のカードで、もうボトルネックでない段なら前の言い方）
-      if (i.stage !== bottleneck(stageCaps(s))) return t(`[[${STAGE_NM[i.stage]()}]]の担当がいなくて、手が足りない。雇える[[候補が ${i.n} 人]]来ている`, `nobody covers [[${STAGE_NM[i.stage]()}]]. [[${i.n} candidates]] are ready to hire`);
+      if (i.stage !== bottleneck(stageCaps(s))) return t(`[[${STAGE_NM[i.stage]()}]]の担当がいません。雇える[[候補が ${i.n} 人]]来ています`, `nobody covers [[${STAGE_NM[i.stage]()}]]. [[${i.n} candidates]] are ready to hire`);
       // 段 UI9：課題の定義（制約の種類・放置したときの影響）から言う。候補の人数は課題ではないので言わない
       const L = c.issues?.find((x) => x.key === i.stage);
       const lossTxt = L ? t(`[[${L.loss}]]。`, `[[${L.loss}]]. `) : '';
       return i.stage === 'sell'
-        ? t(`ボトルネックは[[${STAGE_NM[i.stage]()}]]（制約：人員）。${lossTxt}お店の人員を増やせば処理量が伸びる`, `[[${STAGE_NM[i.stage]()}]] is the bottleneck (constraint: staffing). ${lossTxt}More shop staff lifts throughput`)
-        : t(`ボトルネックは[[${STAGE_NM[i.stage]()}]]（制約：人員）。${lossTxt}ここに人員を置けば処理量が伸びる`, `[[${STAGE_NM[i.stage]()}]] is the bottleneck (constraint: staffing). ${lossTxt}Staffing it lifts throughput`);
+        ? t(`ボトルネックは[[${STAGE_NM[i.stage]()}]]の人手です。${lossTxt}お店の人を増やせば処理量が伸びます`, `[[${STAGE_NM[i.stage]()}]] is the bottleneck (constraint: staffing). ${lossTxt}More shop staff lifts throughput`)
+        : t(`ボトルネックは[[${STAGE_NM[i.stage]()}]]の人手です。${lossTxt}ここに人を置けば処理量が伸びます`, `[[${STAGE_NM[i.stage]()}]] is the bottleneck (constraint: staffing). ${lossTxt}Staffing it lifts throughput`);
     case 'head': {
       const p = s.deleg?.inbox.find((x) => x.id === c.pid);
-      if (!p) return t('打てる手がある', 'there is a move to make');
+      if (!p) return t('打てる手があります', 'there is a move to make');
       switch (p.unit) {
         case 'G':
-          return p.stage ? t(`[[${STAGE_NM[p.stage]()}]]の処理量が月[[ +${p.units ?? 0} 個]]増える見込み`, `[[${STAGE_NM[p.stage]()}]] throughput up about [[+${p.units ?? 0}]] a month`) : t('処理量が増える見込み', 'throughput would rise');
+          return p.stage ? t(`[[${STAGE_NM[p.stage]()}]]の処理量が月[[ +${p.units ?? 0} 個]]増える見込みです`, `[[${STAGE_NM[p.stage]()}]] throughput up about [[+${p.units ?? 0}]] a month`) : t('処理量が増える見込みです', 'throughput would rise');
         case 'ad':
-          return t(`いまの売り場なら、[[宣伝]]の期待効果（期間で +${Math.round(p.est).toLocaleString('en-US')} G）が費用を上回る`, `with the shops as they are, the [[ad]]’s expected effect (+${Math.round(p.est).toLocaleString('en-US')} G over the run) beats its cost`);
+          return t(`いまの売り場なら、[[宣伝]]の効果 +${Math.round(p.est).toLocaleString('en-US')} G が費用を上回ります`, `with the shops as they are, the [[ad]]’s expected effect (+${Math.round(p.est).toLocaleString('en-US')} G over the run) beats its cost`);
         case 'finds':
-          return p.dig?.tablet ? t(`この荒れ地の[[ ${p.dig.tablet} 層目]]に石板が眠っている`, `a tablet lies in layer [[${p.dig.tablet}]] here`) : t(`この荒れ地に出土品が[[ ${p.dig?.finds ?? 0} 個]]ほど眠っている`, `about [[${p.dig?.finds ?? 0}]] finds sleep here`);
+          return p.dig?.tablet ? t(`この荒れ地の[[ ${p.dig.tablet} 層目]]に石板が眠っています`, `a tablet lies in layer [[${p.dig.tablet}]] here`) : t(`この荒れ地に出土品が[[ ${p.dig?.finds ?? 0} 個]]ほど眠っています`, `about [[${p.dig?.finds ?? 0}]] finds sleep here`);
         case 'share':
-          return t(`ここに出すと、取り分が[[ +${p.est.toFixed(1)}%]]ほど伸びる`, `opening here grows our share by [[+${p.est.toFixed(1)}%]]`);
+          return t(`ここに出せば、取り分が[[ +${p.est.toFixed(1)}%]]ほど伸びます`, `opening here grows our share by [[+${p.est.toFixed(1)}%]]`);
         case 'legal':
-          return p.act.k === 'ma' ? t('この会社は[[安く買える]]', 'this company is [[cheap to buy]]') : t('この復刻品は[[もうすぐ真似される]]', 'this revival is [[about to be copied]]');
+          return p.act.k === 'ma' ? t('この会社は[[安く買えます]]', 'this company is [[cheap to buy]]') : t('この復刻品は[[もうすぐ真似されます]]', 'this revival is [[about to be copied]]');
       }
       return '';
     }
     case 'cs': {
       const name = i.key ? PRODUCT[i.key]?.name ?? i.key : '';
       const what = i.kind === 'out' ? t(`${name}が品切れだった`, `${name} was sold out`) : i.kind === 'price' ? t(`${name}が高い`, `${name} costs too much`) : t('お店が閉まっていた', 'the shop was closed');
-      return t(`お客さんから「${what}」と[[声が届いている]]`, `a customer says ${what} — [[we got a complaint]]`);
+      return t(`お客様から「${what}」と[[声が届いています]]`, `a customer says ${what} — [[we got a complaint]]`);
     }
     case 'flame':
-      return i.cause === 'out' ? t('品切れが続いて、[[炎上しそうな気配]]がある', 'sell-outs keep happening — [[a backlash is brewing]]') : t('問い合わせを放っておいて、[[炎上しそうな気配]]がある', 'we ignored inquiries — [[a backlash is brewing]]');
+      return i.cause === 'out' ? t('品切れが続き、[[炎上しそうな気配]]があります', 'sell-outs keep happening — [[a backlash is brewing]]') : t('問い合わせが放置され、[[炎上しそうな気配]]があります', 'we ignored inquiries — [[a backlash is brewing]]');
     case 'rally':
-      return i.sale ? t(`[[${i.by}]]がセールで巻き返してきている`, `[[${i.by}]] is fighting back with a sale`) : t(`[[${i.by}]]が宣伝で反撃してきている`, `[[${i.by}]] is striking back with ads`);
+      return i.sale ? t(`[[${i.by}]]がセールで巻き返してきています`, `[[${i.by}]] is fighting back with a sale`) : t(`[[${i.by}]]が宣伝で反撃してきています`, `[[${i.by}]] is striking back with ads`);
     case 'quit':
-      return t(`もう、ここを辞めようと思っている…あと[[ ${i.days} 日]]で`, `I am thinking of quitting… in [[${i.days} days]]`);
+      return t(`実は、あと[[ ${i.days} 日]]で辞めようと思っています`, `I am thinking of quitting… in [[${i.days} days]]`);
     case 'tax':
-      return t(`あと[[ ${g(i.need)}]] 投資すると、税が[[ ${g(i.save)}]] 減る`, `investing [[${g(i.need)}]] more cuts tax by [[${g(i.save)}]]`);
+      return t(`あと[[ ${g(i.need)}]] 投資すれば、税が[[ ${g(i.save)}]] 減ります`, `investing [[${g(i.need)}]] more cuts tax by [[${g(i.save)}]]`);
     case 'event':
       return c.ev ? evSay(c.ev) : '';
     case 'diplo':
@@ -1743,8 +1743,8 @@ function core(s: P1State, c: Card, pick?: number): string {
       return budgetSay(s, c.dept ?? 'logistics', i.ask);
     case 'store': {
       // 段 UI5d：倉庫そのものが大事（置き場所が尽きると、調達も製造も止まる）。推奨の手を言う
-      const head = i.pct >= 100 ? t(`倉庫が[[いっぱい]]（素材 ${i.mats}・商品 ${i.goods}）`, `storage is [[full]] (${i.mats} materials, ${i.goods} goods)`) : t(`倉庫が[[ ${i.pct}%]]（素材 ${i.mats}・商品 ${i.goods}）`, `storage is [[${i.pct}%]] full (${i.mats} materials, ${i.goods} goods)`);
-      const tail = i.fix === 'rack' ? t('倉庫を強化しよう', 'let’s upgrade the warehouse') : i.fix === 'dock' ? t('拠点の保管を強化しよう', 'let’s upgrade hub storage') : i.fix === 'build' ? t('倉庫を建てよう', 'let’s build a warehouse') : i.fix === 'more' ? t('倉庫をもう 1 棟建てよう', 'let’s build one more warehouse') : i.fix === 'hub' ? t('物流拠点を建てよう', 'let’s build a hub') : null;
+      const head = i.pct >= 100 ? t(`倉庫が[[いっぱい]]です（素材 ${i.mats}・商品 ${i.goods}）`, `storage is [[full]] (${i.mats} materials, ${i.goods} goods)`) : t(`倉庫が[[ ${i.pct}%]]埋まっています（素材 ${i.mats}・商品 ${i.goods}）`, `storage is [[${i.pct}%]] full (${i.mats} materials, ${i.goods} goods)`);
+      const tail = i.fix === 'rack' ? t('倉庫を強化しましょう', 'let’s upgrade the warehouse') : i.fix === 'dock' ? t('拠点の保管を強化しましょう', 'let’s upgrade hub storage') : i.fix === 'build' ? t('倉庫を建てましょう', 'let’s build a warehouse') : i.fix === 'more' ? t('倉庫をもう 1 棟建てましょう', 'let’s build one more warehouse') : i.fix === 'hub' ? t('物流拠点を建てましょう', 'let’s build a hub') : null;
       // 段 UI7e：結びは画面の推奨（shownRec：経営方針の価値がいちばん大きい手）に合わせる（言うことと推奨を食い違わせない）。
       // 段 UI7f：提案書の「いま」の一言は、その提案書の手（pick：選んだ選択肢）に合わせる
       const ch = c.choices[pick ?? shownRec(s, c)];
@@ -1752,45 +1752,45 @@ function core(s: P1State, c: Card, pick?: number): string {
       const ra = rk?.k === 'do' ? rk.a : null;
       // 段 UI7f：カードのグラフ（月末の倉庫の中身と、同じペースの予想）を指して、あふれる先を言う
       const F = jammed(s) || i.pct >= 100 ? null : storeFc(s);
-      const pct = t(`倉庫が[[ ${i.pct}%]]`, `storage is [[${i.pct}%]] full`);
+      const pct = t(`倉庫が[[ ${i.pct}%]]埋まっています`, `storage is [[${i.pct}%]] full`);
       const when = F?.days != null ? whenFull(F.days) : '';
-      const stop = F && (F.ramp != null || F.cut >= prodOf(s) - 0.5) ? t('調達も製造も止まる', 'buying and crafting stop') : t('作る数が減る', 'output drops');
+      const stop = F && (F.ramp != null || F.cut >= prodOf(s) - 0.5) ? t('調達も製造も止まります', 'buying and crafting stop') : t('作る数が減ります', 'output drops');
       // その手のあと、あふれる月（承認後の置き場所・中身で同じペース）：「9 月まで持つ」「12 か月はあふれない」
       const hold = (() => {
         if (!F?.days || !ra) return '';
         const n = poolNow(s);
         const u = ra.k === 'useup' ? useUpOf(s, planOf(s, [ra])) : null;
         const F1 = storeFc(s, { cap: n.cap + (storeAct(ra) ? ch.room ?? 0 : 0), mats: n.mats - Math.min(n.mats, u?.mats ?? 0), goods: n.goods });
-        return F1.days == null || F1.days >= POLICY.months * 30 ? t(`[[ ${POLICY.months} か月はあふれない]]`, `[[no overflow for ${POLICY.months} months]]`) : t(`[[${holdMonth(s, F1.days)}持つ]]`, `[[it lasts ${holdMonth(s, F1.days)}]]`);
+        return F1.days == null || F1.days >= POLICY.months * 30 ? t(`[[ ${POLICY.months} か月はあふれません]]`, `[[no overflow for ${POLICY.months} months]]`) : t(`[[${holdMonth(s, F1.days)}持ちます]]`, `[[it lasts ${holdMonth(s, F1.days)}]]`);
       })();
       const fit = (...xs: string[]) => xs.find((x) => sayLen(x) <= CARD.sayMax - 10) ?? xs[xs.length - 1];
       if (ra?.k === 'useup')
         return F?.days
           ? fit(
-              t(`${pct}。グラフのとおり、このペースだと[[${when}]]あふれる。[[いまの素材で作れば]]${hold}`, `${pct}. As the chart shows, it fills [[${when}]]. [[Crafting from stock]]: ${hold}`),
-              t(`${pct}。このペースだと[[${when}]]あふれる。[[いまの素材で作れば]]${hold}`, `${pct}. It fills [[${when}]]. [[Crafting from stock]]: ${hold}`),
-              t(`${pct}。[[${when}]]あふれる。[[いまの素材で作って]]減らそう`, `${pct}. Fills [[${when}]]. Let’s [[craft from what we have]]`),
+              t(`${pct}。このペースだと[[${when}]]あふれます。[[いまの素材で作れば]]${hold}`, `${pct}. As the chart shows, it fills [[${when}]]. [[Crafting from stock]]: ${hold}`),
+              t(`${pct}。[[${when}]]あふれます。[[いまの素材で作れば]]${hold}`, `${pct}. It fills [[${when}]]. [[Crafting from stock]]: ${hold}`),
+              t(`${pct}。[[${when}]]あふれます。[[いまの素材で作って]]減らしましょう`, `${pct}. Fills [[${when}]]. Let’s [[craft from what we have]]`),
             )
-          : t(`${head}。[[いまの素材で作って]]減らそう`, `${head}. Let’s [[craft from what we have]]`);
-      if (ra?.k === 'clear') return t(`${head}。在庫を優先して売りさばこう`, `${head}. Let’s clear stock first`);
+          : t(`${head}。[[いまの素材で作って]]減らしましょう`, `${head}. Let’s [[craft from what we have]]`);
+      if (ra?.k === 'clear') return t(`${head}。在庫を先に売りさばきましょう`, `${head}. Let’s clear stock first`);
       if (!ra || !storeAct(ra) || !tail) {
-        if (jammed(s)) return t(`${head}。どの手も見合わないので、[[いまはこのまま]]`, `${head}. No move pays off — [[keep as is for now]]`);
-        if (F && F.days == null && F.src !== 'none') return t(`${pct}。グラフのとおり、このペースなら[[ ${POLICY.months} か月はあふれない]]。いまはこのまま様子を見よう`, `${pct}. As the chart shows, at this pace it [[won’t fill for ${POLICY.months} months]] — let’s keep as is`);
-        if (F?.days) return t(`${pct}。このペースだと[[${when}]]あふれるが、損は倉庫の費用より小さい。いまはこのまま`, `${pct}. It fills [[${when}]], but the loss is smaller than the cost — keep as is for now`);
-        return t(`${head}。まだ[[調達も製造も回る]]ので、いまはこのまま様子を見よう`, `${head}. [[Buying and crafting still run]], so let’s keep as is for now`);
+        if (jammed(s)) return t(`${head}。見合う手が無いので、[[いまはこのまま]]にします`, `${head}. No move pays off — [[keep as is for now]]`);
+        if (F && F.days == null && F.src !== 'none') return t(`${pct}。このペースなら[[ ${POLICY.months} か月はあふれません]]。このまま様子を見ましょう`, `${pct}. As the chart shows, at this pace it [[won’t fill for ${POLICY.months} months]] — let’s keep as is`);
+        if (F?.days) return t(`${pct}。[[${when}]]あふれますが、損は倉庫の費用より小さいので、このままにします`, `${pct}. It fills [[${when}]], but the loss is smaller than the cost — keep as is for now`);
+        return t(`${head}。まだ[[調達も製造も回る]]ので、このまま様子を見ましょう`, `${head}. [[Buying and crafting still run]], so let’s keep as is for now`);
       }
       // 倉庫の手：「倉庫を強化すれば 9 月まで持つ」
       const by = i.fix === 'rack' ? t('倉庫を強化すれば', 'Upgrading the warehouse') : i.fix === 'dock' ? t('拠点の保管を強化すれば', 'Upgrading hub storage') : i.fix === 'hub' ? t('物流拠点を建てれば', 'Building a hub') : t('倉庫を建てれば', 'Building a warehouse');
       if (F?.days)
         return fit(
-          t(`${pct}。グラフのとおり、このペースだと[[${when}]]あふれて${stop}。${by}${hold}`, `${pct}. As the chart shows, it fills [[${when}]] and ${stop}. ${by}: ${hold}`),
-          t(`${pct}。このペースだと[[${when}]]あふれて${stop}。${by}${hold}`, `${pct}. It fills [[${when}]] and ${stop}. ${by}: ${hold}`),
-          t(`${pct}。このペースだと[[${when}]]あふれる。${by}${hold}`, `${pct}. It fills [[${when}]]. ${by}: ${hold}`),
+          t(`${pct}。このペースだと[[${when}]]あふれて、${stop}。${by}${hold}`, `${pct}. As the chart shows, it fills [[${when}]] and ${stop}. ${by}: ${hold}`),
+          t(`${pct}。[[${when}]]あふれて、${stop}。${by}${hold}`, `${pct}. It fills [[${when}]] and ${stop}. ${by}: ${hold}`),
+          t(`${pct}。[[${when}]]あふれます。${by}${hold}`, `${pct}. It fills [[${when}]]. ${by}: ${hold}`),
         );
-      return t(`${head}。満杯だと[[調達も製造も止まる]]。${tail}`, `${head}. When it’s full, [[buying and crafting stop]]. ${tail[0].toUpperCase()}${tail.slice(1)}`);
+      return t(`${head}。満杯だと[[調達も製造も止まります]]。${tail}`, `${head}. When it’s full, [[buying and crafting stop]]. ${tail[0].toUpperCase()}${tail.slice(1)}`);
     }
     case 'staff':
-      return t(`先月は[[ ${i.off} 日]]、店長が休む日に店を回す人がいなかった。[[従業員 ${SELF_RUN.min} 人]]いれば開けておける`, `[[${i.off} days]] last month, nobody kept the shop open when the manager rested. With [[${SELF_RUN.min} staff]] it stays open`);
+      return t(`先月は店長の休みで[[ ${i.off} 日]]閉店しました。[[従業員 ${SELF_RUN.min} 人]]いれば開けておけます`, `[[${i.off} days]] last month, nobody kept the shop open when the manager rested. With [[${SELF_RUN.min} staff]] it stays open`);
   }
 }
 /** 段 I1：部長からの頼みのセリフ（[[ ]] で数字を強く。60 字まで） */
@@ -1801,14 +1801,14 @@ function budgetSay(s: P1State, d: DeptId, a: BudgetAsk): string {
       // 段 UI5d：予算から払う額（予算の効きで割り引いた額。従業員の給料を含む）と、あなたが直接承認したときの額を書き分ける
       const raw = a.pid != null ? s.deleg?.inbox.find((q) => q.id === a.pid)?.cost ?? 0 : 0;
       const alt = raw > 0 && raw !== (a.cost ?? 0) ? t(`（直接の承認なら ${g(raw)}）`, ` (${g(raw)} if you approve it yourself)`) : '';
-      return t(`次の施策に予算から[[ ${g(a.cost ?? 0)}]]要る${alt}。予算を増やしてほしい`, `the next move needs [[${g(a.cost ?? 0)}]] from the budget${alt} — please raise it`);
+      return t(`次の施策に予算から[[ ${g(a.cost ?? 0)}]]要ります${alt}。予算の増額をお願いします`, `the next move needs [[${g(a.cost ?? 0)}]] from the budget${alt} — please raise it`);
     }
     case 'spent':
-      return t(`今月の予算[[ ${g(amountOf(s, d))}]]を使い切った。打てる手がまだある`, `this month’s [[${g(amountOf(s, d))}]] is spent, with more to do`);
+      return t(`今月の予算[[ ${g(amountOf(s, d))}]]を使い切りました。打てる手はまだあります`, `this month’s [[${g(amountOf(s, d))}]] is spent, with more to do`);
     case 'labor':
-      return t(`人手が[[ ${a.need ?? 0} 人日]]足りない。人を雇わせてほしい`, `we are [[${a.need ?? 0} person-days]] short — let me hire`);
+      return t(`人手が[[ ${a.need ?? 0} 人日]]足りません。人を雇わせてください`, `we are [[${a.need ?? 0} person-days]] short — let me hire`);
     case 'idle':
-      return t(`[[${B.dry ?? 0} か月]]、予算の中で打てる手が無く成果が出ていない`, `for [[${B.dry ?? 0} months]] the budget covered no move at all`);
+      return t(`[[${B.dry ?? 0} か月]]、予算の中で打てる手が無く、成果が出ていません`, `for [[${B.dry ?? 0} months]] the budget covered no move at all`);
   }
 }
 /** 段 UI5a：流れが止まっている理由の文（カードのセリフ・月次報告の「課題あり」） */
@@ -1816,38 +1816,39 @@ export function stallSay(stage: Stage, why: StallWhy): string {
   const nm = STAGE_NM[stage]();
   switch (why) {
     case 'none':
-      return stage === 'buy' ? t(`[[${nm}]]が止まっている。調達係がいない`, `[[${nm}]] has stopped: no buyer`) : stage === 'haul' ? t(`[[${nm}]]が止まっている。運ぶ人がいない`, `[[${nm}]] has stopped: no hauler`) : t(`[[${nm}]]が止まっている。担当がいない`, `[[${nm}]] has stopped: nobody on it`);
+      return stage === 'buy' ? t(`[[${nm}]]が止まっています。調達係がいません`, `[[${nm}]] has stopped: no buyer`) : stage === 'haul' ? t(`[[${nm}]]が止まっています。運ぶ人がいません`, `[[${nm}]] has stopped: no hauler`) : t(`[[${nm}]]が止まっています。担当がいません`, `[[${nm}]] has stopped: nobody on it`);
     case 'rest':
-      return t(`[[${nm}]]が止まっている。担当が[[休んでいて]]、代わりがいない`, `[[${nm}]] has stopped: the one in charge is [[resting]] with no relief`);
+      return t(`[[${nm}]]が止まっています。担当が[[休んでいて]]、代わりがいません`, `[[${nm}]] has stopped: the one in charge is [[resting]] with no relief`);
     case 'full':
-      return t(`[[${nm}]]が止まっている。工房の[[置き場所がいっぱい]]で素材を買えない`, `[[${nm}]] has stopped: the workshop is [[full]], so no materials come in`);
+      return t(`[[${nm}]]が止まっています。工房の[[置き場所がいっぱい]]で、素材を買えません`, `[[${nm}]] has stopped: the workshop is [[full]], so no materials come in`);
     case 'money':
-      return t(`[[${nm}]]が止まっている。[[お金が足りず]]素材を買えない`, `[[${nm}]] has stopped: [[not enough money]] for materials`);
+      return t(`[[${nm}]]が止まっています。[[お金が足りず]]、素材を買えません`, `[[${nm}]] has stopped: [[not enough money]] for materials`);
     case 'cap':
-      return t(`[[${nm}]]が止まっている。今月の[[調達の上限]]に届いた`, `[[${nm}]] has stopped: this month’s [[buying limit]] is hit`);
+      return t(`[[${nm}]]が止まっています。今月の[[調達の上限]]に届きました`, `[[${nm}]] has stopped: this month’s [[buying limit]] is hit`);
     case 'route':
-      return t(`[[${nm}]]が止まっている。素材の[[ルートが無い]]`, `[[${nm}]] has stopped: [[no route]] for a material`);
+      return t(`[[${nm}]]が止まっています。素材の[[ルートがありません]]`, `[[${nm}]] has stopped: [[no route]] for a material`);
     case 'backlog':
-      return t(`[[${nm}]]が止まっている。できた品が[[運ばれずにたまっている]]`, `[[${nm}]] has stopped: goods [[pile up unhauled]]`);
+      return t(`[[${nm}]]が止まっています。できた品が[[運ばれずにたまっています]]`, `[[${nm}]] has stopped: goods [[pile up unhauled]]`);
     case 'nomake':
-      return t(`[[${nm}]]が止まっている。[[作るもの]]が決まっていない`, `[[${nm}]] has stopped: [[nothing to make]]`);
+      return t(`[[${nm}]]が止まっています。[[作る物]]が決まっていません`, `[[${nm}]] has stopped: [[nothing to make]]`);
     case 'noworker':
-      return t(`[[${nm}]]が止まっている。作業台に[[職人がいない]]`, `[[${nm}]] has stopped: [[no crafter]] at the bench`);
+      return t(`[[${nm}]]が止まっています。作業台に[[職人がいません]]`, `[[${nm}]] has stopped: [[no crafter]] at the bench`);
     case 'noclerk':
-      return t(`[[${nm}]]が止まっている。売り場に[[人がいない]]`, `[[${nm}]] has stopped: [[nobody]] on the shop floor`);
+      return t(`[[${nm}]]が止まっています。売り場に[[人がいません]]`, `[[${nm}]] has stopped: [[nobody]] on the shop floor`);
     case 'empty':
-      return t(`[[${nm}]]が止まっている。棚に[[並べる品がない]]`, `[[${nm}]] has stopped: [[nothing]] on the shelves`);
+      return t(`[[${nm}]]が止まっています。棚に[[並べる品がありません]]`, `[[${nm}]] has stopped: [[nothing]] on the shelves`);
   }
 }
 /** カードのセリフ（話し手の口調の型で。CARD.sayMax 字まで） */
 /** カードのセリフ。pick：提案書を開いた選択肢（倉庫の提案は、その手に合わせた一言。無ければ画面の推奨の手） */
 export function sayOf(s: P1State, c: Card, pick?: number): string {
   const x = core(s, c, pick);
-  // 段 UI4：使者は自分の言葉（言い出し・語尾は付けない）。できごとは、マインちゃんだけの話はそのまま、ヒーロー・町の長は口調の型、マインちゃんの報告は「〜よ！」
+  // 段 UI4：使者は自分の言葉（言い出し・語尾は付けない）。できごとは、マインちゃんだけの話はそのまま、ヒーロー・町の長は「社長、」か口調の型の言い出し。
+  // 束 R：課題の文は丁寧語。マインちゃんの報告は、それを相棒の口調（「〜だよ！」）に直す
   if (c.src === 'diplo' || c.src === 'duo') return x;
   if (c.src === 'event' && c.ev) {
     if (EV_TEXT[c.ev.kind].full) return x;
-    if (c.hero == null) return x + t('よ！', '!');
+    if (c.hero == null) return isEn ? `${x}!` : mineSay(x);
     return voiceSay(c.hero, x) ?? heroSay(c.hero, x);
   }
   // 辞めたい：本人の言葉なので、言い出し・語尾は付けない（型の味は上のウィットの一言で）

@@ -23,7 +23,7 @@ export const CH3: StoryScene[] = [
     },
     pages: () => [
       mine(t('また一から。……でも、こんどは提案してくれる人がいるよ。', 'Starting over again. …But this time, people bring us proposals.'), 'smile'),
-      mine(t('この町は店がひしめいてる。お客さんは[[近くの店]]へ行くから、[[商圏]]の地図で場所を選ぼう。', 'Shops crowd this town. Customers go to the [[nearest store]], so pick your spot on the [[trade area]] map.')),
+      mine(t('この町は店だらけ。お客さんは近くの店へ行くから、[[商圏]]の地図で場所を選ぼう。', 'Shops crowd this town. Customers go to the nearest store, so pick your spot on the [[trade area]] map.')),
     ],
   },
   {
@@ -64,7 +64,7 @@ export const CH3: StoryScene[] = [
     pages: (s) => {
       const sec = s.sector ?? 'r3';
       return [
-        mine(t('奪い合って、休まず作らせて、掘りすぎた。それが、Lime が荒れたわけ。', 'They scrambled, overworked, and dug too deep. That’s why Lime fell.')),
+        mine(t('奪い合って、休まず作らせて、掘りすぎた。それが Lime の荒れたわけ。', 'They scrambled, overworked, and dug too deep. That’s why Lime fell.')),
         chief(sec, t('世界を 9 つにしたのは、よその誰かではない。この国の、栄えすぎだよ。', 'No outsider split the world in nine. This land’s own excess did.')),
         chief(sec, t('年寄りは言う。大地の[[竜]]が、ひとり占めの重さで身じろぎした、とな。', 'The old folk say the [[dragon]] of the earth stirred under the weight of hoarding.')),
         mine(t('私、ずっと「あと 1 層だけ」って言ってた。進むたびに、揺れてたのに。', 'I kept saying “just one more layer.” And every time we moved up, it shook.'), 'face', { stop: true }),

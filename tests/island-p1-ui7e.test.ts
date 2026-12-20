@@ -139,7 +139,7 @@ describe('いまの素材で作る：見積もりが実際の動きに近い', (
 
 describe('要約の一言の向きと推奨をそろえる（シゴデキの原則）', () => {
   /** 一言の向き：見送る（「見送」・ほかの手を推す「より、」）か、勧めるか */
-  const says = (p: string): 'ok' | 'skip' => (p.includes('見送') || p.includes('より、') || p.includes('やめとこう') || p.includes('割に合いません') ? 'skip' : 'ok');
+  const says = (p: string): 'ok' | 'skip' => (p.includes('見送') || p.includes('より、') || p.includes('やめておきましょう') || p.includes('割に合いません') ? 'skip' : 'ok');
   it('すべての提案の種類・すべての経営方針で、要約の一言の向きと推奨が食い違う提案書が 0', () => {
     const s0 = town();
     const shop = myShops(s0)[0].uid;

@@ -91,7 +91,7 @@ export function slideTitle(id: SlideId, b: Pick<Brief, 'issue' | 'asks' | 'cost'
       return pay != null ? t(`${pay} か月で回収、${POLICY.months} か月で ${sg(L)}`, `Pays back in ${pay} mo; ${sg(L)} over ${POLICY.months} months`) : t(`月の利益 ${sg(b.dProfit)}、${POLICY.months} か月で ${sg(L)}`, `${sg(b.dProfit)}/mo; ${sg(L)} over ${POLICY.months} months`);
     case 'risk': {
       const hi = b.rk.filter((x) => x.lv >= 2).length;
-      return hi ? t(`下振れシナリオ ${hi} 件に対策あり`, `${hi} downside scenario${hi > 1 ? 's' : ''}, each with a response`) : t('大きな下振れシナリオは無い', 'No major downside scenario');
+      return hi ? t(`下振れ ${hi} 件に対策あり`, `${hi} downside scenario${hi > 1 ? 's' : ''}, each with a response`) : t('大きな下振れは無い', 'No major downside scenario');
     }
     case 'plan':
       return lead > 0 ? t(`承認から ${lead} 日で効果が出る`, `Effect within ${lead} days of approval`) : t('承認と同時に実行、効果は来月から', 'Runs on approval; effect from next month');
@@ -294,13 +294,13 @@ export function projLines(b: Pick<Brief, 'vals'>, name: (x: string) => string, s
     out.push(t(`🧪 ${name(u.x)} ${u.units} 個（1 個 ${Math.round(u.price).toLocaleString('en-US')} G）：作業台 ${u.slot + 1} で ${Math.ceil(u.days)} 日 → 来月 ${n1(u.sold[0])} 個売れる・${later}${where}`, `🧪 ${u.units} ${name(u.x)} (${Math.round(u.price).toLocaleString('en-US')} G each): bench ${u.slot + 1} for ${Math.ceil(u.days)} days → ${n1(u.sold[0])} sell next month, ${later}${where}`));
   }
   if (P.jam0) {
-    out.push(P.out0 != null ? t(`📦 As-Is：倉庫があふれて素材が入らず、作業台が止まる → お店は在庫だけ（${P.out0} か月目に売り切れ）`, `📦 As-Is: storage full, no materials, benches stop → shops sell only stock (runs out in month ${P.out0})`) : t('📦 As-Is：倉庫があふれて素材が入らず、作業台が止まる → お店は在庫だけ', '📦 As-Is: storage full, no materials, benches stop → shops sell only stock'));
+    out.push(P.out0 != null ? t(`📦 As-Is：倉庫があふれて作業台が止まり、在庫は ${P.out0} か月目に売り切れ`, `📦 As-Is: storage full, no materials, benches stop → shops sell only stock (runs out in month ${P.out0})`) : t('📦 As-Is：倉庫があふれて作業台が止まり、お店は在庫だけ', '📦 As-Is: storage full, no materials, benches stop → shops sell only stock'));
     if (!P.jam1) out.push(t(`📦 To-Be：置き場所が ${Math.round(P.room)} 個空き、調達と製造が戻る`, `📦 To-Be: ${Math.round(P.room)} spaces free, buying and crafting resume`));
   }
   // 段 UI7f：このペースで倉庫があふれる日と、承認後。段 UI9：手が倉庫に効かない（承認後も同じ日）なら、手と無関係な As-Is／To-Be は出さない
   if (P.full0 != null && (P.full1 == null || Math.abs(P.full1 - P.full0) >= 1)) {
     const when = P.full0 < 1 ? t('もう倉庫があふれていて', 'storage is already full') : t(`${Math.round(P.full0)} 日目に倉庫があふれ`, `storage fills on day ${Math.round(P.full0)}`);
-    const then = P.ramp != null ? t(`${Math.round(P.ramp)} 日で調達も製造も止まる → お店は在庫だけ${P.out0 != null ? `（${P.out0} か月目に売り切れ）` : ''}`, `buying and crafting stop within ${Math.round(P.ramp)} days → shops sell only stock${P.out0 != null ? ` (runs out in month ${P.out0})` : ''}`) : t(`処理量が月 ${Math.round(P.cut)} 個減る（売れ残りのぶん）`, `throughput drops ${Math.round(P.cut)}/mo (unsold goods)`);
+    const then = P.ramp != null ? t(`${Math.round(P.ramp)} 日で調達も製造も止まる → お店は在庫だけ${P.out0 != null ? `（${P.out0} か月目に売り切れ）` : ''}`, `buying and crafting stop within ${Math.round(P.ramp)} days → shops sell only stock${P.out0 != null ? ` (runs out in month ${P.out0})` : ''}`) : t(`売れ残りで処理量が月 ${Math.round(P.cut)} 個減る`, `throughput drops ${Math.round(P.cut)}/mo (unsold goods)`);
     out.push(t(`📦 As-Is：${when}、${then}`, `📦 As-Is: ${when}; ${then}`));
     out.push(P.full1 == null ? t(`📦 To-Be：${POLICY.months} か月のうちにあふれない`, `📦 To-Be: doesn’t fill within ${POLICY.months} months`) : t(`📦 To-Be：${Math.round(P.full1)} 日目にあふれる`, `📦 To-Be: fills on day ${Math.round(P.full1)}`));
   }
@@ -488,7 +488,7 @@ export function propStacks(s: P1State, b: Pick<Brief, 'budget' | 'asks' | 'cost'
   const D = one(d);
   return [
     { title: t(`${DEPT[d].name}部（今期）`, `${DEPT[d].name} (this quarter)`), ...D, delta, mode: 'spend', ...L },
-    { title: t('会社（全部門の合計・今期）', 'Company (all divisions, this quarter)'), total: sum('total'), used: sum('used'), expect: sum('expect'), delta, mode: 'spend', ...L },
+    { title: t('会社の今期', 'Company (all divisions, this quarter)'), total: sum('total'), used: sum('used'), expect: sum('expect'), delta, mode: 'spend', ...L },
   ];
 }
 
@@ -522,10 +522,10 @@ export function coreOfBrief(B: Pick<Brief, 'issue' | 'iss' | 'asks' | 'cost' | '
   const whatNow = x ? (isEn ? `${issueName(x.key)}.` : `[[${issueName(x.key)}]]になっています。`) : t('いまの流れに大きな課題はありません。', 'There is no major issue in the current flow.'); // i18n-ja
   // 根拠：述語のある文（括弧の補足は ② の表に任せ、セリフには入れない）
   const evidence = x ? (isFlowKey(x.key) ? t(`いまの処理量は月[[ ${Math.round(x.now)} 個]]です。${lossSentence(x)}`, `Throughput is [[${Math.round(x.now)}]]/mo.${lossSentence(x)}`) : x.key === 'store' ? t(`倉庫は[[ ${Math.round(x.now)}%]]まで埋まっています。${lossSentence(x)}`, `Storage is [[${Math.round(x.now)}%]] full.${lossSentence(x)}`) : lossSentence(x)) : '';
-  const cause = x?.limit ? t(`制約は[[${limitWord(x.limit)}]]で、ここを解かない限り処理量が伸びないことが原因です。`, `The constraint is [[${limitWord(x.limit)}]]; throughput won’t rise until it is resolved.`) : x?.grow ? t('伸ばす余地のある指標で、放置しても損は出ませんが機会を逃すと考えます。', 'This metric has room to grow; leaving it costs no money but misses the upside.') : t('このままでは現状の数字が続くと考えます。', 'As is, today’s figures continue.');
+  const cause = x?.limit ? t(`[[${limitWord(x.limit)}]]が制約で、ここを解かないと処理量が伸びません。`, `The constraint is [[${limitWord(x.limit)}]]; throughput won’t rise until it is resolved.`) : x?.grow ? t('まだ伸ばせます。放っても損はしませんが、機会を逃します。', 'There is room to grow; leaving it costs nothing but misses the upside.') : t('このままだと今の数字が続きます。', 'As is, today’s figures continue.');
   const cost = B.cost.money > 0 ? t(`初期投資[[ ${Math.round(B.cost.money).toLocaleString('en-US')} G]]`, `[[${Math.round(B.cost.money).toLocaleString('en-US')} G]] up front`) : '';
   // 効果の数字は KPI と同じ定義（短期利益 ＝ 来月の利益の差 − 導入費用・長期利益）
-  const effect = B.cost.money > 0 ? t(`来月の利益[[ ${sgG(S)}]]（導入費用込み）、${POLICY.months} か月で[[ ${sgG(L)}]]`, `next month’s profit [[${sgG(S)}]] net of setup and [[${sgG(L)}]] over ${POLICY.months} months`) : t(`来月から月の利益[[ ${sgG(S)}]]、${POLICY.months} か月で[[ ${sgG(L)}]]`, `[[${sgG(S)}]]/mo from next month and [[${sgG(L)}]] over ${POLICY.months} months`);
+  const effect = B.cost.money > 0 ? t(`導入費用を引いて来月の利益[[ ${sgG(S)}]]、${POLICY.months} か月で[[ ${sgG(L)}]]`, `next month’s profit [[${sgG(S)}]] net of setup and [[${sgG(L)}]] over ${POLICY.months} months`) : t(`来月から月の利益[[ ${sgG(S)}]]、${POLICY.months} か月で[[ ${sgG(L)}]]`, `[[${sgG(S)}]]/mo from next month and [[${sgG(L)}]] over ${POLICY.months} months`);
   const big = B.dProfit > Math.max(1, Math.abs(B.now?.profit ?? 0)) * 0.1;
   return { now: { what: whatNow, evidence, num: numsOf(`${whatNow}${evidence}`) }, cause: { what: cause }, ask: { move: what, cost, effect, big } };
 }
@@ -651,7 +651,7 @@ export function altsOf(s: P1State, plan: Plan, b: Pick<Brief, 'dProfit' | 'vals'
   for (const p of s.deleg?.inbox ?? []) {
     if (p.src || p.status !== 'new' || (p.sector ?? s.sector ?? 'c1') !== (s.sector ?? 'c1')) continue;
     if (p.dept !== (plan.dept ?? card?.dept)) continue;
-    push(p.act, () => ({ name: actNoun(p.act), dProfit: p.unit === 'G' ? p.est : 0, long: 0, money: p.cost, payback: null, ok: false, chosen: false, status: 'busy', note: t(`提出済み（${DEPT[p.dept].name}部長の提案・受け箱）`, `Submitted (${DEPT[p.dept].name} head’s proposal, in the inbox)`) }));
+    push(p.act, () => ({ name: actNoun(p.act), dProfit: p.unit === 'G' ? p.est : 0, long: 0, money: p.cost, payback: null, ok: false, chosen: false, status: 'busy', note: t(`${DEPT[p.dept].name}部長が提出済み`, `Already submitted by the ${DEPT[p.dept].name} head`) }));
   }
   // 段 M1：宣伝の提案は、出せる宣伝（解禁した上の段も）を全部くらべる（効果が薄い・予算不足は judged の状態で。🔒 の段は出さない）
   if (kinds.has('ad')) for (const ad of ADS_OF()) if (adPick(s, ad)) push({ k: 'ad', id: ad.id }, () => judged({ k: 'ad', id: ad.id }));
@@ -665,7 +665,7 @@ export function altsOf(s: P1State, plan: Plan, b: Pick<Brief, 'dProfit' | 'vals'
       // 研究ポイントが足りないパネル：未解放（開拓する手として出す）
       if (a.k === 'skill' && skillLock(s, SKILL[a.id]) === 'rp') {
         const rp = rpCost(SKILL[a.id]);
-        push(a, () => ({ name: t(`『${SKILL[a.id].name}』を開拓する`, `Unlock the ${SKILL[a.id].name} panel`), dProfit: 0, long: 0, money: 0, payback: null, ok: false, chosen: false, status: 'locked', note: t(`未解放（研究ポイント ${rp}・手持ち ${Math.round(s.rp ?? 0)}）`, `Not unlocked (${rp} RP; you have ${Math.round(s.rp ?? 0)})`), skill: a.id, rp }));
+        push(a, () => ({ name: t(`『${SKILL[a.id].name}』を開拓する`, `Unlock the ${SKILL[a.id].name} panel`), dProfit: 0, long: 0, money: 0, payback: null, ok: false, chosen: false, status: 'locked', note: t(`未解放・${rp} RP（手持ち ${Math.round(s.rp ?? 0)}）`, `Not unlocked (${rp} RP; you have ${Math.round(s.rp ?? 0)})`), skill: a.id, rp }));
         continue;
       }
       push(a, () => judged(a));
@@ -678,12 +678,12 @@ export function altsOf(s: P1State, plan: Plan, b: Pick<Brief, 'dProfit' | 'vals'
       if (!STAGE_BRANCH[stage].includes(k.branch)) continue;
       const a: PropAct = { k: 'skill', id: k.id };
       const rp = rpCost(k);
-      push(a, () => ({ name: t(`『${k.name}』を開拓する`, `Unlock the ${k.name} panel`), dProfit: 0, long: 0, money: 0, payback: null, ok: false, chosen: false, status: 'locked', note: t(`未解放（研究ポイント ${rp}・手持ち ${Math.round(s.rp ?? 0)}）`, `Not unlocked (${rp} RP; you have ${Math.round(s.rp ?? 0)})`), skill: k.id, rp }));
+      push(a, () => ({ name: t(`『${k.name}』を開拓する`, `Unlock the ${k.name} panel`), dProfit: 0, long: 0, money: 0, payback: null, ok: false, chosen: false, status: 'locked', note: t(`未解放・${rp} RP（手持ち ${Math.round(s.rp ?? 0)}）`, `Not unlocked (${rp} RP; you have ${Math.round(s.rp ?? 0)})`), skill: k.id, rp }));
     }
   // 段 UI9b（追加 1）：本当に候補が 1 つしか無いときは「このまま（何もしない）」の行を比較に置く（課題を放置したときの損）
   if (out.length === 1) {
     const x = b.issue;
-    out.push({ name: t('このまま（何もしない）', 'Do nothing'), dProfit: 0, long: 0, money: 0, payback: null, ok: false, chosen: false, status: 'keep', note: x ? (x.grow ? t(`この種類の手はこれだけ。${x.loss}`, `The only move of its kind. ${x.loss}`) : t(`この種類の手はこれだけ。課題は残り、${x.loss}`, `The only move of its kind. The issue stays: ${x.loss}`)) : t('この種類の手はこれだけ', 'The only move of its kind') });
+    out.push({ name: t('このまま', 'Do nothing'), dProfit: 0, long: 0, money: 0, payback: null, ok: false, chosen: false, status: 'keep', note: x ? (x.grow ? t(`この種類の手はこれだけ。${x.loss}`, `The only move of its kind. ${x.loss}`) : t(`この種類の手はこれだけ。課題は残り、${x.loss}`, `The only move of its kind. The issue stays: ${x.loss}`)) : t('この種類の手はこれだけ', 'The only move of its kind') });
   }
   // 並び：本案 → 効果が薄い（見込みの大きい順）→ 予算不足 → 実施中・提出済み → 未解放 → 見送り → このまま
   const rank: Record<AltStatus, number> = { pick: 0, even: 1, costly: 1, weak: 1, money: 2, busy: 3, locked: 4, no: 5, keep: 6 };
@@ -694,27 +694,27 @@ const ADS_OF = () => ADS;
 /** 流れの段に効くパネルの枝（研究で開拓できる手の候補） */
 const STAGE_BRANCH: Record<Stage, string[]> = { buy: ['buy'], craft: ['craft'], haul: ['logi'], sell: ['shop'] };
 /** 段 UI9b：代替案が本案だけのときの 1 行（本当に候補が 1 つしか無いときだけ） */
-export const altOnly = () => t('この種類の手はこれだけ：「このまま」と比べる', 'The only move of its kind: compared with doing nothing');
+export const altOnly = () => t('同じ種類の手はこれだけ。「このまま」と比べる', 'The only move of its kind: compared with doing nothing');
 
 /** 段 UI9：リスクの種類ごとの対策（下振れのとき、いまの仕組みでできること） */
 export function counterOf(k: Risk['kind']): string {
   switch (k) {
     case 'read':
-      return t('翌月の月次報告で見込みと実績を比べる。下振れなら、人は持ち場を戻し、棚は並べ替える', 'Compare forecast with actuals in next month’s report; on a shortfall, move people back and re-shelve');
+      return t('来月の報告で見込みと比べ、下振れなら人と棚を戻す', 'Check next month’s report; on a shortfall, move people and shelves back');
     case 'ad':
-      return t('宣伝は期間限定。効き目が費用を下回れば次の宣伝は出さない', 'The ad is time-limited; if lift falls short of cost, don’t renew');
+      return t('効き目が費用より小さければ、次の宣伝は出さない', 'The ad is time-limited; if lift falls short of cost, don’t renew');
     case 'stock':
-      return t('売れ残りは売りさばき（セール）か、いまの素材で別の品を作って減らす', 'Clear unsold stock with a sale or craft another item from the materials');
+      return t('売れ残りはセールか、別の品を作って減らす', 'Clear unsold stock with a sale or by crafting something else');
     case 'ops':
-      return t('製造と販売の連動（主力の切り替え）は、いつでも工房の画面から戻せる', 'The crafting/selling switch can be undone any time from the workshop');
+      return t('主力の切り替えは、工房の画面でいつでも戻せる', 'The main-product switch can be undone any time in the workshop');
     case 'dept':
-      return t('依頼先の部門が動けないときは、その行だけ見送って残りを実行する', 'If the other division can’t act, drop that line and run the rest');
+      return t('依頼先が動けなければ、その行だけ見送る', 'If the other division can’t act, drop just that line');
     case 'flow':
-      return t('次のボトルネックは、翌月の課題の一覧に出る。次の提案で解く', 'The next bottleneck appears in next month’s issues; the next proposal addresses it');
+      return t('次のボトルネックは来月の課題に出る。次の提案で解く', 'The next bottleneck appears in next month’s issues; the next proposal addresses it');
     case 'budget':
-      return t('予算の上限を超えるぶんは会社の資金から。経営会議で予算を見直す', 'The excess comes from company funds; revisit the budget at the board meeting');
+      return t('予算を超えたぶんは会社の資金から。経営会議で見直す', 'The excess comes from company funds; revisit the budget at the board meeting');
     case 'cash':
-      return t('承認後の資金がひと月の固定費を下回るなら、高い手から順に見送る', 'If funds fall below a month of fixed costs, drop the costliest lines first');
+      return t('資金がひと月の固定費を下回るなら、高い手から見送る', 'If funds fall below a month of fixed costs, drop the costliest lines first');
   }
 }
 
@@ -734,7 +734,7 @@ export function timelineOf(b: Pick<Brief, 'cost' | 'asks'>): Milestone[] {
     out.push({ day: it.days ?? 0, label: kind === 'ad' ? t(`${it.label}：${it.days} 日間の宣伝が終わる`, `${it.label}: ${it.days}-day ad ends`) : kind === 'arrive' ? t(`${it.label}：${it.days} 日目に着任`, `${it.label}: starts on day ${it.days}`) : t(`${it.label}：${it.days} 日目に完成`, `${it.label}: done on day ${it.days}`), kind });
   }
   const lead = leadOf(b);
-  out.push({ day: Math.max(lead, 1), label: lead > 0 ? t(`${lead} 日目から効果が出る（来月の報告で確かめる）`, `Effect from day ${lead} (check next month’s report)`) : t('来月の報告で効果を確かめる', 'Check the effect in next month’s report'), kind: 'effect' });
+  out.push({ day: Math.max(lead, 1), label: lead > 0 ? t(`${lead} 日目から効果が出る`, `Effect from day ${lead} (check next month’s report)`) : t('来月の報告で効果を確かめる', 'Check the effect in next month’s report'), kind: 'effect' });
   return out;
 }
 

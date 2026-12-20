@@ -377,7 +377,8 @@ export function makeTicker(root: HTMLElement, hooks: TickerHooks): Ticker {
       e.stopPropagation();
       closeList();
     });
-    head.append(h('b', '', t(`📰 最近のニュース（${NEWS_LIST} 件まで）`, `📰 Recent news (up to ${NEWS_LIST})`)), x);
+    // 束 R（R2）：見出しは「ニュース」だけ（件数の上限の括弧書きはやめる）
+    head.append(h('b', '', t('📰 ニュース', '📰 News')), x);
     m.append(head, h('ul', 'isl-news-rows'));
     m.style.top = `${Math.round(el.getBoundingClientRect().bottom + 4)}px`;
     listEl = m;

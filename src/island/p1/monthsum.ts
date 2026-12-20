@@ -41,7 +41,9 @@ export interface MonthSum {
   first: boolean;
   rank: RankSum;
   sales: { now: number; prev: number | null; profit: number; preopen: number; profitEx: number };
-  why: { text: string; tone: Tone; go?: MoveGo };
+  why: { text: string; tone: Tone; go?: MoveGo; short: string };
+  /** 束 R（R2）：いちばん上の知らせ 1 行（20 字まで）。順位が動いた月は順位、ほかは理由 */
+  news: { text: string; tone: Tone };
   flow: FlowSum[];
   /** 課題の段（赤く・数字を大きく） */
   jam: Stage;
@@ -54,6 +56,8 @@ export interface MonthSum {
   notes: MonthNote[];
 }
 export interface MonthNote {
+  /** 束 R（R2）：一覧の行の名前（2〜6 字） */
+  label: string;
   text: string;
   tone: Tone;
   /** 押すキーの字と行き先の鍵（画面の側が開く：'surplus'） */
@@ -75,17 +79,17 @@ export const monthNoteHooks: ((s: P1State, r: Report, latest: boolean) => MonthN
   },
   (s, r) => {
     const x = landslideNote(r, s);
-    return x ? { text: x, tone: 'good' } : null;
+    return x ? { label: t('圧勝', 'Landslide'), text: x, tone: 'good' } : null;
   },
   // 余った資金（いちばん新しい報告だけ）と、毎月の割り振りの結果
   (_s, r) => {
     const x = allocLine(r.alloc);
-    return x ? { text: x, tone: 'even' } : null;
+    return x ? { label: t('割り振り', 'Split'), text: x, tone: 'even' } : null;
   },
   (s, _r, latest) => {
     if (!latest || (typeof s.tut === 'number' && s.tut < 99)) return null;
     const x = surplusLine(s, nextMax(s));
-    return x ? { text: x, tone: 'even', key: { label: t('行き先を選ぶ', 'Choose where'), go: 'surplus' } } : null;
+    return x ? { label: t('余った資金', 'Spare funds'), text: x, tone: 'even', key: { label: t('行き先を選ぶ', 'Choose where'), go: 'surplus' } } : null;
   },
 ];
 
@@ -130,29 +134,46 @@ export function rankSum(r: Pick<Report, 'rank' | 'area' | 'revenue'>, prev: Pick
   return { now: r.rank, prev: pv, topX, next, lead, head, tone };
 }
 
-/** ③ 評価と理由の 1 行（上がった・下がったわけを 1 つ。最初の月は開業の費用を除いた評価） */
+/** ③ 評価と理由の 1 行（上がった・下がったわけを 1 つ。最初の月は開業の費用を除いた評価）。short：一覧のいちばん上に出す短い形（20 字まで） */
 export function whyLine(s: P1State, r: Report, prev: Report | null): MonthSum['why'] {
   const pre = Math.round(r.cash?.preopen ?? 0);
   if (!prev) {
     const ex = r.profit + pre;
-    if (pre > 0) return { text: ex >= 0 ? t(`上々のすべり出し！ 開業の費用 ${g(pre)} を除けば +${g(ex)}`, `A good start! Excluding ${g(pre)} of opening costs: +${g(ex)}`) : t(`開業の費用 ${g(pre)} を除いても ${g(ex)}。売り場を増やそう`, `Even excluding ${g(pre)} of opening costs: ${g(ex)}. Add more selling space`), tone: ex >= 0 ? 'good' : 'bad' };
-    return { text: r.profit >= 0 ? t('はじめての月で黒字です！', 'In the black in your first month!') : t('はじめての月は赤字。売り場を増やそう', 'A loss in the first month. Add more selling space'), tone: r.profit >= 0 ? 'good' : 'bad' };
+    if (pre > 0) return ex >= 0 ? { text: t(`上々のすべり出し！ 開業の費用 ${g(pre)} を除けば +${g(ex)}`, `A good start! Excluding ${g(pre)} of opening costs: +${g(ex)}`), short: t('開業の費用を除けば黒字', 'In the black, before opening costs'), tone: 'good' } : { text: t(`開業の費用 ${g(pre)} を除いても ${g(ex)}。売り場を増やそう`, `Even excluding ${g(pre)} of opening costs: ${g(ex)}. Add more selling space`), short: t('売り場を増やそう', 'Add more selling space'), tone: 'bad' };
+    return r.profit >= 0 ? { text: t('はじめての月で黒字です！', 'In the black in your first month!'), short: t('はじめての月で黒字', 'In the black from month one'), tone: 'good' } : { text: t('はじめての月は赤字。売り場を増やそう', 'A loss in the first month. Add more selling space'), short: t('売り場を増やそう', 'Add more selling space'), tone: 'bad' };
   }
   const note = monthNote(s, r);
-  if (note.why) return { text: note.why.text, tone: 'bad', go: note.why.go };
+  if (note.why) {
+    const short = /他社|rival/i.test(note.why.text) ? t('他社が反撃してきた', 'A rival struck back') : /売れた数|Units sold/.test(note.why.text) ? t('売れた数が減った', 'Fewer units sold') : t('作業が止まっていた', 'Work stood still');
+    return { text: note.why.text, short, tone: 'bad', go: note.why.go };
+  }
   const d = r.revenue - prev.revenue;
   const f = r.flow;
   const pf = prev.flow;
   if (d > prev.revenue * 0.03) {
-    if (note.last && note.last.tone === 'good') return { text: note.last.text, tone: 'good' };
-    if (f && pf && f.sold > pf.sold) return { text: t(`売れた数が ${pf.sold} → ${f.sold} 個に増えました`, `Units sold rose from ${pf.sold} to ${f.sold}`), tone: 'good' };
-    return { text: t(`売上が ${g(d)} 増えました`, `Sales up ${g(d)}`), tone: 'good' };
+    if (note.last && note.last.tone === 'good') return { text: note.last.text, short: t('先月の一手が効いた', 'Last month’s move worked'), tone: 'good' };
+    if (f && pf && f.sold > pf.sold) return { text: t(`売れた数が ${pf.sold} → ${f.sold} 個に増えました`, `Units sold rose from ${pf.sold} to ${f.sold}`), short: t('売れた数が増えた', 'More units sold'), tone: 'good' };
+    return { text: t(`売上が ${g(d)} 増えました`, `Sales up ${g(d)}`), short: t('売上が増えた', 'Sales went up'), tone: 'good' };
   }
   if (d < -prev.revenue * 0.03) {
-    if (f && pf && f.sold < pf.sold) return { text: t(`売れた数が ${pf.sold} → ${f.sold} 個に減りました`, `Units sold fell from ${pf.sold} to ${f.sold}`), tone: 'bad' };
-    return { text: t(`売上が ${g(-d)} 減りました`, `Sales down ${g(-d)}`), tone: 'bad' };
+    if (f && pf && f.sold < pf.sold) return { text: t(`売れた数が ${pf.sold} → ${f.sold} 個に減りました`, `Units sold fell from ${pf.sold} to ${f.sold}`), short: t('売れた数が減った', 'Fewer units sold'), tone: 'bad' };
+    return { text: t(`売上が ${g(-d)} 減りました`, `Sales down ${g(-d)}`), short: t('売上が減った', 'Sales went down'), tone: 'bad' };
   }
-  return { text: note.last?.text ?? t('先月とほぼ同じ売上でした', 'Sales about the same as last month'), tone: 'even' };
+  return { text: note.last?.text ?? t('先月とほぼ同じ売上でした', 'Sales about the same as last month'), short: t('先月とほぼ同じ', 'About the same'), tone: 'even' };
+}
+
+/**
+ * 束 R（R2）：いちばん上の知らせ 1 行（20 字まで）。
+ * 順位が動いた・1 位を守った月は順位。下がったわけがある月はわけ。ほかは、1 位との差・理由の短い形
+ */
+export function newsLine(rank: RankSum, why: MonthSum['why']): MonthSum['news'] {
+  if (rank.prev != null && rank.now < rank.prev) return { text: t(`${rank.now} 位に上がった`, `Up to #${rank.now}`), tone: 'good' };
+  if (rank.prev != null && rank.now > rank.prev) return { text: t(`${rank.now} 位に下がった`, `Down to #${rank.now}`), tone: 'bad' };
+  if (why.tone === 'bad') return { text: why.short, tone: 'bad' };
+  if (rank.now === 1 && rank.prev === 1) return { text: t('1 位を守った', 'Held #1'), tone: 'good' };
+  if (rank.topX && rank.topX.from != null && rank.topX.to < rank.topX.from - 0.05) return { text: t('1 位との差が縮んだ', 'Closing on #1'), tone: 'good' };
+  if (rank.topX && rank.topX.from != null && rank.topX.to > rank.topX.from + 0.05) return { text: t('1 位との差が開いた', '#1 pulled away'), tone: 'bad' };
+  return { text: why.short, tone: why.tone };
 }
 
 /** ④ 流れの 4 段（単位は商品の数。能力はいちばん新しい報告だけ） */
@@ -192,11 +213,14 @@ export function monthSum(s: P1State, r: Report, prev: Report | null, jam: Stage)
   const gl = r.goal;
   const present = !gl || gl.present;
   const done = streak >= TOP_STREAK && present;
+  const rank = rankSum(r, prev);
+  const why = whyLine(s, r, prev);
   return {
     first: !prev,
-    rank: rankSum(r, prev),
+    rank,
     sales: { now: r.revenue, prev: prev?.revenue ?? null, profit: r.profit, preopen: pre, profitEx: r.profit + pre },
-    why: whyLine(s, r, prev),
+    why,
+    news: newsLine(rank, why),
     flow: flowSum(s, r, latest),
     jam,
     did: [...handDid(r), ...didLines(s, r, 3)], // 束 Q（W3C）：任せた人の 1 行を先頭に

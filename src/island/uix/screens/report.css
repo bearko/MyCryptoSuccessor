@@ -1138,102 +1138,127 @@ html.is-uxc .uxs-flow-col:not(.is-bn) .uxs-flow-bar i {
   opacity: 0.55;
 }
 
-/* 束 Q（W2C）：1 枚の報告（pageOne）。角丸なし・日本語は 1rem 以上・グラフは縦棒 */
+/*
+ * 束 Q（W2C）→ 束 R（R2）：1 枚の報告（pageOne）＝一覧の窓。上に 3 つの数字（順位・売上・利益）と知らせ 1 行、その下に行（uix/win.ts の uxRow）。
+ * 行を押すと説明の窓（uxInfo）。角丸なし・日本語は 1rem 以上・グラフは縦棒
+ */
 html.is-uxc .uxs-one .ux-rl {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
-html.is-uxc .uxs-one-rank {
+/* 説明の窓（下から・画面の半分まで）を開いているあいだ：選んだ行を窓の上まで送れるよう、紙の下に余白 */
+html.is-uxc .uxs-rp-deptp.is-info,
+html.is-uxc .uxs-one.is-info {
+  padding-bottom: 52vh;
+  padding-bottom: 52dvh;
+}
+/* 3 つの数字：左に順位の札（墨の面）・右に売上と利益 */
+html.is-uxc .uxs-one-top {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 10px;
-  padding: 6px 8px;
-  background: var(--ux-ink);
-  color: var(--ux-paper);
-}
-html.is-uxc .uxs-one-rank .ux-t-ink2 {
-  color: #d9d1b4;
 }
 html.is-uxc .uxs-one-rk {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-width: 72px;
+  padding: 6px 6px 10px;
+  background: var(--ux-ink);
+  color: var(--ux-paper);
+  font-size: 1rem;
+  line-height: 1.2;
+}
+html.is-uxc .uxs-one-rkl {
+  display: flex;
   align-items: baseline;
   gap: 2px;
-  flex: none;
-  font-size: 1rem;
 }
 html.is-uxc .uxs-one-rkn {
   font-size: var(--ux-n3);
+  line-height: 1;
   color: var(--ux-amber);
 }
-html.is-uxc .uxs-one-rkt {
-  display: flex;
-  flex-direction: column;
+html.is-uxc .uxs-one-top.is-rk-good .uxs-one-rk {
+  box-shadow: inset 0 -6px 0 0 #14804c;
+}
+html.is-uxc .uxs-one-top.is-rk-bad .uxs-one-rk {
+  box-shadow: inset 0 -6px 0 0 #ff5964;
+}
+html.is-uxc .uxs-one-mv {
+  display: inline-flex;
+  align-items: center;
   gap: 2px;
-  font-size: 1rem;
-  line-height: 1.4;
 }
-html.is-uxc .uxs-one-rank.is-good {
-  box-shadow: inset 6px 0 0 0 #14804c;
+html.is-uxc .uxs-one-mv .ux-num {
+  font-size: var(--ux-n15);
 }
-html.is-uxc .uxs-one-rank.is-bad {
-  box-shadow: inset 6px 0 0 0 #ff5964;
-}
-html.is-uxc .uxs-one-sales {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px;
-}
-html.is-uxc .uxs-one-sales > .uxs-one-mini {
-  margin-left: auto;
-}
+html.is-uxc .uxs-one-mv.is-up .ux-num { color: #7fe0a4; }
+html.is-uxc .uxs-one-mv.is-down .ux-num { color: #ff8b93; }
 html.is-uxc .uxs-one-money {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: auto 1fr;
   white-space: nowrap;
   align-items: center;
-  gap: 2px 8px;
+  gap: 10px 8px;
   font-size: 1rem;
   min-width: 0;
 }
-html.is-uxc .uxs-one-pf {
+html.is-uxc .uxs-one-money .uxs-rp-total {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
+  gap: 6px 6px;
+  min-width: 0;
+}
+html.is-uxc .uxs-one-odo {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
+  white-space: nowrap;
+}
+html.is-uxc .uxs-one-pct {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+html.is-uxc .uxs-one-pct .ux-num {
+  font-size: var(--ux-n15);
+}
+html.is-uxc .uxs-one-pct.is-good { color: #14804c; }
+html.is-uxc .uxs-one-pct.is-bad { color: #9c2238; }
+html.is-uxc .uxs-one-pf {
   font-size: 1rem;
 }
 html.is-uxc .uxs-one-pf.is-good { color: #14804c; }
 html.is-uxc .uxs-one-pf.is-bad { color: #9c2238; }
-html.is-uxc .uxs-one-mini {
-  height: 96px;
-  gap: 10px;
-  flex: none;
+html.is-uxc.is-cvd .uxs-one-pf.is-good,
+html.is-uxc.is-cvd .uxs-one-pct.is-good { color: #14568a; }
+html.is-uxc.is-cvd .uxs-one-pf.is-bad,
+html.is-uxc.is-cvd .uxs-one-pct.is-bad { color: #8a4408; }
+
+/* 知らせの行：左の帯の色（＋絵）で良い・悪いを示す */
+html.is-uxc .uxs-one .uxs-one-news .uxs-one-row.is-good {
+  box-shadow: inset 6px 0 0 0 #14804c, inset 0 0 0 2px var(--ux-ink), inset 0 -5px 0 0 #d8cfae;
 }
-html.is-uxc .uxs-one-mini .uxs-mini-bar {
-  width: 32px;
+html.is-uxc .uxs-one .uxs-one-news .uxs-one-row.is-bad {
+  box-shadow: inset 6px 0 0 0 #9c2238, inset 0 0 0 2px var(--ux-ink), inset 0 -5px 0 0 #d8cfae;
 }
-html.is-uxc .uxs-one-why {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 6px 8px;
-  font-size: 1rem;
-  line-height: 1.5;
-  box-shadow: inset 4px 0 0 0 #7f8bb8;
+html.is-uxc.is-cvd .uxs-one .uxs-one-news .uxs-one-row.is-good {
+  box-shadow: inset 6px 0 0 0 #14568a, inset 0 0 0 2px var(--ux-ink), inset 0 -5px 0 0 #d8cfae;
 }
-html.is-uxc .uxs-one-why.is-good { box-shadow: inset 4px 0 0 0 #14804c; }
-html.is-uxc .uxs-one-why.is-bad { box-shadow: inset 4px 0 0 0 #9c2238; }
-html.is-uxc.is-cvd .uxs-one-why.is-good { box-shadow: inset 4px 0 0 0 #14568a; }
-html.is-uxc.is-cvd .uxs-one-why.is-bad { box-shadow: inset 4px 0 0 0 #8a4408; }
-html.is-uxc .uxs-one-h {
-  display: block;
-  font-size: 1rem;
-  font-weight: 700;
-  margin-bottom: 2px;
+html.is-uxc.is-cvd .uxs-one .uxs-one-news .uxs-one-row.is-bad {
+  box-shadow: inset 6px 0 0 0 #8a4408, inset 0 0 0 2px var(--ux-ink), inset 0 -5px 0 0 #d8cfae;
 }
+
+/* 説明の窓の中の値（日本語の値は日本語の書体で） */
+html.is-uxc .uxs-one-jv {
+  color: var(--ux-paper);
+}
+/* 流れの 4 段（説明の窓の中＝暗い面）：能力（枠）と実績（水位）。課題の段は赤い枠 */
 html.is-uxc .uxs-one-flow {
   display: flex;
   gap: 6px;
@@ -1246,19 +1271,19 @@ html.is-uxc .uxs-one-col {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 2px;
+  padding: 4px 2px;
 }
 html.is-uxc .uxs-one-col.is-jam {
-  box-shadow: inset 0 0 0 2px #9c2238;
+  box-shadow: inset 0 0 0 2px #ff5964;
 }
 html.is-uxc.is-cvd .uxs-one-col.is-jam {
-  box-shadow: inset 0 0 0 2px #8a4408;
+  box-shadow: inset 0 0 0 2px #ffa64d;
 }
 html.is-uxc .uxs-one-bar {
   position: relative;
   width: 36px;
-  height: 64px;
-  border-bottom: 2px solid var(--ux-ink);
+  height: 72px;
+  border-bottom: 2px solid var(--ux-paper);
 }
 html.is-uxc .uxs-one-cap,
 html.is-uxc .uxs-one-lvl {
@@ -1267,12 +1292,9 @@ html.is-uxc .uxs-one-lvl {
   right: 0;
   bottom: 0;
   height: var(--h);
-  transform: scaleY(0);
-  transform-origin: 50% 100%;
-  transition: transform 420ms steps(7, end);
 }
 html.is-uxc .uxs-one-cap {
-  box-shadow: inset 0 0 0 2px var(--ux-ink);
+  box-shadow: inset 0 0 0 2px var(--ux-k5);
 }
 html.is-uxc .uxs-one-lvl {
   left: 4px;
@@ -1280,70 +1302,39 @@ html.is-uxc .uxs-one-lvl {
   background: #7f8bb8;
 }
 html.is-uxc .uxs-one-col.is-jam .uxs-one-lvl {
-  background: #9c2238;
+  background: #ff5964;
 }
 html.is-uxc.is-cvd .uxs-one-col.is-jam .uxs-one-lvl {
-  background: #8a4408;
-}
-html.is-uxc .is-grown .uxs-one-cap,
-html.is-uxc .is-grown .uxs-one-lvl {
-  transform: scaleY(1);
+  background: #ffa64d;
 }
 html.is-uxc .uxs-one-nbox {
   display: block;
-  min-height: 1.6em;
-  line-height: 1.6em;
+  line-height: 1.4;
 }
 html.is-uxc .uxs-one-n {
-  font-size: var(--ux-n2);
-  line-height: 1.2;
-  color: #9c2238;
+  font-size: var(--ux-n15);
+  color: var(--ux-paper);
 }
-html.is-uxc .uxs-one-why > b {
-  flex: 1 1 10em;
+html.is-uxc .uxs-one-col.is-jam .uxs-one-n {
+  color: #ff8b93;
 }
 html.is-uxc .uxs-one-sn {
   font-size: 1rem;
   white-space: nowrap;
-}
-html.is-uxc .uxs-one-did p {
-  margin: 0 0 2px;
-  font-size: 1rem;
-  line-height: 1.5;
-}
-html.is-uxc .uxs-one-next {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-html.is-uxc .uxs-one-next .uxs-one-h {
-  flex-basis: 100%;
-}
-html.is-uxc .uxs-one-nt {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 12em;
-  font-size: 1rem;
-  line-height: 1.4;
-}
-html.is-uxc .uxs-one-goal {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 1rem;
+  color: var(--ux-paper);
 }
 html.is-uxc .uxs-rp-next.is-plan {
   min-width: 10em;
 }
-@media (prefers-reduced-motion: reduce) {
-  html.is-uxc .uxs-one-cap,
-  html.is-uxc .uxs-one-lvl {
-    transition: none;
-  }
+/* 各部の報告の窓：続きの文（復興・展示館）を 1 件ずつ */
+html.is-uxc .uxs-rp-more p {
+  margin: 0;
+  padding: 4px 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ux-k5);
 }
-html.is-uxc.is-calm .uxs-one-cap,
-html.is-uxc.is-calm .uxs-one-lvl {
-  transition: none;
+/* SCM の枚：いちばんの案の名前の下に、見込みと費用を 1 行で */
+html.is-uxc .uxs-rp-hint > .ux-t-ink2 {
+  display: block;
 }

@@ -15,7 +15,6 @@ import { sectorDef } from './company';
 import { chiefOf } from './digmeet';
 import { crowned } from './land';
 import type { P1State } from './model';
-import { TONE_TEXT, toneOf } from './persona';
 import type { TrophyDef } from './trophy';
 import { heroIcon, heroName } from './ui';
 import { lineOf } from './voice';
@@ -82,8 +81,8 @@ export function hireLine(hero: number, salt: number): string {
   const x = lineOf(hero, 'greet', salt);
   // 英語の声（W5E）は字が多いので 56 字まで
   if (x && [...x].length <= (/[A-Za-z]/.test(x) ? 56 : 40)) return x;
-  const tone = TONE_TEXT[toneOf(hero)];
-  return tone.pre() + t('今日からよろしく！', 'glad to be on board!');
+  // 束 R：言い出し（「数字を見ますと、」など）はカードの課題の頭なので付けない。だれでも丁寧語のあいさつ
+  return t('社長、本日からよろしくお願いします！', 'Chief, glad to be on board!');
 }
 /**
  * 雇った：その月のはじめての採用なら、立ち絵（いまの 2 倍）と本人のひと言の札（3.2 秒・押せば閉じる・止めない）。
@@ -107,11 +106,11 @@ export function cheerHire(hero: number): boolean {
 
 /** 部門が開いて「できるようになること」（2 行） */
 export const DEPT_CAN: Partial<Record<DeptId, () => [string, string]>> = {
-  sales: () => [t('他店との[[交渉]]と、新しい[[販路]]', '[[Deals]] with rival stores and new [[channels]]'), t('部長に[[提案]]を任せられる', 'Leave [[proposals]] to the head')],
-  accounting: () => [t('[[決算書]]で、もうけの中身が見える', 'See profits in the [[statements]]'), t('[[税]]と[[節税]]の手が打てる', 'Manage [[tax]] and [[savings]]')],
-  general: () => [t('[[職場の環境]]を整えられる', 'Improve the [[workplace]]'), t('[[福利厚生]]で人が辞めにくい', '[[Benefits]] keep people longer')],
+  sales: () => [t('他店との交渉と新しい[[販路]]', 'Deals with rivals and new [[channels]]'), t('部長に[[提案]]を任せる', 'Leave [[proposals]] to the head')],
+  accounting: () => [t('[[決算書]]でもうけの中身を見る', 'See profits in the [[statements]]'), t('[[税]]と節税の手を打つ', 'Manage [[tax]] and savings')],
+  general: () => [t('[[職場の環境]]を整える', 'Improve the [[workplace]]'), t('[[福利厚生]]で人が辞めにくい', '[[Benefits]] keep people longer')],
   support: () => [t('お客さんの[[問い合わせ]]に答える', 'Answer customer [[inquiries]]'), t('[[顧客満足度]]で炎上を防ぐ', 'Prevent backlash with [[satisfaction]]')],
-  legal: () => [t('[[契約]]と[[特許]]で守りを固める', 'Secure [[contracts]] and [[patents]]'), t('[[M&A]]と[[争い]]に手が打てる', 'Handle [[M&A]] and [[disputes]]')],
+  legal: () => [t('[[契約]]と特許で守りを固める', 'Secure [[contracts]] and patents'), t('[[M&A]]と争いに手を打つ', 'Handle [[M&A]] and disputes')],
 };
 /** 新しい部門が開いた：部門の色の札・できるようになること 2 行・主のキー「開く」（その部門の画面へ）。返り値：札を出す（呼ぶ側の今の帯は出さない） */
 export function cheerDept(d: DeptId): boolean {

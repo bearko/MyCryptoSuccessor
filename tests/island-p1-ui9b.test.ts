@@ -278,8 +278,10 @@ describe('追加 2：サマリー文の声の層（意味 → 型 → 語り口�
       expect(text).toContain('看板の設置');
       expect(plen(text)).toBeLessThanOrEqual(SUMMARY_MAX);
       expect(text.endsWith(sp.ask)).toBe(true);
-      if (reg === 'tosa') expect(text).toMatch(/ぜよ|じゃき/);
-      if (reg === 'assert') expect(text).toMatch(/である|せよ|伸ばせ|攻めよ/);
+      // 束 R：ヒーローは丁寧語のまま、型の色を最後の文に 1 か所（言い切り・命令形にしない）
+      if (reg === 'tosa') expect(sp.ask).toMatch(/ですき|ますき|ましょうや/);
+      if (reg === 'assert') expect(sp.ask).toMatch(/ですぞ|ますぞ|ましょうぞ/);
+      if (hero != null) expect(`${sp.now}${sp.cause}${sp.ask}`.replace(/^[^、]*。(?=社長、)/, '')).not.toMatch(/である。|せよ。|伸ばせ。|攻めよ。|だ。/);
       if (reg === 'genki') expect(text).toMatch(/！/);
       if (reg === 'polite') expect(text).toMatch(/ます。|です。/);
       expect(text).not.toMatch(/推奨/);
@@ -341,7 +343,7 @@ describe('追加 2：サマリー文の声の層（意味 → 型 → 語り口�
     }
     expect(n).toBeGreaterThan(3);
   }, 180000);
-  it('口ぐせは文頭だけ・呼びかけは社長への言葉だけ・archaic の語尾', async () => {
+  it('口ぐせは文頭だけ・呼びかけは「社長」だけ・archaic の語尾', async () => {
     await loadVoice();
     // 1006 ピタゴラス（呼びかけ「あなた」）→ 「社長」。5001 織田信長の口ぐせは文頭、文の途中には無い
     expect(spokenText(speakCore(core, 1006, 1))).toMatch(/^(.*。)?社長、/);
@@ -356,7 +358,8 @@ describe('追加 2：サマリー文の声の層（意味 → 型 → 語り口�
     // archaic：「になってござる」は使わない
     const ar = spokenText(speakCore(core, 4025, 0));
     expect(ar).not.toMatch(/になってござる/);
-    expect(ar).toMatch(/おりまする|でござる|心得まする/);
+    // 束 R：丁寧語のまま、最後の文に「〜でございます」「〜ましょうぞ」の色
+    expect(ar).toMatch(/でございます|にございます|ましょうぞ/);
     // 承認の文は 3 通りを月で回す（同じ型・同じ声で、少なくとも 2 通り）
     const asks = new Set([0, 1, 2].map((salt) => speakCore({ ...core, ask: { ...core.ask, big: false } }, 1005, salt, 'steady').ask));
     expect(asks.size).toBeGreaterThanOrEqual(2);

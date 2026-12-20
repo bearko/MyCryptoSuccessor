@@ -813,7 +813,7 @@ describe('案内の文の誤り（所見 R1 の付録）', () => {
     expect(ST).toContain("t('候補のなかで調達がいちばん得意', 'Best buyer here')");
     expect(ST).not.toContain("t('いちばん向いている', 'Best at')");
     const TUT = readFileSync(new URL('../src/island/p1/tut.ts', import.meta.url), 'utf8');
-    expect(TUT).toContain('候補のなかで[[調達]]がいちばん得意なヒーロー');
+    expect(TUT).toContain('[[調達]]のいちばん得意な人');
   });
 });
 

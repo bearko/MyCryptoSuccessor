@@ -21,7 +21,7 @@ const ledger = (): HTMLElement => {
 const CAPITAL_WORD: Record<string, () => string> = {
   e1: () => t('都へ行くがか。あそこは名前だけで売るようになって、町との行き来が細ったがよ。', 'Off to the capital? It took to selling on its name alone, and its ties to the towns wore thin.'),
   e2: () => t('都は、名ばかりで売るようになった。町とのえにしが細り、半ば霧の中じゃ。', 'The capital sells on its name now. Its bonds with the towns grew thin; it is half in the mist.'),
-  e3: () => t('都の灯は、年ごとに減っています。名前だけで売るようになり、町との行き来が細ったのです。', 'The capital’s lights dim each year. It sold on its name alone, and its ties to the towns wore thin.'),
+  e3: () => t('都の灯は年ごとに減っています。名前だけで売るようになり、町との行き来が細ったのです。', 'The capital’s lights dim each year. It sold on its name alone, and its ties to the towns wore thin.'),
 };
 
 export const CH4: StoryScene[] = [
@@ -37,7 +37,7 @@ export const CH4: StoryScene[] = [
     },
     pages: () => [
       mine(t('ここは、裂けたあとに人が集まった丘。……静かな町だね。', 'This is the hill where people gathered after the rift. …A quiet town.'), 'smile'),
-      mine(t('この町では[[復刻品]]が[[骨董]]として高く売れるの。他社の店は[[買収]]もできるよ。', 'Here [[revivals]] sell high as [[antiques]]. Rival shops can even be [[acquired]].')),
+      mine(t('この町では復刻品が[[骨董]]として高く売れるの。他社の店は買収もできるよ。', 'Here revivals sell high as [[antiques]]. Rival shops can even be acquired.')),
     ],
   },
   {
@@ -75,7 +75,7 @@ export const CH4: StoryScene[] = [
       const sec = s.sector ?? 'e1';
       return [
         chief(sec, (CAPITAL_WORD[sec] ?? CAPITAL_WORD.e1)()),
-        officer(t('切れた相手は霧の向こう。帳面の見立てでは、次の揺れで裂け目がもう一度開きまする。', 'What is cut off sinks into the mist. By the ledgers, the next quake reopens the rift.')),
+        officer(t('切れた相手は霧の向こう。帳面の見立てでは、次の揺れで裂け目がまた開きまする。', 'What is cut off sinks into the mist. By the ledgers, the next quake reopens the rift.')),
         mine(t('行かなきゃ、都ごと消える。でも進めば 4 回目、いちばん大きいのが来る。', 'If we don’t go, the capital vanishes. If we do, the fourth quake comes — the biggest.'), 'face', { stop: true }),
         mine(t('……掘るの、やめようか。答えなんて、もういいよ。', '…Should we stop digging? I don’t need answers anymore.'), 'teary'),
       ];

@@ -21,7 +21,6 @@ export interface NextLineView {
   toggle: () => void;
 }
 
-const BOOKED = () => t('（予約ずみ）', ' (booked)');
 const MARK: Record<NextItem['st'], string> = { done: '✓', booked: '◔', todo: '·' };
 
 export function nextLineEl(v: NextLineView): HTMLElement {
@@ -44,7 +43,7 @@ export function nextLineEl(v: NextLineView): HTMLElement {
   if (v.welcome) row.append(el('p.isl-nextline-hello', v.welcome));
   if (v.open && v.items.length) {
     const list = el('ul.isl-nextline-items');
-    for (const x of v.items) list.append(el(`li.is-${x.st}`, el('span', MARK[x.st]), x.st === 'booked' ? x.label + BOOKED() : x.label));
+    for (const x of v.items) list.append(el(`li.is-${x.st}`, el('span', MARK[x.st]), x.label));
     row.append(list);
   }
   return row;
