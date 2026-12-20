@@ -146,63 +146,17 @@ html.is-uxc #isl-ui .uxc-pick-lead {
   line-height: 1.5;
 }
 
-/* ---------- エクステのカード（今の extCard。板の形は workshop.css の .uxs-cmp-grid）：選んだ形・印・「決定」の札 */
+/* ---------- 束 R（R9a・所見 W5Q3-02）：作る物・棚に並べる物は一覧の行（win.ts の uxRow）。くわしい数字は行を押した説明の窓 */
 html.is-uxc #isl-ui .uxc-ext-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 8px;
-  align-items: start;
+  gap: 4px;
 }
 html.is-uxc #isl-ui .uxc-ext-grid > p,
 html.is-uxc #isl-ui .uxc-ext-grid > .uxp-empty {
-  grid-column: 1 / -1;
   margin: 0;
 }
-html.is-uxc #isl-ui .uxc-ext-grid .isl-ext-card.uxc-ext-card {
-  position: relative;
-  width: 100%;
-}
-html.is-uxc #isl-ui .uxc-ext-grid .isl-ext-card.is-sel {
-  background: #2b3050;
-  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 0 0 0 4px var(--ux-amber), inset 6px 6px 0 0 var(--ux-k3);
-}
-html.is-uxc #isl-ui .uxc-ext-grid .isl-ext-card.is-pick {
+html.is-uxc #isl-ui .uxc-ext-grid > .is-pick {
   animation: uxp-pick 220ms steps(4, end) 1;
-}
-html.is-uxc #isl-ui .uxc-ext-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-html.is-uxc #isl-ui .uxc-ext-grid .isl-ext-no {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 1rem;
-  color: var(--ux-bad);
-}
-html.is-uxc #isl-ui .uxc-ext-grid .isl-ext-gain {
-  font-size: 1rem;
-  color: var(--ux-amber-hi);
-}
-html.is-uxc #isl-ui .uxc-ext-grid .isl-ext-gain :is(b, small) {
-  font-size: 1rem;
-}
-/* ランクアップの行（キー ＋ 一言） */
-html.is-uxc #isl-ui .uxc-rankup {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
-html.is-uxc #isl-ui .uxc-rankup-note {
-  flex: 1 1 8rem;
-  color: var(--ux-k5);
-  line-height: 1.4;
-}
-html.is-uxc #isl-ui .uxc-rankup.is-why .uxc-rankup-note {
-  color: var(--ux-amber-hi);
 }
 /* 並びの切り替えと絞り込み */
 html.is-uxc #isl-ui .uxc-make-bar {

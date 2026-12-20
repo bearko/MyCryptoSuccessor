@@ -339,6 +339,35 @@ export function extCard(s: P1State, x: Sku, o: { worker?: number | null; on?: bo
   return card;
 }
 
+/**
+ * 束 R（R9a・所見 W5Q3-02）：作る物・棚に並べる物を選ぶ一覧の 1 行と説明の窓の中身（extCard と同じ計算）。
+ * 一覧の行は 見込利益／月 1 つ。説明の窓は 数字の表 5 行（見込利益・売れる見込み・粗利・作れる数・取扱企業）と、作れない理由・復刻の独占の 1 文
+ */
+export function extView(s: P1State, x: Sku, worker: number | null = null) {
+  const [k, r] = skuParts(x);
+  const m = monthOutlook(s, x);
+  const lots = lotsFromStock(s, x);
+  const batch = batchOf(x, s);
+  const sellers = s.rivals.filter((v) => (v.sells[k] ?? 0) > 0).length;
+  const sat = saturated(s, k);
+  const err = craftCheck(s, x, worker);
+  const notes: string[] = [];
+  if (err === 'tech') notes.push(techNeed(k, s) ?? '');
+  if (r === 'U' && err === 'skill') notes.push(t(`製造の適性 ${relicMinCraft(k)} 以上が要る`, `Needs aptitude ${relicMinCraft(k)}+`));
+  if (PRODUCT[k]?.relic) {
+    const left = monopolyLeft(s, k);
+    if (left > 0) notes.push(t(`復刻品。独占 あと ${left} か月`, `Revival. Monopoly ${left} mo left`));
+  }
+  const facts: [string, string][] = [
+    [t('見込利益', 'Est. profit'), t(`${money(m.profit)}／月`, `${money(m.profit)} / mo`)],
+    [t('売れる見込み', 'Est. sales'), t(`${m.sell} 個／月`, `${m.sell} / mo`)],
+    [t('粗利', 'Margin'), t(`${money(m.margin)}／個`, `${money(m.margin)} / pc`)],
+    [t('作れる数', 'Can make'), t(`${lots * batch} 個`, `${lots * batch}`)],
+    [t('取扱企業', 'Sellers'), sellers ? (sat ? t(`${sellers} 社（足りている）`, `${sellers} (supplied)`) : t(`${sellers} 社`, `${sellers}`)) : t('なし', 'None')],
+  ];
+  return { profit: m.profit, lots, noMats: lots <= 0, locked: err === 'tech', notes: notes.filter(Boolean), facts, price: skuPrice(x) };
+}
+
 /** 新商品の認知の小さな棒（「認知 30%」）。並べて日がたつ・宣伝すると育つ */
 export function knownBar(v: number): HTMLElement {
   const e = h('div', `isl-known ${v < 0.6 ? 'is-low' : ''}`);

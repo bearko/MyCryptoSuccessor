@@ -487,3 +487,9 @@ html.is-uxc #isl-ui .uxt-lever--s .ux-lever-grip {
   bottom: 4px;
   height: 4px;
 }
+
+/* 束 R（R9a）：部長がいないときの主のキー「部長を決める」 */
+html.is-uxc #isl-ui .uxt-pickhead {
+  display: grid;
+  padding-top: 8px;
+}
