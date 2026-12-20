@@ -137,7 +137,7 @@ describe('Uncommon に着いた日', () => {
     expect(a.pages.filter((p) => p.kind === 'research')).toHaveLength(1);
     expect(a.pages.filter((p) => p.kind === 'topic')).toHaveLength(1);
   });
-  it('部門の紹介は、到着の案内の日には出ず、1 日に 1 つずつ（下の帯の説明 → 経理と総務 → 次の日にカスタマーサポート）', () => {
+  it('部門の紹介は、到着の案内の日には出ず、1 日に 1 つずつ（下の帯の説明 → 経理と総務 → 次の日にカスタマーサポート）。束 Q（W7F）：Uncommon では締めに合わせて（経理と総務は 1 回目の締めのあと・CS は 2 回目・方針の枠は最初の四半期）', () => {
     const s = arrivedU();
     // 到着の案内がまだ（needsIntro）・災害の演出がまだのあいだは出さない
     expect(deptTalkNext(s, freeUi(), { intro: true, reset: false })).toBeNull();
@@ -154,16 +154,23 @@ describe('Uncommon に着いた日', () => {
     s.flags.talkDay = s.day;
     expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBeNull();
     s.day++;
+    // 束 Q（W7F）：着いた月（締めの前）は、経理と総務の紹介を出さない
+    expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBeNull();
+    s.reports.push({} as P1State['reports'][number]);
     expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBe('acct');
     s.flags.acctTalk = true;
     s.flags.talkDay = s.day;
     expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBeNull();
     s.day++;
+    expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBeNull(); // CS は 2 回目の締めのあと
+    s.reports.push({} as P1State['reports'][number]);
     expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBe('cs');
     s.flags.csTalk = true;
     s.flags.talkDay = s.day;
-    // 段 K2：その次の日に「全社方針の枠 +1」（Uncommon への進出の特典）が受け取れる、の一言
+    // 段 K2：「全社方針の枠 +1」（Uncommon への進出の特典）が受け取れる、の一言。束 Q（W7F）：最初の四半期の締めのあと
     s.day++;
+    expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBeNull();
+    s.reports.push({} as P1State['reports'][number]);
     expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBe('polSlot');
     s.flags.polSlotTalk = true;
     s.flags.talkDay = s.day;
@@ -211,6 +218,7 @@ describe('会話を待たせる（月次報告・カード・画面）', () => {
     expect(deptTalkNext(s, { ...freeUi(), card: true, modal: true }, { intro: false, reset: false })).toBeNull();
     expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBe('foot');
     s.flags.footTalk = true;
+    s.reports.push({} as P1State['reports'][number]); // 束 Q（W7F）：経理と総務は 1 回目の締めのあと
     expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBe('acct');
   });
 });

@@ -108,6 +108,9 @@ describe('全社方針の枠：ランクアップの特別なパネル（無償�
     Object.assign(s.flags, { footTalk: true, legalTalk: true, salesTalk: true, budgetTalk: true, acctTalk: true, csTalk: true, polKnowTalk: true });
     expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBeNull();
     s.tier = 'U';
+    // 束 Q（W7F）：Uncommon の町では、最初の四半期の締めのあと（着いた日に部門の紹介が重ならない）
+    expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBeNull();
+    for (let k = 0; k < 3; k++) s.reports.push({} as (typeof s.reports)[number]);
     expect(deptTalkNext(s, freeUi(), { intro: false, reset: false })).toBe('polSlot');
     // 災害の演出・到着の案内のあいだは待つ
     expect(deptTalkNext(s, { ...freeUi(), disaster: true }, { intro: false, reset: false })).toBeNull();

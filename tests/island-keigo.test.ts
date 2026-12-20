@@ -122,3 +122,33 @@ describe('マインちゃんの呼び方', () => {
     expect(hit).toEqual(['scenes-fin.ts: 行こう。——社長。']);
   });
 });
+
+// 束 Q（W7F・所見 W5Q3-08b）：語尾の色は、社長への報告の文末に「ね」「よ」を足さない（「ですね」「ますよ」は同意を求める・教える言い方）
+describe('語尾の色（summary.ts の COLOR）', () => {
+  it('どの色も「ね」「よ」で終わらない', async () => {
+    const { voiceSentence } = await import('../src/island/p1/summary');
+    for (const reg of ['polite', 'genki', 'assert', 'tosa', 'archaic', 'gentle', 'terse', 'rough'] as const)
+      for (const x of ['休業日ゼロの見込みです。', '今月から始めます。', '一気に伸ばしましょう。']) expect(voiceSentence(x, reg), `${reg}: ${x}`).not.toMatch(/[ねよ][。！？]?$/);
+    expect(voiceSentence('初期投資 2,500 G はかかりますが、休業日ゼロの見込みです。', 'gentle')).toBe('初期投資 2,500 G はかかりますが、休業日ゼロの見込みです。');
+  });
+});
+
+// 束 Q（W7F・W5Q4 の 7a）：経営会議の部長の発言は、です・ますの文で終える（「目標は据え置きで。」「前期は施策 2 件（…）。」のような途中で切る形・体言止めにしない）
+describe('経営会議の部長の発言', () => {
+  const src = (f: string) => readFileSync(join(__dirname, '../src/island/p1', f), 'utf8');
+  it('成果の 1 行・賭けの問い・予実の報告の頭は、です・ます', () => {
+    const bet = src('boardbet.ts');
+    expect(bet).not.toMatch(/据え置きで。'/);
+    expect(bet).toContain('目標は据え置きでお願いします。');
+    expect(bet).toContain('前期は施策を ${it.was.acts} 件進めました');
+    expect(bet).toMatch(/に対して \$\{g\(p\.claimed\)\} でした。届きました。/);
+    expect(bet).toContain('前期の利益は ${g(it.was.profit)} でした');
+    expect(src('boardplan.ts')).toContain('施策を ${acts} 件、${g(used)} で打ちました。');
+  });
+  it('打ち手の効果をセリフで言うときは「〜増えます」「〜減ります」まで', async () => {
+    const { effOf } = await import('../src/island/p1/boardplan');
+    const L = { k: 'panel', units: 30, stage: 'craft', save: { total: 4200 }, nm: 'x', pre: [], lv: 0, now: true, cost: 0, rp: 0, val: 0 } as unknown as Parameters<typeof effOf>[0];
+    for (const part of effOf(L, true).split('。')) expect(part).toMatch(/ます$/);
+    expect(effOf(L)).toMatch(/個・税と経費が月 4,200 G 減る$/);
+  });
+});

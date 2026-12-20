@@ -36,9 +36,9 @@ export function speakers(items: BoardItem[], max = SPEAK_MAX): BoardItem[] {
 /** 成果の 1 行（目標に対して） */
 export function resultLine(it: BoardItem): string {
   const p = it.prev;
-  if (p && p.targetRep > 0) return p.okRep ? t(`前期は目標 ${g(p.targetRep)} に対して ${g(p.claimed)}。届きました。`, `Last quarter: ${g(p.claimed)} vs a ${g(p.targetRep)} target. Met.`) : t(`前期は目標 ${g(p.targetRep)} に対して ${g(p.claimed)}。届きませんでした。`, `Last quarter: ${g(p.claimed)} vs a ${g(p.targetRep)} target. Missed.`);
-  if ('acts' in it.was) return it.was.acts > 0 ? t(`前期は施策 ${it.was.acts} 件（${it.was.names.slice(0, 1).join('')}ほか）。`, `Last quarter: ${it.was.acts} moves (${it.was.names.slice(0, 1).join('')} and more).`) : t('前期は打てる施策がありませんでした。', 'No moves last quarter.');
-  return t(`前期の利益 ${g(it.was.profit)}（本社へ ${g(it.was.toHQ)}）。`, `Last quarter: profit ${g(it.was.profit)} (${g(it.was.toHQ)} to HQ).`);
+  if (p && p.targetRep > 0) return p.okRep ? t(`前期は目標 ${g(p.targetRep)} に対して ${g(p.claimed)} でした。届きました。`, `Last quarter: ${g(p.claimed)} vs a ${g(p.targetRep)} target. Met.`) : t(`前期は目標 ${g(p.targetRep)} に対して ${g(p.claimed)} でした。届きませんでした。`, `Last quarter: ${g(p.claimed)} vs a ${g(p.targetRep)} target. Missed.`);
+  if ('acts' in it.was) return it.was.acts > 0 ? t(`前期は施策を ${it.was.acts} 件進めました（${it.was.names.slice(0, 1).join('')}ほか）。`, `Last quarter: ${it.was.acts} moves (${it.was.names.slice(0, 1).join('')} and more).`) : t('前期は打てる施策がありませんでした。', 'No moves last quarter.');
+  return t(`前期の利益は ${g(it.was.profit)} でした（本社へ ${g(it.was.toHQ)}）。`, `Last quarter: profit ${g(it.was.profit)} (${g(it.was.toHQ)} to HQ).`);
 }
 /** 賭けの選択肢（据え置く・+10%・+20%）。押せないもの（見込みが 0）は off */
 export function betOpts(it: BoardItem): { k: BoardPick['plan']; name: string; val: string; off: boolean }[] {
@@ -52,7 +52,7 @@ export function betOpts(it: BoardItem): { k: BoardPick['plan']; name: string; va
 }
 /** 賭けの問い（その人の言葉。届いたら・届かなかったら） */
 export function betAsk(it: BoardItem): string {
-  if (!canRaise(it)) return t('来期は見込みが立ちません。目標は据え置きで。', 'No forecast for next quarter, so the target stays.');
+  if (!canRaise(it)) return t('来期は見込みが立ちません。目標は据え置きでお願いします。', 'No forecast for next quarter, so the target stays.');
   return t(`来期の目標 ${g(it.plan.rep)}、上乗せしますか？ 届けば士気 +${BOARD.morale.hit}、届かなければ ${BOARD.morale.miss}。`, `Next target ${g(it.plan.rep)} — raise it? Hit it: morale +${BOARD.morale.hit}. Miss: ${BOARD.morale.miss}.`);
 }
 /** 予算の選択（足りない部門だけ）：増やす＝推奨の要求のまま（0）・据え置く（2：増額の要求のときは今の額のまま）。余っていれば null */
