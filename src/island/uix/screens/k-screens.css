@@ -797,6 +797,40 @@ html.is-uxc #isl-ui .uxk-ga-item-s.is-good {
 }
 
 /* ---------------------------------------------------------------- 予算と部門 */
+/* 束 R（R5a）：要点の段（使った割合・計器・「？」）と部門の行（左の縁が部門の色）。行の形は窓の部品 win.css */
+html.is-uxc #isl-ui .uxk-bd-sum {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+html.is-uxc #isl-ui .uxk-bd-big {
+  font-size: var(--ux-n2);
+  line-height: 1;
+  color: var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxk-bd-amt {
+  font-size: var(--ux-n15);
+  color: var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxk-bd-capn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+}
+html.is-uxc #isl-ui .uxk-bd-summ {
+  flex: 1;
+  min-width: 0;
+}
+html.is-uxc #isl-ui .uxk-bd-drow {
+  border-left: 4px solid var(--c, var(--ux-k4));
+}
+html.is-uxc #isl-ui .uxk-bd-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
 html.is-uxc #isl-ui .uxk-bd-lead {
   margin: 0;
   color: var(--ux-k5);

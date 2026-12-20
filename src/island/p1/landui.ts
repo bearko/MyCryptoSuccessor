@@ -125,11 +125,8 @@ export function startMove(ctx: Ctx, target: string) {
     title: t(`「${cur.name}」のセクター長`, `Sector head for ${cur.name}`),
     task: 'manager',
     current: null,
-    note:
-      t(
-        '離れているあいだ、このセクタの運営を任せるヒーロー（セクター長）を選びます。能力値の合計が高いほど売上が上がりやすく、低いと下振れします（赤字もあります）。ほかのヒーローは一緒に移ります。リーダー・部長からも昇進できます。',
-        'Pick the hero who runs this sector while you are away (sector head). Higher total stats tend to raise sales; low ones can mean losses. Everyone else comes with you. Leaders and heads can be promoted.',
-      ) + sectorNeedNote(s),
+    // 束 R：注記は 2 文・1 文 30 字まで（任命の条件が生きているときは、2 文目を条件にする）
+    note: t('離れているあいだ、この町を任せるヒーローを選ぶ。', 'Pick the hero who runs this town while you are away.') + sectorNeedNote(s),
     onPick: (hero) => hero != null && go(hero),
   });
 }
@@ -138,8 +135,8 @@ export function startMove(ctx: Ctx, target: string) {
 function sectorNeedNote(s: P1State): string {
   const ok = sectorHeadOk(s);
   return ok.ready
-    ? t(`（条件：事業部長が ${ok.need} 部門以上・いま ${ok.heads}）`, ` (Needs ${ok.need}+ division heads; now ${ok.heads})`)
-    : t(`（セクター長の条件「事業部長が ${ok.need} 部門以上」は準備中：いま ${ok.heads} 部門。いまは条件なしで任命できます）`, ` (The “${ok.need}+ division heads” condition is coming soon: now ${ok.heads}. No condition for now)`);
+    ? t(`任命には事業部長が ${ok.need} 部門以上要る（いま ${ok.heads}）。`, ` Needs ${ok.need}+ division heads (now ${ok.heads}).`)
+    : t('能力値が高いほど売上が伸び、低いと赤字もある。', ' Higher stats raise sales; low ones can mean losses.');
 }
 
 /** 復興の札の 1 行：「🏚 復興 3 / 8 軒・支援金 残り 42,000 G・担当 ○○」 */
@@ -191,6 +188,6 @@ export function openBooks(ctx: Ctx) {
 
 export function openBrand(ctx: Ctx) {
   // 束 R（R5a）：一覧の窓 → 説明の窓（uix/screens/brand.ts。中身は brandui.ts）
-  return uxb.brand!(ctx, (s) => brandView(ctx, s));
+  return uxb.brand!(ctx, brandView);
 }
 

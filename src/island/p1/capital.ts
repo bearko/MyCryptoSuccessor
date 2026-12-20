@@ -591,9 +591,9 @@ export function capitalLine(s: P1State): { act: number; title: string; text: str
     const f = flagshipOf(s);
     const towns = aidTowns(s).length;
     const text = !f
-      ? t(`旗艦店を建てよう（援軍 ${towns} 町が待っている）`, `Build the flagship (${towns} towns stand ready)`)
+      ? t(`旗艦店を建てる・援軍 ${towns} 町`, `Build the flagship · ${towns} towns ready`)
       : f.left > 0
-        ? t(`旗艦店を建設中（あと ${f.left} 日）・援軍 ${towns} 町`, `Flagship under construction (${f.left} days) · ${towns} towns`)
+        ? t(`旗艦店の工事 あと ${f.left} 日・援軍 ${towns} 町`, `Flagship: ${f.left} days · ${towns} towns`)
         : t('最初の援軍を待っている', 'Waiting for the first reinforcements');
     return { act: 1, title: t('1 幕　旗を立てる', 'Act 1 · Raise the flag'), text };
   }
@@ -601,7 +601,7 @@ export function capitalLine(s: P1State): { act: number; title: string; text: str
   if (c.act === 3 && c.duel) {
     if (c.won) return { act: 3, title: t('3 幕　王者との 3 か月', 'Act 3 · Three months vs. the champion'), text: t('王者に勝った！ 研究成果を発表すれば都を制覇', 'You beat the champion! Present your findings to take the capital') };
     const d = c.duel;
-    return { act: 3, title: t('3 幕　王者との 3 か月', 'Act 3 · Three months vs. the champion'), text: t(`${d.wins} 勝 ${d.losses} 敗・今月の手：${MOVES[d.move].name()}${d.card ? '' : '（カード未選択）'}`, `${d.wins}W ${d.losses}L · Move: ${MOVES[d.move].name()}${d.card ? '' : ' (no card yet)'}`) };
+    return { act: 3, title: t('3 幕　王者との 3 か月', 'Act 3 · Three months vs. the champion'), text: t(`${d.wins} 勝 ${d.losses} 敗・今月の手：${MOVES[d.move].name()}${d.card ? '' : '・カードまだ'}`, `${d.wins}W ${d.losses}L · Move: ${MOVES[d.move].name()}${d.card ? '' : ' (no card yet)'}`) };
   }
   return { act: 4, title: t('都を制覇', 'Capital conquered'), text: t('ランドのまん中で、いちばんの名前に', 'The first name at the heart of the land') };
 }

@@ -16,7 +16,7 @@ import { isCalm } from '../prefs';
 import { uxScene, uxSfx } from '../sound';
 import { bare } from './conquer';
 import { safe } from './s-press';
-import { openInfo, uxInfo, uxRow, uxRows } from '../win';
+import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { W } from './w-deps';
 import { wIcon } from './w-icons';
 import './land.css';
@@ -184,6 +184,7 @@ export function openLandUx(ctx: Ctx) {
     t('ランドマップ', 'Land map'),
     (body) => render(ctx, body),
     () => {
+      openInfo()?.drop();
       sceneOff?.();
       sceneOff = null;
       lastBody = null;
@@ -201,7 +202,7 @@ function render(ctx: Ctx, body: HTMLElement) {
   // 曲はセクタ選択へ（閉じたら戻る）
   sceneOff ??= uxScene('sector');
   if (!land) {
-    body.append(el('div.uxw-ln-none', ico('lock', '#97a1cf', 3), el('p', t('ランドのふちの関所を開くと、ほかのランドセクタへ行けるようになります。', 'Open the gate at the edge of the land to reach other sectors.'))));
+    body.append(el('div.uxw-ln-none', ico('lock', '#97a1cf', 3), el('p', t('関所を開くと、ほかの町へ行ける。', 'Open the gate to reach other towns.'))));
     return;
   }
   if (selCur !== land.cur) {
@@ -271,7 +272,8 @@ function render(ctx: Ctx, body: HTMLElement) {
       return el(`span.uxw-ln-leg.is-${st}`, el('i', lk.ico ? ico(lk.ico, st === 'here' ? '#1a1c2e' : st === 'mine' ? '#36e08b' : lk.can ? '#5fe4ff' : '#97a1cf') : null), el('span', st === 'locked' ? t('まだ', 'Locked') : lk.word));
     }),
   );
-  const intro = el('p.uxw-ln-intro', t('いまいるランドの全体図。ほかのセクタに出店すると、いまのセクタはセクター長が運営し、利益の一部が本社に入ります。', 'The whole land. When you open in another sector, a sector head runs this one and sends part of the profit to HQ.'));
+  // 束 R：説明の文は「？」の窓へ
+  const help = uxHelp(t('ランドマップ', 'Land map'), [t('いまいるランドの全体図。', 'The whole land.'), t('ほかの町に出店すると、いまの町はセクター長が運営し、利益の一部が本社に入る。', 'When you open in another town, a sector head runs this one and sends part of the profit to HQ.')]);
 
   // ---- 下の帯（選んだセクタ）と、くわしい札
   const bar = el('div.uxw-ln-bar');
@@ -297,11 +299,12 @@ function render(ctx: Ctx, body: HTMLElement) {
   const pick = (id: string) => {
     if (id === sel) return slot.scrollIntoView({ block: 'nearest', behavior: isCalm() ? 'auto' : 'smooth' });
     sel = id;
+    openInfo()?.drop();
     uxSfx('flap');
     paint(true);
   };
   paint(false);
-  body.append(el('div.uxw-ln-top', legend), chart, bar, slot, intro);
+  body.append(el('div.uxw-ln-top', legend, el('span.uxw-ln-help', help)), chart, bar, slot);
   // 開いたとき：いまいる町が見える所まで送る（下の帯に隠れない）
   if (!again) requestAnimationFrame(() => nodes.get(land.cur)?.querySelector('.uxw-ln-key')?.scrollIntoView({ block: 'center' }));
 
@@ -314,8 +317,7 @@ function render(ctx: Ctx, body: HTMLElement) {
       el(
         'section.uxw-ln-sales',
         { 'aria-label': t('セクタごとの先月の売上', 'Last month’s sales by sector') },
-        secHead(t('セクタごとの先月の売上', 'Last month’s sales by sector'), 'coin'),
-        el('p.uxw-ln-tags', t(`いちばんは${bars[0].name}`, `Top: ${bars[0].name}`)),
+        secHead(t('先月の売上', 'Last month’s sales'), 'coin'),
         el(
           'div.uxw-vbars',
           bars.map((b, k) => {
@@ -331,7 +333,10 @@ function render(ctx: Ctx, body: HTMLElement) {
   }
 }
 
-/** くわしい札（今の detail() と同じ中身） */
+/**
+ * くわしい札。束 R：1 段目は 名前・状態・町のひと言（1 文）と行（制覇・町のようす・セクター長／復興・被災）と、進出の決め（レバー・キー）。
+ * 理由・数字・セクター長の箱は、行を押すと開く説明の窓へ
+ */
 function detail(ctx: Ctx, s: P1State, id: string): HTMLElement {
   const land = s.land!;
   const d = W.sectorDef(id);
@@ -347,71 +352,111 @@ function detail(ctx: Ctx, s: P1State, id: string): HTMLElement {
   img.src = W.sectorIcon(d.tier);
   box.append(el('div.uxw-ln-dhead', img, el('div.uxw-ln-did', el('h3', st === 'cloud' ? '???' : d.name), el('span.uxw-ln-dtier', tierPlate(d), el('span', W.tierLabel(d.tier)), stateTape(look)))));
   if (st === 'cloud') {
-    box.append(line('lock', t('雲に覆われていて、まだ移動できない。', 'Covered in clouds. You cannot go there yet.'), 'dim'));
+    box.append(line('lock', t('雲に覆われていて、まだ行けない。', 'Covered in clouds. You cannot go there yet.'), 'dim'));
     return box;
   }
   if (d.profile.tag) box.append(el('p.uxw-ln-tag', d.profile.tag));
-  box.append(el('p.uxw-ln-note', W.TIER_NOTE[d.tier]));
   if (d.teaser) box.append(line('star', d.teaser, 'warn'));
-  // 目標（2 か月続けて 1 位＋研究成果の発表）と、制覇の進み
+  const rows: HTMLElement[] = [];
+  // 制覇（2 か月続けて 1 位＋研究成果の発表）の進み
   if (st === 'here' || st === 'mine') {
     const rk = W.lastRank(s, id);
     const done = W.crowned(s, id);
-    box.append(
-      line(
-        done ? 'crown' : 'flag',
-        done
-          ? t(`このセクタを制覇しました（2 か月続けて 1 位＋研究成果の発表。最新 ${rk ?? 1} 位）`, `Conquered: #1 two months running + findings (latest #${rk ?? 1})`)
-          : rk
-            ? t(`目標：2 か月続けてエリア 1 位＋研究成果の発表（最新 ${rk} 位）`, `Goal: #1 in the area two months running + present findings (latest #${rk})`)
-            : t('目標：2 か月続けてエリア 1 位＋研究成果の発表（まだ月の締めがありません）', 'Goal: #1 in the area two months running + present findings (no monthly close yet)'),
-        done ? 'good' : 'dim',
-      ),
-    );
+    const cond: string[] = [];
     if (!done) {
       if (st === 'here') {
         const g = W.clearGoal(s);
-        if (g.all > 0) box.append(line('check', bare(W.clearCondText(g.streak, g)[0]), g.top && !g.present ? 'warn' : 'dim'));
-      } else if (W.DIG_SITES[id]) box.append(line('pick', s.presented.includes(id) ? t('研究成果の発表 済（あとは 1 位を 2 か月）', 'Findings presented (now #1 for 2 months)') : t('研究成果の発表：まだ（このセクタのお題をそろえよう）', 'Findings: not yet (find this sector’s targets)'), 'dim'));
+        if (g.all > 0) cond.push(bare(W.clearCondText(g.streak, g)[1]).replace(/^(条件：|Goal: )/, ''));
+      } else if (W.DIG_SITES[id]) cond.push(s.presented.includes(id) ? t('発表 済', 'Presented') : t('発表 まだ', 'Not presented'));
     }
+    rows.push(
+      uxRow({
+        ico: ico(done ? 'crown' : 'flag', done ? '#36e08b' : '#ffb81f', 2),
+        name: done ? t('制覇', 'Conquered') : t('制覇まで', 'To conquer'),
+        value: rk ? t(`${rk} 位`, `#${rk}`) : null,
+        lamp: done ? 'good' : null,
+        cls: 'uxw-ln-row is-goal',
+        onPick: (row) =>
+          uxInfo({
+            from: row,
+            title: done ? t('制覇した町', 'Conquered') : t('制覇の条件', 'To conquer'),
+            lines: [t('2 か月続けてエリア 1 位＋研究成果の発表。', '#1 in the area two months running + findings.')],
+            facts: [[t('最新の順位', 'Latest rank'), rk ? t(`${rk} 位`, `#${rk}`) : t('締めの前', 'No close yet')], ...cond.map((c) => [t('いま', 'Now'), c] as const)],
+          }),
+      }),
+    );
   }
-  // 数字
+  // 町のようす（ランクのちがいと数字）
   const tune = W.RIVAL_TUNE[d.tier];
   const rb = tune ? Math.round(T.rival * tune.base * (tune.town[id] ?? 1) * 10) / 10 : null;
-  const stat = (k: string, v: string, sub = '') => el('div.uxw-ln-stat', el('span', k), el('b.ux-num', v), sub ? el('small', sub) : null);
-  box.append(
-    el(
-      'div.uxw-ln-stats',
-      stat(t('地図', 'Map'), `${T.n}×${T.n}`, t('マス', 'cells')),
-      stat(t('商売敵の規模', 'Rivals'), `×${T.rival}`, rb ? t(`売上 ×${rb}`, `sales ×${rb}`) : ''),
-      stat(t('お客さん', 'Customers'), `×${T.demand}`),
-      stat(t('Common の売れやすさ', 'Common goods'), `×${T.commonPull}`),
-    ),
+  rows.push(
+    uxRow({
+      ico: tierPlate(d),
+      name: t('町のようす', 'About the town'),
+      value: `${T.n}×${T.n}`,
+      cls: 'uxw-ln-row is-town',
+      onPick: (row) =>
+        uxInfo({
+          from: row,
+          title: W.tierLabel(d.tier),
+          lines: sentences(W.TIER_NOTE[d.tier]),
+          facts: [
+            [t('地図', 'Map'), t(`${T.n}×${T.n} マス`, `${T.n}×${T.n} cells`)],
+            [t('商売敵の規模', 'Rivals'), rb ? t(`×${T.rival}・売上 ×${rb}`, `×${T.rival} · sales ×${rb}`) : `×${T.rival}`],
+            [t('お客さん', 'Customers'), `×${T.demand}`],
+            [t('Common の売れやすさ', 'Common goods'), `×${T.commonPull}`],
+          ],
+        }),
+    }),
   );
-  // 進出の決め
-  if (kind === 'here') {
-    box.append(line('pin', t('いまこのセクタを経営しています。', 'You are running this sector now.'), 'good'));
-    const rv = W.reviveView(s, id);
-    if (rv && rv.ruins > 0) box.append(line('warn', t(`この町は被災しています（廃墟 ${rv.ruins} 軒）。廃墟をタップして修繕しよう。ほかの町へ移るときは、ヒーローに復興を任せられます。`, `This town was hit (${rv.ruins} ruins). Tap a ruin to repair it. When you move on, you can leave the recovery to a hero.`), 'warn'));
-  } else if (kind === 'letter') {
-    box.append(secHead(t('進出', 'Expand'), 'compass'), el('div.uxw-gap-row', el('span', t('出店許可申請', 'Permit')), el('b.ux-num', W.money(d.fee))), line('mail', W.letterLockOf(s, id), 'warn'), uxKey(t('出店する', 'Open here'), undefined, { disabled: true }));
-  } else if (kind === 'rankup') {
-    box.append(
-      secHead(t('進出', 'Expand'), 'compass'),
-      line('warn', t(`${W.TIER_NAME[d.tier]} へ進出すると、ランドの復興のため大きな災害と徴収が起きます（出店許可申請の費用はかかりません）。`, `Expanding into ${W.TIER_NAME[d.tier]} brings a great disaster and a levy for the land’s recovery (no permit fee).`), 'warn'),
-      uxKey(t(`${W.TIER_NAME[d.tier]} へ進出する…`, `Expand into ${W.TIER_NAME[d.tier]}…`), safe(() => openRankUpUx(ctx, id)), { kind: 'main', big: true, ico: 'next' }),
+  const rv = W.reviveView(s, id);
+  if (kind === 'here' && rv && rv.ruins > 0)
+    rows.push(
+      uxRow({
+        ico: ico('warn', '#ff5964', 2),
+        name: t('被災', 'Hit'),
+        value: t(`${rv.ruins} 軒`, `${rv.ruins}`),
+        lamp: 'bad',
+        cls: 'uxw-ln-row is-ruin',
+        onPick: (row) => uxInfo({ from: row, title: t('被災', 'Hit'), lines: [t('廃墟を押すと修繕できる。', 'Tap a ruin to repair it.'), t('ほかの町へ移るとき、ヒーローに復興を任せられる。', 'When you move on, a hero can take over the recovery.')], facts: [[t('廃墟', 'Ruins'), t(`${rv.ruins} 軒`, `${rv.ruins}`)]] }),
+      }),
     );
+  if (kind === 'go') {
+    // 段 UIX4r：セクター長・復興の箱は管制卓の箱（data-uxr）。束 R：箱は行を押すと開く説明の窓へ（中の操作は今のまま）
+    const ruin = !!(rv && rv.ruins > 0);
+    const rec = land.recs[id];
+    const head = rec?.manager != null ? W.heroName(rec.manager) : null;
+    const lastLog = rec?.log[rec.log.length - 1];
+    rows.push(
+      uxRow({
+        ico: ico(ruin ? 'hammer' : 'office', ruin ? '#ffb81f' : '#97a1cf', 2),
+        name: ruin ? t('復興', 'Recovery') : (head ?? t('セクター長なし', 'No sector head')),
+        value: ruin ? `${rv!.fixed} / ${rv!.all}` : lastLog ? W.money(lastLog.profit) : null,
+        lamp: ruin ? (rv!.out ? 'bad' : null) : head ? null : 'bad',
+        cls: 'uxw-ln-row is-head',
+        onPick: (row) => {
+          const info = uxInfo({ from: row, title: d.name, cls: 'is-tall uxw-ln-info' });
+          const mb = ruin ? W.reviveBox(ctx, s, id) : W.managerBox(ctx, s, id);
+          info.body.append(mb.dataset.uxr ? mb : legacyBox(mb));
+        },
+      }),
+    );
+  }
+  box.append(uxRows(rows, { cls: 'uxw-ln-rows' }));
+  // 進出の決め
+  if (kind === 'letter') {
+    box.append(el('div.uxw-gap-row', el('span', t('出店許可申請', 'Permit')), el('b.ux-num', W.money(d.fee))), line('mail', W.letterLockOf(s, id), 'warn'), uxKey(t('出店する', 'Open here'), undefined, { disabled: true }));
+  } else if (kind === 'rankup') {
+    box.append(uxKey(t(`${W.TIER_NAME[d.tier]} へ進出する…`, `Expand into ${W.TIER_NAME[d.tier]}…`), safe(() => openRankUpUx(ctx, id)), { kind: 'main', big: true, ico: 'next' }));
   } else if (kind === 'short') {
-    box.append(secHead(t('進出', 'Expand'), 'compass'), gapBox(t('出店許可申請', 'Permit'), d.fee, s.money), uxKey(t('出店する', 'Open here'), undefined, { disabled: true }));
-    if (W.hasBusiness(s)) box.append(line(null, t('いまのセクタは、セクター長に任せます（次に選びます）。', 'You will pick a sector head for the current sector next.'), 'dim'));
+    box.append(gapBox(t('出店許可申請', 'Permit'), d.fee, s.money), uxKey(t('出店する', 'Open here'), undefined, { disabled: true }));
   } else if (kind === 'move') {
     box.append(
-      secHead(t('進出', 'Expand'), 'compass'),
       leverBox({
         what: t(`${d.name}に出店する`, `Open in ${d.name}`),
         rows: [
           [t('出店許可申請', 'Permit'), W.money(d.fee)],
-          [t('払ったあとの資金', 'Funds after'), W.money(Math.round(s.money - d.fee))],
+          [t('残る資金', 'Funds left'), W.money(Math.round(s.money - d.fee))],
         ],
         label: t('出店', 'GO'),
         cap: t('引いて出店', 'Pull to open'),
@@ -419,19 +464,14 @@ function detail(ctx: Ctx, s: P1State, id: string): HTMLElement {
         go: () => W.startMove(ctx, id),
       }),
     );
-    if (W.hasBusiness(s)) box.append(line(null, t('いまのセクタは、セクター長に任せます（次に選びます）。', 'You will pick a sector head for the current sector next.'), 'dim'));
   } else if (kind === 'go') {
-    const rv = W.reviveView(s, id);
-    // 段 UIX4r：セクター長・復興の箱は管制卓の箱（data-uxr）。今の要素の箱だけを着せ替えの板に入れる
-    const mb = rv && rv.ruins > 0 ? W.reviveBox(ctx, s, id) : W.managerBox(ctx, s, id);
-    box.append(mb.dataset.uxr ? mb : legacyBox(mb));
-    box.append(uxKey(t('このセクタへ移動する', 'Go to this sector'), safe(() => W.startMove(ctx, id)), { kind: 'main', big: true, ico: 'next' }));
+    box.append(uxKey(t('このセクタへ移動する', 'Go to this sector'), safe(() => (openInfo()?.drop(), W.startMove(ctx, id))), { kind: 'main', big: true, ico: 'next' }));
   } else if (kind === 'locked') {
     const have = d.need ? land.mine.filter((x) => W.sectorDef(x).tier === d.need!.tier).length : 0;
     const m = uxMeter(gapRate(have, d.need?.n ?? 1), 'cyan');
-    box.append(secHead(t('開放の条件', 'To unlock'), 'lock'), line('lock', W.needText(s, d), 'warn'), m.el);
+    box.append(line('lock', W.needText(s, d), 'warn'), m.el);
   } else if (kind === 'soon') {
-    box.append(line('gear', t('開放されました！ このセクタの遊びは準備中です。', 'Unlocked! This sector is coming soon.'), 'dim'));
+    box.append(line('gear', t('開放した。遊びは準備中。', 'Unlocked. Coming soon.'), 'dim'));
   }
   return box;
 }

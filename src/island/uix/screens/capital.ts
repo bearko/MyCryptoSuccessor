@@ -38,26 +38,20 @@ function act1(v: CapitalView, d: { drop: () => void }): HTMLElement[] {
   const out: HTMLElement[] = [bHead(t('旗艦店', 'Flagship store'), { ico: 'shop' })];
   out.push(
     uxpRow(
-      t('旗艦店（デパート）', 'Flagship (department store)'),
+      t('デパート', 'Department store'),
       v.flag.open ? t('開店', 'Open') : v.flag.built ? t(`建設中・あと ${v.flag.left} 日`, `Building · ${v.flag.left} days`) : t('まだ無い', 'Not yet'),
       { tone: v.flag.open ? 'good' : 'dim' },
     ),
   );
   if (!v.flag.built) {
-    out.push(el('p.uxb-dim', t('老舗 4 社の商圏のまん中に割り込む場所を、置くモードの塗り（見込み客）で選ぼう。', 'Use the placement heat map (expected customers) to cut into the four old houses’ trade areas.')));
+    out.push(el('p.uxb-dim', t('老舗 4 社の商圏のまん中に建てる。', 'Build in the middle of the four old houses’ trade areas.')));
     out.push(uxKey(v.flag.noWs ? t('工房を建てる', 'Build a workshop') : t('旗艦店を建てる', 'Build the flagship'), () => (d.drop(), v.buildFlag()), { kind: 'main', big: true, ico: 'next' }));
   } else out.push(uxKey(t('旗艦店を見る', 'See the flagship'), () => (d.drop(), v.showFlag()), { kind: 'weak' }));
   out.push(bHead(t('援軍', 'Reinforcements'), { ico: 'town' }));
   out.push(uxpRow(t('援軍', 'Reinforcements'), t(`${v.aid.towns.length} 町・月に ${v.aid.perMonth} 個`, `${v.aid.towns.length} towns · ${v.aid.perMonth}/mo`), { tone: v.aid.towns.length ? 'good' : 'bad' }));
-  if (v.aid.lead != null) out.push(uxpRow(t('届くまで', 'Arrives in'), t(`${v.aid.lead} 日（境から旗艦店まで）`, `${v.aid.lead} days (border to flagship)`), { tone: 'dim' }));
-  out.push(
-    el(
-      'p.uxb-dim',
-      v.aid.towns.length
-        ? t(`送ってくる町：${v.aid.towns.join('・')}`, `From: ${v.aid.towns.join(', ')}`)
-        : t('復興した町が無いと、援軍は来ません。ランドマップから昔の町を直そう。', 'No revived towns, no reinforcements. Repair old towns from the land map.'),
-    ),
-  );
+  if (v.aid.lead != null) out.push(uxpRow(t('届くまで', 'Arrives in'), t(`${v.aid.lead} 日`, `${v.aid.lead} days`), { tone: 'dim' }));
+  // 束 R：送ってくる町の名前の並びは外した（数は上の行）
+  if (!v.aid.towns.length) out.push(el('p.uxb-dim', t('復興した町が無いと、援軍は来ない。', 'No revived towns, no reinforcements.')));
   if (v.aid.got > 0) out.push(uxpRow(t('届いた援軍', 'Received'), t(`${v.aid.got} 個`, `${v.aid.got}`), { tone: 'good' }));
   return out;
 }
@@ -65,7 +59,7 @@ function act1(v: CapitalView, d: { drop: () => void }): HTMLElement[] {
 function act2(v: CapitalView, d?: { drop: () => void }): HTMLElement[] {
   const out: HTMLElement[] = [bHead(t(`都の信用 ${v.done} / ${v.need}`, `Capital trust ${v.done} / ${v.need}`), { ico: 'target' })];
   out.push(el('div.uxb-cap-meter', ...Array.from({ length: v.need }, (_, k) => el(`i${k < v.done ? '.is-on' : ''}`))));
-  out.push(el('p.uxb-dim', t('部長を置いた部門は、部長が自分で解いて報告してくれる。置いていない部門は、社長の手で。', 'Departments with a head solve it themselves and report. The rest is up to you.')));
+  out.push(el('p.uxb-dim', t('部長のいる部門は、部長が解いて報告する。', 'Departments with a head solve it and report.')));
   const list = el('div.uxp-list');
   for (const x of v.tasks) {
     const st =
@@ -74,7 +68,7 @@ function act2(v: CapitalView, d?: { drop: () => void }): HTMLElement[] {
         : x.state === 'done-self'
           ? t('済み・社長', 'Done · you')
           : x.state === 'head'
-            ? t(`${x.heroName}が対応中（あと ${x.left} 日）`, `${x.heroName} on it (${x.left} days)`)
+            ? t(`${x.heroName}・あと ${x.left} 日`, `${x.heroName} · ${x.left} days`)
             : t(`社長の手：${x.how}`, `Your move: ${x.how}`);
     list.append(
       uxpCard({
@@ -96,7 +90,7 @@ function act3(v: CapitalView, dr?: { drop: () => void }): HTMLElement[] {
   const d = v.duel!;
   const out: HTMLElement[] = [bHead(t(`王者：${d.champ}`, `Champion: ${d.champ}`), { ico: 'target', right: el('b.uxb-cap-wl', t(`${d.wins} 勝 ${d.losses} 敗`, `${d.wins}W ${d.losses}L`)) })];
   if (d.won) {
-    out.push(el('p.uxb-cap-say', t('王者に勝った！ 都のお題を 2 つそろえて、町の長に研究成果を発表しよう。', 'You beat the champion! Find two capital targets and present your findings to the capital’s head.')));
+    out.push(el('p.uxb-cap-say', t('王者に勝った！ 次はお題 2 つで研究成果の発表。', 'You beat the champion! Next: two targets, then present.')));
     return out;
   }
   // 束 Q（所見 W5Q1-09）：先月の結果をいちばん上に（数え方つき）。カードは「今月の売上をいくつで数えるか」に効く
@@ -119,11 +113,11 @@ function act3(v: CapitalView, dr?: { drop: () => void }): HTMLElement[] {
       { plain: true, cls: 'uxb-cap-move' },
       el('small', t(`${d.round} か月目の手${d.tries ? `（${d.tries + 1} 回目の 3 か月）` : ''}`, `Month ${d.round}${d.tries ? ` (round ${d.tries + 1})` : ''}`)),
       el('b', d.move.name),
-      el('span', `${d.move.say}${t(`（王者の売上 +${Math.round(d.move.pow * 100)}%）`, ` (champion sales +${Math.round(d.move.pow * 100)}%)`)}`),
+      el('span', `${d.move.say}${t(`・王者 +${Math.round(d.move.pow * 100)}%`, ` · champion +${Math.round(d.move.pow * 100)}%`)}`),
     ),
   );
-  out.push(el('p.uxb-dim', t(`カードを 1 枚出そう。相性が良いほど、今月の都の売上を大きく数える（効く ×${v.fitMul('good')}）。王者を上回れば 1 勝。`, `Play one card. A better match counts this month’s capital sales higher (Strong ×${v.fitMul('good')}). Beat the champion to win the month.`)));
-  if (d.cheer > 1) out.push(el('p.uxb-cap-cheer', t(`都の声援 ×${d.cheer}（やり直すたびに、声援と援軍が増え、王者の手は弱まる）`, `Capital cheer ×${d.cheer} (each retry adds cheer and reinforcements, and tires the champion)`)));
+  out.push(el('p.uxb-dim', t(`相性が良いカードほど、今月の売上を大きく数える。`, `A better-matched card counts this month’s sales higher.`)));
+  if (d.cheer > 1) out.push(el('p.uxb-cap-cheer', t(`都の声援 ×${d.cheer}`, `Capital cheer ×${d.cheer}`)));
   // 束 Q（W5F・所見 W5Q2-07）：声援の決まりを先に 1 行で（負けても先がある）
   else out.push(el('p.uxb-cap-cheer', t(`2 敗でやり直すと声援 +${Math.round(d.cheerStep * 100)}%`, `2 losses: retry with +${Math.round(d.cheerStep * 100)}% cheer`)));
   if (last && !last.win) {
@@ -131,12 +125,12 @@ function act3(v: CapitalView, dr?: { drop: () => void }): HTMLElement[] {
     if (d.jam) {
       out.push(el('p.uxb-dim', t(`先月の細い所：${d.jam.stage}`, `Last month’s weak link: ${d.jam.stage}`)));
       if (d.jam.title && d.jam.go) out.push(uxKey(d.jam.title, () => (dr?.drop(), d.jam!.go!()), { kind: 'weak', ico: 'next' }));
-    } else out.push(el('p.uxb-dim', t('足りないぶんは、都の売上を伸ばそう（地図の「次の一手」）。', 'For the rest, grow your capital sales — see “Next move” on the map.')));
+    } else out.push(el('p.uxb-dim', t('足りないぶんは、都の売上を伸ばす。', 'For the rest, grow your capital sales.')));
   }
   const grid = el('div.uxb-cap-hand');
   const pick = el('p.uxb-cap-pick');
   const setPick = (c: CapCard | null) => {
-    pick.replaceChildren(c ? t(`出すカード：${c.name}（${v.fitName(c.fit)}・今月の売上を ×${v.fitMul(c.fit)} で数える）`, `Card: ${c.name} (${v.fitName(c.fit)} · counts sales ×${v.fitMul(c.fit)})`) : t('まだカードを出していない（×1 で数える）', 'No card yet (counted ×1)'));
+    pick.replaceChildren(c ? t(`出すカード：${c.name}・×${v.fitMul(c.fit)}`, `Card: ${c.name} · ×${v.fitMul(c.fit)}`) : t('カードなし・×1', 'No card · ×1'));
   };
   setPick(d.hand.find((c) => c.on) ?? null);
   for (const c of d.hand) {
@@ -217,7 +211,7 @@ export function openCapitalQuakeUx(ctx: Ctx, kept: { money: string; staff: numbe
       uxpRow(t('ヒーロー', 'Heroes'), t(`${kept.staff} 人`, `${kept.staff}`), { tone: 'good' }),
       uxpRow(t('スキルのパネル', 'Skill panels'), t(`${kept.skills} 枚`, `${kept.skills}`), { tone: 'good' }),
       uxpRow(t('援軍を送る町', 'Towns that will send aid'), t(`${kept.towns} 町`, `${kept.towns}`), { tone: kept.towns ? 'good' : 'dim' }),
-      el('p.uxb-dim', t('失う物はありません。災害も徴収も無い、会社の総力戦です。', 'Nothing is lost. No disaster, no levy — an all-out company effort.')),
+      el('p.uxb-dim', t('災害も徴収も無く、失う物は無い。', 'No disaster, no levy. Nothing is lost.')),
     );
     const st = uxpStamp(t('全部', 'All'));
     host.append(st.el);

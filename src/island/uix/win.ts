@@ -61,6 +61,17 @@ export function sidePlace(list: { left: number; right: number }, vw: number, w =
   const width = Math.min(w, vw - 16);
   return { left: vw - width - 8, width };
 }
+/** 横に並べる窓の幅の下限（これより狭い空きには並べない） */
+export const INFO_SIDE_MIN = 320;
+/**
+ * PC で横に並べられるか：一覧（札）の右か左に、窓の幅ぶん（INFO_SIDE_MIN）の空きがあるか。
+ * 無ければ横に置かず、スマホと同じ下から出る形にする（札が広い画面で、一覧の数字を隠さないため）
+ */
+export function sideFits(list: { left: number; right: number } | null, vw: number, min = INFO_SIDE_MIN): boolean {
+  if (vw < INFO_SIDE_AT) return false;
+  if (!list) return true;
+  return vw - list.right - 16 >= min || list.left - 16 >= min;
+}
 /** 選んだ行が説明の窓に隠れないよう、一覧を送る量（px。0 なら送らない） */
 export const keepVisible = (rowBottom: number, infoTop: number, gap = 12) => Math.max(0, Math.ceil(rowBottom + gap - infoTop));
 
@@ -219,7 +230,11 @@ export function uxInfo(o: InfoOpts): UxInfo {
     r.classList.toggle('is-sel', on);
     r.setAttribute('aria-expanded', String(on));
   };
-  const side = typeof innerWidth === 'number' && innerWidth >= INFO_SIDE_AT;
+  // PC：一覧の板（札の中ならその板、窓なら、いちばん近い機械の板）。右にも左にも窓の幅ぶんの空きが無ければ、下から出す
+  const sheet = from?.closest<HTMLElement>('.isl-sheet-box, .isl-sheet') ?? from?.closest<HTMLElement>('.ux-plate') ?? root.querySelector<HTMLElement>('.isl-sheet-box, .isl-sheet');
+  // 一覧の札の見えている板（札の外枠は画面いっぱいのことがある）
+  const list = typeof innerWidth === 'number' && innerWidth >= INFO_SIDE_AT ? (sheet?.matches('.isl-sheet') ? (sheet.querySelector<HTMLElement>('.isl-sheet-box') ?? sheet) : sheet)?.getBoundingClientRect() : undefined;
+  const side = typeof innerWidth === 'number' && sideFits(list ? { left: list.left, right: list.right } : null, innerWidth);
   let info!: UxInfo;
   let offDoc: (() => void) | null = null;
   /** 一覧の下に足した余白（閉じたら外す） */
@@ -250,10 +265,6 @@ export function uxInfo(o: InfoOpts): UxInfo {
 
   // PC：一覧（札）の右に並べる。外を押すと閉じる（ほかの行を押したら、その行の窓に替わる）
   if (side) {
-    // 一覧の板：札（.isl-sheet）の中ならその板、窓（.isl-modal の板など）なら、いちばん近い機械の板
-    const sheet = from?.closest<HTMLElement>('.isl-sheet-box, .isl-sheet') ?? from?.closest<HTMLElement>('.ux-plate') ?? root.querySelector<HTMLElement>('.isl-sheet-box, .isl-sheet');
-    // 一覧の札の見えている板（札の外枠は画面いっぱいのことがある）
-    const list = (sheet?.matches('.isl-sheet') ? (sheet.querySelector<HTMLElement>('.isl-sheet-box') ?? sheet) : sheet)?.getBoundingClientRect();
     const host = d.el.getBoundingClientRect();
     const at = sidePlace(list ? { left: list.left, right: list.right } : { left: 0, right: 0 }, innerWidth);
     d.el.style.setProperty('--uxv-x', `${Math.round(at.left - host.left)}px`);

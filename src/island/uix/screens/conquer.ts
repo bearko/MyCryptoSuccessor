@@ -209,7 +209,7 @@ export function openLetterUx(v: LetterView) {
   const pre = el(
     'section.uxw-pre',
     { role: 'status' },
-    el('div.uxw-pre-plate.ux-plate', el('div.ux-screws'), uxTape(t('研究成果の発表', 'Findings presented'), 'amber'), el('b.uxw-pre-town', v.town), preLamps, el('span.uxw-pre-k.ux-t-dim', t('町の長が、判定しています', 'The town head is deciding'))),
+    el('div.uxw-pre-plate.ux-plate', el('div.ux-screws'), uxTape(t('研究成果の発表', 'Findings presented'), 'amber'), el('b.uxw-pre-town', v.town), preLamps, el('span.uxw-pre-k.ux-t-dim', t('町の長が判定中', 'The town head is deciding'))),
   );
 
   // ---- カットイン
@@ -225,7 +225,7 @@ export function openLetterUx(v: LetterView) {
     hero ? el('div.uxw-cut-hero', hero) : null,
     el('div.uxw-cut-telop', el('div.uxw-cut-telop-in', uxIcon('crown', { scale: 3 }), el('b', t(`${v.town}を制覇！`, `${v.town} conquered!`)))),
     el('div.uxw-cut-sub', uxTape(t('1 位を守りきった', 'You held #1'), 'amber')),
-    el('div.uxw-cut-skip', t('押すと、とばせます', 'Tap to skip')),
+    el('div.uxw-cut-skip', t('押すと飛ばす', 'Tap to skip')),
   );
 
   // ---- 札
