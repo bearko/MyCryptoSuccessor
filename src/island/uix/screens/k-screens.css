@@ -1253,3 +1253,37 @@ html.is-uxc #isl-ui .uxk-bk-big .uxp-num-u {
   font-size: 1rem;
   color: var(--ux-k5);
 }
+
+/* 企業ランキング（束 R・R6a）：頭は順位の札と「？」だけ・自社の行は押せる（面・縁・▶）。選んだ行は琥珀の縁と ▼ */
+html.is-uxc #isl-ui .uxk-rk-head {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+@media (max-width: 699px) {
+  html.is-uxc #isl-ui .uxk-rk-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+html.is-uxc #isl-ui .uxk-rk-tap {
+  position: relative;
+  padding-right: 28px;
+  cursor: pointer;
+}
+html.is-uxc #isl-ui .uxk-rk-go {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  margin-top: -6px;
+  border-style: solid;
+  border-width: 6px 0 6px 8px;
+  border-color: transparent transparent transparent var(--ux-k5);
+}
+html.is-uxc #isl-ui .uxk-rk-tap.is-sel {
+  box-shadow: inset 0 0 0 2px var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxk-rk-tap.is-sel > .uxk-rk-go {
+  border-left-color: var(--ux-amber);
+  transform: rotate(90deg);
+}
+html.is-uxc #isl-ui .uxk-rk-alerts {
+  margin-bottom: 8px;
+}

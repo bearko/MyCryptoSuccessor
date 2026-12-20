@@ -204,7 +204,6 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     ],
   },
   diplo: { notes: NOTE },
-  ranking: { notes: NOTE },
   pr: { notes: NOTE, lists: [{ item: '.uxb-news', keep: 2 }] },
   ads: {
     notes: NOTE,
@@ -212,7 +211,6 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     say: (_n, nm) => t(`いま効くのは「${nm}」です`, `${nm} works best now`),
     press: '.ux-key--main',
   },
-  missions: { notes: NOTE },
   flow: {
     lists: [
       { item: '.uxb-stage .uxp-list > .uxp-card', keep: 1 },

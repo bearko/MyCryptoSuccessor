@@ -254,7 +254,7 @@ describe('企業ランキング', () => {
   it('入口：openRanking が、差し込み口が入っているときだけ新しい画面へ渡す（はじめのタブも渡す）。器は今の札（open）', () => {
     expect(SCR).toContain('return uxk.ranking!(ctx, tab);\n}');
     expect(src('uix/screens/k-boot.ts')).toContain('uxk.ranking = openRankingUx;');
-    expect(RK).toContain("K.open(ctx, t('企業ランキング（月の売上）', 'Company ranking (monthly sales)')");
+    expect(RK).toContain("K.open(ctx, t('企業ランキング', 'Company ranking')");
   });
   it('今の目印：マインちゃんの一言と ✕ の強調（mineTip の ranking）を、今の画面と同じく札の中身に。チュートリアルはこれで「見た」になる', () => {
     expect(RK).toContain("K.mineTip(ctx, 'ranking', body);");
