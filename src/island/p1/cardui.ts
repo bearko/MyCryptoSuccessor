@@ -172,15 +172,4 @@ export function showCard(ctx: Ctx, c: Card, hooks: CardHooks) {
   ctx.sfx?.('page');
 }
 
-/** 受け箱（経営企画 → 部長の提案）の上の「ヒーローからの提案・報告」と「任せている提案」 */
-export function cardInboxCard(ctx: Ctx): HTMLElement {
-  return uxd.inbox!(ctx);
-}
 
-/** 段 UI7h：今月取り下げた提案の一行ずつ（「状況が変わったので、○○は取り下げました（理由：…）」）。無ければ null */
-export function goneBox(s: P1State): HTMLElement | null {
-  return uxd.gone!(s);
-}
-export function issueList(s: P1State): HTMLElement {
-  return uxd.issues!(s);
-}

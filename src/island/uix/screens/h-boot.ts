@@ -10,7 +10,7 @@ import { openCharismaUx, openPayrollUx } from './hr';
 import { callPopUx, lessonPageUx, lessonPopUx, lessonsPopUx, openGrowthUx, openLessonsUx, playPromotionUx } from './hero';
 import { openMuseumUx, openTrophiesUx, trophyPopUx } from './trophy';
 import { openContractUx, openLegalMAUx, openPatentsUx, openSuitsUx } from './legal';
-import { openDevUx, openDiploUx, openMAUx, openMapSetUx, rpStackUx, studyUx } from './misc';
+import { openDevUx, openDiploUx, openMAUx, rpStackUx, studyUx } from './misc';
 
 /** 本体の関数の束を受け取って、差し込み口へ入れる */
 export function installH(d: UxhDeps) {
@@ -36,7 +36,6 @@ export function installH(d: UxhDeps) {
   uxh.diplo = openDiploUx;
   uxh.dev = openDevUx;
   uxh.ma = openMAUx;
-  uxh.mapSet = openMapSetUx;
   uxh.rpStack = rpStackUx;
   uxh.study = studyUx;
 }

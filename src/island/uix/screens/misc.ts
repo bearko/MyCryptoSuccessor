@@ -1,17 +1,16 @@
 /**
- * 段 UIX3h：外交・商品開発・M&A（法務の前）・地図の表示・研究ポイントの入り方と研究の施策。方向 C「管制卓」。入のときだけ（docs/ISLAND_UIX.md「画面：外交・開発・地図の表示」）。
- * 出す中身・計算・押す先は今の画面（p1/diploui.ts の openDiplo・crestEl、p1/screens.ts の openDev・openMA、p1/mapsetui.ts の openMapSet、
+ * 段 UIX3h：外交・商品開発・M&A（法務の前）・研究ポイントの入り方と研究の施策。方向 C「管制卓」。入のときだけ（docs/ISLAND_UIX.md「画面：外交・開発・地図の表示」）。
+ * 出す中身・計算・押す先は今の画面（p1/diploui.ts の openDiplo・crestEl、p1/screens.ts の openDev・openMA、
  * p1/r2ui.ts の rpStackEl・studyEl）と同じ。本体の関数は束（H）から使う。
  *
  * - 外交：会ったランドの札（紋の札・仲の計器と一言・交易の約束と依頼の行）・返事を待っている使者（押すとカード）
  * - 商品開発：コモン → アンコモンの札（絵・値段）・開発済みの札／開発中の計器とあと N 日／開発するキー（足りないときは「あと N G」・止まる理由）
  * - M&A（法務の前）：説明と、錠の札 3 つ（買収・業務提携・妨害工作）
- * - 地図の表示：項目ごとの札（名前・説明・色の見本・入り切りのスイッチ・いつ出るか）
  * - 研究ポイントの入り方：入り口ごとの縦の積み上げ棒（色と網目と名前の見本）・毎月の見込み。研究の施策：キー（今月済み・足りない理由）
  */
 import { t } from '../../../i18n';
 import { el } from '../dom';
-import { uxKey, uxLamp } from '../parts';
+import { uxKey } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
 import { uxpCard, uxpGap, uxpPaper, uxpStamp } from '../sparts';
@@ -20,8 +19,6 @@ import { H } from './h-deps';
 import { enter, hIcon, keepOpen, keyLabel, lite, liveDraw, sect, tape, hEmpty } from './h-kit';
 import type { Ctx } from '../../p1/screens';
 import type { P1State } from '../../p1/model';
-import type { MapSetKey } from '../../p1/mapsetui';
-import type { MapSetApi } from './misc-types';
 import type { RpSrc } from '../../p1/r2';
 
 // ---------------------------------------------------------------- DOM なしの芯（テストから読む）
@@ -198,65 +195,6 @@ export function openMAUx(ctx: Ctx) {
     });
   });
 }
-
-// ================================================================= 地図の表示
-export function openMapSetUx(ctx: Ctx, changed: () => void, api: MapSetApi) {
-  keepOpen(ctx, t('地図の表示', 'Map display'), (c, body) => {
-    const page = el('div.uxh-page.uxh-mapset');
-    body.append(page);
-    return liveDraw(page, () => {
-      const list = el('div.uxh-ms-list.isl-mapset');
-      for (const it of api.MAPSET_ITEMS) list.append(mapItem(c, it.key, changed, api));
-      page.replaceChildren(el('p.uxh-note', t('地図に重ねて出すものを選びます。', 'Choose what to overlay on the map.')), list);
-    });
-  });
-}
-/** 1 項目の札（名前・説明・色の見本・スイッチ・いつ出るか）。押したら札だけ描き直す（今と同じ） */
-function mapItem(ctx: Ctx, key: MapSetKey, changed: () => void, api: MapSetApi): HTMLElement {
-  const it = api.MAPSET_ITEMS.find((x) => x.key === key)!;
-  const row = el('div.uxh-ms.isl-mapset-item', { 'data-key': key });
-  const draw = (feel = false) => {
-    const s = ctx.s();
-    const locked = api.mapSetLocked(s, key);
-    const on = !locked && api.mapSetOn(s, key);
-    row.classList.toggle('is-off', !on);
-    row.classList.toggle('is-locked', locked);
-    const sw = uxKey(el('span.uxh-sw', uxLamp('good', on), el('b', locked ? '—' : on ? t('オン', 'On') : t('オフ', 'Off'))), () => {
-      if (api.mapSetLocked(ctx.s(), key)) return;
-      api.toggleMapSet(ctx.s(), key);
-      ctx.sfx?.('tap');
-      uxSfx('toggle', { step: on ? 0 : 2 });
-      ctx.save();
-      changed();
-      draw(true);
-    }, { kind: on ? '' : 'weak', ico: null, disabled: locked, cls: `uxh-ms-sw isl-mapset-sw${on ? ' is-on' : ''}`, attrs: { role: 'switch', 'aria-checked': String(on), 'aria-label': it.name(), 'data-ux-quiet': '' } });
-    const legend = el('div.uxh-ms-legend');
-    if (key === 'flow') legend.append(lineKey(H.MAPVIZ_COLOR.supply, t('調達', 'Supply')), lineKey(H.MAPVIZ_COLOR.haul, t('輸送', 'Haul')));
-    else if (key === 'area') legend.append(areaKey(H.MAPVIZ_COLOR.mine, t('自分のお店', 'Your shops')), areaKey(H.MAPVIZ_COLOR.rival, t('他社のお店', 'Rival shops')));
-    else for (const k of H.MARK_LEGEND) legend.append(markKey(H.MARK_KIND[k].color, k === 'mats' ? t('素材と製造', 'Materials, crafting') : H.MARK_KIND[k].name()));
-    const when = it.when?.(s);
-    row.replaceChildren(el('div.uxh-ms-h', hIcon(key === 'flow' ? 'truck' : key === 'area' ? 'shop' : 'warn', lite), el('b', it.name()), sw), el('p.uxh-note', it.note()), legend);
-    if (when) row.append(el('p.uxh-dim', when));
-    if (feel && !isCalm()) {
-      row.classList.remove('is-flip');
-      void row.offsetWidth;
-      row.classList.add('is-flip');
-    }
-  };
-  draw();
-  return row;
-}
-const lineKey = (color: string, name: string) => el('span.uxh-ms-key', el('i.uxh-ms-line', { style: { borderTopColor: color } }), el('span', name));
-const areaKey = (color: string, name: string) => {
-  const i = el('i.uxh-ms-area');
-  i.style.setProperty('--c', color);
-  return el('span.uxh-ms-key', i, el('span', name));
-};
-const markKey = (color: string, name: string) => {
-  const i = el('i.uxh-ms-mark', hIcon('warn', { color: '#1a1c2e', hi: '#1a1c2e', lo: '#1a1c2e', scale: 1 }));
-  i.style.setProperty('--c', color);
-  return el('span.uxh-ms-key', i, el('span', name));
-};
 
 // ================================================================= 研究ポイントの入り方・研究の施策
 /** 月の研究ポイントの入り方：入り口ごとの縦の積み上げ棒（過去 5 か月 ＋ 今月）・見本・毎月の見込み */

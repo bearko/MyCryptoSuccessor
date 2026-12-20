@@ -312,7 +312,7 @@ function build(ctx: Ctx, uid: number) {
           gaps.set(v.id, gap);
           if (max || busy) gap.el.hidden = true;
           const pips = v.cost.length > 1 ? el('span.uxb-pips', { 'aria-label': `${lv}/${v.cost.length}`, title: `${lv}/${v.cost.length}` }, v.cost.map((_c, i) => uxLamp('good', i < lv))) : null;
-          const gain = gi && !max ? (gi.weak ? el('span.uxb-dim', t('いまは効かない（販売は増えない）', 'No effect now (sales won’t rise)')) : el('span.uxb-gain', bIcon('up', { color: '#36e08b', scale: 1 }), v.id === 'shelves' ? t(`別の商品を並べて +${Math.round(gi.units * 10) / 10} 個／月`, `+${Math.round(gi.units * 10) / 10}/mo with a new item`) : t(`見込み +${Math.round(gi.units * 10) / 10} 個／月`, `Expected +${Math.round(gi.units * 10) / 10}/mo`))) : null;
+          const gain = gi && !max ? (gi.weak ? el('span.uxb-dim', t('いまは効かない', 'No effect now')) : el('span.uxb-gain', bIcon('up', { color: '#36e08b', scale: 1 }), v.id === 'shelves' ? t(`別の商品を並べて +${Math.round(gi.units * 10) / 10} 個／月`, `+${Math.round(gi.units * 10) / 10}/mo with a new item`) : t(`見込み +${Math.round(gi.units * 10) / 10} 個／月`, `Expected +${Math.round(gi.units * 10) / 10}/mo`))) : null;
           const buyKey = uxKey(max ? t('導入済', 'Installed') : busy ? t('工事中', 'Under construction') : t('買う', 'Buy'), () => buy(v.id, v.name), { kind: max || busy ? 'flat' : st.money < (cost ?? 0) ? '' : gi && !gi.weak && gains?.[0]?.id === v.id ? 'main' : '', disabled: max || busy, cls: 'uxb-buykey', strong: true, attrs: { 'data-ux-quiet': '' } });
           host.append(
             uxpCard({

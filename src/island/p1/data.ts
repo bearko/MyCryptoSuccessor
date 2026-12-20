@@ -2749,20 +2749,22 @@ export interface DutyDef {
   note: string;
   /** 出来の悪さが出る数（月次報告・任命の画面。「素材切れ 2 日」の「素材切れ」） */
   miss: string;
+  /** 束 R（R9a）：細かい条件の 1 文（任命の画面の「？」。30 字まで） */
+  more?: string;
 }
 export const DUTIES: DutyDef[] = [
-  { id: 'order', dept: 'logistics', icon: '📦', name: t('素材の発注', 'Ordering'), note: t('素材が切れる前に、問屋へ注文する。', 'Orders from the wholesaler before materials run out.'), miss: t('素材切れ', 'Out of materials') },
-  { id: 'craft', dept: 'logistics', icon: '🔨', name: t('作るものの選択', 'What to craft'), note: t('売れる見込みと粗利で、作るものを決め直す。', 'Re-picks each bench’s product by sales and margin.'), miss: t('見込み', 'Plan') },
-  { id: 'shelf', dept: 'logistics', icon: '🏷', name: t('品出し（棚の入れ替え）', 'Shelving'), note: t('作っている商品を棚に並べ、古い品は売り切ってから替える。', 'Shelves what is made; swaps old items once sold out.'), miss: t('入れ替え待ち', 'Waiting shelf') },
-  { id: 'swap', dept: 'hr', icon: '🔁', name: t('配置換え', 'Staffing'), note: t('空いた持ち場に、待機中の人を回す。', 'Moves free heroes into empty posts.'), miss: t('空き', 'Vacant') },
-  { id: 'rest', dept: 'hr', icon: '😴', name: t('休ませる（交代）', 'Rest & cover'), note: t('休む人の持ち場を、待機中の人で埋める。', 'Covers resting heroes’ posts with free heroes.'), miss: t('止まった', 'Stopped') },
-  { id: 'dig', dept: 'rnd', icon: '⛏', name: t('荒れ地の採掘', 'Wasteland digging'), note: t('掘らない日に、許可のある荒れ地を少しずつ掘る。', 'Digs permitted wastelands a little on idle days.'), miss: t('掘った', 'Dug') },
-  { id: 'ads', dept: 'marketing', icon: '📣', name: t('宣伝の出し直し', 'Ad renewals'), note: t('切れた宣伝を、費用より効くなら出し直す。', 'Re-runs expired ads when they pay off.'), miss: t('切れていた', 'Lapsed') },
+  { id: 'order', dept: 'logistics', icon: '📦', name: t('素材の発注', 'Ordering'), note: t('素材が切れる前に、問屋へ注文する。', 'Orders from the wholesaler before materials run out.'), miss: t('素材切れ', 'Out of materials'), more: t('調達係が休む日の穴も埋める。', 'Also covers the buyer’s rest days.') },
+  { id: 'craft', dept: 'logistics', icon: '🔨', name: t('作るものの選択', 'What to craft'), note: t('売れる見込みと粗利で、作るものを決め直す。', 'Re-picks each bench’s product by sales and margin.'), miss: t('見込み', 'Plan'), more: t('作業台ごとに、見込み × 粗利で選ぶ。', 'Per bench, by expected sales × margin.') },
+  { id: 'shelf', dept: 'logistics', icon: '🏷', name: t('品出し（棚の入れ替え）', 'Shelving'), note: t('作っている商品を棚に並べ、古い品は売り切ってから替える。', 'Shelves what is made; swaps old items once sold out.'), miss: t('入れ替え待ち', 'Waiting shelf'), more: t('作らなくなった品は、売り切ってから替える。', 'Dropped items are sold out before swapping.') },
+  { id: 'swap', dept: 'hr', icon: '🔁', name: t('配置換え', 'Staffing'), note: t('空いた持ち場に、待機中の人を回す。', 'Moves free heroes into empty posts.'), miss: t('空き', 'Vacant'), more: t('詰まりの工程から先に人を回す。', 'Fills the jammed stage first.') },
+  { id: 'rest', dept: 'hr', icon: '😴', name: t('休ませる（交代）', 'Rest & cover'), note: t('休む人の持ち場を、待機中の人で埋める。', 'Covers resting heroes’ posts with free heroes.'), miss: t('止まった', 'Stopped'), more: t('疲れた待機中の人は休ませる。', 'Rests tired free heroes.') },
+  { id: 'dig', dept: 'rnd', icon: '⛏', name: t('荒れ地の採掘', 'Wasteland digging'), note: t('掘らない日に、許可のある荒れ地を少しずつ掘る。', 'Digs permitted wastelands a little on idle days.'), miss: t('掘った', 'Dug'), more: t('お題は社長が自分で掘る。', 'Targets are left to you.') },
+  { id: 'ads', dept: 'marketing', icon: '📣', name: t('宣伝の出し直し', 'Ad renewals'), note: t('切れた宣伝を、費用より効くなら出し直す。', 'Re-runs expired ads when they pay off.'), miss: t('切れていた', 'Lapsed'), more: t('効果の見込みが費用より大きいときだけ。', 'Only when the expected lift beats the cost.') },
   { id: 'vacant', dept: 'sales', icon: '🏚', name: t('空き店舗に入る', 'Take vacancies'), note: t('他社が抜けた空き店舗に、取り分が伸びるなら入る。', 'Moves into vacated rival stores when it grows your share.'), miss: t('空いたまま', 'Left empty') },
   // 段 G：カスタマーサポート
-  { id: 'reply', dept: 'support', icon: '🎧', name: t('問い合わせの返事', 'Answering inquiries'), note: t('問い合わせに、合う返事を選んで返す。', 'Answers inquiries with the reply that fits.'), miss: t('期限切れ', 'Expired') },
+  { id: 'reply', dept: 'support', icon: '🎧', name: t('問い合わせの返事', 'Answering inquiries'), note: t('問い合わせに、合う返事を選んで返す。', 'Answers inquiries with the reply that fits.'), miss: t('期限切れ', 'Expired'), more: t('謝る・返金・代わりの品から選ぶ。', 'Picks apology, refund or a substitute.') },
   // 段 H2：法務（Epic の町）
-  { id: 'renew', dept: 'legal', icon: '📜', name: t('契約と特許の見直し', 'Contract & patent upkeep'), note: t('切れる契約を結び直し、復刻品の特許を守る。', 'Re-signs contracts and keeps revival patents alive.'), miss: t('切れていた', 'Lapsed') },
+  { id: 'renew', dept: 'legal', icon: '📜', name: t('契約と特許の見直し', 'Contract & patent upkeep'), note: t('切れる契約を結び直し、復刻品の特許を守る。', 'Re-signs contracts and keeps revival patents alive.'), miss: t('切れていた', 'Lapsed'), more: t('真似されそうな復刻品は出願もする。', 'Also files revivals about to be copied.') },
 ];
 export const DUTY: Record<DutyId, DutyDef> = Object.fromEntries(DUTIES.map((d) => [d.id, d])) as Record<DutyId, DutyDef>;
 /** 部門の業務（並びは DUTIES の順。業務の無い部門は空＝部長の提案と補正だけ） */

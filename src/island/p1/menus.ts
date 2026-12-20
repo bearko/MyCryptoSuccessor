@@ -215,11 +215,13 @@ const PART_SHORT = (): Partial<Record<ScreenId, string>> => ({
   sat: t('満足度', 'Satisfaction'),
   data: t('市場データ', 'Market'),
   outlook: t('見通し', 'Outlook'),
-  ranking: t('順位', 'Ranking'),
+  // 束 R（R9a）：サブタブ「順位」の中の部分は「企業」（同じ字を 2 回出さない）
+  ranking: t('企業', 'Companies'),
   pr: t('広報', 'PR'),
   area: t('商圏', 'Areas'),
   diplo: t('外交', 'Diplomacy'),
-  settings: t('設定', 'Settings'),
+  // 束 R（R9a）：サブタブ「設定」の中の部分は「全般」
+  settings: t('全般', 'General'),
   mapset: t('地図', 'Map'),
   pace: t('速さ', 'Speed'),
   save: t('セーブ', 'Save'),

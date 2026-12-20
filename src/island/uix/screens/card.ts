@@ -16,14 +16,13 @@ import { later } from '../loop';
 import { isCalm } from '../prefs';
 import { uxKey, uxLamp, uxTape, uxToggle } from '../parts';
 import { uxSfx } from '../sound';
-import { uxpCard, uxpEmpty, uxpFace, uxpFoot, uxpGap, uxpHead, uxpPaper, uxpPrice, uxpPrint, uxpSelect, uxpStamp } from '../sparts';
+import { uxpCard, uxpFoot, uxpGap, uxpPaper, uxpPrice, uxpPrint, uxpSelect, uxpStamp } from '../sparts';
 import type { Ctx } from '../../p1/screens';
 import type { Card, ChooseRes } from '../../p1/card';
-import type { P1State } from '../../p1/model';
 import type { CardChoiceView, CardView } from '../../p1/uxd';
 import { Q } from './d-deps';
 import { uxInfo } from '../win';
-import { INK, LITE, dDept, dFace, dIco, dMore, dRich, dStars, dText, sgnTxt } from './d-kit';
+import { LITE, dDept, dFace, dIco, dMore, dRich, dStars, dText, sgnTxt } from './d-kit';
 import { K_EMOJI, K_EMOJI_RE, kIcon } from './k-icons';
 import './d-card.css';
 
@@ -280,75 +279,3 @@ export function cardPanelUx(ctx: Ctx, c: Card, o: { close: (res: ChooseRes | nul
   return plate;
 }
 
-// ---------------------------------------------------------------- 受け箱（経営企画 → 部長の提案）の上
-/** ヒーローからの提案・報告（受け箱）と、任せている提案 */
-export function inboxUx(ctx: Ctx): HTMLElement {
-  const s = ctx.s();
-  const V = Q.inboxView(ctx);
-  const box = el('div.uxd-inbox.ux-root');
-  box.append(issuesUx(s));
-  box.append(uxpHead(t('ヒーローからの提案・報告', 'From your heroes'), { right: el('span.uxd-count.ux-num', String(V.list.length)) }));
-  if (!V.list.length) box.append(uxpEmpty(t('月の締めのあとに、持ち場のヒーローや手の空いたヒーローが提案を持ってきます。', 'After each monthly close, heroes at their posts or with free hands bring proposals.'), { ico: 'note', sub: t('時間を止めて出すのは月に数枚まで（あふれたものはここに入ります）', 'Only a few a month pop up; the rest wait here') }));
-  const list = el('div.uxp-list.uxd-inbox-list');
-  for (const x of V.list) {
-    const say = dRich(x.say);
-    const card = uxpCard({
-      pic: x.hero != null ? uxpFace(Q.heroIcon(x.hero, 64), { win: 48 }) : el('span.uxd-ch-ico', dIco(x.roleIcon, LITE, 'person')),
-      name: el('span.uxd-inbox-who', dIco(x.roleIcon, LITE, 'person'), el('b', dText(x.title))),
-      tags: x.held ? uxTape(el('b', t('資金不足', 'Short of funds')), 'amber') : null,
-      desc: say,
-      foot: x.iss ? el('span.uxd-inbox-iss', dIco(x.iss.icon, LITE, 'target'), el('span', dText(x.iss.text))) : null,
-      right: uxKey(t('開く', 'Open'), () => x.open(), { ico: 'next', cls: 'uxd-open' }),
-      cls: 'uxd-inbox-row',
-      attrs: { 'data-card': String(x.id) },
-    });
-    card.style.setProperty('--d', x.color);
-    list.append(card);
-  }
-  if (V.list.length) box.append(list);
-  if (V.trusted.length) {
-    box.append(uxpHead(t('任せている提案（自分で実行して報告）', 'Trusted (they act, then report)'), { kind: 'dark' }));
-    const tl = el('div.uxp-list.uxd-trust-list');
-    for (const x of V.trusted) tl.append(uxpCard({ pic: el('span.uxd-ch-ico', dIco('🤝')), name: dText(x.name), tags: uxTape(el('b', t('委任中', 'Trusted')), 'good'), right: uxKey(t('戻す', 'Undo'), () => x.undo(), { cls: 'uxd-undo' }), cls: 'uxd-trust-row' }));
-    box.append(tl);
-  }
-  return box;
-}
-/** 今月取り下げた提案：色あせた紙きれに「期限切れ」の判 */
-export function goneUx(s: P1State): HTMLElement | null {
-  const xs = Q.goneView(s);
-  if (!xs.length) return null;
-  const e = el('div.uxd-gone.ux-root');
-  for (const g of xs) {
-    const st = uxpStamp(t('期限切れ', 'Lapsed'), { kind: 'dark', ico: null });
-    st.show();
-    st.el.classList.add('uxd-gone-stamp');
-    e.append(uxpPaper({ plain: true, cls: 'uxd-gone-row' }, g.hero != null ? uxpFace(Q.heroIcon(g.hero, 64), { win: 40, off: true }) : el('span.uxd-ch-ico', kIcon('doc', INK)), el('span.uxd-gone-t', dText(g.text)), st.el));
-  }
-  return e;
-}
-/** 会社の課題（優先の順）：優先のランプ・名前・根拠・放置したときの 1 行・受け箱の提案の数 */
-export function issuesUx(s: P1State): HTMLElement {
-  const xs = Q.issuesView(s);
-  const e = el('div.uxd-issues.ux-root');
-  e.append(uxpHead(t('会社の課題（優先の順）', 'Company issues (by priority)'), { kind: 'amber', ico: 'flag' }));
-  if (!xs.length) {
-    e.append(uxpEmpty(t('お店を開くと、課題がここに並びます', 'Open a shop to see issues here'), { ico: 'flag', sub: t('サプライチェーンのボトルネック・倉庫・資金・士気など', 'Supply chain bottleneck, storage, cash, morale...') }));
-    return e;
-  }
-  const ol = el('ol.uxd-iss-list');
-  for (const x of xs) {
-    const lamps = el('span.uxd-iss-pri', { role: 'img', 'aria-label': t(`優先 ${x.pri}`, `P${x.pri}`) }, uxLamp(x.pri === 1 ? 'bad' : '', true, x.pri === 1), el('span.ux-num', `P${x.pri}`));
-    ol.append(
-      el(
-        `li.uxd-iss-row${x.pri === 1 ? '.is-top' : ''}`,
-        { 'data-issue': x.key },
-        el('div.uxd-iss-top', lamps, dIco(x.icon, LITE, 'target'), el('b', dText(x.name)), uxTape(el('b', x.lvWord), x.lv === 'hi' ? 'amber' : 'dark'), x.n ? uxTape(el('b', t(`提案 ${x.n} 件`, `${x.n} proposal${x.n > 1 ? 's' : ''}`)), 'good') : null),
-        el('span.uxd-iss-note', dText(x.note)),
-        el('span.uxd-iss-loss', dText(x.loss)),
-      ),
-    );
-  }
-  e.append(ol);
-  return e;
-}

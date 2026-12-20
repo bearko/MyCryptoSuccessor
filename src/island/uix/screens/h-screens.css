@@ -1621,83 +1621,10 @@ html.is-uxc #isl-ui .uxh-ma0c {
   background: var(--ux-dz25), var(--ux-k2);
   opacity: 1;
 }
-
-/* ==================================================================== 地図の表示 */
-html.is-uxc #isl-ui .uxh-ms-list.isl-mapset {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-html.is-uxc #isl-ui .uxh-ms.isl-mapset-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px;
-  border: 0;
-  border-radius: 0;
-  background: var(--ux-k2);
-  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 4px 0 0 0 var(--ux-good);
-  opacity: 1;
-}
-html.is-uxc #isl-ui .uxh-ms.is-off {
-  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 4px 0 0 0 var(--ux-k4);
-}
-html.is-uxc #isl-ui .uxh-ms.is-locked {
-  background: var(--ux-dz25), var(--ux-k2);
-}
-html.is-uxc #isl-ui .uxh-ms.is-flip {
-  animation: uxh-in 200ms steps(4, end) backwards;
-}
-html.is-uxc #isl-ui .uxh-ms p {
-  margin: 0;
-}
-html.is-uxc #isl-ui .uxh-ms-h {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-html.is-uxc #isl-ui .uxh-ms-h > b {
-  flex: 1;
-}
-html.is-uxc #isl-ui .uxh-ms-sw.isl-mapset-sw {
-  min-width: 6rem;
-}
 html.is-uxc #isl-ui .uxh-sw {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-html.is-uxc #isl-ui .uxh-ms-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-html.is-uxc #isl-ui .uxh-ms-key {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-html.is-uxc #isl-ui .uxh-ms-line {
-  display: inline-block;
-  width: 28px;
-  height: 0;
-  border-top: 4px dashed;
-}
-html.is-uxc #isl-ui .uxh-ms-area {
-  display: inline-block;
-  width: 20px;
-  height: 14px;
-  background: var(--c);
-  box-shadow: inset 0 0 0 2px var(--ux-k0);
-  opacity: 0.8;
-}
-html.is-uxc #isl-ui .uxh-ms-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  background: var(--c);
-  box-shadow: inset 0 0 0 2px var(--ux-k0);
 }
 
 /* ==================================================================== 研究ポイントの入り方・研究の施策 */
@@ -1802,14 +1729,11 @@ html.is-uxc #isl-ui .uxh-study-x {
   flex-direction: column;
   gap: 4px;
 }
-
-/* ==================================================================== 動きを減らす */
 html.is-uxc.is-calm #isl-ui .uxh-in,
 html.is-uxc.is-calm #isl-ui .uxh-free.is-armed > .ux-cap,
 html.is-uxc.is-calm .uxh-pf.isl-hpfx,
 html.is-uxc.is-calm .uxh-pf-box,
 html.is-uxc.is-calm #isl-ui .uxh-badge.is-hit,
-html.is-uxc.is-calm #isl-ui .uxh-ms.is-flip,
 html.is-uxc.is-calm #isl-ui .uxh-lpage-p.is-flip {
   animation: none;
 }

@@ -166,6 +166,8 @@ export function delegBody(ctx: Ctx, dept: DeptId, body: HTMLElement) {
         dText(t(`${K.stageName(K.L0.headFrom)} の町を開くと、部門を丸ごと事業部長に任せられる。任せたあともいつでも外して手に戻せる。`, `From a ${K.stageName(K.L0.headFrom)} town, the whole department to a division head. You can take any of it back at any time.`)),
         t(`部長がいると業務がすべて自動で回り、月に 1 回、提案を持ってくる。部門の効き目に小さな補正（出来しだい ±）。`, 'With a head, every task runs on its own and a proposal arrives monthly. A small ± to the department’s effects.'),
         t(`リーダーは部長の下で出来 +${Math.round(K.DELEG.q.underHead * 100)}%。`, `Leaders under a head get +${Math.round(K.DELEG.q.underHead * 100)}% quality.`),
+        // 束 R（R9a）：業務ごとの細かい条件（1 業務 1 行）
+        ...K.DEPT_DUTIES[dept].filter((id) => K.DUTY[id].more).map((id) => dText(t(`${K.DUTY[id].name}：${K.DUTY[id].more}`, `${K.DUTY[id].name}: ${K.DUTY[id].more}`))),
       ]),
     ),
   );
