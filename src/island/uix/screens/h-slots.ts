@@ -23,10 +23,12 @@ export interface UxhScreens {
   growth?: (ctx: Ctx, focus?: number) => void;
   /** 昇格の演出 */
   promotion?: (root: HTMLElement, hero: number, from: HeroRarity, to: HeroRarity, done?: () => void) => void;
-  /** 教えの図鑑 */
-  lessons?: (ctx: Ctx) => void;
+  /** 教えの図鑑（focus：その教えの行へ送って説明の窓を開く） */
+  lessons?: (ctx: Ctx, focus?: number) => void;
   /** 教えを受け継いだときのお知らせ（トーストの列に入れる要素） */
   lessonPop?: (hero: number, onOpen?: () => void) => HTMLElement;
+  /** 束 Q（W3H）：2 つ以上たまった教えを 1 つにまとめたお知らせ */
+  lessonsPop?: (heroes: number[], onOpen?: () => void) => HTMLElement;
   /** 束 Q（W4T）：受け取る場面の、図鑑の頁がめくれる絵（会話の上の絵）。n：頁の番号 */
   lessonPage?: (hero: number, n: number) => HTMLElement;
   /** 束 Q（W4T）：社長の判断が当たった月の一言（トーストの列に入れる要素） */

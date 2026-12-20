@@ -4359,6 +4359,8 @@ export interface DayResult {
   capital?: CapDay;
   /** 段 FACTORY1a：建て替えが終わった工房（形と台の数が替わった） */
   rebuilt?: PBuilding[];
+  /** 束 Q（W3H）：開いた日に店員を置いたお店（autoClerk） */
+  clerked?: { uid: number; hero: number }[];
   crafted: Sku[];
   delivered: { to: number; n: number }[];
   routes: Mat[];
@@ -4454,6 +4456,28 @@ function moneyRec(s: P1State): NonNullable<Report['money']> {
   return { start, end, hi: Math.max(start, end, s.moneyHi ?? end), lo: Math.min(start, end, s.moneyLo ?? end) };
 }
 
+/**
+ * 束 Q（W3H）：待機中（持ち場なし・休んでいない）のヒーローを、その仕事に向いている順に。
+ * お店が開いた日の店員（autoClerk）と「店員のいないお店に置く」（sales.ts の staffEmptyShops）が同じ並びを使う
+ */
+export const freeRanked = (s: Pick<P1State, 'staff'>, task: Task) => s.staff.filter((x) => x.task == null && !x.resting).sort((a, b) => aptitude(b.stats, task) - aptitude(a.stats, task));
+/** 束 Q（W3H）：店員の自動配置を止める（投資の効き目の点検 scripts/island/audit.ts だけ。置いた人のとおりに測る） */
+export const AUTO_CLERK_OFF = { on: false };
+/**
+ * 束 Q（W3H）：お店が開いた日に、待機中のいちばん販売に向いている人を店員に置く（置いた人。置かなければ null）。
+ * 置かない：1 か月目の手引きのあいだ（手引きが「店員を置く」を教える）・前の町の型で開業の予約中（型が店員を置く）・もう人がいる・待機中の人がいない
+ */
+export function autoClerk(s: P1State, b: PBuilding): number | null {
+  if (AUTO_CLERK_OFF.on) return null;
+  if (typeof s.tut === 'number' && s.tut < 99) return null;
+  if (s.flags.tpl) return null;
+  const sh = s.shops[b.uid];
+  if (!sh || sh.staff != null) return null;
+  const st = freeRanked(s, 'shop')[0];
+  if (!st) return null;
+  return assign(s, st.hero, 'shop', b.uid) == null ? st.hero : null;
+}
+
 export function step(s: P1State): DayResult {
   // 段 UI8：きのうの終わりの資金で、今月のいちばん高い・安いを更新する（表示だけ。資金のろうそく足）
   trackMoney(s);
@@ -4469,6 +4493,9 @@ export function step(s: P1State): DayResult {
         if (b.id === 'workshop') syncSlots(s);
         if (P1B[b.id]?.kind === 'shop') {
           syncShop(s, b);
+          // 束 Q（W3H）：開いた日に、待機中のいちばん向いている人を店員に（建てる・置くの 2 手を 1 手に）
+          const hero = autoClerk(s, b);
+          if (hero != null) (res.clerked ??= []).push({ uid: b.uid, hero });
           // 広報の良いニュース（段 G。Uncommon の町に出店してから）
           if (s.open !== null) prNews(s, 'shop', t(`新しいお店（${DEF[b.id]?.name ?? b.id}）を開いた`, `Opened a new shop (${DEF[b.id]?.name ?? b.id})`));
           if (s.open === null) {

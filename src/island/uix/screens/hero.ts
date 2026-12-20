@@ -385,7 +385,7 @@ const typeMark = (k: LessonType) => {
  * 束 R・R1：1 段目は 要点（受け継いだ数）と一覧（型の印＋教えの名前）だけ。押すと説明の窓（教えの言葉・もと・だれから・いつ）。
  * まだの人は顔の影と名前と「あと N 回」。型ごとの数は、押すと効き目。説明の注記は見出しの「？」へ
  */
-export function openLessonsUx(ctx: Ctx) {
+export function openLessonsUx(ctx: Ctx, focus?: number) {
   ctx.root.querySelector('.isl-ls-modal')?.remove();
   const s = ctx.s();
   const d = H.lessonDex(s);
@@ -503,12 +503,41 @@ export function openLessonsUx(ctx: Ctx) {
   );
   body.append(el('section.uxh-sec', sect(t('型ごと', 'By type'), 'bars', { kind: 'dark' }), uxRows(types)));
   if (!isCalm()) enter([...got, ...tw, ...near]);
+  // 束 Q（W3H）：お知らせから来たときは、その教えの行へ送って、説明の窓を開く
+  const row = focus != null ? body.querySelector<HTMLElement>(`[data-lesson="${focus}"]`) : null;
+  if (row) {
+    row.scrollIntoView({ block: 'center' });
+    row.click();
+  }
 }
 
-/** 受け継いだときのお知らせ（トーストの列に入れる。押すと図鑑）。今の目印 .isl-toast.isl-ls-pop。帯の着せ替え（c-dress）が組み直さないよう、ランプを先頭に置く */
+/**
+ * 受け継いだときのお知らせ（トーストの列に入れる。押すと図鑑のその教え）。今の目印 .isl-toast.isl-ls-pop。帯の着せ替え（c-dress）が組み直さないよう、ランプを先頭に置く。
+ * 束 Q（W3H）：2 行まで（1 行目：顔・名前・教え「◯◯」／2 行目：型の札と効き目）。偉人の言葉は図鑑と受け取る場面の会話で読める（開いている画面の題とタブを長く隠さない）
+ */
 export function lessonPopUx(hero: number, onOpen?: () => void): HTMLElement {
   const x = H.lessonText(hero);
-  const e = el('div.isl-toast.isl-ls-pop.uxh-lspop', uxLamp('good', true), face(hero, 40), el('span.uxh-lspop-t', x ? [el('span.uxh-dim', t(`${H.heroName(hero)}「${x.body}」`, `${H.heroName(hero)}: “${x.body}”`)), el('b', t(`教え：「${x.name}」を受け継いだ`, `Lesson inherited: “${x.name}”`)), el('span.uxh-lspop-fx', typeChip(x.type), el('span', H.fxLine(x.type)))] : null));
+  const e = el(
+    'div.isl-toast.isl-ls-pop.uxh-lspop',
+    uxLamp('good', true),
+    face(hero, 32),
+    el('span.uxh-lspop-t', x ? [el('b', t(`${H.heroName(hero)}　教え「${x.name}」`, `${H.heroName(hero)} · lesson “${x.name}”`)), el('span.uxh-lspop-fx', typeChip(x.type), el('span', H.fxLine(x.type)))] : el('b', H.heroName(hero))),
+  );
+  if (onOpen) {
+    e.classList.add('is-tap');
+    e.addEventListener('click', onOpen);
+  }
+  if (!isCalm()) requestAnimationFrame(() => sparks(mid(e), 10, ['#36e08b', '#fffdf3', '#ffb81f']));
+  return e;
+}
+/** 束 Q（W3H）：2 つ以上たまった教え（古いセーブを開いた・同じ日に重なった）は 1 つにまとめる。押すと図鑑 */
+export function lessonsPopUx(heroes: number[], onOpen?: () => void): HTMLElement {
+  const e = el(
+    'div.isl-toast.isl-ls-pop.uxh-lspop.uxh-lspop-n',
+    uxLamp('good', true),
+    face(heroes[0], 32),
+    el('span.uxh-lspop-t', el('b', t(`教えを ${heroes.length} つ受け継いだ`, `${heroes.length} lessons inherited`)), el('span.uxh-dim', heroes.slice(0, 3).map((h) => H.heroName(h)).join(t('・', ', ')) + (heroes.length > 3 ? t(' ほか', ' and more') : ''))),
+  );
   if (onOpen) {
     e.classList.add('is-tap');
     e.addEventListener('click', onOpen);

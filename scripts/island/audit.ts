@@ -18,6 +18,7 @@ import { clauseSlots, ddDays, keepRate, offerChance, patentDays, suitChance } fr
 import { emptyLedger } from '../../src/island/p1/company';
 import { dutyRateOf } from '../../src/island/p1/tariff';
 import { POL_OFF, openPolicies, policyOfPanel } from '../../src/island/p1/policy';
+import { AUTO_CLERK_OFF } from '../../src/island/p1/model';
 import { areaShares, deserializeP1 as fromSave, newP1 as freshTown, newStorePull, rivalStores, serializeP1 as toSave, vacantCost } from '../../src/island/p1/model';
 import { R2_SET, POL_PANELS, HERO_GROWTH, ADS, DIG_BALANCE, DIG_SITES, HIRE_POOL, INVEST, INVESTS, MONEY_PANELS, P1B, PRODUCT, RESEARCH_NEED, SKILL, aptitude, isResearch, relicKey, sku, skuParts, type DigFxKind, type FxKind, type Mat, type Skill, type Sku, type Task } from '../../src/island/p1/data';
 import {
@@ -200,10 +201,14 @@ export function noGrowth<T>(f: () => T): T {
   const tier = HERO_GROWTH.xp.tier as Record<string, number>;
   const saved = { ...tier };
   for (const k of Object.keys(tier)) tier[k] = 0;
+  // 束 Q（W3H）：お店が開いた日の店員の自動配置も止める（基準と投資の差を、置いた人のとおりに測る。店員は基準の作り方が置く）
+  const wasC = AUTO_CLERK_OFF.on;
+  AUTO_CLERK_OFF.on = true;
   try {
     return f();
   } finally {
     Object.assign(tier, saved);
+    AUTO_CLERK_OFF.on = wasC;
   }
 }
 export function baseOf(id: BaseId, phase = 0): P1State {

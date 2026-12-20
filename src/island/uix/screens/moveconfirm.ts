@@ -115,7 +115,7 @@ export function openMoveConfirmUx(ctx: Ctx, moves: Move[], hooks: { run: (m: Mov
     if (m.units > 0) info.append(uxpRow(t('効き目', 'Effect'), t(`+${Math.round(m.units)} 個／月`, `+${Math.round(m.units)} / mo`), { ico: 'up', tone: 'good' }));
     info.append(uxpRow(t('いま払う', 'Pay now'), B.costText(m), { ico: 'coin', tone: m.cost.money > 0 || m.cost.rp > 0 ? 'amber' : 'dim' }));
     if (m.cost.monthly > 0) info.append(uxpRow(t('毎月', 'Monthly'), `${B.fmt(m.cost.monthly)} G`, { ico: 'coin', tone: 'amber' }));
-    if (m.cost.money > 0 && !m.block) info.append(uxpRow(t('残る資金', 'Funds left'), `${B.fmt(Math.round(s.money - m.cost.money))} G`, { tone: m.thin ? 'bad' : 'dim', note: m.thin ? t('ひと月の費用の半分を切る', 'Under half a month of costs') : undefined }));
+    if (m.cost.money > 0 && !m.block) info.append(uxpRow(t('残る資金', 'Funds left'), `${B.fmt(Math.round(s.money - m.cost.money))} G`, { tone: m.thin ? 'bad' : 'dim', note: m.thin ? t('ひと月の費用を切ります', 'Below one month of costs') : undefined /* 束 Q（W3H）：p1/safepay.ts の thinNote と同じ言い方（tests/island-q-w3h.test.ts が見張る） */ }));
     kids.push(info);
     for (const x of m.trade) kids.push(whyLine(x, 'info'));
     // 実行できない：理由と「あと N」

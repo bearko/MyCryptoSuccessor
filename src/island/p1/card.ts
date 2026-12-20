@@ -58,6 +58,7 @@ import { noteMarks } from './mapmarks';
 import { BUDGET } from './data';
 import { chargeHead, fixOf, headCall, splitDrafts, type UpWhy } from './headrun';
 import { capitalHeadMet, capitalMet } from './capital';
+import { payThin, thinNote } from './safepay';
 
 // ---------------------------------------------------------------- 型
 
@@ -343,13 +344,37 @@ function pick(s: P1State, xs: Choice[], q: number, salt: number, n = CARD.choice
     .sort((a, b) => (b.est ?? 0) - (a.est ?? 0))
     .slice(0, n);
 }
-/** おすすめ：払えるもののうち見込みのいちばん大きいもの（無ければ見込みのいちばん大きいもの） */
-function markRec(s: P1State, xs: Choice[]): Choice[] {
+/**
+ * おすすめ：払えて、払ったあとも資金がひと月の決まった費用を切らない手のうち、見込みのいちばん大きいもの。
+ * 無ければ「見送る」（束 Q・W3H：前は払えない・危ない手でも見込みのいちばん大きいものに付けていた）。
+ * skipOk = false（見送ると止まったままのカード）は、見送るにも付けない（危ない手には選択肢の添え書き：uxt.ts）
+ */
+function markRec(s: P1State, xs: Choice[], skipOk = true): Choice[] {
   const doable = xs.filter((c) => c.act.k !== 'skip' && (c.est ?? 0) > 0);
-  const ok = doable.filter((c) => c.cost <= s.money && (c.rp ?? 0) <= (s.rp ?? 0));
-  const best = (ok.length ? ok : doable).sort((a, b) => (b.est ?? 0) - (a.est ?? 0))[0];
-  return xs.map((c) => ({ ...c, rec: c === best || (!best && c.act.k === 'skip') }));
+  const ok = doable.filter((c) => c.cost <= s.money && (c.rp ?? 0) <= (s.rp ?? 0) && !payThin(s, c.cost, c.monthly));
+  const best = ok.sort((a, b) => (b.est ?? 0) - (a.est ?? 0))[0];
+  return xs.map((c) => ({ ...c, rec: c === best || (!best && skipOk && c.act.k === 'skip') }));
 }
+/** 推奨にしない手：払えない・払うと資金がひと月の決まった費用を切る（束 Q・W3H。safepay.ts） */
+const recUnsafe = (s: P1State, c: Choice) => c.act.k !== 'skip' && c.act.k !== 'reject' && (c.cost > s.money || (c.rp ?? 0) > (s.rp ?? 0) || payThin(s, c.cost, c.monthly));
+/**
+ * 束 Q（W3H）：推奨の札の見直し（受け箱に入れるとき・見せるとき）。危ない手の推奨を外し、ほかの安全な手（見込みのいちばん大きいもの）→ 見送る の順に付け直す。
+ * 見送ると止まったままのカード（force）は、見送るに付けない。推奨の番号（無ければ -1）
+ */
+export function safeRec(s: P1State, xs: Choice[], force = false): number {
+  const k = xs.findIndex((c) => c.rec);
+  if (k < 0 || !recUnsafe(s, xs[k])) return k;
+  const alt = xs
+    .map((c, i) => ({ c, i }))
+    .filter(({ c }) => !['skip', 'reject', 'open'].includes(c.act.k) && (c.est ?? 0) > 0 && !recUnsafe(s, c))
+    .sort((a, b) => (b.c.est ?? 0) - (a.c.est ?? 0))[0];
+  if (alt) return alt.i;
+  return force ? -1 : xs.findIndex((c) => c.act.k === 'skip' || c.act.k === 'reject');
+}
+const guardRec = (s: P1State, d: Draft): Draft => {
+  const k = safeRec(s, d.choices, !!d.force);
+  return d.choices.some((c, i) => !!c.rec !== (i === k)) ? { ...d, choices: d.choices.map((c, i) => ({ ...c, rec: i === k })) } : d;
+};
 const SKIP: Choice = { act: { k: 'skip' }, cost: 0 };
 
 /** ヒーローからの提案（持ち場・待機中）：詰まりの段で、その持ち場のヒーローが 1 枚 */
@@ -521,7 +546,7 @@ export function stallDraft(s: P1State, r: Report): Draft | null {
   // 休んでいる本人ではなく、ほかの人（いなければマインちゃん）が知らせる
   const speaker = who != null && st.hero !== who ? who : null;
   const xs2 = xs.slice(0, CARD.choices - 1);
-  return { src: 'stall', kind: `stall:${st.stage}`, hero: speaker, q: qOf(s, speaker, 'logistics'), dept: 'logistics', issue: { k: 'stall', stage: st.stage, why: st.why }, choices: markRec(s, [...xs2, SKIP]), pri: 95, force: true };
+  return { src: 'stall', kind: `stall:${st.stage}`, hero: speaker, q: qOf(s, speaker, 'logistics'), dept: 'logistics', issue: { k: 'stall', stage: st.stage, why: st.why }, choices: markRec(s, [...xs2, SKIP], false), pri: 95, force: true };
 }
 /**
  * お店の自走：先月、店長が休んだ日に店を回す人（従業員 2 人）がいなかったお店。店長から「休む日に店を回す人がいません。2 人雇いませんか？」
@@ -828,7 +853,9 @@ function srcStat(s: P1State, src: CardSrc) {
   return (st.src[src] ??= { made: 0, taken: 0 });
 }
 /** 下書きをカードにして受け箱へ（任せた提案は実行して記録）。出したカード。split：意見が割れている提案（束 Q・W2C） */
-export function enqueue(s: P1State, d: Draft, rep?: CardReport, split = false): Card | null {
+export function enqueue(s: P1State, d0: Draft, rep?: CardReport, split = false): Card | null {
+  // 束 Q（W3H）：推奨の札は、払うと資金が危ない手に付けない
+  const d = guardRec(s, d0);
   const C = cardsOf(s);
   const T = tierOf(s);
   const { pri: _p, force, ...rest } = d;
@@ -1451,7 +1478,8 @@ const clash = (a: PropAct, b: PropAct) => a.k === b.k || ('uid' in a && 'uid' in
  * 「任せる（★3）」の自動の手・自動プレイは、もとの推奨（お金の見込み）のまま（ユーザーの判断 2026-11-04）。無ければ −1
  */
 export function shownRec(s: P1State, c: Card): number {
-  const orig = c.choices.findIndex((x) => x.rec);
+  // 束 Q（W3H）：受け箱で待つあいだに資金が減ったら、危なくなった手の推奨は付け直す
+  const orig = safeRec(s, c.choices, c.src === 'stall');
   if (!PROPOSAL_SRC.includes(c.src) || inTutorial(s)) return orig;
   const xs = c.choices.map((x, k) => ({ x, k })).filter(({ x }) => x.act.k === 'do' || x.act.k === 'approve');
   if (!xs.length) return orig;
@@ -1463,7 +1491,7 @@ export function shownRec(s: P1State, c: Card): number {
   for (const { x, k } of xs) {
     const a = x.act.k === 'do' ? x.act.a : x.act.k === 'approve' ? s.deleg?.inbox.find((p) => p.id === (x.act as { pid: number }).pid)?.act : undefined;
     if (!a || !actOk(s, a)) continue;
-    if ((x.cost ?? 0) > s.money || (x.rp ?? 0) > (s.rp ?? 0)) continue;
+    if (recUnsafe(s, x)) continue;
     const j = judgeOf(s, planOf(s, [a], { hero: c.hero, q: c.q, dept: c.dept }), iss, base);
     if (j.rec !== 'ok') continue;
     // 同じ課題なら方針の価値で。優先の高い課題を解く手を先に
@@ -2298,6 +2326,11 @@ const nameOfB = (id: string) => DEF[id]?.name ?? id;
 
 /** 選択肢の文（1 行目：何をするか・2 行目：費用と見込み） */
 export function choiceText(s: P1State, c: Card, ch: Choice): { icon: string; label: string; sub: string } {
+  const x = choiceText0(s, c, ch);
+  // 束 Q（W3H）：払うと資金がひと月の費用を切る手には、添え書きを 1 つ（推奨は付けない：safeRec）
+  return ch.act.k !== 'skip' && ch.cost <= s.money && payThin(s, ch.cost, ch.monthly) ? { ...x, sub: [x.sub, thinNote()].filter(Boolean).join(SEP()) } : x;
+}
+function choiceText0(s: P1State, c: Card, ch: Choice): { icon: string; label: string; sub: string } {
   const a = ch.act;
   const est = ch.est ?? 0;
   const unitsTxt = ch.units != null ? t(`+${Math.round(ch.units)} 個／月`, `+${Math.round(ch.units)} / mo`) : '';

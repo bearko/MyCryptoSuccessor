@@ -18,6 +18,7 @@
  * 実行は runMove（plan.ts の applyPlan。知らせは実際に起きたことの文 did）。効き目・値段はいまの手のまま（数字は変えない）。
  * 仕様は docs/ISLAND_PHASE1.md「打ち手の層（束 Q・W1A）」。
  */
+import { payThin } from './safepay';
 import { firstDrops, firstMove } from './firsts';
 import { t } from '../../i18n';
 import { DEF } from '../defs';
@@ -136,7 +137,7 @@ export interface Move {
   free?: boolean;
   /** 止まる商品がある（確かめの 1 枚で赤く出す） */
   stops?: Sku | null;
-  /** 払うと、手元のお金がひと月の固定費（給料と維持費）の半分を切る（確かめの 1 枚に出す。打てる手の中ではうしろ） */
+  /** 払うと、手元のお金がひと月の決まった費用（給料・維持費・予算）を切る（safepay.ts の payThin。確かめの 1 枚に出す。打てる手の中ではうしろ） */
   thin?: boolean;
   /** 同じねらいの別の道（作業台を足して作る／いまの作業台を替える） */
   alts?: Move[];
@@ -1661,9 +1662,8 @@ function decide(s: P1State): Move[] {
     const k = s.flags.digMeet && s.flags.digMeet !== 'tap' && !s.digRun ? digSite(s) : null;
     if (k != null && s.dig && !out.some((y) => y.id === 'dig')) out.push(mk({ id: 'dig', src: 'rp', stage: 'goal', why: t('いま打てる手は、研究ポイントかお金が貯まると増えます', 'More moves open up as research points and funds grow'), title: t(`${wasteName(s.dig.sector, k)}を掘って、研究ポイントを貯める`, `Dig at the ${wasteName(s.dig.sector, k)} for research points`), go: { k: 'site', site: k }, free: true }));
   }
-  // いま打てる手を先に（払えない手・人がいない手はうしろ。払うと手元が月の固定費の半分を切る手は、その手前）
-  const keep = reserveOf(s) * 0.5;
-  for (const m of out) if (!m.block && m.cost.money > 0 && s.money - m.cost.money < keep) m.thin = true;
+  // いま打てる手を先に（払えない手・人がいない手はうしろ。払うと手元がひと月の決まった費用を切る手は、その手前。束 Q・W3H：推奨の札と同じ決まり safepay.ts）
+  for (const m of out) if (!m.block && m.cost.money > 0 && payThin(s, m.cost.money, m.cost.monthly)) m.thin = true;
   const rank = (m: Move) => (m.block ? 2 : m.thin ? 1 : 0);
   return out.map((m, k) => ({ m, k })).sort((a, b) => rank(a.m) - rank(b.m) || a.k - b.k).map((x) => x.m);
 }
