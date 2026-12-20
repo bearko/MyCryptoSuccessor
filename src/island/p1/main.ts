@@ -1487,20 +1487,20 @@ function renderBand(m: Menu) {
 
 const ERR: Record<PlaceErr, string> = {
   ground: t('空き地にだけ建てられます', 'Build on empty lots only'),
-  waste: t('荒れ地は許可を得て掘りきると建てられる', 'Wastelands become buildable once you dig them out with a permit'),
+  waste: t('荒れ地は許可を得て掘りきると建てられます', 'Wastelands become buildable once you dig them out with a permit'),
   taken: t('ほかの建物があります', 'Something is already there'),
   road: t('道路に面した場所にだけ建てられます', 'Must face a road (entrance toward the road)'),
   money: t('資金が足りません', 'Not enough funds'),
   locked: t('まだ建てられません', 'Not available yet'),
   soon: t('準備中です（スキルツリーで解放予定）', 'Coming soon (unlocked by skills)'),
   limit: t('工房は 1 つまでです', 'Only one workshop for now'),
-  revive: t('展示館は掘りきった荒れ地にだけ建てられる', 'The relic museum can only go on revived land (a dug-out wasteland)'),
+  revive: t('展示館は掘りきった荒れ地にだけ建てられます', 'The relic museum can only go on revived land (a dug-out wasteland)'),
 };
 /** 建てられない理由（建物ごと：展示館は会社で 1 つ） */
 /** 束 Q（所見 W5Q1-08）：工房がまだ無いので建てられない（都に着いてすぐ旗艦店を置こうとしたとき、理由の無い「まだ建てられません」だった） */
 const needsWorkshop = (id: string) => id !== 'workshop' && id !== 'museum' && !s.buildings.some((x) => x.owner === 'me' && x.id === 'workshop');
-const NO_WORKSHOP = () => t('先に工房（本店）を建てよう', 'Build the workshop (HQ) first');
-const errOf = (id: string, e: PlaceErr) => (e === 'locked' && needsWorkshop(id) ? NO_WORKSHOP() : id === 'museum' && e === 'limit' ? t('遺物の展示館は会社で 1 つまで', 'Only one relic museum per company') : id === 'museum' && e === 'locked' ? t('展示館は荒れ地を掘りきると建てられる', 'The relic museum unlocks once you have revived land (a dug-out wasteland)') : ERR[e]);
+const NO_WORKSHOP = () => t('先に工房（本店）を建てましょう', 'Build the workshop (HQ) first');
+const errOf = (id: string, e: PlaceErr) => (e === 'locked' && needsWorkshop(id) ? NO_WORKSHOP() : id === 'museum' && e === 'limit' ? t('遺物の展示館は会社で 1 つまでです', 'Only one relic museum per company') : id === 'museum' && e === 'locked' ? t('展示館は荒れ地を掘りきると建てられます', 'The relic museum unlocks once you have revived land (a dug-out wasteland)') : ERR[e]);
 
 function lockNote(id: string): string {
   const b = P1B[id];
@@ -6313,7 +6313,7 @@ function advance(days: number) {
     if (r.legal) for (const x of legalToasts(r.legal)) news(x);
     // 外交（段 UI4）：使者の依頼がそろった・期限が切れた
     for (const q of r.diplo?.done ?? []) diploFx(toast(t(`🌐 ${landDef(q.land).name}へ納品 +${q.reward.toLocaleString('en-US')} G・+${q.rp} RP`, `🌐 Delivered ${landDef(q.land).name}’s request! +${q.reward.toLocaleString('en-US')} G, +${q.rp} RP, relations ${Math.round(relOf(s, q.land))}`)));
-    for (const q of r.diplo?.late ?? []) news(t(`${landDef(q.land).name}の依頼が期限切れ…仲が下がった（${Math.round(relOf(s, q.land))}）`, `${landDef(q.land).name}’s request expired… relations fell (${Math.round(relOf(s, q.land))})`), { kind: 'trouble', group: 'late', name: landDef(q.land).name });
+    for (const q of r.diplo?.late ?? []) news(t(`${landDef(q.land).name}の依頼が期限切れ…友好度が下がった（${Math.round(relOf(s, q.land))}）`, `${landDef(q.land).name}’s request expired… relations fell (${Math.round(relOf(s, q.land))})`), { kind: 'trouble', group: 'late', name: landDef(q.land).name });
     for (const g of r.grew) news(t(`${heroName(g.hero)}の ${g.stat.toUpperCase()} が 1 上がりました（バイトの経験）`, `${heroName(g.hero)}’s ${g.stat.toUpperCase()} rose by 1 (part-time work)`), { kind: 'hr', group: 'grew', name: heroName(g.hero) });
     if (r.procLv) {
       news(t(`調達ランクが Lv.${r.procLv} に上がりました`, `Buying rank is now Lv.${r.procLv}`), { kind: 'logi' });

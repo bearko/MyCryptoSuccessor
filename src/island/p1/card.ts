@@ -2318,7 +2318,7 @@ export function eventHead(s: P1State, c: Card): { title: string; tag: string } |
   if (c.src === 'event' && c.ev) return { title: `${evIcon(c.ev.kind)} ${evTitle(c.ev)}`, tag: isGood(c.ev.kind) ? t('できごと（よい知らせ）', 'Event (good news)') : t('できごと（困りごと）', 'Event (trouble)') };
   if (c.src === 'diplo' && c.dip) {
     const rel = relOf(s, c.dip.land);
-    return { title: dipTitle(c.dip), tag: t(`${landDef(c.dip.land).envoy}・仲 ${Math.round(rel)} / 100`, `${landDef(c.dip.land).envoy} · Relations ${Math.round(rel)} / 100`) };
+    return { title: dipTitle(c.dip), tag: t(`${landDef(c.dip.land).envoy}・友好度 ${Math.round(rel)} / 100`, `${landDef(c.dip.land).envoy} · Relations ${Math.round(rel)} / 100`) };
   }
   return null;
 }

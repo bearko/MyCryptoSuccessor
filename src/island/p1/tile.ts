@@ -561,7 +561,7 @@ function chiefPop(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElement 
       'p',
       '',
       presentRes(s)
-        ? t('この町の長が住む家。「お題」の遺物を全部掘り出し、この町の荒れ地で出土品を掘り重ねたら、ここで研究成果を発表しよう。発表はこのセクターの制覇の条件のひとつ。', 'Home of the town head. Dig up every target relic and dig this town’s finds again and again, then present your findings here. Presenting is one of the conditions to conquer this sector.')
+        ? t('この町の長が住む家。「お題」の遺物を全部掘り出し、この町の荒れ地の出土品も集めたら、ここで研究成果を発表しよう。発表はこのセクターの制覇の条件のひとつ。', 'Home of the town head. Dig up every target relic and dig this town’s finds again and again, then present your findings here. Presenting is one of the conditions to conquer this sector.')
         : t('この町の長が住む家。町の荒れ地から「お題」の遺物を全部掘り出したら、ここで研究成果を発表しよう。発表はこのセクターの制覇の条件のひとつで、Common の 2 つの町で発表すると Uncommon の調査依頼状がもらえる。', 'Home of the town head. Dig up every target relic from this town’s wastelands, then present your findings here. Presenting is one of the conditions to conquer this sector, and presenting in two Common towns earns the Uncommon survey request.'),
     ),
   );
