@@ -782,7 +782,7 @@ function build(ctx: Ctx, body: HTMLElement) {
     { hidden: true },
     fac.el,
     invBox,
-    el('div.uxs-cmp-help', uxHelp(t('設備投資', 'Equipment'), [t('設備は建物ごとの物。', 'Equipment belongs to each building.'), t('新しいセクタでは入れ直します。', 'New sectors start fresh.')])),
+    el('div.uxs-cmp-help', uxHelp(t('設備投資', 'Equipment'), [t('設備は建物ごとの物。', 'Equipment belongs to each building.'), t('新しいセクターでは入れ直します。', 'New sectors start fresh.')])),
   );
 
   // ---- タブ：表示板が横へ「カタカタ」と送られる（520ms・8 段）

@@ -230,7 +230,7 @@ const sv = <K extends keyof SVGElementTagNameMap>(tag: K, at: Record<string, str
 };
 /** 効果と費用のウォーターフォール（As-Is の利益 → 増収・費用 → To-Be）。chartkit の fallEl（縦の棒）に渡す */
 export function vfallEl(rows: Fall[], aria: string): HTMLElement {
-  const steps: Step[] = rows.map((r, k) => ({ key: `${r.kind}${k}`, name: r.kind === 'ask' || r.kind === 'setup' || r.kind === 'monthly' ? `${r.icon} ${r.label}` : r.kind === 'start' ? 'As-Is' : 'To-Be', kind: r.kind === 'start' ? 'start' : r.kind === 'total' ? 'total' : r.v >= 0 ? 'up' : 'down', v: r.v, from: r.from, to: r.to }));
+  const steps: Step[] = rows.map((r, k) => ({ key: `${r.kind}${k}`, name: r.kind === 'ask' || r.kind === 'setup' || r.kind === 'monthly' ? `${r.icon} ${r.label}` : r.kind === 'start' ? t('現状', 'Now') : t('実施後', 'After'), kind: r.kind === 'start' ? 'start' : r.kind === 'total' ? 'total' : r.v >= 0 ? 'up' : 'down', v: r.v, from: r.from, to: r.to }));
   return fallEl(steps, aria);
 }
 export const vfallLegend = fallLegend;
@@ -311,8 +311,8 @@ export function lineChart(now: number[], after: number[], o: { once?: { month: n
     for (const [vs, y, lab, cls] of (Math.abs(now[n - 1] - after[n - 1]) < 0.5
       ? []
       : [
-          [now, yn, 'As-Is', 'is-now'],
-          [after, ya, 'To-Be', 'is-after'],
+          [now, yn, t('現状', 'Now'), 'is-now'],
+          [after, ya, t('実施後', 'After'), 'is-after'],
         ]) as [number[], number, string, string][]) {
       svg.append(sv('circle', { cx: px(n - 1), cy: py(vs[n - 1]), r: 4, class: `isl-sl-dot2 ${cls}` }));
       const a = sv('text', { x: W - R + 8, y: y - 2, class: `isl-sl-end ${cls}` });
@@ -334,7 +334,7 @@ export function lineChart(now: number[], after: number[], o: { once?: { month: n
       cross.setAttribute('x2', String(px(k)));
       cross.style.display = '';
       tip.hidden = false;
-      tip.replaceChildren(h('b', '', t(`${k + 1} か月目まで`, `Through month ${k + 1}`)), h('span', 'is-after', `To-Be ${fmt(after[k])} G`), h('span', 'is-now', `As-Is ${fmt(now[k])} G`));
+      tip.replaceChildren(h('b', '', t(`${k + 1} か月目まで`, `Through month ${k + 1}`)), h('span', 'is-after', t(`実施後 ${fmt(after[k])} G`, `After ${fmt(after[k])} G`)), h('span', 'is-now', t(`現状 ${fmt(now[k])} G`, `Now ${fmt(now[k])} G`)));
       const left = (px(k) / W) * 100;
       tip.style.left = `${Math.min(70, Math.max(0, left - 15))}%`;
     };
@@ -512,8 +512,8 @@ export function storeLegend(c: StoreChart): HTMLElement {
 export function lineLegend(): HTMLElement {
   const e = h('div', 'isl-sl-legend');
   for (const [cls, lab] of [
-    ['is-after', t('To-Be（承認後）', 'To-Be (after)')],
-    ['is-now', t('As-Is（このまま）', 'As-Is (as is)')],
+    ['is-after', t('実施後', 'After')],
+    ['is-now', t('現状', 'Now')],
   ] as const) {
     const x = h('span', `isl-sl-key ${cls}`);
     x.append(h('i', ''), document.createTextNode(lab));
@@ -680,7 +680,7 @@ const gfmt = (v: number) => money(Math.round(v));
 /** 課題の定義：As-Is／To-Be／ギャップの表（事業の数字） */
 export function gapTable(rows: GapRow[]): HTMLElement {
   const e = h('div', 'isl-gap');
-  e.append(h('span', 'isl-gap-h', ''), h('span', 'isl-gap-h', 'As-Is'), h('span', 'isl-gap-h', 'To-Be'), h('span', 'isl-gap-h', t('ギャップ', 'Gap')));
+  e.append(h('span', 'isl-gap-h', ''), h('span', 'isl-gap-h', t('現状', 'Now')), h('span', 'isl-gap-h', t('実施後', 'After')), h('span', 'isl-gap-h', t('ギャップ', 'Gap')));
   for (const r of rows) {
     const d = r.toBe - r.asIs;
     const good = r.good === 'up' ? d > 0.5 : d < -0.5;

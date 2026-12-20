@@ -11,7 +11,7 @@ import type { Layer } from './songs';
 export const SCENE_NAME: Record<UxScene, string> = {
   map: t('地図', 'Map'),
   report: t('月次報告', 'Monthly report'),
-  sector: t('セクタ選択', 'Sector select'),
+  sector: t('セクター選択', 'Sector select'),
   dig: t('発掘', 'Dig'),
   board: t('経営会議', 'Board meeting'),
   title: t('タイトル', 'Title'),

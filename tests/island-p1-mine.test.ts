@@ -63,7 +63,7 @@ function allTalks(): [string, string][] {
     d.profile.intro.forEach((x, k) => add(`到着 ${d.id} ${k}`, x.split('{top}').join(BIG)));
     const tp = topicsPage(d.id);
     if (tp) add(`お題 ${d.id}`, tp);
-    add(`出店許可 ${d.id}`, `[[${d.name}]]の出店許可がおりたよ！ ここは${d.tier}ランドセクタ。`);
+    add(`出店許可 ${d.id}`, `[[${d.name}]]の出店許可がおりたよ！ ここは${d.tier}ランドセクター。`);
   }
   for (const tier of ['C', 'U', 'R', 'E'] as Tier[]) for (const pot of [false, true]) add(`最初の一手 ${tier}`, introFirstStep(tier, pot));
   [RESET_LINE(), RESET_RARE(), RESET_EPIC(), RESET_LEGEND(), RUIN_LINE(), MANAGER_LINE(longestHero.name)].forEach((x) => add('到着', x));

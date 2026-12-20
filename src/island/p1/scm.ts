@@ -204,7 +204,7 @@ export function whatIfUp(ctx: Ctx, s: P1State, w: WhatIf): { label: string; sub:
         go: () => ctx.build?.('general_store', w.at),
       };
     case 'pull':
-      return { label: t('売り場の強さ +15%', 'Shop pull +15%'), sub: t('接客の研修・看板・ブランド力', 'Service training, signboards, brand'), go: () => openSkills(ctx, canNow(s, 'host') ? 'host' : 'shop') };
+      return { label: t('集客力 +15%', 'Shop pull +15%'), sub: t('接客の研修・看板・ブランド力', 'Service training, signboards, brand'), go: () => openSkills(ctx, canNow(s, 'host') ? 'host' : 'shop') };
     case 'known':
       return { label: t('認知を 100% に', 'Make items fully known'), sub: t('宣伝（マーケ）', 'Advertising (marketing)'), go: () => openAds(ctx) };
     case 'part':
@@ -369,7 +369,7 @@ export function markMove(s: P1State, uid: number, order: string): Move | null {
 export function moveSub(s: P1State, m: Move): string {
   if (m.block) return m.block;
   const xs: string[] = [];
-  if (m.units > 0) xs.push(t(`+${Math.round(m.units)} 個／月（効き目 ${sizeWord(m.size)}）`, `+${Math.round(m.units)} / mo (${sizeWord(m.size)})`));
+  if (m.units > 0) xs.push(t(`+${Math.round(m.units)} 個／月（効果 ${sizeWord(m.size)}）`, `+${Math.round(m.units)} / mo (${sizeWord(m.size)})`));
   xs.push(costText(m));
   if (m.cost.monthly > 0) xs.push(t(`毎月 ${money(m.cost.monthly)}`, `${money(m.cost.monthly)}/mo`));
   void s;
@@ -385,7 +385,7 @@ export const WHY_NAME: Record<SellWhy, string> = {
   demand: t('並べている商品の需要が小さい／他社と取り合っている', 'Your items have little demand or are shared with rivals'),
   far: t('遠くて届かないお客さんが多い', 'Many customers live too far away'),
   known: t('新しい商品がまだ知られていない', 'Your new items aren’t known yet'),
-  rival: t('他社の売り場が強い', 'Rival shops pull harder'),
+  rival: t('他社の集客力が高い', 'Rival shops pull harder'),
 };
 export const GOODS_WHY: Record<GoodsWhy, string> = {
   saturated: t('飽和', 'Saturated'),
@@ -410,7 +410,7 @@ export function whyLine(ctx: Ctx, s: P1State, info: SellInfo, best: WhatIf | und
       return {
         text:
           info.satShare >= 0.5
-            ? t(`並べている商品の需要の ${pct(info.satShare)} は、他社 2 社以上が扱う飽和した商品です（売り場の強さ ×${MARKET.saturated}）。棚やお店を増やしても伸びません。`, `${pct(info.satShare)} of your items’ demand is saturated by 2+ rivals (pull ×${MARKET.saturated}). More shelves or shops won’t help.`)
+            ? t(`並べている商品の需要の ${pct(info.satShare)} は、他社 2 社以上が扱う飽和した商品です（集客力 ×${MARKET.saturated}）。棚やお店を増やしても伸びません。`, `${pct(info.satShare)} of your items’ demand is saturated by 2+ rivals (pull ×${MARKET.saturated}). More shelves or shops won’t help.`)
             : t(`並べている商品の需要 月 ${demand} 個のうち、もう ${pct(info.share)} を取れています。これより先は別の商品で。`, `You already take ${pct(info.share)} of your items’ ${demand} / mo demand. Grow with another item.`),
         act: [t('市場データで別の商品を探す', 'Find another item (market data)'), () => openData(ctx)],
       };
@@ -421,13 +421,13 @@ export function whyLine(ctx: Ctx, s: P1State, info: SellInfo, best: WhatIf | und
       };
     case 'known':
       return {
-        text: t(`並べている商品の認知は平均 ${pct(info.known)}。知られていないぶん、売り場の強さが下がっています。`, `Your items are ${pct(info.known)} known on average, which cuts your pull.`),
+        text: t(`並べている商品の認知は平均 ${pct(info.known)}。知られていないぶん、集客力が下がっています。`, `Your items are ${pct(info.known)} known on average, which cuts your pull.`),
         act: [t('宣伝する', 'Advertise'), () => openAds(ctx)],
       };
     default:
       return {
-        text: t(`自社の取り分は ${pct(info.share)}。同じ商品を売る他社の売り場のほうが強く、お客さんが流れています。`, `Your share is ${pct(info.share)}; rivals selling the same items pull harder.`),
-        act: [t('売り場を強くする（スキル）', 'Stronger shops (skills)'), () => openSkills(ctx, canNow(s, 'host') ? 'host' : 'shop')],
+        text: t(`自社のシェアは ${pct(info.share)}。同じ商品を売る他社の集客力のほうが高く、お客さんが流れています。`, `Your share is ${pct(info.share)}; rivals selling the same items pull harder.`),
+        act: [t('集客力を上げる（スキル）', 'Stronger shops (skills)'), () => openSkills(ctx, canNow(s, 'host') ? 'host' : 'shop')],
       };
   }
 }
@@ -437,15 +437,15 @@ export function goodsReason(s: P1State, g: SellInfo['goods'][number]): string {
   const rivals = s.rivals.filter((r) => (r.sells[g.key] ?? 0) > 0).length;
   switch (g.why) {
     case 'saturated':
-      return t(`他社 ${rivals} 社が扱っていて飽和（売り場の強さ ×${MARKET.saturated}）。棚を増やしても伸びません。別の商品と入れ替えを。`, `${rivals} rivals sell it: saturated (pull ×${MARKET.saturated}). Swap it for another item.`);
+      return t(`他社 ${rivals} 社が扱っていて飽和（集客力 ×${MARKET.saturated}）。棚を増やしても伸びません。別の商品と入れ替えを。`, `${rivals} rivals sell it: saturated (pull ×${MARKET.saturated}). Swap it for another item.`);
     case 'known':
       return t(`まだ知られていません（認知 ${pct(g.known)}）。並べている日と宣伝で育ちます。`, `Not well known yet (${pct(g.known)}). It grows on shelves and with ads.`);
     case 'far':
       return t(`お客さんの ${pct(g.far)} が、この商品を並べているどのお店からも遠い。離れた家の近くのお店にも並べましょう。`, `${pct(g.far)} of customers are far from every shop stocking it. Stock it at a shop near them.`);
     case 'rival':
-      return t(`他社 ${rivals} 社と取り合っています（取り分 ${pct(g.share)}）。看板・接客・ブランド力で売り場を強く。`, `Shared with ${rivals} rival(s) (share ${pct(g.share)}). Strengthen with signs, service and brand.`);
+      return t(`他社 ${rivals} 社と取り合っています（シェア ${pct(g.share)}）。看板・接客・ブランド力で集客力を上げる。`, `Shared with ${rivals} rival(s) (share ${pct(g.share)}). Strengthen with signs, service and brand.`);
     default:
-      return t(`よく取れています（取り分 ${pct(g.share)}）。伸ばすなら別の商品か、遠い家の近くに 2 軒目。`, `Doing well (${pct(g.share)}). To grow: another item, or a 2nd shop near far homes.`);
+      return t(`よく取れています（シェア ${pct(g.share)}）。伸ばすなら別の商品か、遠い家の近くに 2 軒目。`, `Doing well (${pct(g.share)}). To grow: another item, or a 2nd shop near far homes.`);
   }
 }
 

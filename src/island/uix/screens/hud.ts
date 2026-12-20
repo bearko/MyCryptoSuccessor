@@ -346,10 +346,10 @@ export function buildHud(host: UxmHost) {
     paintTag(tEv, fxs.length ? `${fxs.length}|${Math.max(...fxs.map((f) => f.until - s.day))}|${statEv.classList.contains('is-bad')}|${isEn}` : '', () => {
       const d = Math.max(...fxs.map((f) => f.until - s.day));
       const bad = statEv.classList.contains('is-bad');
-      return [uxLamp(bad ? 'bad' : 'good', true), el('small.uxm-w', t('効き目', 'Effect')), mIcon('bolt', { color: '#1a1c2e', scale: 1 }), el('b', `${fxs.length > 1 ? `×${fxs.length} ` : ''}${t(`${d}日`, `${d}d`)}`)];
+      return [uxLamp(bad ? 'bad' : 'good', true), el('small.uxm-w', t('効果', 'Effect')), mIcon('bolt', { color: '#1a1c2e', scale: 1 }), el('b', `${fxs.length > 1 ? `×${fxs.length} ` : ''}${t(`${d}日`, `${d}d`)}`)];
     });
     const inboxN = statInbox.hidden ? 0 : Number(statInbox.textContent?.match(/\d+/)?.[0] ?? 0);
-    paintTag(tInbox, `${inboxN}|${isEn}`, () => [uxLamp('', true, true), mIcon('inbox', { color: '#1a1c2e', scale: 1 }), el('small.uxm-long', t('受け箱', 'Inbox')), el('b.ux-num', String(inboxN))]);
+    paintTag(tInbox, `${inboxN}|${isEn}`, () => [uxLamp('', true, true), mIcon('inbox', { color: '#1a1c2e', scale: 1 }), el('small.uxm-long', t('受信箱', 'Inbox')), el('b.ux-num', String(inboxN))]);
     paintTag(tFlame, `${fire}|${statFlame.querySelector('b')?.textContent}|${isEn}`, () => {
       const pct = statFlame.querySelector('b')?.textContent?.match(/\d+%/)?.[0] ?? '';
       return [uxLamp('bad', true, fire), mIcon(fire ? 'fire' : 'warn', { color: '#1a1c2e', lo: '#f4ecd4', scale: 1 }), el('b', t('炎上', isEnRisk(fire)), el('span.uxm-w', fire ? t('中', '') : t('のおそれ', ''))), pct ? el('b.ux-num', pct) : null];

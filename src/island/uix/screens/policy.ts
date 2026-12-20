@@ -167,7 +167,7 @@ export function policyViewBody(ctx: Ctx, body: HTMLElement) {
   const lamps = el('span.uxd-pol-slots', Array.from({ length: n }, (_, i) => uxLamp('good', i < corp.length)), el('span.ux-num', `${corp.length}/${n}`));
   const help = uxHelp(t('経営方針', 'Policies'), [
     lock ? t('方針は毎年、年初の経営会議で決める。空いた枠と方針の無い部門は、いつでも埋められる。', 'Policies are set at each opening board meeting. Empty slots and divisions without one can be filled anytime.') : t('方針はいつでも変えられる。Rare からは年初の経営会議で決める。', 'You can change policies anytime. From Rare, they’re set at the opening board meeting.'),
-    t('主な効き目は＋だけ。部門のレベルと部長の能力で強くなる。副次効果には＋も−もある。', 'Main effects are positive and grow with division level and the head’s ability. Side effects cut both ways.'),
+    t('主な効果は＋だけ。部門のレベルと部長の能力で強くなる。副次効果には＋も−もある。', 'Main effects are positive and grow with division level and the head’s ability. Side effects cut both ways.'),
     t('枠は上のランクの町に初めて進出するたびに 1 つ増える（Legendary で 5 つ）。', 'You gain a slot each time you first reach a higher-rank town (5 at Legendary).'),
   ]);
   body.append(uxpHead(t('全社方針', 'Company'), { kind: 'amber', ico: 'flag', note: lamps, right: el('span.uxd-pv-keys', help, uxKey(t('選び直す', 'Choose'), () => Q.polOpenCorp(ctx), { cls: 'uxd-pv-pick isl-pv-pick' })) }));
@@ -307,7 +307,7 @@ export function openCorpPickUx(ctx: Ctx) {
     title: t('全社方針を選ぶ', 'Company policies'),
     ico: 'flag',
     cls: 'isl-pol uxd-pol-dr',
-    note: keep.length ? t('いまの方針は年初の経営会議まで替えられない。空いた枠に足せる。', 'Current policies stay until the opening board meeting; fill empty slots.') : t('効き目は重なる。', 'Effects stack.'),
+    note: keep.length ? t('いまの方針は年初の経営会議まで替えられない。空いた枠に足せる。', 'Current policies stay until the opening board meeting; fill empty slots.') : t('効果は重なる。', 'Effects stack.'),
     decide: { label: t('決める', 'Set'), onDecide: () => go() },
     side: lamps,
   });

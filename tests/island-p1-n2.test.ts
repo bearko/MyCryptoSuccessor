@@ -22,7 +22,7 @@ describe('段 N2：ニュースの束ね', () => {
     const q = fill([mat('木材', 5), mat('鉄', 3), mat('布', 2)]);
     expect(q[0].text).toBe('素材が 3 種届いた（木材・鉄・布・計 10 個）');
     const q2 = fill([sec('よろず屋', 8745), sec('工房', 8745), sec('市場', 8745), sec('港', 8745)]);
-    expect(q2[0].text).toBe('4 つのセクタで利益 +34,980 G（よろず屋・工房・市場・港）');
+    expect(q2[0].text).toBe('4 つのセクターで利益 +34,980 G（よろず屋・工房・市場・港）');
     expect(mergedText('sector', [{ name: 'a', value: -100 }, { name: 'b', value: -50 }])).toContain('赤字 −150 G');
   });
 

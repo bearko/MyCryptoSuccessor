@@ -44,7 +44,7 @@ export const VOICES: Record<VoiceEv, (() => string)[]> = {
     () => t('{town}の人「店がまた開いた。灯が戻ってきたよ」', '{town} folk: “The shops reopened. The lights are back.”'),
     () => t('{town}の人「置いていかれたと思ってた。……ちゃんと届いてる」', '{town} folk: “We thought we’d been left behind. …It’s reaching us.”'),
     () => t('復興局「殿のお預かり分、1 G も違えず{town}へ回してござる」', 'Recovery office: “Your funds went to {town}, my lord — not one G astray.”'),
-    () => t('{town}の長「壊れた町が建ち直るのを、昔も見た。あの時も皆で分けた」', '{town} head: “I saw a broken town rise once before. Then, too, all shared.”'),
+    () => t('{town}の長「壊れた町が建ち直るのを、昔も見た。あのときも皆で分けた」', '{town} head: “I saw a broken town rise once before. Then, too, all shared.”'),
   ],
   disaster: [
     () => t('町の人「にぎわいが積もると、大地は揺れる。昔からそう言うのさ」', 'Townsfolk: “When bustle piles up, the land shakes. So the old saying goes.”'),

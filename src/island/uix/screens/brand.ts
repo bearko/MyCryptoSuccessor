@@ -51,12 +51,12 @@ export function openBrandUx(ctx: Ctx, mk: (s: P1State) => BrandView) {
     rows.push(
       uxRow({
         ico: ico('shop'),
-        name: t('売り場の強さ', 'Shop pull'),
+        name: t('集客力', 'Shop pull'),
         value: `+${v.pull}%`,
         onPick: (row) =>
           uxInfo({
             ico: 'shop',
-            title: t('売り場の強さ', 'Shop pull'),
+            title: t('集客力', 'Shop pull'),
             lines: [t('ブランド力が高いほど、お店にお客さんが寄る。', 'Higher brand pulls more shoppers into your shops.')],
             facts: [
               [t('いま', 'Now'), `+${v.pull}%`],

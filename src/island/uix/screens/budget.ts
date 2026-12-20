@@ -118,7 +118,7 @@ function screen(ctx: Ctx, body: HTMLElement) {
         el('span.uxk-bd-summ', useM.el),
         uxHelp(t('予算と部門', 'Budgets'), [
           t('部長に月の予算を渡して任せる。部長は月の締めに、予算と労力（部長の手＋従業員）の中で施策を選んで実行する。', 'Hand each head a monthly budget. At month end they pick and run moves within the budget and their labor (own hands + staff).'),
-          t('余った予算は会社に戻る。足りない施策は部長の提案として受け箱に届く。', 'Leftovers stay with the company; anything that doesn’t fit arrives as a proposal.'),
+          t('余った予算は会社に戻る。足りない施策は部長の提案として受信箱に届く。', 'Leftovers stay with the company; anything that doesn’t fit arrives as a proposal.'),
           t(`段の額はいまの町の先月の売上 × 小 ${K.BUDGET.rate.S * 100}%・中 ${K.BUDGET.rate.M * 100}%・大 ${K.BUDGET.rate.L * 100}%（部門ごと）。「数字」で好きな額にも。`, `Levels are last month’s sales here × S ${K.BUDGET.rate.S * 100}% · M ${K.BUDGET.rate.M * 100}% · L ${K.BUDGET.rate.L * 100}% per department, or set any amount.`),
         ]),
       ),

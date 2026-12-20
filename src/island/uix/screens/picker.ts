@@ -303,7 +303,7 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
   let tab: 'all' | 'stock' = craft?.tab ?? 'all';
   const locked = (x: Sku) => Number(C.craftCheck(s, x, null) === 'tech');
   const off = (x: Sku) => Number(!!o.blocked?.(x));
-  const defNote = t('素材 → 商品のつながりと、今の素材で何ロット作れるか、1 日あたりの粗利を見比べて、押して選び、下のキーで決めます。', 'Compare materials → product, lots your stock makes and gross profit per day. Tap to pick, then confirm below.');
+  const defNote = t('素材 → 商品のつながりと、いまの素材で何ロット作れるか、1 日あたりの粗利を見比べて、押して選び、下のキーで決めます。', 'Compare materials → product, lots your stock makes and gross profit per day. Tap to pick, then confirm below.');
   const side =
     o.allowNone && o.current
       ? uxKey(t('並べない', 'Clear'), () => {
@@ -407,7 +407,7 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
     lead.textContent =
       tab === 'stock'
         ? t(`手持ちの素材で作れるだけ作ります（素材は買い足さない）。${backTo ? `作り終えたら${C.skuName(backTo)}に戻ります。` : ''}`, `Makes as many as your stock allows (no new materials).${backTo ? ` Then back to ${C.skuName(backTo)}.` : ''}`)
-        : t('素材 → 商品のつながりと、今の素材で何ロット作れるか、1 日あたりの粗利を見比べて選びましょう。', 'Compare materials → product, how many lots your stock makes, and gross profit per day.');
+        : t('素材 → 商品のつながりと、いまの素材で何ロット作れるか、1 日あたりの粗利を見比べて選びましょう。', 'Compare materials → product, how many lots your stock makes, and gross profit per day.');
     const els: HTMLElement[] = [];
     const wrapOf = (x: Sku, card: HTMLElement): HTMLElement => {
       const no = C.sellNo(s, x);
@@ -454,7 +454,7 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
       const list = extOrder(items, { off: (x) => Number(!!C.sellNo(s, x)), locked, profit: (x) => C.profitPerDay(s, x), first: o.badge?.x });
       const best = list.find((x) => !C.sellNo(s, x) && C.lotsFromStock(s, x) > 0 && !C.craftCheck(s, x, o.worker ?? null)) ?? null;
       const hidden = o.items.length - items.length;
-      if (hidden > 0) els.push(el('p.uxc-make-hidden.ux-t-dim', t(`この町で売れない ${hidden} 品を隠しています（「今のセクタで売れるもの」を切ると出ます）`, `${hidden} item(s) that won’t sell here are hidden (turn the filter off to show)`)));
+      if (hidden > 0) els.push(el('p.uxc-make-hidden.ux-t-dim', t(`この町で売れない ${hidden} 品を隠しています（「いまのセクターで売れるもの」を切ると出ます）`, `${hidden} item(s) that won’t sell here are hidden (turn the filter off to show)`)));
       for (const x of list) {
         const go = () => o.onPick(x);
         els.push(wrapOf(x, add(x, { badge: o.badge?.x === x ? o.badge.text : undefined, best: x === best, go })));
@@ -488,14 +488,14 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
       { label: t('並び', 'Order'), cls: 'uxc-make-tabs' },
     );
     const filter = uxToggle({
-      label: t('今のセクタで売れるもの', 'Sells in this sector'),
+      label: t('いまのセクターで売れるもの', 'Sells in this sector'),
       value: C.makeView.sellable,
       onChange: (v) => {
         C.makeView.sellable = v;
         renderCraft(craft, false);
       },
     });
-    d.body.append(el('div.uxc-make-bar', seg.el, el('label.uxc-make-filter', el('span', t('今のセクタで売れるもの', 'Sells in this sector')), filter.el)), lead, grid);
+    d.body.append(el('div.uxc-make-bar', seg.el, el('label.uxc-make-filter', el('span', t('いまのセクターで売れるもの', 'Sells in this sector')), filter.el)), lead, grid);
     renderCraft(craft, true);
   } else {
     d.body.append(grid);

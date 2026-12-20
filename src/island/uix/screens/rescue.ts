@@ -39,7 +39,7 @@ export function openRescueUx(ctx: Ctx, v: RescueView) {
     ico: "coin",
     cls: "uxb-rescue",
     decide: {
-      label: t("地図へもどる", "Back to the map"),
+      label: t("地図へ戻る", "Back to the map"),
       onDecide: () => d.close(),
     },
   });
@@ -111,7 +111,7 @@ export function openRescueUx(ctx: Ctx, v: RescueView) {
         pic: B.heroIcon(x.hero, 48),
         name: B.heroName(x.hero),
         tags: x.idle
-          ? el("span.uxb-dim", t("手空き", "Free"))
+          ? el("span.uxb-dim", t("待機中", "Free"))
           : el("span.uxb-dim", t("持ち場を離れる", "Leaves their post")),
         desc: t(`月 約 +${B.money(x.month)}`, `About +${B.money(x.month)}/mo`),
         right: uxKey(t("バイトへ", "Send"), () => {

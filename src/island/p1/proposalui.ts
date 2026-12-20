@@ -284,7 +284,7 @@ export function propSlides(ctx: Ctx, plan: Plan, o: ProposalOpts, M: PropModel, 
         const bgs = h('ul', 'isl-prop-bg');
         for (const x of B.bg) bgs.append(h('li', '', x));
         if (B.bg.length) c1.append(chartHead(t('根拠（いまの数字）', 'Evidence (current figures)')), bgs);
-        c2.append(chartHead(t('As-Is → To-Be のギャップ', 'The As-Is → To-Be gap'), err), gapTable(gapRows(B, poolCap(base), poolCap(aft))));
+        c2.append(chartHead(t('現状 → 実施後のギャップ', 'The gap: now → after'), err), gapTable(gapRows(B, poolCap(base), poolCap(aft))));
         if (store) c2.append(storeBlock(s, { cap: poolCap(aft), free: useUpOf(s, plan)?.mats ?? 0, days: useUpOf(s, plan)?.days }));
         break;
       }
@@ -309,7 +309,7 @@ export function propSlides(ctx: Ctx, plan: Plan, o: ProposalOpts, M: PropModel, 
         const [c1, c2] = twoCols(body, true);
         const fall = fallOf(B);
         // 段 UI9b：グラフの題は「来月の利益予測」だけ。凡例に色の説明は書かない
-        c1.append(chartHead(t('来月の利益予測', 'Next month’s profit forecast'), err), vfallLegend(), vfallEl(fall, t(`来月の利益予測：As-Is ${money(Math.round(B.now.profit))} → To-Be ${money(Math.round(fall[fall.length - 1].v))}`, `Next month’s profit forecast: As-Is ${money(Math.round(B.now.profit))} → To-Be ${money(Math.round(fall[fall.length - 1].v))}`)));
+        c1.append(chartHead(t('来月の利益予測', 'Next month’s profit forecast'), err), vfallLegend(), vfallEl(fall, t(`来月の利益予測：現状 ${money(Math.round(B.now.profit))} → 実施後 ${money(Math.round(fall[fall.length - 1].v))}`, `Next month’s profit forecast: now ${money(Math.round(B.now.profit))} → after ${money(Math.round(fall[fall.length - 1].v))}`)));
         // 段 UI9b：回収の 1 行はサマリーの「投資回収期間」のタイルと重複するので出さない（月の利益が増えない手だけ注記）
         if (cost.money > 0 && paybackOf(B) == null) c1.append(h('p', 'isl-sl-pay', t(`💳 導入費用 ${money(cost.money)}（月の利益は増えないので、回収は ${POLICY.months} か月の合計で見る）`, `💳 Setup ${money(cost.money)} (no monthly gain; judge by the ${POLICY.months}-month total)`)));
         longParts(c2, c2, B, s, kit);
@@ -318,7 +318,7 @@ export function propSlides(ctx: Ctx, plan: Plan, o: ProposalOpts, M: PropModel, 
         const fs = fundsStack(B.co);
         if (sts.length) c2.append(chartHead(t('今期の予算：この施策の位置', 'This quarter’s budget and this plan')), stack100El(sts.map(stack100Of), budgetLabels(sts[0].delta >= 0), t('今期の予算：事業部と会社', 'This quarter’s budget: division and company')));
         c2.append(chartHead(t('資金：承認後も固定費は残る', 'Funds: fixed costs stay covered after approval')), stack100El([fs.bar], fs.labels, fs.bar.note));
-        if (B.co.n > 0) c2.append(h('small', 'isl-sl-lab', t(`受け箱のほかの提案 ${B.co.n} 件（合計 ${money(B.co.money)}）`, `${B.co.n} other proposals in the inbox (${money(B.co.money)})`)));
+        if (B.co.n > 0) c2.append(h('small', 'isl-sl-lab', t(`受信箱のほかの提案 ${B.co.n} 件（合計 ${money(B.co.money)}）`, `${B.co.n} other proposals in the inbox (${money(B.co.money)})`)));
         body.append(info());
         break;
       }
@@ -483,8 +483,8 @@ function longParts(body: HTMLElement, body2: HTMLElement, B: Brief, s: P1State, 
   // 段 UI9b：単発の施策（宣伝・使い切り）は、効き目が切れる月に印を置き、そのあとの線を薄く（As-Is と同じ傾き）
   const once = onceOf(B);
   const cutM = once != null ? Math.max(1, Math.ceil(once / DAYS)) : null;
-  body.append(chartHead(t(`${POLICY.months} か月の利益の累計`, `Profit over ${POLICY.months} months (cumulative)`), once != null ? t('単発', 'One-off') : ''), lineLegend(), kit.lineChart(L.now, L.after, cutM != null ? { once: { month: cutM, label: t(`効き目の終わり（${once} 日）`, `Effect ends (${once} d)`) } } : {}));
-  if (once != null) body.append(h('p', 'isl-sl-shot', t(`📣 単発の施策（効き目 ${once} 日）：効き目が切れたあとの線は As-Is と同じ傾きになる`, `📣 One-off (${once}-day effect): after it ends, the line runs parallel to As-Is`)));
+  body.append(chartHead(t(`${POLICY.months} か月の利益の累計`, `Profit over ${POLICY.months} months (cumulative)`), once != null ? t('単発', 'One-off') : ''), lineLegend(), kit.lineChart(L.now, L.after, cutM != null ? { once: { month: cutM, label: t(`効果の終わり（${once} 日）`, `Effect ends (${once} d)`) } } : {}));
+  if (once != null) body.append(h('p', 'isl-sl-shot', t(`📣 単発の施策（効果 ${once} 日）：効果が切れたあとの線は現状と同じ傾きになる`, `📣 One-off (${once}-day effect): after it ends, the line runs parallel to Now`)));
   // 段 UI7e：月ごとの見込み（使い切りの手で作る品がどこで・いつ・いくつ売れるか・倉庫があふれて入荷が止まるか）
   for (const x of projLines(B, (y) => goodsName(y as Sku), (u) => shopNm(s, u))) body.append(h('p', 'isl-sl-shot', x));
   const ms = metersOf(B);
@@ -529,7 +529,7 @@ function appendix(body: HTMLElement, ctx: Ctx, s: P1State, plan: Plan, B: Brief,
     vt.append(lab, h('span', 'isl-prop-effnow', fmtM(x, x.now)), h('span', 'isl-prop-arrow', '→'), h('b', `isl-prop-effafter ${cls}`, fmtM(x, x.after)), h('span', `isl-prop-effd ${cls}`, chip(x).replace(/^\S+ /, '')));
   }
   s3.append(vt);
-  s3.querySelector('h4')?.append(infoTip(t(`推奨は、課題を解くか・方針（${(B.vals.names ?? [B.vals.policy]).map(policyName).join('・')}）と真っ向から反しないか・予算と資金が足りるかで決めます。方針の重みは、同じ課題に効く手どうしの選び分けに使います（経営企画の「受け箱」の上の「経営方針」）`, `The recommendation checks the issue, your policies (${(B.vals.names ?? [B.vals.policy]).map(policyName).join(', ')}) and budget/funds; policy weights pick between moves for the same issue`), t('推奨の決め方', 'How the recommendation is made')));
+  s3.querySelector('h4')?.append(infoTip(t(`推奨は、課題を解くか・方針（${(B.vals.names ?? [B.vals.policy]).map(policyName).join('・')}）と真っ向から反しないか・予算と資金が足りるかで決めます。方針の重みは、同じ課題に効く手どうしの選び分けに使います（経営企画の「受信箱」の上の「経営方針」）`, `The recommendation checks the issue, your policies (${(B.vals.names ?? [B.vals.policy]).map(policyName).join(', ')}) and budget/funds; policy weights pick between moves for the same issue`), t('推奨の決め方', 'How the recommendation is made')));
   const h4m = h('h4', '', t('月あたりの内訳', 'Per month'));
   s3.append(h4m);
   const tbl = h('div', 'isl-prop-eff');
@@ -585,7 +585,7 @@ function appendix(body: HTMLElement, ctx: Ctx, s: P1State, plan: Plan, B: Brief,
   for (const x of B.rk) rl.append(h('li', '', RISK_LV[x.lv]() + bar + x.text));
   s4.append(rl);
   // As-Is ／ To-Be
-  const s5 = sec(t('As-Is ／ To-Be', 'As-Is / To-Be'), 'isl-prop-more');
+  const s5 = sec(t('現状 ／ 実施後', 'Now / After'), 'isl-prop-more');
   const title = h('p', 'isl-prop-title');
   title.append(document.createTextNode(planTitle(s, plan)));
   s5.append(title);
@@ -608,7 +608,7 @@ function appendix(body: HTMLElement, ctx: Ctx, s: P1State, plan: Plan, B: Brief,
       ),
     );
   const grid = h('div', 'isl-prop-grid');
-  grid.append(h('div', 'isl-prop-colhead is-as', t('As-Is（このまま）', 'As-Is (as is)')), h('div', 'isl-prop-colhead is-to', t('To-Be（承認後）', 'To-Be (after)')));
+  grid.append(h('div', 'isl-prop-colhead is-as', t('現状', 'Now')), h('div', 'isl-prop-colhead is-to', t('実施後', 'After')));
   for (const r of rows) {
     grid.append(h('div', 'isl-prop-rowlabel', r.label));
     grid.append(cellEl(r.asIs, 'as', r.changed), cellEl(r.toBe, 'to', r.changed));

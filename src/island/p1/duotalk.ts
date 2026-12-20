@@ -154,7 +154,7 @@ export const DUO_TALK: Record<string, DuoPage[]> = {
   ],
   twocamps: [
     P(1003, () => t('関羽殿、陣営は違えど、また会えてうれしゅうござる。', 'Guan Yu, though our sides differed, I am glad we meet again.')),
-    P(4037, () => t('張遼殿。あの時の真心、それがしは忘れておらぬ。', 'Zhang Liao. I have not forgotten your sincerity back then.')),
+    P(4037, () => t('張遼殿。あのときの真心、それがしは忘れておらぬ。', 'Zhang Liao. I have not forgotten your sincerity back then.')),
     P(1003, () => t('社長、二人で守れば、どんな持ち場も崩れませぬ。', 'Chief, with the two of us guarding, no post will fall.')),
   ],
   brothers: [

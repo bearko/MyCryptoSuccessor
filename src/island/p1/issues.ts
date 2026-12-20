@@ -207,7 +207,7 @@ export function issuesOf(s: P1State): CoIssue[] {
     const limit = limitOf(s, bn, caps);
     const others = STAGES.filter((k) => k !== bn).map((k) => `${stageWord(k)} ${Math.round(cap(caps[k]))}`);
     const note = stopped
-      ? t(`${stageWord(bn)}が止まっている（ほかの段：${others.join('・')} 個／月）`, `${stageWord(bn)} has stopped (others: ${others.join(', ')}/mo)`)
+      ? t(`${stageWord(bn)}が止まっている（ほかの工程：${others.join('・')} 個／月）`, `${stageWord(bn)} has stopped (others: ${others.join(', ')}/mo)`)
       : t(`${stageWord(bn)} 月 ${Math.round(now)} 個が最小の処理量（${others.join('・')} 個／月）・制約：${limitWord(limit)}`, `${stageWord(bn)} ${Math.round(now)}/mo is the lowest throughput (${others.join(', ')}/mo); constraint: ${limitWord(limit)}`);
     // 段 UI9：調達の頭打ちが置き場所（倉庫が埋まっている）なら、課題は「倉庫の容量不足」（人を置いても解けない）
     if (bn === 'buy' && limit === 'room' && !(st && st.why !== 'full')) storeExtra = { impact, note };

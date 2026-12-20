@@ -97,7 +97,7 @@ export function dexCard(s: P1State): HTMLElement {
   const c = h('div', 'isl-card2 isl-p2dex');
   const n = duoFoundN(s);
   c.append(h('h3', '', t(`ヒーローの組み合わせ図鑑（${n} / ${DUOS.length}）`, `Hero pairings (${n} / ${DUOS.length})`)));
-  c.append(h('small', 'isl-dim', t('史実でつながりのあるヒーローが、同じ会社・町・部門にそろうと見つかります（2 か月目から）。見つけた組み合わせには小さな効き目があります。', 'Heroes linked in history are discovered when they share a company, town or department (from month 2). Found pairings have small effects.')));
+  c.append(h('small', 'isl-dim', t('史実でつながりのあるヒーローが、同じ会社・町・部門にそろうと見つかります（2 か月目から）。見つけた組み合わせには小さな効果があります。', 'Heroes linked in history are discovered when they share a company, town or department (from month 2). Found pairings have small effects.')));
   const list = h('div', 'isl-p2dex-list');
   let hidden = 0;
   for (const r of duoDex(s)) {
@@ -113,8 +113,8 @@ export function dexCard(s: P1State): HTMLElement {
     const sep = t('・', ' · ');
     txt.append(h('b', '', `${KIND_ICON[d.kind]} ${d.name()}`), h('small', '', `${kindName(d.kind)}${sep}${condName(d.cond)}${fxText(d.kind) ? `${sep}${fxText(d.kind)}` : ''}`), h('small', 'isl-dim', d.note()));
     const rec = s.duo?.found[d.id];
-    if (rec?.off) txt.append(h('small', 'isl-good', t('いつもの効き目は止めてある', 'Usual effect turned off')));
-    else if (rec?.until != null && rec.until > s.day) txt.append(h('small', 'isl-good', t(`期限つきの効き目：あと ${rec.until - s.day} 日`, `Timed effect: ${rec.until - s.day} days left`)));
+    if (rec?.off) txt.append(h('small', 'isl-good', t('いつもの効果は止めてある', 'Usual effect turned off')));
+    else if (rec?.until != null && rec.until > s.day) txt.append(h('small', 'isl-good', t(`期限つきの効果：あと ${rec.until - s.day} 日`, `Timed effect: ${rec.until - s.day} days left`)));
     row.append(faces, txt);
     list.append(row);
   }
