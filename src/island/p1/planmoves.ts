@@ -639,9 +639,21 @@ function fromSell(s: P1State, m: SellMove, src: Move['src'], why: string): Move 
         : null;
       if (mkr.k === 'none') return mk({ ...base, id, title, block: mkr.why ?? t('作り手がいません', 'Nobody can make it'), go: { k: 'screen', id: has(s, 'hire') && !s.hirePool.length ? 'workshop' : 'hire' }, ...(swapMove ? { alts: [swapMove] } : {}) });
       const trade: string[] = [];
+      // 束 Q（W3H の 2 回目・所見 W5Q3-05）：作業台を足して作るときは、題も束の中身に合わせる（前は題が棚の話だけで、払うのは棚と作業台と雇う人の束だった）
+      const benchBuy = mkr.k === 'bench' && (mkr.steps ?? []).some((st) => st.k === 'bench');
+      const title2 =
+        mkr.k !== 'bench'
+          ? title
+          : benchBuy
+            ? add
+              ? t(`作業台と棚を足して「${nm}」を作って並べる`, `Add a bench and a shelf to make and stock ${nm}`)
+              : t(`作業台を足して「${nm}」を作って並べる`, `Add a bench to make and stock ${nm}`)
+            : add
+              ? t(`${shop}に棚を足して「${nm}」を作って並べる`, `Add a shelf at ${shop}; make and stock ${nm}`)
+              : t(`「${nm}」を作って${shop}に並べる`, `Make ${nm} and stock it at ${shop}`);
       if (mkr.k === 'bench') trade.push(mkr.hire ? t(`作業台を 1 つ使い、${heroNm(mkr.hero!)}を雇います（月給が増えます）`, `Uses a bench and hires ${heroNm(mkr.hero!)} (adds a salary)`) : t(`作業台を 1 つ使い、${heroNm(mkr.hero!)}を職人に置きます`, `Uses a bench; ${heroNm(mkr.hero!)} becomes its crafter`));
       if (mkr.k === 'dup') trade.push(t(`作業台 ${mkr.slot! + 1} の作る物が替わります（同じ商品はほかの台でも作っています）`, `Bench ${mkr.slot! + 1} changes product (another bench still makes the old one)`));
-      return withPlan(s, mk({ ...base, id, title, trade, ...(swapMove ? { alts: [swapMove] } : {}) }), stockPlanOf(s, act, mkr.steps, null));
+      return withPlan(s, mk({ ...base, id, title: title2, trade, ...(swapMove ? { alts: [swapMove] } : {}) }), stockPlanOf(s, act, mkr.steps, null));
     }
     case 'shop': {
       // 束 Q（所見 W5Q1-01）：工事中のお店があるあいだは、次のお店を勧めない（建てた直後も同じ「2 軒目のお店を建てる」が出つづけた。

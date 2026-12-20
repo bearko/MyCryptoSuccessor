@@ -530,6 +530,8 @@ export interface Flags {
   spots?: Record<string, [number, number, Dir]>;
   /** 束 Q（W5F）：開業準備のまま工房が無い町で、マインちゃんが空き地へ連れていった町の id（setupspot.ts の prepNudgeDue。町ごとに 1 回） */
   prepNudge?: string;
+  /** 束 Q（W3H の 2 回目）：自動の仕入れを資金の都合で減らした知らせを出した月（町と報告の数。無くてよい項目） */
+  cashCut?: string;
   /** 段 FACTORY1a：建て替えで増えた作業台の番号（工房の画面で「NEW」を一度だけ出す。見たら消す） */
   facNew?: number[];
   /** 「人材の募集」を開放したあと、人事タブで人材登用のアンロックの演出を見た */
@@ -4359,6 +4361,8 @@ export interface DayResult {
   capital?: CapDay;
   /** 段 FACTORY1a：建て替えが終わった工房（形と台の数が替わった） */
   rebuilt?: PBuilding[];
+  /** 束 Q（W3H の 2 回目）：資金が薄いので、調達係の自動の仕入れを減らした（月に 1 回） */
+  cashCut?: boolean;
   /** 束 Q（W3H）：開いた日に店員を置いたお店（autoClerk） */
   clerked?: { uid: number; hero: number }[];
   crafted: Sku[];
@@ -4461,6 +4465,24 @@ function moneyRec(s: P1State): NonNullable<Report['money']> {
  * お店が開いた日の店員（autoClerk）と「店員のいないお店に置く」（sales.ts の staffEmptyShops）が同じ並びを使う
  */
 export const freeRanked = (s: Pick<P1State, 'staff'>, task: Task) => s.staff.filter((x) => x.task == null && !x.resting).sort((a, b) => aptitude(b.stats, task) - aptitude(a.stats, task));
+/**
+ * 束 Q（W3H の 2 回目）：自動で出ていくお金（調達係の買い付け・取り寄せ）に使ってよい額。
+ * 月の締めに払う給料・維持費のうち、月の経った日数ぶんは手元に残す（自動の仕入れが資金を使い切り、締めの支払いで資金がマイナスになっていた）。
+ * 持ち主が自分で押した支出は今のとおり（足りなければ押せない）
+ */
+export function autoCash(s: P1State): number {
+  if (s.open == null) return s.money;
+  const k = (((s.day - s.open) % DAYS) + DAYS) % DAYS;
+  const due = Math.round(s.staff.reduce((a, st) => a + st.wage, 0) * wageMul(s)) + s.buildings.filter((b) => b.owner === 'me' && b.left <= 0).reduce((a, b) => a + upkeepOf(s, b), 0);
+  return Math.max(0, s.money - (due * (k + 1)) / DAYS);
+}
+/** 自動の仕入れを資金の都合で減らした（知らせは月に 1 つ：DayResult.cashCut） */
+function noteCashCut(s: P1State, res: DayResult) {
+  const mk = `${s.sector ?? ''}|${s.reports.length}`;
+  if (s.flags.cashCut === mk) return;
+  s.flags.cashCut = mk;
+  res.cashCut = true;
+}
 /** 束 Q（W3H）：店員の自動配置を止める（投資の効き目の点検 scripts/island/audit.ts だけ。置いた人のとおりに測る） */
 export const AUTO_CLERK_OFF = { on: false };
 /**
@@ -4633,12 +4655,13 @@ export function step(s: P1State): DayResult {
         // 段 TRADE1a：となり町の素材は問屋に取り寄せを頼む（荷は問屋の人が運んでくる。調達係は運ばない）
         if (src) {
           const p = importPrice(s, m, src);
-          n = Math.min(n, procLeft(s), free, Math.floor((free0 * daily) / Math.max(1e-9, dayAll)), Math.floor(s.money / Math.max(1, p.base + p.duty)));
+          n = Math.min(n, procLeft(s), free, Math.floor((free0 * daily) / Math.max(1e-9, dayAll)), Math.floor(autoCash(s) / Math.max(1, p.base + p.duty)));
           if (n <= 0 || importOrder(s, m, n, src, sp)) continue;
           free -= n;
           continue;
         }
-        n = Math.min(n, procLeft(s), free, Math.floor(s.money / Math.max(1, matPrice(s, m))));
+        n = Math.min(n, procLeft(s), free, Math.floor(autoCash(s) / Math.max(1, matPrice(s, m))));
+        if (n < Math.floor(want) && Math.floor(autoCash(s) / Math.max(1, matPrice(s, m))) < Math.floor(want) && s.money >= matPrice(s, m)) noteCashCut(s, res);
         if (short) n = Math.min(n, Math.floor((free0 * daily) / Math.max(1e-9, dayAll)));
         if (n <= 0) continue;
         if (buy(s, m, n, sp)) continue;
