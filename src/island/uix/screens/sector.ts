@@ -12,6 +12,7 @@ import { uxpBars, uxpCard, uxpEmpty, uxpGap, uxpHead, uxpRow, uxpSeg, uxpStamp, 
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
 import { R } from './r-deps';
+import { uxHelp, uxRow, uxRows } from '../win';
 import { face, hIcon, ink, keyLabel, lite, rankChip } from './h-kit';
 import './r-screens.css';
 
@@ -283,6 +284,8 @@ export function delegateUx(ctx: Ctx, id: string, hero0?: number) {
 
 /** セクター長（任せきり）：町ごとの札（顔・名前・町・先月の利益・部長の提案を自分で承認した数）。今の sectorCard と同じ中身 */
 export function sectorHeadsUx(s: P1State): HTMLElement {
+  // 束 R（R9a）：説明の窓の中で送らずに見えるように、1 町 1 行（顔・町の名前・先月の利益。自分で承認した数は行の title）。
+  // 任命の条件と「任せきり」のしくみは「？」の窓へ（前は札 1 枚に 3 行と、頭と終わりに 2 文）
   const ok = R.sectorHeadOk(s);
   const sec = el('section.uxr-heads.isl-prop-sector');
   const rows: HTMLElement[] = [];
@@ -295,25 +298,22 @@ export function sectorHeadsUx(s: P1State): HTMLElement {
     const last = rec.log[rec.log.length - 1];
     const hd = rec.heads;
     rows.push(
-      uxpCard({
-        pic: face(st.hero, 48),
-        name: el('span.uxr-name', el('b', R.heroName(st.hero)), el('span.ux-tape.ux-tape--dark.uxr-town', hIcon('office', lite), el('b', R.sectorDef(id).name))),
-        desc: last ? uxpRow(t('先月の利益', 'Last profit'), R.money(last.profit), { tone: last.profit < 0 ? 'bad' : 'good' }) : null,
-        foot: hd ? rLine('check', t(`部長の提案 ${hd.n} 件を自分で承認（投資 +${R.money(hd.invest)}）`, `Approved ${hd.n} proposals itself (+${R.money(hd.invest)} invested)`), 'good') : null,
+      uxRow({
+        ico: face(st.hero, 40),
+        name: R.sectorDef(id).name,
+        value: last ? R.money(last.profit) : null,
         cls: 'uxr-head-row',
-        attrs: { 'data-sector': id },
+        attrs: { 'data-sector': id, title: `${R.heroName(st.hero)}${hd ? t(`・部長の提案 ${hd.n} 件を自分で承認（投資 +${R.money(hd.invest)}）`, ` · approved ${hd.n} proposals (+${R.money(hd.invest)})`) : ''}` },
       }),
     );
   }
+  const help = uxHelp(t('セクター長（セクタを任せる）', 'Sector heads (whole sectors)'), [
+    ok.ready ? t(`新しく任命する条件：事業部長が ${ok.need} 部門以上（いま ${ok.heads}）`, `To appoint: ${ok.need}+ division heads (now ${ok.heads})`) : t(`新しく任命する条件：事業部長が ${ok.need} 部門以上（いま ${ok.heads}。準備中：いまは条件なしで任命できます）`, `To appoint: ${ok.need}+ division heads (now ${ok.heads}; coming soon — no condition for now)`),
+    t('セクター長のいるセクタは任せきり：会社に事業部長がいれば、そのセクタでも部長たちが提案を出し、セクター長が自分で承認します（1 件ごとに利益の 1 割をそのセクタへ投資）。', 'Sectors with a head run on their own: if the company has division heads, their proposals there are approved by the sector head (each puts 10% of the profit back into that sector).'),
+  ]);
   sec.append(
-    rHead(t('セクター長（セクタを任せる）', 'Sector heads (whole sectors)'), 'office', { kind: 'dark', right: el('span.ux-num.uxr-cnt', String(rows.length)) }),
-    rLine(
-      'people',
-      ok.ready ? t(`新しく任命する条件：事業部長が ${ok.need} 部門以上（いま ${ok.heads}）`, `To appoint: ${ok.need}+ division heads (now ${ok.heads})`) : t(`新しく任命する条件：事業部長が ${ok.need} 部門以上（いま ${ok.heads}。準備中：いまは条件なしで任命できます）`, `To appoint: ${ok.need}+ division heads (now ${ok.heads}; coming soon — no condition for now)`),
-      'dim',
-    ),
-    rows.length ? el('div.uxp-list', rows) : uxpEmpty(t('ほかのセクタに出店して離れるときに、セクター長を選びます（ランドマップ）。', 'You pick a sector head when you leave a sector you opened in (land map).'), { ico: 'list' }),
-    rLine(null, t('セクター長のいるセクタは任せきり：会社に事業部長がいれば、そのセクタでも部長たちが提案を出し、セクター長が自分で承認します（1 件ごとに利益の 1 割をそのセクタへ投資）。', 'Sectors with a head run on their own: if the company has division heads, their proposals there are approved by the sector head (each puts 10% of the profit back into that sector).'), 'dim'),
+    el('div.uxr-heads-top', el('span', t('先月の利益', 'Last profit')), help),
+    rows.length ? uxRows(rows) : uxpEmpty(t('ほかのセクタに出店して離れるときに、セクター長を選びます（ランドマップ）。', 'You pick a sector head when you leave a sector you opened in (land map).'), { ico: 'list' }),
   );
   return sec;
 }

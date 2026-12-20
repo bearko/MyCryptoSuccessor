@@ -2274,7 +2274,7 @@ export function roleOfCard(s: P1State, c: Card): { icon: string; text: string; c
     case 'budget':
       return { icon: d.icon, text: t(`${d.name}部長`, `${d.name} head`), color: d.color };
     case 'cs':
-      return c.uid != null ? { icon: '🏪', text: t(`${shopNm}の店員`, `${shopNm} clerk`), color: DEPT.support.color } : { icon: '🎧', text: t('カスタマーサポートの担当', 'Support lead'), color: DEPT.support.color };
+      return c.uid != null ? { icon: '🏪', text: t(`${shopNm}の店員`, `${shopNm} clerk`), color: DEPT.support.color } : { icon: '🎧', text: t('CS の担当', 'Support lead'), color: DEPT.support.color };
     case 'flame':
     case 'rally':
       return { icon: '📣', text: t('マーケの担当', 'Marketing lead'), color: DEPT.marketing.color };
