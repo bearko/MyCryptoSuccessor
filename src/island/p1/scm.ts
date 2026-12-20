@@ -292,6 +292,8 @@ export function moveGo(ctx: Ctx, go: MoveGo) {
       return ctx.present?.();
     case 'build':
       return ctx.build?.(go.id, go.at);
+    case 'rebuild':
+      return ctx.rebuild?.();
   }
 }
 /**

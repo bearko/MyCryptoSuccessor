@@ -17,7 +17,7 @@ import { letterLocked } from './land';
 import { digDue, idleBatchMove, planMoves, type Move } from './planmoves';
 import { CAPITAL_ID, TASK_OF, capDue, capReady, capTaskPick, capitalLine, duelLast, tasksDone } from './capital';
 import { deptOpen } from './dept';
-import { capPrepMove, idleStalls } from './capgo';
+import { capPrepMove, capSupplyMove, idleStalls } from './capgo';
 import { lampItems, lampsOf } from './goallamps';
 import { surplusOf } from './surplus';
 
@@ -159,6 +159,9 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     const gap: NextItem[] = duel && last && !last.win ? [{ label: t(`先月は王者まで あと ${last.gap.toLocaleString('en-US')} G`, `Last month: ${last.gap.toLocaleString('en-US')} G short of the champion`), st: 'todo' }] : [];
     // 束 Q（W5F）：止まっている所（職人・調達係・店員がいない）に手空きの人がいれば、まとめて置くのが先（3 幕は今月のカードのあと）。
     // 都に着くと 10 人ほどが手空きになり、行が幕の手だけを出していたので、都の売上が 0 G の月が続いた（通しの確かめ）
+    // 束 Q（W3H の 7 回目）：3 幕のあいだも、作業台が素材切れで止まっていれば、素材を直す手が 1 番目（カード・幕の手は 2 番目）
+    const sup = capSupplyMove(s);
+    if (sup) return { kind: 'move', title: sup.title, items: [{ label: sup.why, st: 'todo' }, { label: cap.text, st: duel && !duel.card ? 'todo' : 'booked' }], go: { k: 'move', move: sup } };
     if (c && c.act < 4 && !(duel && !duel.card)) {
       // 束 Q（W3H の 4 回目・所見 W5Q3-11）：空いている持ち場に、待機中の人をまとめて置く（雇った人・前の町から来た人が待機中のまま残らない）
       const bm = idleBatchMove(s);

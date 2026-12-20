@@ -22,7 +22,7 @@ import { monthFixed, payThin } from './safepay';
 import { firstDrops, firstMove } from './firsts';
 import { t } from '../../i18n';
 import { DEF } from '../defs';
-import { DELEG, INVEST, MATS, P1B, PRODUCT, skuPrice, SHOP, SIDE, SKILL, UNCOMMON, aptitude, isRelic, isResearch, rpCost, sku, skuParts, unitsX, type Mat, type Sku, type Task } from './data';
+import { DELEG, FACTORY, INVEST, MATS, P1B, PRODUCT, skuPrice, SHOP, SIDE, SKILL, UNCOMMON, aptitude, isRelic, isResearch, rpCost, sku, skuParts, unitsX, type Mat, type Sku, type Task } from './data';
 import {
   DAYS,
   LOT,
@@ -86,6 +86,9 @@ import {
   type StageIf,
   type Stall,
   type StallWhy,
+  benchCount,
+  fullUse,
+  upCheck,
 } from './model';
 import { applyPlan, planCost, planOf, shopNm, type Plan, type PlanRes, type Step } from './plan';
 import { goodsName, sellMoves, type SellAct, type SellMove } from './moves';
@@ -108,7 +111,9 @@ export type MoveGo =
   /** 町の長へ（研究成果の発表） */
   | { k: 'present' }
   /** 置くモード（場所は自分で決める） */
-  | { k: 'build'; id: string; at?: [number, number] };
+  | { k: 'build'; id: string; at?: [number, number] }
+  /** 束 Q（W3H の 6 回目）：工房の建て替えの置くモード（その場で広がれる置き方から。main.ts の startRebuild） */
+  | { k: 'rebuild' };
 
 export type MoveSize = 'L' | 'M' | 'S';
 export interface Move {
@@ -877,6 +882,40 @@ function benchMove(s: P1State, src: Move['src'], why: string, units: number, bal
   const steps: Step[] = [{ k: 'bench' }, hero != null ? benchHero(slot, hero) : { k: 'act', a: { k: 'hire', hero: cand!, task: 'craft', target: slot } }, { k: 'make', slot, x: need.x }, ...ordersFor(s, need.x)];
   const who = hero ?? cand!;
   return withPlan(s, mk({ ...base, title: t(`作業台を足して、${heroNm(who)}が「${nm}」を作る`, `Add a bench; ${heroNm(who)} makes ${nm}`), trade: hero == null ? [t(`${heroNm(who)}を雇います（月給が増えます）`, `Hires ${heroNm(who)} (adds a salary)`)] : [] }), manual(steps));
+}
+
+/**
+ * 束 Q（W3H の 6 回目）：工房を町工場（次は大工場）に建て替える手（段 FACTORY1a の今ある建て替えを、案内が勧めるだけ）。
+ * 自動プレイ（sim.ts：作業台が全部うまり、製造の詰まりが 2 か月続いたら）と同じ考え方：作業台の投資が終わり（2 段目まで）、
+ * 作業台が全部うまっていて、作る数が売れる数に足りない月が 2 か月続いた（先月・先々月の締めで、作った数 < 売れた数）。
+ * Common・Uncommon の町では出さない（最初の町の資金を枯らさない）。払うと手元が薄くなるなら出さない（thinNow）
+ */
+export function factoryMove(s: P1State, src: Move['src'], why?: string): Move | null {
+  // Rare の町から（Uncommon で出すと、月 1 手の人のヤツカノタウンが 1 シード 4 か月延びた：計測 w3h6-a-weak）
+  if ((s.tier ?? 'C') === 'C' || s.tier === 'U') return null;
+  const up = upCheck(s);
+  if (!up.lv || (up.err && up.err !== 'money')) return null;
+  if (s.slots.length < benchCount(s) || !s.slots.every((x) => x.worker != null && !!x.sku)) return null;
+  const rs = s.reports.slice(-2);
+  if (rs.length < 2 || !rs.every((r) => !!r.flow && r.flow.made < r.flow.sold)) return null;
+  if (thinNow(s, up.cost)) return null;
+  const plus = FACTORY.bench[up.lv] - FACTORY.bench[up.lv - 1];
+  // 束 Q（W3H の 7 回目）：増える作業台のぶん、素材が月に何個多く要るか（いまの作業台 1 台あたりの月の量 × 増える台）
+  const use = Object.values(fullUse(s)).reduce((a, n) => a + (n ?? 0), 0);
+  const more = Math.round((use / Math.max(1, s.slots.length)) * plus);
+  const nm = up.lv === 2 ? t('大工場', 'a big factory') : t('町工場', 'a town factory');
+  const mv = mk({
+    id: `factory:${up.lv}`,
+    src,
+    stage: 'craft',
+    why: why ?? t('作業台が全部うまっていて、作る数が売れる数に足りません', 'Every bench is busy and you make fewer than you sell'),
+    title: t(`工房を${nm}に建て替える（作業台 +${plus}）`, `Rebuild the workshop into ${nm} (+${plus} bench${plus > 1 ? 'es' : ''})`),
+    cost: { money: up.cost, rp: 0, monthly: 0 },
+    trade: [t(`工事は ${up.days} 日。そのあいだも工房は動きます`, `Works take ${up.days} days; the workshop keeps running meanwhile`), ...(more > 0 ? [t(`素材は月 ${more.toLocaleString('en-US')} 個多く要ります（調達係・倉庫も）`, `Needs ${more.toLocaleString('en-US')} more materials a month (buyers and storage too)`)] : []), t('置く場所は地図で自分で決めます（その場で広げる置き方から）', 'You pick the spot on the map (growing in place comes first)')],
+    go: { k: 'rebuild' },
+  });
+  if (s.money < up.cost) mv.block = t(`資金があと ${g(up.cost - s.money)} 足りません`, `${g(up.cost - s.money)} short`);
+  return mv;
 }
 
 // ---------------------------------------------------------------- 止まりの手
@@ -1759,7 +1798,10 @@ function decide(s: P1State): Move[] {
   const upNow = allC && up && (up.id.startsWith('dev:') || up.id.startsWith('upgrade:')) ? [{ ...up, src: 'stall' as const }] : [];
   // 束 Q（W3G）：アンコモンの町から、主力が売れる見込みに作る数で追いつかない：作業台を足す手も止まりの 1 つ目の次に
   //（素材の注文・量の合わせ直しの止まりの手が毎月先に来て、作業台 2 台のまま 6 か月。ウメコタウン）
-  const bmNow = bm && !bm.block ? [{ ...bm, src: 'stall' as const }] : [];
+  const bmNow: Move[] = bm && !bm.block ? [{ ...bm, src: 'stall' as const }] : [];
+  // 束 Q（W3H の 6 回目）：作業台を足せない（投資が終わった）のに作る数が足りない：工房の建て替えを、作業台を足す手と同じ所に
+  const fx = !bm && (short || bn === 'craft') ? factoryMove(s, 'stall') : null;
+  if (fx && !fx.block) bmNow.push(fx);
   // 束 Q（W3H の 3 回目）：いま制覇を止めている物から並べる。1 位が取れていない（先月の締めで 2 位以下）町で、売る力がいちばん細い工程なら、
   // 1 位との差を縮める販売の手（次のお店・宣伝・研修・新しい商品を棚に。払えて、見込みのいちばん大きい物）を、流れが止まっている手の次に。
   // 細い工程の手（調達の合わせ直し・復刻品を棚に など）は、売る物が足りない（販売より細い工程がある）ときだけ先頭のまま（gapLead）
@@ -1825,6 +1867,8 @@ export function moveChanges(s: P1State, m: Move): MoveChange[] {
   const p = m.plan;
   if (!p) {
     if (m.go?.k === 'build') out.push({ text: t(`${nameOfB(m.go.id)}を建てる場所を、地図で自分で決めます`, `You pick where the ${nameOfB(m.go.id)} goes on the map`), cost: g(m.cost.money) });
+    // 束 Q（W3H の 6 回目）：建て替え：工期（そのあいだも工房は動く）と、増える作業台
+    if (m.go?.k === 'rebuild') out.push({ text: m.title, cost: g(m.cost.money) }, ...m.trade.map((x) => ({ text: x })));
     return out;
   }
   const c = planCost(s, p);

@@ -8,7 +8,7 @@ import { craftCheck, poolCap, poolUsed, type P1State, type Stage, type StageIf }
 import { t } from '../../i18n';
 import { CAPITAL } from './data';
 import { CAPITAL_ID, CAP_READY, capReady, setPrepProbe, tasksDone } from './capital';
-import { idleBatchMove, planMoves, runMove, runnable, storeMove, thinNow, widenMove, type Move } from './planmoves';
+import { factoryMove, idleBatchMove, planMoves, runMove, runnable, storeMove, thinNow, widenMove, type Move } from './planmoves';
 
 /**
  * 都の止まっている所（作業台に職人がいない・調達係がいない・お店に人がいない）へ、手空きの人を置く手（その場で打てる・費用なし）。
@@ -112,7 +112,12 @@ function prepOne(s: P1State, why: string): Move | null {
   if (m) {
     /* 置き場所 */
   } else if (matStop) m = pick(['buy'], buyerIf);
-  else if (f && f.made < f.sold) m = pick(['craft'], benchIf);
+  else if (f && f.made < f.sold) {
+    // 束 Q（W3H の 6 回目）：作業台の投資が終わっていれば、工房の建て替え（町工場・大工場）。建てる手は置くモードへ
+    const fx = factoryMove(s, 'jam', why);
+    if (fx && !fx.block) return fx;
+    m = pick(['craft'], benchIf);
+  }
   else if (f && f.made > f.sold) m = pick(['sell']);
   if (!m) {
     // 止まっている所（人がいない ほか）
@@ -123,6 +128,30 @@ function prepOne(s: P1State, why: string): Move | null {
   if (m) return { ...m, why };
   const n = planMoves(s, 8).find((x) => ok(x) && x.id !== 'dig' && x.id !== 'present' && x.src !== 'goal');
   return n ? { ...n, why } : null;
+}
+/**
+ * 束 Q（W3H の 7 回目）：都の 3 幕のあいだ、作業台が素材切れで止まっているとき、素材を直す手（2 幕の準備の (a) と同じ選び方）。
+ * 置き場所がいっぱい → 倉庫を建てる・強化、空きがある → 調達係を足す、無ければ調達の止まりを直す手・調達を太くする手。素材切れが無ければ null
+ */
+export function capSupplyMove(s: P1State): Move | null {
+  const c = s.capital;
+  if (!c || s.tier !== 'L' || (s.sector ?? 'c1') !== CAPITAL_ID || c.act !== 3 || c.won) return null;
+  const stop = s.slots.filter((sl) => sl.sku && sl.worker != null && !sl.running && craftCheck(s, sl.sku, sl.worker) === 'mats').length;
+  if (!stop) return null;
+  const why = t(`作業台 ${stop} 台が素材切れで止まっています`, `${stop} bench${stop > 1 ? 'es are' : ' is'} out of materials`);
+  const ok = (x: Move) => runnable(x) && !x.thin && x.cost.money <= s.money && x.cost.rp <= (s.rp ?? 0);
+  if (poolUsed(s) >= poolCap(s) * 0.9) {
+    const sm = storeMove(s, 'stall', why);
+    if (sm && !sm.block && !thinNow(s, sm.cost.money, sm.cost.monthly)) return { ...sm, why };
+    const r = widenMove(s, why, ['buy', 'craft'], roomIf);
+    if (r) return { ...r, why };
+  }
+  const b = widenMove(s, why, ['buy'], buyerIf);
+  if (b) return { ...b, why };
+  const st = planMoves(s, 8).find((x) => (x.src === 'stall' || x.stage === 'buy') && x.stage === 'buy' && ok(x));
+  if (st) return { ...st, why };
+  const w = widenMove(s, why, ['buy']);
+  return w ? { ...w, why } : null;
 }
 export function capPrepMove(s: P1State): Move | null {
   const c = s.capital;
@@ -153,4 +182,9 @@ export function capPrepMove(s: P1State): Move | null {
 }
 
 // 束 Q（W3H の 5 回目の直し）：締めで「準備の手が無い月」を数えるのに使う（capital.ts の capStart）
-setPrepProbe((s) => capPrepMove(s) != null);
+// 束 Q（W3H の 7 回目・所見 W5Q4-07）：待ちの月に数えるのは、作る力・売り場を上げる手（建て替え・作業台・職人・お店・待機中の人を置く）を出せる月だけ。
+// 倉庫だけ・パネルだけの月は「準備の手が無い月」
+setPrepProbe((s) => {
+  const m = capPrepMove(s);
+  return !!m && (m.stage === 'craft' || m.stage === 'sell') && !m.id.startsWith('skill:') && !m.id.startsWith('level:');
+});
