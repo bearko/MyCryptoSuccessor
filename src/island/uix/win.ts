@@ -46,12 +46,18 @@ export function infoLineIssues(lines: readonly string[]): string[] {
   return out;
 }
 /**
- * PC の並び：一覧（札）の右に置けるか。置けなければ画面の右端に重ねる。
+ * PC の並び：一覧（札）の右に置けるか。置けなければ札の左、左にも置けなければ画面の右端に重ねる。
  * list：一覧の箱（画面の座標）・vw：画面の幅。返すのは左の位置と幅
  */
 export function sidePlace(list: { left: number; right: number }, vw: number, w = INFO_SIDE_W): { left: number; width: number } {
   const free = vw - list.right - 16;
   if (free >= 320) return { left: list.right + 8, width: Math.min(w, free) };
+  // 右に空きが無ければ、札の左に空きがあれば左に並べる（札が右寄りの画面：月次報告など）
+  const freeL = list.left - 16;
+  if (freeL >= 320) {
+    const width = Math.min(w, freeL);
+    return { left: list.left - 8 - width, width };
+  }
   const width = Math.min(w, vw - 16);
   return { left: vw - width - 8, width };
 }
@@ -163,7 +169,7 @@ export interface InfoOpts {
   /** 置く所（既定は from の #isl-ui・なければ #isl-ui・body） */
   root?: HTMLElement;
   cls?: string;
-  /** 長い説明（「？」の窓）：字数の決まりを当てない */
+  /** 長い説明（「？」の窓・教えの言葉・石板の文のように短くできない文）：字数の決まりを当てない */
   long?: boolean;
 }
 export interface UxInfo {
@@ -237,7 +243,8 @@ export function uxInfo(o: InfoOpts): UxInfo {
 
   // PC：一覧（札）の右に並べる。外を押すと閉じる（ほかの行を押したら、その行の窓に替わる）
   if (side) {
-    const sheet = from?.closest<HTMLElement>('.isl-sheet-box, .isl-sheet') ?? root.querySelector<HTMLElement>('.isl-sheet-box, .isl-sheet');
+    // 一覧の板：札（.isl-sheet）の中ならその板、窓（.isl-modal の板など）なら、いちばん近い機械の板
+    const sheet = from?.closest<HTMLElement>('.isl-sheet-box, .isl-sheet') ?? from?.closest<HTMLElement>('.ux-plate') ?? root.querySelector<HTMLElement>('.isl-sheet-box, .isl-sheet');
     // 一覧の札の見えている板（札の外枠は画面いっぱいのことがある）
     const list = (sheet?.matches('.isl-sheet') ? (sheet.querySelector<HTMLElement>('.isl-sheet-box') ?? sheet) : sheet)?.getBoundingClientRect();
     const host = d.el.getBoundingClientRect();
