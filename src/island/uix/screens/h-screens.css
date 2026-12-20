@@ -1291,22 +1291,18 @@ html.is-uxc #isl-ui .uxh-lg {
   flex-direction: column;
   min-width: 0;
 }
-html.is-uxc #isl-ui .uxh-lg-soon p,
-html.is-uxc #isl-ui .uxh-soon-x {
+html.is-uxc #isl-ui .uxh-lg-soon p {
   margin: 0;
 }
-html.is-uxc #isl-ui .uxh-soon-list {
+/* 束 R（R9a）：勝ちの見込みと「？」（内訳）を 1 段に */
+html.is-uxc #isl-ui .uxh-odds-row {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-html.is-uxc #isl-ui .uxh-soon-x {
-  display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
-  padding: 6px 8px;
-  background: var(--ux-dz25), var(--ux-k1);
-  color: var(--ux-k5);
+}
+html.is-uxc #isl-ui .uxh-odds-row > .uxh-odds {
+  flex: 1;
+  min-width: 0;
 }
 html.is-uxc #isl-ui .uxh-keys.is-col {
   flex-direction: column;
@@ -1877,4 +1873,8 @@ html.is-uxc .uxh-pay-more {
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 8px;
+}
+/* 束 R（R9a）：M&A の他社の行。案内で光らせた行は琥珀の枠 */
+html.is-uxc #isl-ui .uxh-ma-r.is-hot {
+  box-shadow: inset 0 0 0 2px var(--ux-amber);
 }

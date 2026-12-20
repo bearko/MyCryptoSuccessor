@@ -60,7 +60,13 @@ export function txt(e: Element | null): string {
 /** 法務（契約・特許・争い）：主のキーがある札が手を打つ物 */
 const LEGAL: FoldSpec = {
   notes: NOTE,
-  lists: [{ item: '.uxp-card', hot: '.ux-key--main', keep: 4 }],
+  // 束 R（R9a）：特許・M&A の他社は一覧の行（.uxv-row）になった。行はたたまない（row: false）。手を打つ物は札と行の両方から数える
+  lists: [
+    { item: '.uxp-card', hot: '.ux-key--main', keep: 4 },
+    { item: '.uxv-row', hot: '.ux-key--main', keep: 6, row: false },
+  ],
+  hot: '.uxp-card:has(.ux-key--main), .uxv-row:has(.ux-key--main)',
+  name: '.uxv-name, .uxh-name > b',
   say: (_n, nm) => t(`「${nm}」に打てる手があります`, `You can act on ${nm}`),
   press: '.ux-key--main',
 };

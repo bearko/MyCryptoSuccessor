@@ -246,7 +246,8 @@ export function policyViewBody(ctx: Ctx, body: HTMLElement) {
     const pick = () => Q.polOpenDept(ctx, d);
     const row = uxRow({
       ico: p ? polIco(p) : 'flag',
-      name: el('span.uxd-pv-dn', dDept(d), el('span', p ? dText(p.name) : t('方針なし', 'None'))),
+      // 束 R（R9a）：行の名前は部門だけ（方針の名前は絵と、行を押した説明の窓の題で。字を減らす）
+      name: el('span.uxd-pv-dn', dDept(d)),
       value: p ? fxNum(p) : null,
       dim: !p,
       cls: 'uxd-pv-dept isl-pv-dept',
