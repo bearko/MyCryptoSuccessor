@@ -105,3 +105,17 @@ describe('W5Q4-06：経営会議の「判を押す」', () => {
     expect(src).toContain('panel.onscroll = foot;');
   });
 });
+
+// 最後の通し（W5Q4-07）：都で信用がそろったあと、作る力・売り場を上げる手が無い月は待たずに 3 幕を始める
+describe('都：待つのは、準備の手で割合が上がるあいだだけ', () => {
+  it('準備の手が無い月は、待たずに始める（capStart）', () => {
+    const src = readFileSync(new URL('../src/island/p1/capital.ts', import.meta.url), 'utf8');
+    const body = src.slice(src.indexOf('function capStart('), src.indexOf('export const roundsLeft'));
+    const due = body.indexOf('if (capDue(c)) return true;');
+    const noPrep = body.indexOf('if (prepProbe && !prepProbe(s)) return true;');
+    const count = body.indexOf('c.wait = (c.wait ?? 0) + 1;');
+    expect(due).toBeGreaterThan(0);
+    expect(noPrep).toBeGreaterThan(due);
+    expect(count).toBeGreaterThan(noPrep);
+  });
+});

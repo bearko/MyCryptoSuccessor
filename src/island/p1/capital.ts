@@ -626,6 +626,9 @@ function capStart(s: P1State, c: CapitalState, r: Pick<Report, 'revenue' | 'area
   if (c.go || ratio >= CAP_READY) return true;
   // 上限に来ていた月の次の締め：押されなくても始める
   if (capDue(c)) return true;
+  // 作る力・売り場を上げる手が無い月は、待たずに始める（最後の通し W5Q4-07：倉庫だけの月を 2 か月はさんでも、王者に対する割合は 51% のままで、
+  // 負けの数は変わらず月だけ延びた）。待つのは、準備の手で割合が上がるあいだだけ
+  if (prepProbe && !prepProbe(s)) return true;
   // 束 Q（W3H の 7 回目・所見 W5Q4-07）：待った月に、3 幕の王者に対する割合が前の月より上がらなければ、待つのをやめる（次の締めで始まる）
   const stuck = c.wait != null && c.wait > 0 && c.lastR != null && ratio <= c.lastR;
   c.wait = (c.wait ?? 0) + 1;
