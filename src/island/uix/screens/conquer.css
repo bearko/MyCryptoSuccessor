@@ -292,6 +292,12 @@ html.is-uxc .uxw-end-head h2 {
   /* 言葉の途中では折り返さない（空白の所で折る） */
   word-break: keep-all;
 }
+/* 束 R（R9a・所見 W5Q3-03）：日本語は空白が無いので、入らない見出しは字の所で 2 行へ（右で切れていた） */
+html.is-uxc:lang(ja) .uxw-end-head h2 {
+  min-width: 0;
+  word-break: normal;
+  line-break: strict;
+}
 html.is-uxc .uxw-end--clear .uxw-end-head h2,
 html.is-uxc .uxw-end--land .uxw-end-head h2,
 html.is-uxc .uxw-end--letter .uxw-end-head h2,

@@ -254,7 +254,7 @@ function runOrder(ctx: Ctx, box: OrderBox, o: Order, b: PBuilding, hooks: TileHo
         badge: picks[0]?.ok ? { x: picks[0].x, text: t('店長のおすすめ', 'Manager’s pick') } : null,
         note: o.k === 'swap' ? t('いちばん売れていない棚を入れ替えます。工房で作っていない商品なら、作業台 1 台も切り替えます。', 'Replaces the weakest shelf. If the workshop isn’t making it, one bench switches too.') : t('見込みは、いまの商圏と需要から店長が読んだ数です。工房で作っていない商品なら、作業台 1 台も切り替えます。', 'Estimates are the manager’s read of your area and demand. If the workshop isn’t making it, one bench switches too.'),
         blocked: (x) => !picks.find((y) => y.x === x)?.ok,
-        onBlocked: () => ctx.toast(t('作れる職人・素材のルートがありません（工房で作れる商品を選びましょう）', 'Nobody can make it (no crafter or material route)')),
+        onBlocked: () => ctx.toast(t('作れる職人か素材のルートがありません', 'Nobody can make it (no crafter or material route)')),
         onPick: (x) => {
           if (!x) return;
           const p = picks.find((y) => y.x === x);
@@ -411,7 +411,7 @@ function runOrder(ctx: Ctx, box: OrderBox, o: Order, b: PBuilding, hooks: TileHo
       if (!o.m) return;
       const e = placeOrder(s, o.m, 1);
       if (e === 'money') return short(ctx, s, o.cost ?? 0);
-      if (e === 'storage') return ctx.toast(t('置き場所がありません（倉庫を建てるか、お店へ運びましょう）', 'No storage room (build a warehouse or haul to shops)'));
+      if (e === 'storage') return ctx.toast(t('置き場所がありません（倉庫で増える）', 'No storage room (build a warehouse or haul to shops)'));
       if (e === 'cap') return ctx.toast(t('今月の調達の上限です', 'This month’s buying limit is reached'));
       if (e) return;
       ctx.sfx?.('spend');
@@ -424,7 +424,7 @@ function runOrder(ctx: Ctx, box: OrderBox, o: Order, b: PBuilding, hooks: TileHo
       if (!o.m || !o.from) return;
       const e = orderFrom(s, o.m, 1, o.from);
       if (e === 'money') return short(ctx, s, o.cost ?? 0);
-      if (e === 'storage') return ctx.toast(t('置き場所がありません（倉庫を建てるか、お店へ運びましょう）', 'No storage room (build a warehouse or haul to shops)'));
+      if (e === 'storage') return ctx.toast(t('置き場所がありません（倉庫で増える）', 'No storage room (build a warehouse or haul to shops)'));
       if (e === 'cap') return ctx.toast(t('今月の調達の上限です', 'This month’s buying limit is reached'));
       if (e) return;
       ctx.sfx?.('spend');
@@ -1033,7 +1033,7 @@ export function sendSide(ctx: Ctx, rid: string, company: string, done: () => voi
       if (v == null) return;
       assign(s, v, 'side', rid);
       const st = staffOf(s, v);
-      ctx.toast(t(`${heroName(v)}が${company}でバイトを始めました（日給 ${money(st ? sidePay(st) : 0)}）`, `${heroName(v)} started part-time at ${company} (${money(st ? sidePay(st) : 0)}/day)`));
+      ctx.toast(t(`${heroName(v)}が${company}でバイト開始`, `${heroName(v)} started part-time at ${company} (${money(st ? sidePay(st) : 0)}/day)`));
       ctx.save();
       ctx.refresh();
       done();

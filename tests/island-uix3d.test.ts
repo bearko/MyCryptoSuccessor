@@ -33,9 +33,8 @@ describe('切り替え：入のときだけ新しい画面に分かれる（切�
   it('本体の入口は、差し込み口へ渡すだけ（段 UIX5a で、切のときだけ通っていた今の画面は外した）', () => {
     const c = src('p1/cardui.ts');
     expect(c).toContain('m.append(uxd.cardPanel!(ctx, c, { close, quiet }));');
-    expect(c).toContain('return uxd.inbox!(ctx);\n}');
-    expect(c).toContain('return uxd.gone!(s);\n}');
-    expect(c).toContain('return uxd.issues!(s);\n}');
+    // 束 R（R9a）：受け箱の上の前の札（inbox・gone・issues）は呼ばれなくなったので消した（受け箱は deleg.ts の行の一覧）
+    expect(c).not.toContain('uxd.inbox');
     // 決める処理は切り出した同じ処理（cardChoose）。新しい画面へ渡す
     expect(c).toContain('export function cardChoose(');
     expect(src('p1/uxd.ts')).toContain('cardChoose');
@@ -140,10 +139,11 @@ describe('提案書：投影される資料・最後の 1 枚で承認のレバ�
     expect(U).toContain("can: () => !DC.block.length && !engaged");
     expect(U).toMatch(/o\.approve \?\? \(\(p: Plan\) => Q\.applyPlan\(ctx\.s\(\), p\)\)/);
     expect(U).toContain("close('ok');");
-    expect(U).toContain("kind: 'main', big: true, ico: 'next', cls: 'uxd-prop-next'");
+    // 束 R（R9a）：1 枚目に結論と決裁（レバー）。前のスライドは「根拠」の行 → 説明の窓（送らない）
+    expect(U).toContain("uxRow({ ico: 'doc', name: Q.SLIDE_NAME[x.id](), cls: 'uxd-pc-row'");
+    expect(U).toContain("info.body.append(el('div.uxd-prop-screen.is-slide', x.el));");
   });
-  it('動きを減らすと、ページはすぐ替わり・判のあとすぐ閉じる', () => {
-    expect(U).toContain('if (!isCalm()) {');
+  it('動きを減らすと、判のあとすぐ閉じる', () => {
     expect(U).toContain('later(isCalm() ? 60 : CLOSE_MS');
   });
 });
@@ -183,7 +183,7 @@ describe('方針：同じ形の札・選ぶ引き出し・施行中の札', () =
   const O = src('p1/policyui.ts');
   const U = src('uix/screens/policy.ts');
   it('入口は 5 か所とも関数の頭の 1 行の分かれ道', () => {
-    for (const x of ['return uxd.policyPick!(ctx, o);\n}', 'return uxd.policyCard!(ctx);\n}', 'return uxd.policyView!(ctx);\n}', 'return uxd.corpPick!(ctx);\n}', 'return uxd.deptPick!(ctx, d);\n}']) expect(O).toContain(x);
+    for (const x of ['return uxd.policyPick!(ctx, o);\n}', 'return uxd.policyView!(ctx);\n}', 'return uxd.corpPick!(ctx);\n}', 'return uxd.deptPick!(ctx, d);\n}']) expect(O).toContain(x);
   });
   it('選ぶのは引き出し（今の目印 isl-pol・isl-picker）・決めるのは下の主のキー。決める処理は今と同じ関数', () => {
     expect(U.match(/cls: 'isl-pol uxd-pol-dr'/g)?.length).toBe(3);
@@ -239,7 +239,7 @@ describe('仕上げ：続きの印・二重の情報・性格の札', () => {
   it('続きがあるときだけ「▼ 続き」（カードの送る箱・提案書のいまのページを見る）', () => {
     expect(src('uix/screens/d-kit.ts')).toContain('e.hidden = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;');
     expect(src('uix/screens/card.ts')).toContain('more.watch(scroll);');
-    expect(src('uix/screens/proposal.ts')).toContain('more.watch(wraps[k]);');
+    expect(src('uix/screens/proposal.ts')).toContain('more.watch(screen);');
   });
   it('読みの確かさは計器だけ（下の帯に同じ ±N% を二重に出さない）', () => {
     expect(src('uix/screens/card.ts')).toContain('v.footNote && !v.star ?');

@@ -77,46 +77,6 @@ html.is-uxc .uxd-pol-say {
 html.is-uxc .uxd-pol-say > p {
   margin: 0;
 }
-/* 受け箱の上の札 */
-html.is-uxc .uxd-polbox {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-html.is-uxc .uxd-polbox-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-html.is-uxc .uxd-polbox-cur {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  flex: 1;
-  min-width: 0;
-}
-html.is-uxc .uxd-polbox-p {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-html.is-uxc .uxd-polbox-p .ux-ico {
-  width: 24px !important;
-  height: 24px !important;
-}
-html.is-uxc .uxd-polbox-n,
-html.is-uxc .uxd-polbox-gift,
-html.is-uxc .uxd-polbox-free {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: var(--ux-k5);
-}
-html.is-uxc .uxd-polbox-gift {
-  color: var(--ux-amber);
-}
 /* 方針の画面（束 R：一覧の行と棚。行の形は窓の部品 win.css） */
 html.is-uxc .uxd-pv {
   display: flex;

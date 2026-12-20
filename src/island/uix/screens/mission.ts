@@ -93,7 +93,8 @@ export function missionsUx(ctx: Ctx) {
       c = uxRow({
         ico: hIcon(st === 'done' ? 'trophy' : st === 'accepted' ? 'flag' : 'mail', { ...(st ? amb : { ...amb, color: '#f4ecd4', hi: '#fffdf3', lo: '#0b0d17' }), scale: 2 }),
         name: el('span.uxr-mi-name', el('b', m.title), stamp.el),
-        value: st ? null : reward(m),
+        // 束 R（R9a）：行の数字は 1 つ（お金。お金が無い依頼は RP）。両方の額は説明の窓の表で
+        value: st ? null : m.reward > 0 ? `${m.reward.toLocaleString('en-US')} G` : `${m.rp ?? 0} RP`,
         lamp: st === 'accepted' ? (pr ? { kind: 'good', on: true, text: `${pr[0]}/${pr[1]}` } : { kind: 'good', on: true, blink: !isCalm(), text: t('進行中', 'In progress') }) : m.note && !st ? { kind: 'bad', on: true } : null,
         key,
         cls: `uxr-mi-card${st === 'done' ? ' is-done' : ''}${st === 'accepted' ? ' is-on' : ''}`,

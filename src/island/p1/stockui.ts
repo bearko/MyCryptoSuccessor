@@ -45,7 +45,7 @@ export function clearChoose(ctx: Ctx, uid: number, hero: number | null, cut: num
     }
     ctx.sfx?.(p.steps.some((x) => x.k === 'shelf') ? 'spend' : 'tap');
     const grow = p.steps.some((x) => x.k === 'shelf');
-    say(cut == null ? t('売りさばきをやめます', 'Back to normal selling') : grow ? t(`棚を 1 段増やして、主力と在庫品を両方並べます（${cutName(cut)}）`, `added a shelf: main item and stock items both on sale (${cutName(cut)})`) : t(`在庫品を先に並べます（${cutName(cut)}）`, `Stock items go first (${cutName(cut)})`));
+    say(cut == null ? t('売りさばきをやめます', 'Back to normal selling') : grow ? t(`棚を足して両方並べます（${cutName(cut)}）`, `added a shelf: main item and stock items both on sale (${cutName(cut)})`) : t(`在庫品を先に並べます（${cutName(cut)}）`, `Stock items go first (${cutName(cut)})`));
     after(ctx);
     done();
   };
@@ -56,7 +56,7 @@ export function clearChoose(ctx: Ctx, uid: number, hero: number | null, cut: num
       if (p) run(p);
       else if (pick === 'keep') {
         ctx.sfx?.('tap');
-        say(t('主力商品を残します（在庫品は先に並べません）', 'keeping the main item (stock items don’t jump the queue)'));
+        say(t('主力商品を残します', 'keeping the main item (stock items don’t jump the queue)'));
         done();
       }
     });
@@ -144,7 +144,7 @@ export function rankDev(ctx: Ctx, r: Pick<RankUp, 'key' | 'to' | 'days'>, finish
     return false;
   }
   ctx.sfx?.('spend');
-  ctx.toast(t(`${skuName(r.to)}の開発を始めました（${r.days} 日）。できたら作業台で作れます`, `Started developing ${skuName(r.to)} (${r.days} d). Make it once it’s ready`));
+  ctx.toast(t(`${skuName(r.to)}の開発を開始（${r.days} 日）`, `Started developing ${skuName(r.to)} (${r.days} d). Make it once it’s ready`));
   finish();
   after(ctx);
   return true;

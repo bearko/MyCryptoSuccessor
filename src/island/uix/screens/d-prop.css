@@ -540,3 +540,46 @@ html.is-uxc .uxd-prop-nm {
   flex-wrap: wrap;
   gap: 2px 12px;
 }
+
+/* 束 R（R9a）：1 枚目（結論・決裁・根拠の行）。送る面は 1 つ。根拠のスライドは説明の窓の中（.is-slide） */
+html.is-uxc .uxd-prop-screen.is-one {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 10px 12px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+html.is-uxc .uxd-prop-screen.is-slide {
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+html.is-uxc .uxd-pc {
+  display: grid;
+  gap: 6px;
+}
+html.is-uxc .uxd-pc .isl-sl-h {
+  margin: 0;
+  color: var(--ux-amber);
+  font-size: 1.25rem;
+}
+html.is-uxc .uxd-pc-l {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  line-height: 1.5;
+}
+html.is-uxc .uxd-pc-k {
+  flex: none;
+  color: var(--ux-k5);
+}
+html.is-uxc .uxd-pc-more {
+  flex: none;
+  color: var(--ux-k5);
+}
+html.is-uxc .uxd-pc-ev {
+  display: grid;
+  gap: 6px;
+}

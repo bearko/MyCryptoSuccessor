@@ -13,10 +13,10 @@ import { el, type Kid } from '../dom';
 import { isCalm } from '../prefs';
 import { uxKey, uxLamp, uxMeter, Odo } from '../parts';
 import { uxSfx } from '../sound';
-import { uxpBars, uxpRow, uxpStat, uxpGap } from '../sparts';
+import { uxpBars, uxpRow, uxpStat } from '../sparts';
 import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { H } from './h-deps';
-import { enter, face, hIcon, keepOpen, keyLabel, lite, liveDraw, rarTag, sect, hEmpty } from './h-kit';
+import { enter, face, hIcon, keepOpen, lite, liveDraw, rarTag, sect, hEmpty } from './h-kit';
 import type { Ctx } from '../../p1/screens';
 import type { HeroRarity } from '../../p1/data';
 import type { P1State, Staff } from '../../p1/model';
@@ -287,20 +287,23 @@ function payScreen(ctx: Ctx, body: HTMLElement) {
             : { label: t(`昇給 +${H.money(step)}`, `Raise +${H.money(step)}`), ico: 'up', cls: 'uxh-up', onPick: act(() => (uxSfx('cash'), H.raise(s, st.hero) || ctx.toast(t(`昇給しました（士気 +${H.MORALE.ev.raise}）`, `Raised (morale +${H.MORALE.ev.raise})`)))) },
         side: { label: st.resting ? t('仕事へ', 'Back to work') : t('休ませる', 'Rest'), onPick: act(() => H.setRest(s, st.hero, !st.resting)) },
       });
-      // 減給・賞与（よく使わない手。表の下に小さく）
-      const gap = uxpGap(s.money, cost, { hint: '' });
+      // 束 R（R9a）：減給・賞与（よく使わない手）は、弱いキー「ほかの手」→ 確かめの窓（減給・賞与の 2 つ）
       info.body.append(
         el(
           'div.uxh-keys.uxh-pay-more',
-          uxKey(keyLabel('down', t(`減給 −${H.money(step)}`, `Cut −${H.money(step)}`)), () => act(() => H.cutPay(s, st.hero) || ctx.toast(t(`減給しました（士気 ${H.MORALE.ev.cut}）`, `Pay cut (morale ${H.MORALE.ev.cut})`)))(info), { kind: 'weak', ico: null, disabled: downOff, cls: 'uxh-down' }),
-          uxKey(keyLabel('coin', t(`賞与 ${H.money(cost)}`, `Bonus ${H.money(cost)}`)), () => {
-            if (s.money < cost) return gap.nudge();
-            uxSfx('cash');
-            act(() => (H.bonus(s, st.hero) ? ctx.toast(t('資金が足りません', 'Not enough funds')) : ctx.toast(t('元気になりました', 'Refreshed'))))(info);
-          }, { kind: 'weak', ico: null, cls: 'uxh-bonus' }),
+          uxKey(t('ほかの手', 'Other moves'), () =>
+            info.confirm({
+              text: t(`賞与でスタミナが満タンに。減給は士気 ${H.MORALE.ev.cut}。`, `A bonus refills stamina. A pay cut: morale ${H.MORALE.ev.cut}.`),
+              label: t(`賞与 ${H.money(cost)}`, `Bonus ${H.money(cost)}`),
+              disabled: s.money < cost,
+              onYes: () => {
+                uxSfx('cash');
+                act(() => (H.bonus(s, st.hero) ? ctx.toast(t('資金が足りません', 'Not enough funds')) : ctx.toast(t('元気になりました', 'Refreshed'))))(info);
+              },
+              alt: { label: t(`減給 −${H.money(step)}`, `Cut −${H.money(step)}`), disabled: downOff, onYes: () => act(() => H.cutPay(s, st.hero) || ctx.toast(t(`減給しました（士気 ${H.MORALE.ev.cut}）`, `Pay cut (morale ${H.MORALE.ev.cut})`)))(info) },
+            }), { kind: 'weak', ico: 'list', cls: 'uxh-pay-other' }),
         ),
       );
-      if (s.money < cost) info.body.append(gap.el);
     }
   });
 }

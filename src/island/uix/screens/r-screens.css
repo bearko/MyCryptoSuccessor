@@ -415,3 +415,11 @@ html.is-uxc #isl-ui .uxr-mi-top > .uxr-mi-k { color: var(--ux-k5); }
 html.is-uxc #isl-ui .uxr-mi-top > .ux-num { color: var(--ux-paper); font-size: var(--ux-n15); }
 html.is-uxc #isl-ui .uxr-mi-top > .ux-key { margin-left: auto; }
 html.is-uxc #isl-ui .uxr-mi-card .uxp-stamp { margin-left: 6px; }
+/* 束 R（R9a）：セクター長の窓の頭（数字の名前と「？」） */
+html.is-uxc #isl-ui .uxr-heads-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ux-k5);
+}

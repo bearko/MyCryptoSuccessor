@@ -16,12 +16,13 @@ import { isCalm } from '../prefs';
 import { Odo, uxKey, uxLamp, uxLever, uxTape } from '../parts';
 import { uxSfx } from '../sound';
 import { uxpFoot, uxpGap, uxpHead, uxpPaper, uxpStamp } from '../sparts';
+import { openInfo, uxFacts, uxInfo, uxRow, uxRows } from '../win';
 import type { Ctx } from '../../p1/screens';
 import type { Plan, PlanRes } from '../../p1/plan';
 import type { ProposalOpts, SlideKit } from '../../p1/proposalui';
 import type { Kpi } from '../../p1/slides';
 import { Q } from './d-deps';
-import { INK, LITE, dDept, dFace, dIco, dMore, dStars, dText, dTile, sgnTxt } from './d-kit';
+import { INK, LITE, dDept, dFace, dMore, dStars, dText, dTile, sgnTxt } from './d-kit';
 import { dotEmoji, kIcon } from './k-icons';
 import './d-card.css';
 import './d-prop.css';
@@ -146,136 +147,81 @@ export function openProposalUx(ctx: Ctx, plan: Plan, o: ProposalOpts = {}) {
     head.querySelector('.uxd-prop-who')?.append(H.errChip);
   }
 
-  // ---- 資料（今のスライドの中身）と、最後の 1 枚「決裁」
-  const slides = Q.propSlides(ctx, plan, o, M, KIT, { go: (i) => go(i), close: (w) => close(w) });
+  // ---- 束 R（R9a）：1 枚目に結論（課題 1 行・提案 1 行・費用と来月の利益）と決裁（承認のレバー）。
+  //      前の 8 枚のスライドは「根拠」の行の一覧にして、押すとその 1 枚を説明の窓で出す（承認まで 1 押し・スライドを送らない）
+  const slides = Q.propSlides(ctx, plan, o, M, KIT, { go: (i) => openSlide(i), close: (w) => close(w) });
   const dec = decidePage();
-  const pages = [...slides.map((x) => ({ id: x.id, name: Q.SLIDE_NAME[x.id](), el: x.el })), { id: 'decide', name: t('決裁', 'Sign-off'), el: dec.el }];
-  const screen = el('div.uxd-prop-screen', { tabindex: '0', role: 'region', 'aria-roledescription': t('スライド', 'slides') });
-  const wraps = pages.map((p, k) => {
-    p.el.classList.add('isl-sl');
-    p.el.dataset.slide = p.id;
-    p.el.setAttribute('aria-label', `${k + 1} / ${pages.length} ${p.name}`);
-    const w = el('div.uxd-prop-page', p.el);
-    w.hidden = k !== 0;
-    screen.append(w);
-    return w;
-  });
-  for (const w of wraps.slice(0, -1)) dotEmoji(w, '#1a1c2e');
-  // 続きがあるときだけ、投影の面の下端に「▼ 続き」（いまのページを送り切ると消える）
-  const more = dMore();
-  screen.append(more);
-  // ページのランプ（押すとそのページへ）
-  const lampKeys = pages.map((p, k) =>
-    uxKey(el('span.uxd-pg-in', uxLamp(k === pages.length - 1 ? 'good' : '', false), el('span.uxd-pg-n.ux-num', String(k + 1)), el('span.uxd-pg-name', p.name)), () => go(k), { cls: `uxd-pg${k === pages.length - 1 ? ' is-decide' : ''}`, attrs: { 'aria-label': `${k + 1}. ${p.name}`, 'data-ux-quiet': '' } }),
+  const conclusion = el(
+    'section.uxd-pc',
+    el('h3.isl-sl-h', t('結論', 'Bottom line')),
+    DC.issue ? el('p.uxd-pc-l', el('span.uxd-pc-k', t('課題', 'Issue')), el('b', dText(DC.issue))) : null,
+    el('p.uxd-pc-l', el('span.uxd-pc-k', t('提案', 'Proposal')), el('b', dText(DC.what)), DC.asks.length > 1 ? el('span.uxd-pc-more', t(`ほか ${DC.asks.length - 1}`, `+${DC.asks.length - 1}`)) : null),
+    uxFacts([
+      [t('費用', 'Cost'), DC.rp ? t(`${Q.money(DC.money)}・${DC.rp} RP`, `${Q.money(DC.money)} · ${DC.rp} RP`) : Q.money(DC.money)],
+      [t('来月の利益', 'Next month'), `${sgnTxt(DC.dProfit)} G`],
+    ]),
   );
-  const pageName = el('b.uxd-prop-pname');
-  const strip = el('div.uxd-prop-strip', lampKeys);
-
-  // ---- 下に貼りつく帯
-  const skip = uxKey(t('見送る', 'Pass'), () => close('skip'), { kind: 'weak', cls: 'uxd-prop-skip', attrs: DC.rec === 'skip' ? { 'data-rec': '1' } : {} });
-  const laterKey = o.later ? uxKey(innerWidth < 600 ? t('あとで', 'Later') : t('あとで（受信箱へ）', 'Later (inbox)'), () => close('later'), { kind: 'weak', cls: 'uxd-prop-later' }) : null;
-  const prev = uxKey(el('span', kIcon('left', { ...LITE, scale: 2 }), el('span.ux-vh', t('前のスライド', 'Previous slide'))), () => go(cur - 1), { cls: 'uxd-prop-prev', attrs: { 'aria-label': t('前のスライド', 'Previous slide'), 'data-ux-quiet': '' } });
-  const nextLab = el('b', t('つぎへ', 'Next'));
-  const next = uxKey(nextLab, () => go(cur + 1), { kind: 'main', big: true, ico: 'next', cls: 'uxd-prop-next', attrs: { 'data-ux-quiet': '' } });
-  const foot = uxpFoot(el('span.uxd-prop-side', skip, laterKey, DC.rec === 'skip' ? uxTape(el('b', t('推奨', 'Rec.')), 'amber') : null), el('span.uxp-foot-main.uxd-prop-go', prev, next));
-
-  const plate = el('div.uxd-prop.ux-plate.ux-root', { role: 'dialog', 'aria-label': t('提案書', 'Proposal') }, el('div.ux-screws'), head, el('div.uxd-prop-bar', strip, pageName), screen, foot);
-  m.append(plate);
-  m.addEventListener('click', (e) => e.stopPropagation());
-
-  // ---- 送り
-  let cur = 0;
-  let busy = 0;
-  function show(k: number) {
-    // 束 R（R2）：番号はページの札で分かるので、名前だけ
-    pageName.textContent = pages[k].name;
-    lampKeys.forEach((b, i) => {
-      b.querySelector('.ux-lamp')?.classList.toggle('is-on', i <= k);
-      b.setAttribute('aria-current', i === k ? 'step' : 'false');
-      b.classList.toggle('is-cur', i === k);
-    });
-    prev.disabled = k === 0;
-    next.hidden = k === pages.length - 1;
-    pages.forEach((p, i) => p.el.setAttribute('aria-hidden', i === k ? 'false' : 'true'));
-    for (const t2 of wraps[k].querySelectorAll<HTMLElement>('[data-kpi]')) {
+  const rows = slides.map((x, k) =>
+    uxRow({ ico: 'doc', name: Q.SLIDE_NAME[x.id](), cls: 'uxd-pc-row', attrs: { 'data-slide': x.id }, onPick: (row) => openSlide(k, row) }),
+  );
+  const evidence = el('section.uxd-pc-ev', uxpHead(t('根拠', 'Evidence'), { kind: 'dark', ico: 'list' }), uxRows(rows));
+  function openSlide(k: number, row?: HTMLElement) {
+    const x = slides[k];
+    if (!x || closed) return;
+    x.el.classList.add('isl-sl');
+    x.el.dataset.slide = x.id;
+    const info = uxInfo({ from: row ?? rows[k], title: Q.SLIDE_NAME[x.id](), long: true, cls: 'is-tall', root: m });
+    info.body.append(el('div.uxd-prop-screen.is-slide', x.el));
+    dotEmoji(x.el, '#1a1c2e');
+    for (const t2 of x.el.querySelectorAll<HTMLElement>('[data-kpi]')) {
       const r = rolls.get(t2);
       if (r) {
         rolls.delete(t2);
         r();
       }
     }
-    if (k === pages.length - 1) dec.shown();
-    more.watch(wraps[k]);
   }
-  function go(i: number) {
-    const k = Math.max(0, Math.min(pages.length - 1, i));
-    if (k === cur || closed) return;
-    const from = wraps[cur];
-    const to = wraps[k];
-    const dir = k > cur ? 'next' : 'prev';
-    clearTimeout(busy);
-    for (const w of wraps) w.classList.remove('is-in-next', 'is-in-prev', 'is-out-next', 'is-out-prev');
-    wraps.forEach((w) => (w.hidden = w !== from && w !== to));
-    to.hidden = false;
-    to.scrollTop = 0;
-    if (!isCalm()) {
-      to.classList.add(`is-in-${dir}`);
-      from.classList.add(`is-out-${dir}`);
-      busy = window.setTimeout(() => {
-        from.hidden = true;
-        from.classList.remove(`is-out-${dir}`);
-        to.classList.remove(`is-in-${dir}`);
-      }, PAGE_MS);
-    } else from.hidden = true;
-    cur = k;
-    uxSfx('page');
-    show(k);
-  }
+  const screen = el('div.uxd-prop-screen.is-one', { tabindex: '0', role: 'region' }, conclusion, dec.el, evidence);
+  // 続きがあるときだけ、面の下端に「▼ 続き」
+  const more = dMore();
+  screen.append(more);
+
+  // ---- 下に貼りつく帯：見送る・あとで（受け箱へ）。承認はレバー
+  const skip = uxKey(t('見送る', 'Pass'), () => close('skip'), { kind: 'weak', cls: 'uxd-prop-skip', attrs: DC.rec === 'skip' ? { 'data-rec': '1' } : {} });
+  const laterKey = o.later ? uxKey(innerWidth < 600 ? t('あとで', 'Later') : t('あとで（受信箱へ）', 'Later (inbox)'), () => close('later'), { kind: 'weak', cls: 'uxd-prop-later' }) : null;
+  const foot = uxpFoot(el('span.uxd-prop-side', skip, laterKey, DC.rec === 'skip' ? uxTape(el('b', t('推奨', 'Rec.')), 'amber') : null));
+
+  const plate = el('div.uxd-prop.ux-plate.ux-root', { role: 'dialog', 'aria-label': t('提案書', 'Proposal') }, el('div.ux-screws'), head, screen, foot);
+  m.append(plate);
+  m.addEventListener('click', (e) => e.stopPropagation());
   const onKey = (e: KeyboardEvent) => {
     if (!m.isConnected) return;
-    const tg = e.target as HTMLElement | null;
-    if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    if (e.key === 'Escape' && !openInfo()) {
       e.preventDefault();
-      e.stopPropagation();
-      go(cur + (e.key === 'ArrowRight' ? 1 : -1));
+      close('later');
     }
   };
   addEventListener('keydown', onKey, true);
-  // 指で横に払う（縦に送っているときは送らない）
-  let sw: { x: number; y: number } | null = null;
-  screen.addEventListener('pointerdown', (e) => (sw = { x: e.clientX, y: e.clientY }));
-  screen.addEventListener('pointerup', (e) => {
-    if (!sw) return;
-    const dx = e.clientX - sw.x;
-    const dy = e.clientY - sw.y;
-    sw = null;
-    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.5) go(cur + (dx < 0 ? 1 : -1));
-  });
 
   // ---- 最後の 1 枚：決裁（承認のレバー）
   function decidePage() {
     const funds = new Odo({ digits: Math.max(6, String(Math.max(0, Math.round(DC.cash))).length), value: Math.max(0, DC.cash) });
     const afterTxt = el('b.ux-num.uxd-dc-after', `${DC.left < 0 ? '−' : ''}${fmtN(Math.abs(DC.left))} G`);
-    const asks = el('ol.uxd-dc-asks');
-    for (const a of DC.asks) asks.append(el('li', dDept(a.dept), dIco(a.icon, INK, 'check'), el('b', dText(a.what)), el('span.uxd-dc-cost', a.cost), a.ask ? uxTape(el('b', a.ask), 'dark') : null));
-    if (DC.title) asks.append(el('li', el('b', dText(DC.title))));
-    if (DC.drop) asks.append(el('li.is-drop', kIcon('warn', { ...INK, color: '#9c2238' }), el('span', dText(DC.drop))));
+    const drop = DC.drop ? el('p.uxd-dc-block', kIcon('warn', { ...INK, color: '#9c2238' }), el('span', dText(DC.drop))) : null;
     const gap = DC.left < 0 ? uxpGap(DC.cash, DC.money) : null;
     const paper = uxpPaper(
       { cls: 'uxd-dc-paper' },
-      uxpHead(t('承認事項', 'For approval'), { kind: 'dark' }),
-      asks,
+      // 束 R（R9a）：承認事項の一覧と推奨の理由は、上の結論と「根拠」の行へ（ここは資金の前後と止める理由だけ）
       el(
         'div.uxd-dc-funds',
         el('span.uxd-dc-k', kIcon('coin', INK), t('資金', 'Funds')),
         funds.el,
         el('span.uxd-dc-arrow', '→'),
         afterTxt,
-        el('span.uxd-dc-res', t(`固定費 月 ${Q.money(DC.reserve)}`, `Fixed costs ${Q.money(DC.reserve)}/mo`)),
+
       ),
       DC.budget ? el(`p.uxd-dc-budget.is-${DC.budget.inside ? 'in' : 'over'}`, uxLamp(DC.budget.inside ? 'good' : 'bad', true), DC.budget.inside ? t(`${DC.budget.name}部の予算内`, `Within ${DC.budget.name} budget`) : t(`${DC.budget.name}部の予算を ${Q.money(DC.budget.over)} 超える`, `Over ${DC.budget.name} budget by ${Q.money(DC.budget.over)}`)) : null,
-      el('p.uxd-dc-why', dText(DC.why)),
+      drop,
       ...DC.block.map((b) => el('p.uxd-dc-block', kIcon('warn', { ...INK, color: '#9c2238' }), el('span', dText(b)))),
       gap ? gap.el : null,
     );
@@ -310,7 +256,8 @@ export function openProposalUx(ctx: Ctx, plan: Plan, o: ProposalOpts = {}) {
     });
     let sum = '';
     if (DC.block.length) lever.el.classList.add('is-block');
-    const box = el('section.uxd-dc', el('h3.isl-sl-h', t('決裁', 'Sign-off')), el('div.uxd-dc-cols', paper, el('div.uxd-dc-lever', el('div.uxd-dc-lamps', lever.lamps, lever.done), lever.el, seal.el)));
+    // 束 R（R9a）：見出し「決裁」と固定費の一行は出さない（結論のすぐ下にレバー。固定費は「根拠」の資金のスライド）
+    const box = el('section.uxd-dc', el('div.uxd-dc-cols', paper, el('div.uxd-dc-lever', el('div.uxd-dc-lamps', lever.lamps, lever.done), lever.el, seal.el)));
     return {
       el: box,
       shown() {
@@ -320,8 +267,8 @@ export function openProposalUx(ctx: Ctx, plan: Plan, o: ProposalOpts = {}) {
   }
 
   ctx.root.append(m);
-  show(0);
-  // 1 枚目の KPI が回る
+  dec.shown();
+  more.watch(screen);
   uxSfx('open');
   ctx.sfx?.('page');
 }

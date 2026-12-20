@@ -71,9 +71,9 @@ const ERR: Record<string, string> = {
   closed: t('この部門はまだ開いていません', 'This department is not open yet'),
   locked: t('理解度が足りません', 'Not enough understanding'),
   'no-staff': t('そのヒーローはいません', 'No such hero'),
-  away: t('そのヒーローは、ほかのセクターのセクター長です', 'That hero heads another sector'),
+  away: t('ほかのセクターのセクター長です', 'That hero heads another sector'),
   training: t('そのヒーローは修行中です', 'That hero is training'),
-  busy: t('そのヒーローは、ほかの部長を務めています（役職の兼任はできません）', 'That hero already heads another division (no double posts)'),
+  busy: t('ほかの部長を務めています', 'That hero already heads another division (no double posts)'),
 };
 export function done(ctx: Ctx, e: string | null, ok: string) {
   if (e) {

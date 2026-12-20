@@ -9,6 +9,7 @@ import { digUx } from './dig';
 import { notesUx } from './notes';
 import { openDisasterUx, roadUx } from './disaster';
 import { decoWorldUx, openLandUx, openRankUpUx, openSectorCardUx } from './land';
+import { siteUx } from './site';
 import { setW } from './w-deps';
 import { uxw } from './w-slots';
 
@@ -28,4 +29,5 @@ export function installW(d: UxwDeps) {
   uxw.notes = notesUx;
   uxw.disaster = openDisasterUx;
   uxw.road = roadUx;
+  uxw.site = siteUx;
 }

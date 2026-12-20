@@ -60,7 +60,13 @@ export function txt(e: Element | null): string {
 /** 法務（契約・特許・争い）：主のキーがある札が手を打つ物 */
 const LEGAL: FoldSpec = {
   notes: NOTE,
-  lists: [{ item: '.uxp-card', hot: '.ux-key--main', keep: 4 }],
+  // 束 R（R9a）：特許・M&A の他社は一覧の行（.uxv-row）になった。行はたたまない（row: false）。手を打つ物は札と行の両方から数える
+  lists: [
+    { item: '.uxp-card', hot: '.ux-key--main', keep: 4 },
+    { item: '.uxv-row', hot: '.ux-key--main', keep: 6, row: false },
+  ],
+  hot: '.uxp-card:has(.ux-key--main), .uxv-row:has(.ux-key--main)',
+  name: '.uxv-name, .uxh-name > b',
   say: (_n, nm) => t(`「${nm}」に打てる手があります`, `You can act on ${nm}`),
   press: '.ux-key--main',
 };
@@ -96,7 +102,8 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     label: () => t('見る', 'Show'),
     calm: () => t('品切れのお店はありません', 'No shop is out of stock'),
   },
-  diplo: { notes: NOTE },
+  // 束 R（R9a）：返事を待っている使者の行を、手を打つ物に数える（押すと使者の話のカード）
+  diplo: { notes: NOTE, hot: '.uxh-dip-wait', name: '.uxv-name', press: '.uxh-dip-wait', say: (_n, nm) => t(`${nm}が返事を待っています`, `${nm} awaits your answer`), label: () => t('返事をする', 'Answer') },
   flow: {
     lists: [
       { item: '.uxb-stage .uxp-list > .uxp-card', keep: 1 },

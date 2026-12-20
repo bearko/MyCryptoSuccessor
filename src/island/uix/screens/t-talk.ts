@@ -312,6 +312,9 @@ export function headTalkUx(body: HTMLElement, c: HtCall) {
   const data = el('div.uxt-data', { 'data-topic': c.item ? 'check' : (c.topic ?? '') });
   data.addEventListener('scroll', () => c.scroll.set(c.key, data.scrollTop), { passive: true });
   const parts = c.item ? item(c) : [topicHead(c), ...(c.topic === 'hire' ? hire(c) : c.topic === 'org' ? org(c) : c.topic === 'deleg' ? deleg(c) : summary(c))];
+  // 束 R（R9a）：部長がいないときのはじめは、データの欄に主のキー「部長を決める」（候補の一覧の引き出しへ）。吹き出しの下には出さない
+  const pickOpt = c.mode === 'mine' && !c.item && !c.topic ? c.opts.find((o) => o.id === 'pick') : undefined;
+  if (pickOpt) parts.push(el('div.uxt-pickhead', uxKey(t('部長を決める', 'Choose a head'), () => pickOpt.on(), { kind: 'main', big: true, ico: 'hire', attrs: { 'data-uxt-opt': 'topic', 'data-topic': 'pick' } })));
   data.append(...parts);
   if (fresh && !isCalm()) parts.slice(1).forEach((p, i) => (p.classList.add('uxt-in'), p.style.setProperty('--i', String(Math.min(i, 8)))));
 
@@ -352,6 +355,7 @@ export function headTalkUx(body: HTMLElement, c: HtCall) {
   for (const o of c.opts) {
     // 採用の状況の「提案書を見る」は、部長の提案の札の中に同じキーがある（今の画面は札と選択肢の 2 か所）。せまい器を空けるため、札の中の 1 つにまとめる
     if (o.k === 'plan' && c.topic === 'hire' && !c.item) continue;
+    if (o === pickOpt) continue;
     const label = bare(o.label);
     const rec = /\bis-rec\b/.test(o.cls);
     // 部長の提案の承認はレバー（今と同じ：「✔ 承認」で始まる選択肢）

@@ -463,7 +463,7 @@ function build(ctx: Ctx) {
               if ((research ? (cur.rp ?? 0) : cur.money) < cost) return gap.nudge();
               const err = B.learn(cur, sk.id);
               if (err === 'money') return void ctx.toast(t('資金が足りません', 'Not enough funds'));
-              if (err === 'rp') return void ctx.toast(t('研究ポイントが足りません（発掘で貯まります）', 'Not enough RP (earned by digging)'));
+              if (err === 'rp') return void ctx.toast(t('研究ポイント不足（発掘で貯まる）', 'Not enough RP (earned by digging)'));
               if (err) return uxSfx('deny');
               ctx.toast(t(`「${sk.name}」を習得しました`, `Learned: ${sk.name}`));
               const card = e.querySelector<HTMLElement>(`[data-skill="${sk.id}"]`);

@@ -196,7 +196,8 @@ export interface UxInfo {
   /** 描き直しで行が作り直されたとき、選んだ形を新しい行へ移す */
   setFrom: (row: HTMLElement | null) => void;
   /** 3 段目：確かめの窓（何が変わるかと額）。はい → onYes */
-  confirm: (o: { text: Kid; label: string; onYes: () => void; kind?: 'main' | 'danger' }) => HTMLElement;
+  /** 束 R（R9a）：alt＝もう 1 つの手（「ほかの手」の確かめ：減給か賞与 など）。disabled で押せない形に */
+  confirm: (o: { text: Kid; label: string; onYes: () => void; kind?: 'main' | 'danger'; disabled?: boolean; alt?: { label: string; onYes: () => void; disabled?: boolean } }) => HTMLElement;
   /** 主のキー（無ければ null。R4 で足した） */
   mainKey: HTMLButtonElement | null;
 }
@@ -343,7 +344,8 @@ export function uxInfo(o: InfoOpts): UxInfo {
           el(
             'div.uxv-confirm-keys',
             uxKey(el('b', t('やめる', 'Cancel')), () => (uxSfx('close'), done()), { kind: 'weak' }),
-            uxKey(el('b', c.label), () => (done(), c.onYes()), { kind: c.kind ?? 'main', strong: true }),
+            c.alt ? uxKey(el('b', c.alt.label), () => (done(), c.alt!.onYes()), { disabled: !!c.alt.disabled }) : null,
+            uxKey(el('b', c.label), () => (done(), c.onYes()), { kind: c.kind ?? 'main', strong: true, disabled: !!c.disabled }),
           ),
         ),
       );
@@ -359,8 +361,9 @@ export function uxInfo(o: InfoOpts): UxInfo {
 }
 
 /** 見出しの「？」キー：押すと説明の窓（遊び方の解説・保存の場所の話のような、長い説明の置き場） */
-export function uxHelp(title: string, lines: string[], o: { root?: HTMLElement } = {}): HTMLButtonElement {
-  const k = uxKey(el('b', t('？', '?')), () => uxInfo({ title, lines, long: true, root: o.root ?? k.closest<HTMLElement>('#isl-ui') ?? undefined }), {
+export function uxHelp(title: string, lines: string[], o: { root?: HTMLElement; facts?: readonly (readonly [string, Kid])[] } = {}): HTMLButtonElement {
+  // 束 R（R9a）：数字の表も置ける（facts。置くモードの場所の見込みなど）
+  const k = uxKey(el('b', t('？', '?')), () => uxInfo({ title, lines, long: true, facts: o.facts, root: o.root ?? k.closest<HTMLElement>('#isl-ui') ?? undefined }), {
     kind: 'weak',
     cls: 'uxv-help',
     attrs: { 'aria-label': t('説明', 'Explain') },

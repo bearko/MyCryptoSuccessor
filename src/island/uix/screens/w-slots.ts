@@ -254,7 +254,18 @@ export interface NotesView {
   far: boolean;
 }
 
+/** 束 R（R9a）：置くモードの「場所の見込み」（お店）。行は 5 つまで（名前・値・良し悪し） */
+export interface SiteView {
+  /** チュートリアルの一言（rich の字） */
+  say: HTMLElement | null;
+  /** 見込みの見出し（「ランタンの見込み」）と数字（「月 275 個」） */
+  head: string;
+  value: string;
+  rows: { label: string; value: string; tone: '' | 'good' | 'warn' | 'bad' }[];
+}
 export interface UxwScreens {
+  /** 束 R（R9a）：置くモードの場所の見込み（数字 1 つと印。くわしくは「？」の窓） */
+  site?: (v: SiteView) => HTMLElement[];
   /** 束 R（R6b）：研究ノートの中身（器は今の札） */
   notes?: (body: HTMLElement, v: NotesView) => void;
   /** 研究成果の発表・調査依頼状・制覇 */
