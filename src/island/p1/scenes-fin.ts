@@ -119,7 +119,7 @@ export const F6 = {
   heirs: () => t('預け先', 'Entrusted to'),
   signer: () => t('預ける者', 'Entrusted by'),
   seal: () => t('印', 'Seal'),
-  crew: () => t('預かった看板、3 人でぴかぴかにしとくっす！', 'We’ll keep the sign you left us shining, all three of us!'),
+  crew: () => t('預かった看板、3 人でぴかぴかにしておきます！', 'We’ll keep the sign you left us shining, all three of us!'),
   done: () => t('帳尻、きっちり合いました。……長いお勤め、ご苦労にござった。', 'The accounts balance exactly. …A long service — well done.'),
   clear: () => t('揺れが止まり、都の霧が晴れた。', 'The shaking stopped. The mist over the capital cleared.'),
   /** 遊び手の物は何も失わない（物語の上の出来事） */
