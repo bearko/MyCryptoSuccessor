@@ -174,6 +174,12 @@ export function installLegacy() {
       const hud = (ui.querySelector('.uxm-hud') ?? ui.querySelector('.isl-hud'))?.getBoundingClientRect();
       if (hud && hud.height) top = hud.bottom + 6;
     }
+    // 束 R（R9a・所見 W5Q3-01）：地図だけのとき（せまい画面）は、右上のミッションの札（「次の一手」の行）の下から出す。行は動かさない
+    if (!ui.querySelector(':scope > .isl-sheet, :scope > .isl-modal') && innerWidth < 900) {
+      const ms = ui.querySelector<HTMLElement>(':scope > .isl-missions');
+      const r = ms?.getBoundingClientRect();
+      if (ms && r && r.height > 0 && getComputedStyle(ms).visibility !== 'hidden') top = Math.max(top, r.bottom + 6);
+    }
     // 束 R（R9a）：画面（札）を開いているあいだは、札の題とタブ（サブタブ）の下から出す（題を隠さない）
     const sheet = ui.querySelector<HTMLElement>(':scope > .isl-sheet');
     if (sheet) {

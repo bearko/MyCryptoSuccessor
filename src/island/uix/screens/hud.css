@@ -382,6 +382,9 @@ html.is-uxc #isl-ui.uxm-on .uxm-tags.is-min .uxm-tag--sector b {
 html.is-uxc #isl-ui.uxm-on .uxm-tags.is-min .uxm-tag--sector {
   min-width: 0;
 }
+html.is-uxc #isl-ui.uxm-on .uxm-tags.is-bare .uxm-tag--sector {
+  display: none;
+}
 /* せまい画面：印は 1 行に。今いる町の札は、残りの幅に合わせて伸び縮みする（ほかの札を先に置く） */
 @media (max-width: 599px) {
   html.is-uxc #isl-ui.uxm-on .uxm-tags {

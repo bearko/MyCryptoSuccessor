@@ -995,3 +995,8 @@ html.is-uxc:lang(en) .uxp-head-note {
   white-space: normal;
   line-height: 1.2;
 }
+
+/* 束 R（R9a）：タブの数の印の字は、押していないタブの字の色（淡い紺）を受け継がない（赤い面の上で墨の色） */
+html.is-uxc .ux-tab .uxp-dot > b.uxp-dot-n {
+  color: var(--ux-ink);
+}
