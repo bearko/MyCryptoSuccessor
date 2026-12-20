@@ -84,6 +84,7 @@ import {
   type Stage,
   type StageIf,
   type Stall,
+  type StallWhy,
 } from './model';
 import { applyPlan, planCost, planOf, shopNm, type Plan, type PlanRes, type Step } from './plan';
 import { goodsName, sellMoves, type SellAct, type SellMove } from './moves';
@@ -418,14 +419,22 @@ export function staleMoves(s: P1State): Set<string> {
   const now = s.reports.length;
   for (const a of log) {
     if (now - a.rep > 4) continue;
-    const b = log.find((x) => x.id === a.id && x.rep === a.rep - 1);
+    // 束 Q（W3H の 3 回目）：同じ種類の手（復刻品を棚に・お店ごとの棚）は、品やお店が替わっても同じ手として見る（moveKind）
+    const b = log.find((x) => moveKind(x.id) === moveKind(a.id) && x.rep === a.rep - 1);
     if (!b) continue;
     const da = resultOf(s, a);
     const db = resultOf(s, b);
-    if (da != null && db != null && missed(a, da) && missed(b, db)) out.add(a.id);
+    if (da != null && db != null && missed(a, da) && missed(b, db)) out.add(a.id).add(moveKind(a.id));
   }
   return out;
 }
+/**
+ * 束 Q（W3H の 3 回目）：手の種類（効かなかった手を外すときの鍵）。案内に従う人は「復刻品を棚に」を、品とお店を替えて何か月も続けていた
+ * （id が「stock:Relic-3005@108」「stock:Relic-3117@111」と毎月違うので、2 か月続けて効かなくても外れなかった）
+ */
+export const moveKind = (id: string) => (id.startsWith('stock:Relic-') ? 'stock:Relic' : id.replace(/@\d+$/, ''));
+/** 効かなかった手（その手か、同じ種類の手） */
+const isStale = (stale: Set<string>, id: string) => stale.has(id) || stale.has(moveKind(id));
 
 /** 止まっていた理由 → 直す画面（月次報告の「下がった理由」のキー） */
 const stopGo = (why: StopWhy): MoveGo => (why === 'mats' || why === 'nobuyer' ? { k: 'screen', id: 'buy' } : why === 'noworker' || why === 'rest' || why === 'money' ? { k: 'screen', id: 'staff' } : why === 'nomake' ? { k: 'screen', id: 'workshop' } : { k: 'screen', id: 'supply' });
@@ -1572,6 +1581,26 @@ export const planReset = () => {
   rev++;
 };
 
+/** 流れがまるごと止まっている理由（人がいない・作る物が無い・棚が空）：差を縮める手より先に直す */
+const HARD_STOP: StallWhy[] = ['none', 'noworker', 'nomake', 'noclerk', 'empty'];
+/**
+ * 束 Q（W3H の 3 回目）：1 位が取れていない町（Uncommon から・先月の締めで 2 位以下・まだ制覇していない）で、販売がいちばん細い工程なら、
+ * 1 位との差を縮める販売の手を 1 つ（払えて・払っても手元が薄くならず・先月まで効かなかった手でない・見込みのいちばん大きい物。sells の並び）。
+ * なぜの 1 行は「1 位まで売上あと N%」
+ */
+function gapLead(s: P1State, bn: Stage, sells: () => Move[], stale: Set<string>): Move[] {
+  if ((s.tier ?? 'C') === 'C' || s.cleared || bn !== 'sell') return [];
+  const rep = lastReport(s);
+  if (!rep || rep.rank <= 1) return [];
+  const me = rep.area.find((x) => x.me)?.sales ?? 0;
+  const top = Math.max(0, ...rep.area.filter((x) => !x.me).map((x) => x.sales));
+  if (top <= 0) return [];
+  const m = sells().find((x) => !x.block && !isStale(stale, x.id) && x.units > 0 && !payThin(s, x.cost.money, x.cost.monthly) && x.cost.money <= s.money && x.cost.rp <= (s.rp ?? 0));
+  if (!m) return [];
+  const p = Math.max(1, Math.round(((top - me) / top) * 100));
+  return [{ ...m, why: t(`1 位まで売上あと ${p}%`, `${p}% behind #1 in sales`) }];
+}
+
 function decide(s: P1State): Move[] {
   if (inTut(s)) return [];
   const mine = s.buildings.filter((b) => b.owner === 'me');
@@ -1661,12 +1690,17 @@ function decide(s: P1State): Move[] {
   // 束 Q（W3G）：アンコモンの町から、主力が売れる見込みに作る数で追いつかない：作業台を足す手も止まりの 1 つ目の次に
   //（素材の注文・量の合わせ直しの止まりの手が毎月先に来て、作業台 2 台のまま 6 か月。ウメコタウン）
   const bmNow = bm && !bm.block ? [{ ...bm, src: 'stall' as const }] : [];
-  const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...digRoutine(s, goals), ...stalls.slice(0, 1), ...upNow, ...bmNow, ...stalls.slice(1), ...(fm ? [fm] : []), ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)].filter((m) => !firstDrops(fm).includes(m.id));
+  // 束 Q（W3H の 3 回目）：いま制覇を止めている物から並べる。1 位が取れていない（先月の締めで 2 位以下）町で、売る力がいちばん細い工程なら、
+  // 1 位との差を縮める販売の手（次のお店・宣伝・研修・新しい商品を棚に。払えて、見込みのいちばん大きい物）を、流れが止まっている手の次に。
+  // 細い工程の手（調達の合わせ直し・復刻品を棚に など）は、売る物が足りない（販売より細い工程がある）ときだけ先頭のまま（gapLead）
+  const gap = gapLead(s, bn, sells, stale);
+  const hard = st && HARD_STOP.includes(st.why) ? stalls.slice(0, 1) : [];
+  const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...digRoutine(s, goals), ...hard, ...gap, ...stalls.slice(0, 1), ...upNow, ...bmNow, ...stalls.slice(1), ...(fm ? [fm] : []), ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)].filter((m) => !firstDrops(fm).includes(m.id));
   const out: Move[] = [];
   const held: Move[] = [];
   for (const m of pool) {
     if (out.some((y) => y.id === m.id) || held.some((y) => y.id === m.id)) continue;
-    if (stale.has(m.id) || (noShop && m.id === 'build:general_store')) {
+    if (isStale(stale, m.id) || (noShop && m.id === 'build:general_store')) {
       held.push(m);
       continue;
     }
@@ -1677,7 +1711,7 @@ function decide(s: P1State): Move[] {
     for (const k of (['craft', 'haul', 'buy'] as Stage[]).filter((x) => x !== bn)) {
       const w = whatIf(s, k).find((x) => x.ok && (x.move.kind !== 'person' || x.move.replace == null));
       const m = w ? fromIf(s, w, 'jam', t(`${STAGE_NM(k)}を太くします`, `Widen ${STAGE_NM(k)}`), bal) : null;
-      if (m && !out.some((y) => y.id === m.id) && !stale.has(m.id)) out.push(m);
+      if (m && !out.some((y) => y.id === m.id) && !isStale(stale, m.id)) out.push(m);
     }
     for (const m of held) if (!out.some((y) => y.id === m.id)) out.push(m);
     const k = s.flags.digMeet && s.flags.digMeet !== 'tap' && !s.digRun ? digSite(s) : null;

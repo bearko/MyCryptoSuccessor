@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { aptitude } from '../src/island/p1/data';
 import { allowedDirs, assign, autoCash, build, deserializeP1, freeRanked, heroStats, hire, hireClerk, myShops, newP1, step, type P1State } from '../src/island/p1/model';
-import { planAll } from '../src/island/p1/planmoves';
+import { moveKind, planAll } from '../src/island/p1/planmoves';
 import { safeRec, type Choice } from '../src/island/p1/card';
 import { monthFixed, payThin } from '../src/island/p1/safepay';
 import { staffEmptyShops } from '../src/island/p1/sales';
@@ -279,5 +279,26 @@ describe('所見 W5Q3-05：行の題と確かめの 1 枚の束が合う', () =>
     const src = readFileSync(new URL('../src/island/p1/planmoves.ts', import.meta.url), 'utf8');
     expect(src).toContain('作業台と棚を足して「${nm}」を作って並べる');
     expect(src).toContain("title: title2, trade");
+  });
+});
+
+// ---------------------------------------------------------------- 3 回目：いま制覇を止めている物から並べる
+
+describe('3 回目：案内の並び', () => {
+  it('同じ種類の手は、品とお店が替わっても同じ手（効かない手を外す鍵）', () => {
+    expect(moveKind('stock:Relic-3005@108')).toBe('stock:Relic');
+    expect(moveKind('stock:Relic-3117@111')).toBe('stock:Relic');
+    expect(moveKind('stock:Scissors@12')).toBe('stock:Scissors');
+    expect(moveKind('build:general_store')).toBe('build:general_store');
+  });
+  it('1 位が取れていない町で販売が細いとき、差を縮める販売の手（販売の手の並びのいちばん上で、払える物）を、流れが止まっている手の次・細い工程の手より先に', () => {
+    const src = readFileSync(new URL('../src/island/p1/planmoves.ts', import.meta.url), 'utf8');
+    const pool = src.slice(src.indexOf('const gap = gapLead('), src.indexOf('const out: Move[] = [];', src.indexOf('const gap = gapLead(')));
+    expect(pool.indexOf('...hard, ...gap, ...stalls.slice(0, 1)')).toBeGreaterThan(-1);
+    const fn = src.slice(src.indexOf('function gapLead('), src.indexOf('function decide('));
+    expect(fn).toContain("bn !== 'sell'");
+    expect(fn).toContain('rep.rank <= 1');
+    expect(fn).toContain('sells().find(');
+    expect(fn).toContain('payThin(');
   });
 });
