@@ -107,11 +107,11 @@ export function cheerHire(hero: number): boolean {
 
 /** 部門が開いて「できるようになること」（2 行） */
 export const DEPT_CAN: Partial<Record<DeptId, () => [string, string]>> = {
-  sales: () => [t('他店との[[交渉]]と、新しい[[販路]]', '[[Deals]] with rival stores and new [[channels]]'), t('部長に[[提案]]を任せられる', 'Leave [[proposals]] to the head')],
-  accounting: () => [t('[[決算書]]で、もうけの中身が見える', 'See profits in the [[statements]]'), t('[[税]]と[[節税]]の手が打てる', 'Manage [[tax]] and [[savings]]')],
-  general: () => [t('[[職場の環境]]を整えられる', 'Improve the [[workplace]]'), t('[[福利厚生]]で人が辞めにくい', '[[Benefits]] keep people longer')],
+  sales: () => [t('他店との交渉と新しい[[販路]]', 'Deals with rivals and new [[channels]]'), t('部長に[[提案]]を任せる', 'Leave [[proposals]] to the head')],
+  accounting: () => [t('[[決算書]]でもうけの中身を見る', 'See profits in the [[statements]]'), t('[[税]]と節税の手を打つ', 'Manage [[tax]] and savings')],
+  general: () => [t('[[職場の環境]]を整える', 'Improve the [[workplace]]'), t('[[福利厚生]]で人が辞めにくい', '[[Benefits]] keep people longer')],
   support: () => [t('お客さんの[[問い合わせ]]に答える', 'Answer customer [[inquiries]]'), t('[[顧客満足度]]で炎上を防ぐ', 'Prevent backlash with [[satisfaction]]')],
-  legal: () => [t('[[契約]]と[[特許]]で守りを固める', 'Secure [[contracts]] and [[patents]]'), t('[[M&A]]と[[争い]]に手が打てる', 'Handle [[M&A]] and [[disputes]]')],
+  legal: () => [t('[[契約]]と特許で守りを固める', 'Secure [[contracts]] and patents'), t('[[M&A]]と争いに手を打つ', 'Handle [[M&A]] and disputes')],
 };
 /** 新しい部門が開いた：部門の色の札・できるようになること 2 行・主のキー「開く」（その部門の画面へ）。返り値：札を出す（呼ぶ側の今の帯は出さない） */
 export function cheerDept(d: DeptId): boolean {

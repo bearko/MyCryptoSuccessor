@@ -187,7 +187,7 @@ describe('1. Epic の町を開く', () => {
     expect(presentPages(t2)[2].text).not.toContain('雲の向こう');
     expect(present(t2)).toMatchObject({ letter: 'E' });
     expect(t2.letters).toEqual(['U', 'R', 'E']);
-    expect(presentAfter('E', 0, false, 'R')).toContain('Epic のセクタに進出');
+    expect(presentAfter('E', 0, false, 'R')).toContain('Epic に進出');
   });
 
   it('依頼状が無いと Epic に出店できない（letter）。ランドマップの札と同じ文。初進出はランクアップなので入国料を取らない', () => {

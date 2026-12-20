@@ -138,12 +138,12 @@ describe('推奨の決め方（方針と真っ向から反する・課題を解�
   it('課題に効き、払えるなら承認（方針に届かないだけでは見送らない）', () => {
     const r = recOf({ block: [], co, vals: vals([{ key: 'long', d: 500 }], -10), iss, issue: iss[0], solved: iss, contra: null });
     expect(r.rec).toBe('ok');
-    expect(r.why).toContain('課題（販売がボトルネック）を解消');
+    expect(r.why).toContain('課題「販売がボトルネック」を解消');
   });
   it('課題を解かない・方針と真っ向から反する・資金が足りないは見送り（理由はそのどれか）', () => {
-    expect(recOf({ block: [], co, vals: vals([{ key: 'long', d: 500 }]), iss, issue: null, solved: [], contra: null }).why).toContain('解消につながらない');
-    expect(recOf({ block: [], co, vals: vals([{ key: 'long', d: 500 }]), iss, issue: iss[0], solved: iss, contra: { pn: 'お客様第一', chip: '🤝 −3' } }).why).toContain('真っ向から反する');
-    expect(recOf({ block: ['資金不足'], co, vals: vals([]), iss, issue: iss[0], solved: iss, contra: null }).why).toContain('足りません');
+    expect(recOf({ block: [], co, vals: vals([{ key: 'long', d: 500 }]), iss, issue: null, solved: [], contra: null }).why).toContain('が解けない');
+    expect(recOf({ block: [], co, vals: vals([{ key: 'long', d: 500 }]), iss, issue: iss[0], solved: iss, contra: { pn: 'お客様第一', chip: '🤝 −3' } }).why).toContain('」に反する');
+    expect(recOf({ block: ['資金不足'], co, vals: vals([]), iss, issue: iss[0], solved: iss, contra: null }).why).toContain('足りない');
   });
   it('方針と真っ向から反する：お客様第一で満足度が下がる手。バランスでは反しない', () => {
     const s = photo();

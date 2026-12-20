@@ -51,11 +51,11 @@ export interface TourStage {
 }
 export const TOUR: TourStage[] = [
   // 束 Q（W2A・R3-09）：20 秒の自動の見学。字幕は短く、自動で進む（押すと早送り・「とばす」）
-  { key: 'buy', label: t('① 調達', '① Buy'), say: t('[[① 調達]]：問屋から工房へ、素材が届くよ。', '[[① Buy]]: materials arrive at the workshop.'), then: t('素材がないと、何も作れないんだ。', 'No materials, nothing to make.'), speed: 0.6 },
+  { key: 'buy', label: t('① 調達', '① Buy'), say: t('[[① 調達]]：問屋から工房へ、素材が届くよ。', '[[① Buy]]: materials arrive at the workshop.'), then: t('素材がないと何も作れないんだ。', 'No materials, nothing to make.'), speed: 0.6 },
   { key: 'craft', label: t('② 製造', '② Craft'), say: t('[[② 製造]]：職人がセンスを作るよ。', '[[② Craft]]: the crafter makes Sensu.'), then: t('できた！', 'Done!'), wait: 'made', speed: 6 },
   { key: 'haul', label: t('③ 物流', '③ Haul'), say: t('[[③ 物流]]：荷車でお店へ運ぶよ。', '[[③ Haul]]: the cart heads to the shop.'), then: t('お店に着いた！', 'Delivered!'), wait: 'dropped', speed: 5 },
   { key: 'look', label: t('④ 販売', '④ Sell'), say: t('[[④ 販売]]：お客さんが入っていくよ。', '[[④ Sell]]: customers head in.'), then: t('お店の中をのぞいてみよう。', 'Let’s look inside.'), speed: 0 },
-  { key: 'inside', label: t('④ 販売', '④ Sell'), say: t('店員が棚に並べて、お客さんを待つよ。', 'The clerk shelves goods and waits.'), then: t('売れた！ レジで払ってもらって、はじめて売上だよ。', 'Sold! It counts once they pay at the register.'), wait: 'sold', speed: 6 },
+  { key: 'inside', label: t('④ 販売', '④ Sell'), say: t('店員が棚に並べて、お客さんを待つよ。', 'The clerk shelves goods and waits.'), then: t('売れた！ レジで払ってもらえたら売上だよ。', 'Sold! It counts once they pay at the register.'), wait: 'sold', speed: 6 },
   { key: 'end', label: '', say: t('① → ② → ③ → ④。1 つでも止まると、売上も止まるよ。', '① → ② → ③ → ④. If one stops, sales stop.'), speed: 0 },
 ];
 /** 束 Q（W2A）：字幕を出しておく長さ（ミリ秒。字数で。押すと早送り） */
@@ -66,12 +66,9 @@ export const tourCapMs = (text: string) => Math.max(1000, Math.min(2200, talkLen
 export type TourPhase = 'say' | 'watch' | 'then';
 
 /** チュートリアル：人材登用のアンロック（文はそのまま） */
-export const HIRE_LINES = () => [
-  t('[[人材登用]]がアンロックされたよ！ これでヒーローを雇えるね。', '[[Recruiting]] is unlocked! Now we can hire heroes.'),
-  t('さっそく、素材を買い付けてくれる[[調達]]が得意なヒーローを雇おう！', 'Let’s hire a hero who’s good at [[buying]] materials right away!'),
-];
+export const HIRE_LINES = () => [t('[[人材登用]]が開いたよ！ さっそく調達の得意なヒーローを雇おう。', '[[Recruiting]] is open! Let’s hire a hero who’s good at buying.')];
 /** チュートリアル：研究ポイントの説明の 1 枚（人材の募集の段。文はそのまま） */
-export const RP_LINE = (rp: number) => t(`人材の募集は[[研究ポイント]]（RP）で開くパネルだよ。私の前の世界の研究ノートから、[[${rp} RP]] を持ってきたんだ！`, `Recruiting is unlocked with [[research points]]. I brought [[${rp} RP]] from my research notes from my old world!`);
+export const RP_LINE = (rp: number) => t(`人材の募集は[[研究ポイント]]（RP）で開くよ。前の世界のノートから ${rp} RP 持ってきたんだ！`, `Recruiting opens with [[research points]] (RP). I brought ${rp} RP from my old-world notes!`);
 
 // ---------------------------------------------------------------- 画面の中のマインちゃんの一言（残すもの。1 行・LINE_MAX 字まで）
 
@@ -83,10 +80,7 @@ export const DONATE_LINE = () => t('お金は徴収されるよ。先に[[研究
 // ---------------------------------------------------------------- 会話の文（チュートリアルのほか）
 
 /** 資金が少ない（1 回だけ。ボタン「バイトを探す」） */
-export const SIDE_LINES = () => [
-  t('資金が少なくなってきたね……。このままだと、素材もお給料も払えなくなっちゃう。', 'Funds are getting low… Soon we can’t pay for materials or wages.'),
-  t('ヒーローに[[他店でバイト]]してもらおう！ 日給がもらえて、腕が上がることもあるよ。', 'Send heroes to [[work part-time]] at other stores! They earn a daily wage and might even improve.'),
-];
+export const SIDE_LINES = () => [t('資金が減ってきたね。[[他店でバイト]]なら日給が出て、腕が上がることもあるよ。', 'Funds are low. [[Part-time work]] at other stores pays wages and may build skills.')];
 /** 関所を開けた（ボタン「ランドマップへ」） */
 export const GATE_LINES = (toll: number) => [
   // 束 Q（W4S）：2 枚 → 1 枚（任せる人の話は、移るときの選ぶ窓が言う）
@@ -95,26 +89,23 @@ export const GATE_LINES = (toll: number) => [
 /** 荒れ地が初めて復興した */
 export const REVIVE_LINE = () => t('荒れ地が[[復興]]したよ！ 建物を建てられるし、住む人も増えるよ。', 'The wasteland is [[revived]]! You can build here, and more people will live here.');
 /** 初めてダンジョンの入り口が見つかった */
-export const DUNGEON_LINE = () => t('荒れ地の底に[[ダンジョン]]があった！ 奥ほど珍しい遺物が眠っているよ。入り口をタップしよう！', 'A [[dungeon]] lay beneath the wasteland! Rarer relics sleep deeper. Tap the entrance!');
+export const DUNGEON_LINE = () => t('荒れ地の底に[[ダンジョン]]！ 奥ほど珍しい遺物があるから、入り口をタップしよう。', 'A [[dungeon]] beneath the wasteland! Rarer relics lie deeper. Tap the entrance.');
 /** 遺物の展示館を建てられるようになった（ボタン「建築を開く」） */
-export const MUSEUM_LINE = () => t('復興した土地に[[遺物の展示館]]を建てよう！ 遺物を飾ると、お客さんが見に来るよ。', 'Build a [[relic museum]] on revived land! Visitors come to see your relics.');
+export const MUSEUM_LINE = () => t('復興した土地に[[遺物の展示館]]を建てよう！ 遺物を飾ればお客さんが見に来るよ。', 'Build a [[relic museum]] on revived land! Visitors come to see your relics.');
 /** 初めて復刻品のレシピが開いた（ボタン「工房で作る」） */
-export const RELIC_LINE = () => t('昔の作り方が分かった！ [[復刻品]]はしばらく他社が作れない。いまのうちに売り込もう！', 'We learned the old recipe! No rival can make this [[revival]] for a while. Sell it now!');
-/** 最初の月次報告のあと（ボタン「ランキングを見る」）。もとは顔つきのモーダル（151 字） */
-export const RANK_LINES = () => [
-  t('はじめての売上報告、おつかれさま！ 月の売上は[[企業ランキング]]で他社と比べられるよ。', 'Well done on your first sales report! The [[company ranking]] compares monthly sales.'),
-  t('目標は、同じエリアの他社を抜いて[[2 か月続けてエリア 1 位]]（制覇）！', 'Your goal: beat the rivals in your area and hold [[#1 two months running]]!'),
-];
+export const RELIC_LINE = () => t('昔の作り方が分かった！ [[復刻品]]は他社がしばらく作れないから、いまのうちに売ろう。', 'We learned the old recipe! Rivals can’t make this [[revival]] for a while, so sell it now.');
+/** 最初の月次報告のあと（ボタン「ランキングを見る」）。もとは顔つきのモーダル（151 字）→ 会話 2 枚 → 束 R7a で 1 枚 */
+export const RANK_LINES = () => [t('おつかれさま！ [[企業ランキング]]で他社と比べて、2 か月続けて 1 位を目指そう。', 'Well done! Compare with rivals in the [[company ranking]] and aim for #1 two months running.')];
 /** 初めての制覇（フェーズ 1 クリア！）の文 */
-export const CLEAR_LINE = (toll: number) => t(`2 か月続けて 1 位、研究も発表して[[制覇]]！ ふちの[[関所]]は通行料 ${money(toll)} で開くよ。`, `#1 two months running and findings presented — [[conquered]]! The [[gate]] opens for ${money(toll)}.`);
+export const CLEAR_LINE = (toll: number) => t(`2 か月続けて 1 位、研究も発表して[[制覇]]！ ふちの関所は通行料 ${money(toll)} で開くよ。`, `#1 two months running and findings presented: [[conquered]]! The gate opens for ${money(toll)}.`);
 /** ランド制覇の文（ランクごと） */
 export const LAND_CLEAR_LINE = (tier: Tier, n: number) =>
   tier === 'C'
-    ? t(`Common の ${n} つのセクタすべてで 1 位！ 次は Uncommon で、アンコモンを並べて 1 位を目指そう。`, `#1 in all ${n} Common sectors! Next, Uncommon sectors with Uncommon goods.`)
+    ? t(`Common の ${n} つのセクタすべてで 1 位！ 次は Uncommon。アンコモンを並べて 1 位を目指そう。`, `#1 in all ${n} Common sectors! Next, Uncommon sectors with Uncommon goods.`)
     : tier === 'U'
-      ? t(`Uncommon の ${n} つのセクタすべてで 1 位！ 次は Rare で、アンコモンと復刻品で勝負しよう。`, `#1 in all ${n} Uncommon sectors! Next, Rare sectors with Uncommons and revivals.`)
+      ? t(`Uncommon の ${n} つのセクタすべてで 1 位！ 次は Rare。アンコモンと復刻品で勝負しよう。`, `#1 in all ${n} Uncommon sectors! Next, Rare sectors with Uncommons and revivals.`)
       : tier === 'R'
-        ? t(`Rare の ${n} つのセクタすべてで 1 位！ 次は Epic で、復刻品と骨董で勝負しよう。`, `#1 in all ${n} Rare sectors! Next, Epic sectors with revivals and antiques.`)
+        ? t(`Rare の ${n} つのセクタすべてで 1 位！ 次は Epic。復刻品と骨董で勝負しよう。`, `#1 in all ${n} Rare sectors! Next, Epic sectors with revivals and antiques.`)
         : tier === 'E'
           ? SECTORS.some((x) => x.tier === 'L' && !x.cloud && !x.soon)
             ? t(`Epic の ${n} つのセクタすべてで 1 位！ 次はランドのまん中、[[Legendary の都]]へ！`, `#1 in all ${n} Epic sectors! Next, the [[Legendary capital]] at the land’s heart!`)
@@ -125,15 +116,15 @@ export const LAND_CLEAR_LINE = (tier: Tier, n: number) =>
 // ---------------------------------------------------------------- 到着の案内（2 か所目のセクタから）
 
 /** ランクアップの災害のあとの 1 枚（Rare・Epic は町の違いの 1 枚とまとめる） */
-export const RESET_LINE = () => t('ここからまた一から！ でも[[研究ポイント]]とヒーローはそのまま。前の町の[[復興]]は任せられるよ。', 'Starting over! Your [[research points]] and heroes stay. You can leave the old towns’ [[recovery]] to a hero.');
-export const RESET_RARE = () => t('また一から！ この町は店がひしめいてる。お客さんは[[近くの店]]へ行くから、[[商圏]]の地図で場所を選ぼう。', 'Starting over! Shops crowd this town. Customers go to [[nearby stores]], so pick your spot on the [[trade area]] map.');
+export const RESET_LINE = () => t('また一から！ 研究ポイントとヒーローはそのままで、前の町の[[復興]]は任せられるよ。', 'Starting over! Research points and heroes stay, and a hero can lead the old towns’ [[recovery]].');
+export const RESET_RARE = () => t('また一から！ お客さんは近くの店へ行くから、[[商圏]]の地図で場所を選ぼう。', 'Starting over! Customers go to nearby stores, so pick your spot on the [[trade area]] map.');
 /** 束 Q・W4C：Legendary の都へは仕切り直しをしない（揺れは来るが、先に分けたので裂けない） */
-export const RESET_LEGEND = () => t('揺れは来た。でも[[裂けなかった]]。先に分けたからだよ。お金も人も、[[全部そのまま]]！', 'The quake came — but nothing [[split]]. We shared first. Money and people, [[all still here]]!');
-export const RESET_EPIC = () => t('また一から！ この町では[[復刻品]]が[[骨董]]として高く売れるよ。他社の店は[[買収]]もできるの。', 'Starting over! Here [[revivals]] sell high as [[antiques]], and rival stores can be [[acquired]].');
+export const RESET_LEGEND = () => t('揺れは来たけど、先に分けたから[[裂けなかった]]。お金も人も全部そのまま！', 'The quake came, but we shared first, so nothing [[split]]. Money and people are all still here!');
+export const RESET_EPIC = () => t('また一から！ ここでは復刻品が[[骨董]]として高く売れて、他社の店は買収もできるよ。', 'Starting over! Here revivals sell high as [[antiques]], and rival stores can be acquired.');
 /** 被災した町に初めて戻ったとき（1 回だけ） */
 export const RUIN_LINE = () => t('[[廃墟]]をタップすると修繕できるよ。手で直すほうが安上がり！', 'Tap a [[ruin]] to repair it. Fixing it by hand is cheaper!');
 /** 前のセクタを任せた */
-export const MANAGER_LINE = (name: string) => t(`前の町は[[${name}]]に任せたよ。結果は[[ランドマップ]]と[[決算書]]で見られるよ。`, `[[${name}]] runs the previous town. See results on the [[land map]] and in [[Statements]].`);
+export const MANAGER_LINE = (name: string) => t(`前の町は[[${name}]]に任せたよ。結果はランドマップと決算書で見られるよ。`, `[[${name}]] runs the previous town. See results on the land map and in Statements.`);
 
 /** 到着の案内の 1 枚。kind：research（「市場データを開く」ボタン）・topic（お題のエクステの絵） */
 export interface ArrivePage {
@@ -181,9 +172,9 @@ export function arrivalPages(s: P1State, o: { target: string; fresh: boolean; ma
   const pages: ArrivePage[] = [...head];
   if (o.fresh) {
     pages.push({ text: t(`[[${d.name}]]の出店許可がおりたよ！ ここは${tierLabel(d.tier)}。`, `We got the permit for [[${d.name}]]! It is a ${tierLabel(d.tier)}.`) });
-    if (d.tier !== 'C') pages.push({ text: t('ここは Common の商品があまり売れないんだ。[[アンコモン]]を並べられるように急ごう！', 'Common goods barely sell here. Hurry to stock [[Uncommons]]!') });
-    pages.push({ text: t('建物はセクタごと。まずは[[工房]]を建てよう。資金・ヒーロー・スキルは会社でいっしょだよ。', 'Buildings belong to each sector. Build a [[workshop]] first. Funds, heroes and skills are shared.') });
-  } else if (ruinsOf(s).length) pages.push({ text: t(`[[${d.name}]]に戻ってきたよ。壊れた建物が[[廃墟]]のまま残っている…（${ruinsOf(s).length} 軒）`, `Back in [[${d.name}]]. The wrecked buildings are still [[ruins]]… (${ruinsOf(s).length})`) });
+    if (d.tier !== 'C') pages.push({ text: t('Common の品はあまり売れないから、[[アンコモン]]を急いで並べよう！', 'Common goods barely sell here. Hurry to stock [[Uncommons]]!') });
+    pages.push({ text: t('まずは[[工房]]を建てよう。建物はセクタごとで、お金とヒーローとスキルは会社で共通だよ。', 'Build a [[workshop]] first. Buildings are per sector; funds, heroes and skills are shared.') });
+  } else if (ruinsOf(s).length) pages.push({ text: t(`[[${d.name}]]に戻ってきたよ。壊れた ${ruinsOf(s).length} 軒が廃墟のまま…。`, `Back in [[${d.name}]]. ${ruinsOf(s).length} wrecked buildings are still ruins…`) });
   else pages.push({ text: t(`[[${d.name}]]に戻ってきたよ。建物も担当も、離れたときのままだよ。`, `Back in [[${d.name}]]. Buildings and jobs are as you left them.`) });
   if (ruin) pages.push({ text: RUIN_LINE() });
   pages.push(...mgr);
@@ -249,18 +240,12 @@ export function deptTalkNext(s: P1State, ui: TalkUi, o: { intro: boolean; reset:
   return null;
 }
 
-/** 段 I1：予算で任せるの紹介（2 枚・60 字まで） */
-export const BUDGET_TALK = () => [
-  t('Rare まで来たね！ここからは[[全部の部門]]に部長を置いて、[[月の予算]]を渡して任せられるよ。', 'You made it to Rare! Now you can put a head in [[every department]] and hand them a [[monthly budget]].'),
-  t('部長は予算と[[従業員]]の手で施策を打つの。足りないときは「予算を増やして」って頼みに来るよ。', 'Heads spend it on moves with their [[staff]]. When it runs short, they’ll come asking for more.'),
-];
+/** 段 I1：予算で任せるの紹介（束 R7a で 2 枚 → 1 枚・40 字まで） */
+export const BUDGET_TALK = () => [t('全部の部門に部長を置いて、[[月の予算]]で任せられるよ。足りなければ頼みに来るからね。', 'Every department can now have a head, run on a [[monthly budget]]. They’ll ask if it runs short.')];
 /**
- * 段 UI5b：下の帯がグループの帯になったときのマインちゃんの説明（2 枚・60 字まで）。会話のあと、人事の入っているグループ（管理）を光らせる（main.ts の footGuide）
+ * 段 UI5b：下の帯がグループの帯になったときのマインちゃんの説明（束 R7a で 2 枚 → 1 枚）。会話のあと、人事の入っているグループ（管理）を光らせる（main.ts の footGuide）
  */
-export const FOOT_TALK = () => [
-  t('部門が増えたから、下の帯は[[事業・戦略・管理・基盤]]の 4 つのグループにまとめたよ。真ん中は[[経営企画]]のまま。', 'With more departments, the bottom bar now groups them into [[Business, Growth, Admin and Base]]. [[Strategy]] stays in the middle.'),
-  t('グループを押すと部門が並ぶの。人を雇う[[人事]]は[[管理]]の中。光っている[[管理]]を押してみて！', 'Tap a group to see its departments. [[HR]], for hiring, is under [[Admin]]. Try the glowing [[Admin]]!'),
-];
+export const FOOT_TALK = () => [t('部門が増えたから、下の帯を 4 つのグループにまとめたよ。人事は光っている[[管理]]の中！', 'More departments, so the bottom bar has four groups now. HR is in the glowing [[Admin]]!')];
 
 // ---------------------------------------------------------------- 地図の吹き出し・上の帯の「詰まり」の札
 

@@ -111,11 +111,11 @@ describe('発掘との出会い（2 か月目の途中、初めて手が空い�
     for (const l of lines) expect(l.replace(/[！？]/g, '。').split('。').filter((x) => x.trim()).length).toBeLessThanOrEqual(2);
     // 束 Q（W4S）：1 枚目は手紙の文（ランド復興局。場面 c1-1 で役人の声として出す）
     expect(lines[0]).toContain('ランド復興局');
-    expect(lines[0]).toContain('[[復興]]');
-    expect(lines[1]).toContain('[[遺物]]');
+    expect(lines[0]).toContain('復興');
+    expect(lines[1]).toContain('遺物');
     expect(lines[1]).toContain('[[発掘許可]]');
-    expect(lines[2]).toContain('掘ってみよう');
-    expect(lines[3]).toContain('研究パネル');
+    expect(lines[2]).toContain('掘ろう');
+    expect(lines[3]).toContain('スキルツリー');
     for (const l of lines) expect(l).not.toContain('ツルハシ');
     const s = month2();
     expect(meetTip(s)).toBeNull();
@@ -124,7 +124,7 @@ describe('発掘との出会い（2 か月目の途中、初めて手が空い�
     s.flags.digMeet = 'open';
     expect(meetTip(s)).toContain('荒れ地');
     run(s, 0);
-    expect(meetTip(s)).toContain('掘ってみよう');
+    expect(meetTip(s)).toContain('そこを掘ろう');
     endRun(s);
     s.flags.digMeet = 'skill';
     expect(meetTip(s)).toContain('スキル');
@@ -220,13 +220,13 @@ describe('町の長と研究成果の発表', () => {
 
   it('到着の案内のお題の 1 枚：「この町の荒れ地には、栄えていた頃の[[〇〇]]が眠っているはず。お題は 3 つ（Uncommon は 4 つ）」', () => {
     expect(Object.keys(DIG_THEME).sort()).toEqual(Object.keys(DIG_SITES).sort());
-    expect(topicsPage('c2')).toContain(`荒れ地には[[${DIG_THEME.c2}]]が眠っているはず。お題 3 つ`);
+    expect(topicsPage('c2')).toContain(`荒れ地には[[${DIG_THEME.c2}]]が眠るはず。お題 3 つ`);
     // Uncommon（7 段目）：お題 4 つと、この町の出土品 2 種をこの町で 10 個ずつ
-    expect(topicsPage('u1')).toContain('お題 4 つと出土品 2 種を[[この町で 10 個ずつ]]');
+    expect(topicsPage('u1')).toContain('お題 4 つと出土品 2 種を、この町で 10 個ずつ');
     // Rare（Rare の町 ①）：Lime が荒れたわけ。お題 4 つと、この町の出土品 2 種をこの町で 12 個ずつ
-    expect(topicsPage('r1')).toContain('お題 4 つと出土品 2 種を[[この町で 12 個ずつ]]');
+    expect(topicsPage('r1')).toContain('お題 4 つと出土品 2 種を、この町で 12 個ずつ');
     // Epic（段 H1）：裂けた大地を人々がどう立て直そうとしたか。この町で 14 個ずつ
-    expect(topicsPage('e1')).toContain('お題 4 つと出土品 2 種を[[この町で 14 個ずつ]]');
+    expect(topicsPage('e1')).toContain('お題 4 つと出土品 2 種を、この町で 14 個ずつ');
     expect(topicsPage('zz')).toBeNull();
   });
 });
@@ -257,7 +257,7 @@ describe('マインちゃんの助言（発掘）の優先順', () => {
     s.day += DIG_IDLE_DAYS;
     const idle = digTips(s);
     expect(idle.map((x) => [x.key, x.tier, x.site])).toEqual([['idle', 'mid', 1]]);
-    expect(idle[0].text).toContain('15 秒だけ掘ってみよう');
+    expect(idle[0].text).toContain('15 秒だけ掘ろう');
     // 発掘作業のあいだは出さない
     run(s, 1);
     expect(digTips(s)).toEqual([]);
@@ -285,7 +285,7 @@ describe('マインちゃんの助言（発掘）の優先順', () => {
     s.letters.push('U');
     const low = digTips(s);
     expect(low.map((x) => [x.key, x.tier])).toEqual([['letter', 'low']]);
-    expect(low[0].text).toContain('[[研究への寄付]]');
+    expect(low[0].text).toContain('研究への寄付');
     // Uncommon に出店したら、依頼状の助言は消える
     s.land!.mine.push('u1');
     expect(digTips(s)).toEqual([]);

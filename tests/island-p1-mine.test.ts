@@ -104,9 +104,9 @@ describe('1 枚 60 字まで', () => {
     for (const x of [ZERO_LINE(), DONATE_LINE(), MEET_WALL(), PEEK_TIP(), AGAIN_TIP(), DEEP_TIP()]) expect(talkLen(x), x).toBeLessThanOrEqual(LINE_MAX);
   });
   it('チュートリアルの会話の流れ（枚数）：束 Q・W2A の並びで決めた枚数（増やすときはこのテストと記録を直す）', () => {
-    // 段 UX1（C-9）：scm 段の intro は 2 枚 → 1 枚。束 Q・W2A：工房 2・作業台 2（＋作る 1）・店番 1・運ぶ 1・下見 1・ランキング 1。
+    // 段 UX1（C-9）：scm 段の intro は 2 枚 → 1 枚。束 Q・W2A：工房 2（束 R7a で 1）・作業台 2（＋作る 1）・店番 1・運ぶ 1・下見 1・ランキング 1。
     // 工房の設定のあとの 4 枚（sheetTalk）はやめた。scm・recruit・hire は 2 か月目の LEARN_TALK（2 枚）
-    expect(TUT.map((st) => st.intro?.pages.length ?? 0)).toEqual([2, 0, 2, 0, 0, 0, 1, 1, 0, 1, 0, 1]);
+    expect(TUT.map((st) => st.intro?.pages.length ?? 0)).toEqual([1, 0, 2, 0, 0, 0, 1, 1, 0, 1, 0, 1]);
     expect(TUT.find((x) => x.id === 'craft')?.acts?.[0].pages).toHaveLength(1);
     expect(TUT.find((x) => x.id === 'craft')?.sheetTalk).toBeUndefined();
     expect(TUT_END).toHaveLength(2);
@@ -185,7 +185,7 @@ describe('Uncommon に着いた日', () => {
       expect(a.pages.length).toBe(3);
       expect(a.pages[0].text).toContain('2 か月続けてエリア 1 位');
       const sc = SCENES.find((x) => x.id === (tier === 'R' ? 'c3-1' : 'c4-1'))!;
-      expect(sc.pages(s).map((p) => p.text).join('')).toContain(tier === 'R' ? '[[商圏]]' : '[[買収]]');
+      expect(sc.pages(s).map((p) => p.text).join('')).toContain(tier === 'R' ? '[[商圏]]' : '[[骨董]]');
     }
   });
 });
