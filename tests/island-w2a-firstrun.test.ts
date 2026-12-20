@@ -209,7 +209,8 @@ describe('次の一手（束 Q・W2A）', () => {
     let n = nextStep(s, noMoves)!;
     expect(n.kind).toBe('learn');
     expect(n.go).toEqual({ k: 'learn', part: 'skill' });
-    expect(n.title).toMatch(/買う人を雇う（まず/);
+    // 束 R（R2）：題はいまの一歩そのもの（研究の段は「人材の募集を研究する」。括弧の補足はやめた）
+    expect(n.title).toBe('人材の募集を研究する');
     expect(learnItems(s).map((x) => x.st)).toEqual(['todo', 'todo', 'todo']);
     s.skills.push('hire');
     expect(learnPart(s)).toBe('hire');
@@ -346,7 +347,7 @@ describe('次の一手（束 Q・W2A）', () => {
     s.monthPause = true;
     const b = nextStep(s, oneMove('小型トラックを入れる'))!;
     expect(b.title).toBe('小型トラックを入れる');
-    expect(b.items.map((x) => x.label)).toContain('月が始まったら、荒れ地を掘る（今月の発掘）');
+    expect(b.items.map((x) => x.label)).toContain('月が始まったら荒れ地を掘る');
     // 掘ったあと：スキルツリーへ
     s.monthPause = false;
     s.flags.digMeet = 'skill';
@@ -391,7 +392,7 @@ describe('次の一手（束 Q・W2A）', () => {
     planReset();
     s.monthPause = true;
     const b = nextStep(s)!;
-    expect(b.title).toBe('よろず屋の完成を待つ（あと 6 日）');
+    expect(b.title).toBe('よろず屋の完成まで あと 6 日');
     expect(b.plain).toBe(true);
     expect(b.go).toEqual({ k: 'month' });
     s.monthPause = false;

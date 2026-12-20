@@ -94,11 +94,11 @@ export function lineBars(now: number[], after: number[], o: { once?: { month: nu
   function pick(k: number) {
     cur = Math.max(0, Math.min(n - 1, k));
     cols.forEach((c, i) => c.classList.toggle('is-on', i === cur));
-    read.replaceChildren(el('b', t(`${cur + 1} か月目まで`, `Through month ${cur + 1}`)), el('span.uxd-lb-a', uxLamp('', true), el('span', 'To-Be'), el('b.ux-num', `${sgnTxt(after[cur])} G`)), el('span.uxd-lb-n', uxLamp('', false), el('span', 'As-Is'), el('b.ux-num', `${sgnTxt(now[cur])} G`)));
+    read.replaceChildren(el('b', t(`${cur + 1} か月目まで`, `Through month ${cur + 1}`)), el('span.uxd-lb-a', uxLamp('', true), el('span', t('承認後', 'After')), el('b.ux-num', `${sgnTxt(after[cur])} G`)), el('span.uxd-lb-n', uxLamp('', false), el('span', t('このまま', 'As is')), el('b.ux-num', `${sgnTxt(now[cur])} G`)));
   }
   const prev = uxKey(el('span', kIcon('left', { ...LITE, scale: 2 }), el('span.ux-vh', t('前の月', 'Previous month'))), () => pick(cur - 1), { cls: 'uxd-lb-prev', attrs: { 'aria-label': t('前の月', 'Previous month'), 'data-ux-quiet': '' } });
   const next = uxKey(el('span', kIcon('next', { ...LITE, scale: 2 }), el('span.ux-vh', t('次の月', 'Next month'))), () => pick(cur + 1), { cls: 'uxd-lb-next', attrs: { 'aria-label': t('次の月', 'Next month'), 'data-ux-quiet': '' } });
-  const legend = el('div.uxd-lb-legend', el('span.uxd-lb-key.is-after', el('i'), t('To-Be（承認後）', 'To-Be (after)')), el('span.uxd-lb-key.is-now', el('i'), t('As-Is（このまま）', 'As-Is (as is)')), el('span.uxd-lb-unit', t('横：か月', 'Across: months')));
+  const legend = el('div.uxd-lb-legend', el('span.uxd-lb-key.is-after', el('i'), t('承認後', 'After')), el('span.uxd-lb-key.is-now', el('i'), t('このまま', 'As is')));
   const e = el(
     'div.uxd-lb.isl-sl-line',
     { role: 'img', 'aria-label': t(`12 か月の利益の累計：このまま ${fmtN(now[n - 1])} G、承認後 ${fmtN(after[n - 1])} G`, `Cumulative profit: as is ${fmtN(now[n - 1])} G, after ${fmtN(after[n - 1])} G`) },
@@ -137,7 +137,7 @@ export function openProposalUx(ctx: Ctx, plan: Plan, o: ProposalOpts = {}) {
     el('span.uxd-prop-face', dFace({ hero: H.hero }, 56)),
     el(
       'span.uxd-prop-who',
-      el('span.uxd-prop-kick', uxTape([kIcon('sheet', INK), el('b', t('提案書', 'Proposal'))], 'amber'), el('span', dText(H.kicker)), dDept(H.dept)),
+      el('span.uxd-prop-kick', { 'aria-label': dText(H.kicker) }, uxTape([kIcon('sheet', INK), el('b', t('提案書', 'Proposal'))], 'amber'), dDept(H.dept)),
       el('span.uxd-prop-nm', el('b.uxd-prop-name', dText(H.name)), H.star ? el('span.uxd-prop-star', dStars(H.star, H.err)) : null),
     ),
   );
@@ -187,7 +187,8 @@ export function openProposalUx(ctx: Ctx, plan: Plan, o: ProposalOpts = {}) {
   let cur = 0;
   let busy = 0;
   function show(k: number) {
-    pageName.textContent = `${k + 1} / ${pages.length}  ${pages[k].name}`;
+    // 束 R（R2）：番号はページの札で分かるので、名前だけ
+    pageName.textContent = pages[k].name;
     lampKeys.forEach((b, i) => {
       b.querySelector('.ux-lamp')?.classList.toggle('is-on', i <= k);
       b.setAttribute('aria-current', i === k ? 'step' : 'false');
@@ -271,9 +272,9 @@ export function openProposalUx(ctx: Ctx, plan: Plan, o: ProposalOpts = {}) {
         funds.el,
         el('span.uxd-dc-arrow', '→'),
         afterTxt,
-        el('span.uxd-dc-res', t(`ひと月の固定費の目安 ${Q.money(DC.reserve)}`, `A month of fixed costs: ${Q.money(DC.reserve)}`)),
+        el('span.uxd-dc-res', t(`固定費 月 ${Q.money(DC.reserve)}`, `Fixed costs ${Q.money(DC.reserve)}/mo`)),
       ),
-      DC.budget ? el(`p.uxd-dc-budget.is-${DC.budget.inside ? 'in' : 'over'}`, uxLamp(DC.budget.inside ? 'good' : 'bad', true), DC.budget.inside ? t(`${DC.budget.name}部の予算内`, `Within ${DC.budget.name} budget`) : t(`${DC.budget.name}部の予算外（${Q.money(DC.budget.over)} 超え）`, `Over ${DC.budget.name} budget by ${Q.money(DC.budget.over)}`)) : null,
+      DC.budget ? el(`p.uxd-dc-budget.is-${DC.budget.inside ? 'in' : 'over'}`, uxLamp(DC.budget.inside ? 'good' : 'bad', true), DC.budget.inside ? t(`${DC.budget.name}部の予算内`, `Within ${DC.budget.name} budget`) : t(`${DC.budget.name}部の予算を ${Q.money(DC.budget.over)} 超える`, `Over ${DC.budget.name} budget by ${Q.money(DC.budget.over)}`)) : null,
       el('p.uxd-dc-why', dText(DC.why)),
       ...DC.block.map((b) => el('p.uxd-dc-block', kIcon('warn', { ...INK, color: '#9c2238' }), el('span', dText(b)))),
       gap ? gap.el : null,
