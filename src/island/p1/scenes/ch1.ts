@@ -46,9 +46,9 @@ export const CH1: StoryScene[] = [
     },
     // 文は digmeet.ts の MEET_LINES と同じ（場面の中身が読めていないときは、本体がそちらを会話で出す。テストが同じかを見る）
     pages: () => [
-      officer(t('ランド復興局より。貴店を、荒れ地の[[発掘]]と[[復興]]の担い手に任ずる。', 'From the Land Recovery Office: your store is hereby charged with [[digging]] and [[reviving]] the wastelands.'), { stop: true }),
-      mine(t('[[発掘許可]]だ！ 荒れ地の下の昔の Lime を掘れば、[[遺物]]も出るし町も立て直せるよ。', 'Our [[dig permit]]! Dig up old Lime under the wasteland — find [[relics]] and rebuild the town.'), 'sparkle'),
-      mine(t('光ってる[[荒れ地]]をタップして、掘ってみよう！ ……ノート、ノートっと。', 'Tap the glowing [[wasteland]] and dig! …Notebook, notebook.'), 'wink'),
+      officer(t('ランド復興局より。貴店を荒れ地の[[発掘]]と復興の担い手に任ずる。', 'From the Land Recovery Office: your store is hereby charged with [[digging]] and reviving the wastelands.'), { stop: true }),
+      mine(t('[[発掘許可]]だ！ 荒れ地を掘れば遺物が出て、町も立て直せるよ。', 'Our [[dig permit]]! Digging the wasteland turns up relics and rebuilds the town.'), 'sparkle'),
+      mine(t('光る[[荒れ地]]をタップして掘ろう！ ……ノート、ノートっと。', 'Tap the glowing [[wasteland]] and dig! …Notebook, notebook.'), 'wink'),
     ],
     ok: () => t('わかった', 'Got it'),
   },
@@ -87,7 +87,7 @@ export const CH1: StoryScene[] = [
     title: () => t('進めば、揺れる', 'Go forward, and the ground shakes'),
     on: { k: 'rankup', tier: 'U', at: 'before' },
     pages: () => [
-      officer(t('復興局の石田にござる。上の町へ進めば揺れまする——帳面の上では明らかです。', 'Ishida, of the Recovery Office. Move up, and the ground will shake. The ledgers are clear.'), { stop: true }),
+      officer(t('復興局の石田にござる。上の町へ進めば揺れると、帳面に出ております。', 'Ishida, of the Recovery Office. Move up, and the ground will shake. The ledgers are clear.'), { stop: true }),
       mine(t('……揺れる？ でも、もう決めたんだもん。行こう。', '…Shake? But we’ve decided. Let’s go.'), 'cross'),
     ],
   },
@@ -100,7 +100,7 @@ export const CH1: StoryScene[] = [
     pages: () => [
       mine(t('……ぜんぶ、流されちゃった。お店も、町も。', '…It’s all gone. The shops, the towns.'), 'teary', { stop: true }),
       crew(ARTIST, t('建物は流されても、手は作り方をおぼえてるんだよなあ。', 'The buildings washed away, but my hands still remember how.')),
-      mine(t('うん。ノートと、みんなは残ってる。続きは、次の町に埋まってるよ。', 'Right. The notebook and all of you are still here. The rest is buried in the next town.'), 'smile'),
+      mine(t('うん。ノートとみんなは残ってる。続きは次の町に埋まってるよ。', 'Right. The notebook and all of you are still here. The rest is buried in the next town.'), 'smile'),
     ],
   },
 ];

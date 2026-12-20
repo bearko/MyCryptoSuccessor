@@ -184,7 +184,7 @@ describe('真似された復刻品のマインちゃんの一言', () => {
     expect(relicCopied(s)?.key).toBe(key);
     const tip = digTips(s).find((x) => x.key === 'copied');
     expect(tip?.tier).toBe('mid');
-    expect(tip?.text).toBe(`「${relicCopied(s)!.name}」は他社に真似されて売れにくくなったよ。新しい復刻品か、ほかの商品に並べ替えよう！`);
+    expect(tip?.text).toBe(`「${relicCopied(s)!.name}」が他社に真似されて売れにくいよ。新しい復刻品か別の商品に並べ替えよう。`);
     // 1 社だけなら出ない
     s.rivals[1].sells[key] = 0;
     expect(relicCopied(s)).toBeNull();

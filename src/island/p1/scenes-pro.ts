@@ -16,8 +16,8 @@ export const PRO: StoryScene[] = [
     when: (s) => isNewStart(s),
     card: { no: () => t('序章', 'Prologue'), title: () => t('看板を掲げる日', 'The Day We Raise Our Sign') },
     pages: () => [
-      { noFace: true, text: t('むかし、世界はひとつだった。いまは 9 つ。しかも、地図にあるのは 4 つだけ。', 'Once, the world was one. Now it is nine — and only four are on any map.') },
-      { noFace: true, text: t('どうしてなのか、だれも知らない。だから私は、掘って確かめることにしたの。', 'Nobody knows why. So I decided to dig and find out.') },
+      { noFace: true, text: t('むかし、世界はひとつだった。いまは 9 つで、地図にあるのは 4 つだけ。', 'Once, the world was one. Now it is nine, and only four are on any map.') },
+      { noFace: true, text: t('わけはだれも知らない。だから私は、掘って確かめることにしたの。', 'Nobody knows why. So I decided to dig and find out.') },
       { face: 'wave', text: t('着いたよ、[[はじまりの国 Lime]]！ ……あ、うん。もちろん商売が先だよ？', 'We’re here — [[Lime, the first land]]! …Oh, right. Business comes first, of course.') },
     ],
     ok: () => t('看板を立てる', 'Put up our sign'),

@@ -33,8 +33,8 @@ export interface FinTalkCtx {
 
 /** F1 最後の発表（5 枚。話す人が替わる。上にお題の絵） */
 export const f1Pages = (c: FinTalkCtx): StoryPage[] => [
-  mine(t('発表します。世界が 9 つに分かれたわけ。——[[Lime]]が、栄えすぎたからです。', 'Here is my report. Why the world split into nine: because [[Lime]] prospered too much.'), 'sparkle', { el: c.topics, stop: true }),
-  mine(t('そして『4 つしか無い』は、まちがいでした。5 つは霧の向こうで、灯を待っています。', 'And “only four exist” was wrong. Five more wait beyond the mist, watching for a light.'), 'talk', { el: c.topics }),
+  mine(t('発表します。世界が 9 つに分かれたのは、[[Lime]]が栄えすぎたからです。', 'Here is my report. The world split into nine because [[Lime]] prospered too much.'), 'sparkle', { el: c.topics, stop: true }),
+  mine(t('そして『4 つしか無い』はまちがいでした。5 つは霧の向こうで灯を待っています。', 'And “only four exist” was wrong. Five more wait beyond the mist, watching for a light.'), 'talk', { el: c.topics }),
   capital(t('よく調べましたね。では最後に、この都になぜ王がいないと思いますか。', 'You studied well. One last question: why do you think this capital has no king?')),
   capital(t('栄えをひとりで持つと、大地が鳴るからです。だから、いちばん高い席は空けてあります。', 'Because when one holds all the prosperity, the land groans. So the highest seat is kept empty.'), { stop: true }),
   mine(t('……ひとりで持つと、鳴る。じゃあ、いまの私たちは——', '…Hold it alone, and it groans. Then what about us, right now—'), 'face'),
@@ -42,7 +42,7 @@ export const f1Pages = (c: FinTalkCtx): StoryPage[] => [
 /** F2 鳴る大地（3 枚。画面は揺れの専用の場面の上） */
 export const f2Pages = (): StoryPage[] => [
   mine(t('……揺れてる。どこにも進出してないのに。', '…It’s shaking. And we haven’t expanded anywhere.'), 'face'),
-  capital(t('あなたの会社が、この国でいちばん重くなった。それだけのことです。', 'Your company has become the heaviest thing in this land. That is all.')),
+  capital(t('あなたの会社がこの国でいちばん重くなった。それだけのことです。', 'Your company has become the heaviest thing in this land. That is all.')),
   mine(t('提案書！ みんな、提案書を出して！ いつもみたいに！', 'Proposals! Everyone, bring your proposals! Like always!'), 'up', { stop: true }),
 ];
 /** F5 託す（6 枚：都の長 → 偉人 3 人 → 都の長が席を譲る → 看板が掛かる。上に空いた席） */
@@ -75,8 +75,8 @@ export const F3 = {
   head: () => t('提案書', 'Proposal'),
   by: (store: string) => t(`提案者　社長（${store}）`, `Proposed by: the Chief (${store})`),
   blank: () => t('（白紙）', '(blank)'),
-  hint: () => t('受け継いだ教えから 3 枚を選んで、机に出そう', 'Choose 3 lessons you inherited and lay them on the desk'),
-  hintBack: () => t('置いた札を押すと、手札にもどせます', 'Tap a placed card to take it back'),
+  hint: () => t('教えを 3 枚選んで、机に出そう', 'Pick 3 lessons and lay them on the desk'),
+  hintBack: () => t('置いた札を押すと手札にもどる', 'Tap a placed card to take it back'),
   ok: () => t('この 3 枚で出す', 'Submit these 3'),
   title: () => t('Lime を、分けて続ける提案', 'Share Lime, and keep it going'),
   /** 題の下の行（何枚目・教えの名前） */
@@ -90,7 +90,7 @@ export const F3 = {
   mineGone: () => t('前にいた仲間の教えだね。……ちゃんと、ここに残ってる。', 'A lesson from someone who used to be with us. …It’s still here.'),
   mineTown: (town: string) => t(`${town}の石板の教えだよ。町の人が書き残してくれたの。`, `A lesson from the ${town} tablet. The townsfolk wrote it down for us.`),
   chiefGone: () => t('去った者の流儀も、書き残せば続きます。', 'Even the ways of those who left live on, if written down.'),
-  chiefTown: () => t('町の昔が書き残した知恵です。あなたが読み、拾い上げた。', 'Wisdom the old towns wrote down. You read it, and picked it up.'),
+  chiefTown: () => t('昔の町が書き残した知恵です。あなたが読み、拾い上げた。', 'Wisdom the old towns wrote down. You read it, and picked it up.'),
   /** 3 枚そろった */
   full: () => t('揺れが、しずまっていく……。題が組み上がった。', 'The shaking is settling… The title has come together.'),
 };
@@ -123,7 +123,7 @@ export const F6 = {
   done: () => t('帳尻、きっちり合いました。……長いお勤め、ご苦労にござった。', 'The accounts balance exactly. …A long service — well done.'),
   clear: () => t('揺れが止まり、都の霧が晴れた。', 'The shaking stopped. The mist over the capital cleared.'),
   /** 遊び手の物は何も失わない（物語の上の出来事） */
-  keep: () => t('資金・店・人は、そのまま。このあとも続けて遊べます。', 'Your funds, shops and people stay as they are. You can keep playing afterward.'),
+  keep: () => t('資金も店も人もそのまま。続けて遊べます。', 'Funds, shops and people stay. You can keep playing.'),
   sign: () => t('サインする', 'Sign'),
   next: () => t('つづける', 'Continue'),
 };
@@ -138,7 +138,7 @@ export const f6Voice = {
 export const F8 = {
   name: () => 'My Crypto Successor',
   sub: () => t('受け継いだのは、あなた。', 'The one who inherits: you.'),
-  skip: () => t('押すと、とばせます', 'Tap to skip'),
+  skip: () => t('押してとばす', 'Tap to skip'),
 };
 export const ENDING = {
   /** E1 */
