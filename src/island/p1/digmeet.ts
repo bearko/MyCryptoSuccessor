@@ -167,7 +167,7 @@ export function presentPages(s: P1State): { text: string; who: number | null }[]
     {
       who: null,
       text: first
-        ? t(`町の長は、昔この町を治めた偉人の[[影]]なんだって。お題 ${n} つを発表しよう！`, `The town head is the [[shadow]] of a great figure who once led this town. Let’s present our ${n} finds!`)
+        ? t(`町の長は昔この町を治めた偉人の[[影]]なんだって。お題 ${n} つを発表しよう！`, `The town head is the [[shadow]] of a great figure who once led this town. Let’s present our ${n} finds!`)
         : t(`[[町の長]]、お題が ${n} つそろいました！ 研究の成果を聞いてください。`, `[[Town head]], all ${n} targets are found! Please hear our findings.`),
     },
     {
@@ -261,7 +261,7 @@ export const BRANCH_TIP = () => t('[[発掘]]の枝ができたよ！ お金で�
 /** 再発掘（ランクアップの災害のあと）で初めて RP が入ったとき（発掘画面の中に出す。発掘 v2 の 7 段目） */
 export const AGAIN_TIP = () => t('前より楽に掘れるね！ [[研究ポイント]]もまた入るよ。', 'Easier than before! [[Research points]] come in again.');
 /** 「深い層の許可が要る」マスを初めて押したとき（発掘場のパネルの中に出す） */
-export const DEEP_TIP = () => t('奥の層は、スキルツリーの[[深い層の許可]]で掘れるよ。', 'Deeper layers need the [[Deep-layer permit]] in the skill tree.');
+export const DEEP_TIP = () => t('奥の層はスキルツリーの[[深い層の許可]]で掘れるよ。', 'Deeper layers need the [[Deep-layer permit]] in the skill tree.');
 /** 許可のある荒れ地を、この日数のあいだ掘っていなければ「15 秒だけ掘ってみよう」 */
 export const DIG_IDLE_DAYS = 10;
 
