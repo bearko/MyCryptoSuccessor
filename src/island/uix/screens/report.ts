@@ -641,7 +641,9 @@ function pageOne(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | n
     el(
       'div.ux-rl.uxs-one-news',
       { 'data-one': 'why' },
-      uxRow({
+      uxRows(
+        [
+          uxRow({
         ico: inkIcon(nw.tone === 'good' ? 'up' : nw.tone === 'bad' ? 'warn' : 'next', 2),
         name: nw.text,
         cls: `uxs-one-row is-${nw.tone}`,
@@ -652,7 +654,10 @@ function pageOne(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | n
             lines: [why.text, m.first && m.sales.preopen > 0 ? t(`開業の費用 ${D.money(m.sales.preopen)} を含む`, `Incl. ${D.money(m.sales.preopen)} opening costs`) : ''].filter((x) => x && x !== nw.text),
             main: why.go && latest ? { label: t('見に行く', 'Go there'), ico: 'next', onPick: leave(() => D.moveGo(ctx, why.go!)) } : undefined,
           }),
-      }),
+          }),
+        ],
+        { cls: 'is-paper' },
+      ),
     ),
   );
   // ③ 行
@@ -797,7 +802,7 @@ function pageOne(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | n
         onPick: (row) => info({ from: row, title: nt.label, lines: [nt.text], main: nt.key && latest ? { label: nt.key.label, ico: 'next', onPick: leave(() => D.noteGo(ctx, nt.key!.go)) } : undefined }),
       }),
     );
-  rows.push(el('div.ux-rl.uxs-one-list', uxRows(list, { cls: 'uxs-one-rows' })));
+  rows.push(el('div.ux-rl.uxs-one-list', uxRows(list, { cls: 'uxs-one-rows is-paper' })));
   const pg = (page = el('div.ux-rp-page.uxs-rp-page.uxs-one', rows));
   const run = () => {
     const finish = () => {
