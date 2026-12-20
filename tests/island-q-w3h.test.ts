@@ -144,7 +144,9 @@ describe('B：言い方とともに 1 つの決まり', () => {
     expect(mc).toContain(q);
     expect(sp).toContain(q);
     expect(mc).not.toContain('半分を切る');
-    expect(pm).toMatch(/payThin\(s, m\.cost\.money, m\.cost\.monthly\)\) m\.thin = true/);
+    // 束 Q（W3H の 3 回目）：並びは thinNow（payThin ＋ 着いたばかりの町は 2 か月ぶん）
+    expect(pm).toMatch(/thinNow\(s, m\.cost\.money, m\.cost\.monthly\)\) m\.thin = true/);
+    expect(pm).toMatch(/const thinNow = [^\n]*payThin\(s, cost, monthly\)/);
   });
 });
 
@@ -299,6 +301,15 @@ describe('3 回目：案内の並び', () => {
     expect(fn).toContain("bn !== 'sell'");
     expect(fn).toContain('rep.rank <= 1');
     expect(fn).toContain('sells().find(');
-    expect(fn).toContain('payThin(');
+    expect(fn).toContain('thinNow(');
+  });
+});
+
+describe('3 回目：着いたばかりの町の資金', () => {
+  it('締めが 2 回済むまでは 2 か月ぶん残す・開いたお店が無ければ宣伝を出さない・手元がひと月の費用を切ったらバイトの手を先に', () => {
+    const src = readFileSync(new URL('../src/island/p1/planmoves.ts', import.meta.url), 'utf8');
+    expect(src).toMatch(/s\.reports\.length < 2 && cost > 0 && s\.money - cost < 2 \* monthFixed\(s\)/);
+    expect(src).toContain("if (noAds && m.id.startsWith('ad:')) continue;");
+    expect(src).toContain('(cashLow(s) || s.money < monthFixed(s))');
   });
 });
