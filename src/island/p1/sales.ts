@@ -7,7 +7,7 @@
 import { t } from '../../i18n';
 import { DEF } from '../defs';
 import { aptitude, SALES1_UI, type Sku } from './data';
-import { DAYS, assign, myShops, partMax, setShelf, shopArea, shopEstimates, shopSplit, staffOf, type P1State, type PBuilding, type Staff } from './model';
+import { DAYS, assign, freeRanked, myShops, partMax, setShelf, shopArea, shopEstimates, shopSplit, staffOf, type P1State, type PBuilding, type Staff } from './model';
 import { type Ctx } from './screens';
 import { uxb } from '../uix/screens/b-slots';
 
@@ -163,7 +163,7 @@ export const freeHeroes = (s: P1State) => s.staff.filter((x) => x.task == null &
  * 商圏の家の多いお店から順に、販売の適性が高い人を置く。置いた組を返す
  */
 export function staffEmptyShops(s: P1State): { uid: number; hero: number }[] {
-  const free = freeHeroes(s).sort((a, b) => aptitude(b.stats, 'shop') - aptitude(a.stats, 'shop'));
+  const free = freeRanked(s, 'shop');
   const shops = myShops(s)
     .filter((b) => s.shops[b.uid] && s.shops[b.uid].staff == null)
     .sort((a, b) => shopArea(s, b).homes - shopArea(s, a).homes);

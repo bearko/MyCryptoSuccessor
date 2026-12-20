@@ -6201,6 +6201,11 @@ function advance(days: number) {
       news(t(`${bName(b)}が完成しました！`, `${bName(b)} is complete!`), { kind: 'build', group: 'built', name: bName(b) });
       sfx.play('done');
     }
+    // 束 Q（W3H）：開いた日に店員を置いた：知らせ（押すとそのお店の吹き出し。替えるのは今の操作のまま）
+    for (const c of r.clerked ?? []) {
+      const e = toast(t(`${heroName(c.hero)}を店員に置きました`, `${heroName(c.hero)} now runs the shop`));
+      if (e) (e.classList.add('is-go'), (e.onclick = () => ctx.showShop?.(c.uid)));
+    }
     // 段 FACTORY1a：建て替えが終わった日：形と台の数が替わる。キラキラと、足場が外れる土ぼこり・光（pixelfx。reduced-motion では光らない）
     for (const b of r.rebuilt ?? []) {
       fx.push({ uid: b.uid, start: performance.now() });
