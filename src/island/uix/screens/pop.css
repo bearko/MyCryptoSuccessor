@@ -353,3 +353,8 @@ html.is-uxc #isl-ui.uxm-on.uxm-rest .uxm-pop-dim {
 /* 束 Q（W5E）：英語は名前が長い（人の名前＋役目・会社＋支店）。英語だけ名札と建物の札を 14px に（12px 以上の決まりの内） */
 html.is-uxc:lang(en) #isl-ui.uxm-on .uxm-pop-bubble .ux-pop-name,
 html.is-uxc:lang(en) #isl-ui.uxm-on .uxm-pop-title { font-size: 14px; }
+
+/* 束 R（R3）：広い画面で「くわしく」の板を開いているあいだ、右下の「次の月へ」の札は隠す（板の下の端に重なるため。閉じると戻る） */
+html.is-uxc #isl-ui.uxm-on.uxm-pop-dataside .isl-next-month {
+  visibility: hidden;
+}
