@@ -1306,7 +1306,8 @@ function stallMoves(s: P1State, st: Stall | null, bal: () => GoodsBal[], sells: 
       haulFirst();
       // 束 Q（W3G）：作りすぎ＝売る力が細い。売れる数を大きく増やす販売の手（お店・棚）を、量の合わせ直しより先に
       //（グリーン・マウスで、毎月この止まりの手が先頭に来て、お店が 10 か月 1 軒のままだった）
-      const big = sells().find((m) => !m.block && !m.id.startsWith('ad:') && m.units >= Math.max(unitsX(1), (lastReport(s)?.flow?.sold ?? 0) * 0.1));
+      // アンコモンの町から（Common の町は、前の並びのまま：最初の町々の流れと、次の町へ持っていく人・設備が変わるため）
+      const big = (s.tier ?? 'C') === 'C' ? undefined : sells().find((m) => !m.block && !m.id.startsWith('ad:') && m.units >= Math.max(unitsX(1), (lastReport(s)?.flow?.sold ?? 0) * 0.1));
       if (big) add({ ...big, src: 'stall', why });
       // 束 Q（W3G）：アンコモンの町から：作りすぎている台を、この町でよく売れる商品のアンコモンへ（その準備の 1 歩目）
       add(lineMove(s, 'jam', why));
