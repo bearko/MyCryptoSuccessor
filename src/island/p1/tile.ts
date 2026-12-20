@@ -44,7 +44,7 @@ function vacantPop(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks):
   const s = ctx.s();
   const v = s.area?.vacant.find((x) => x.uid === b.uid);
   const was = v?.was ? storeName(s, b.uid, v.was) : '';
-  body.append(h('p', '', was ? t(`${was}が撤退した跡の空き店舗。内装だけで、すぐ自社の店にできる。`, `A vacant store left by ${was}. A quick fit-out makes it yours.`) : t('空き店舗。内装だけで、すぐ自社の店にできる。', 'A vacant store. A quick fit-out makes it yours.')));
+  body.append(h('p', '', was ? t(`${was}が撤退した跡。内装だけで、すぐ自社の店にできる。`, `Left by ${was}. A quick fit-out makes it yours.`) : t('空き店舗。内装だけで、すぐ自社の店にできる。', 'A vacant store. A quick fit-out makes it yours.')));
   const rh = refillHint(v);
   body.append(
     meta([
@@ -56,11 +56,11 @@ function vacantPop(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks):
   if (surveyed(s)) body.append(h('p', 'isl-good', t(`取り分の予測：この店 ${pct(areaShares(s, [{ i: b.i, j: b.j, w: newStorePull(s) }]).extra[0])}`, `Share forecast: ${pct(areaShares(s, [{ i: b.i, j: b.j, w: newStorePull(s) }]).extra[0])} for this store`)));
   const e = vacantErr(s, b.uid);
   const row = h('div', 'isl-row isl-pop-acts');
-  const go = btn(t(`ここに出店（よろず屋・${money(vacantCost(s))}）`, `Open here (general store, ${money(vacantCost(s))})`), () => {
+  const go = btn(t(`出店する（${money(vacantCost(s))}）`, `Open a store (${money(vacantCost(s))})`), () => {
     const x = takeVacant(s, b.uid);
     if (typeof x === 'string') return ctx.toast(t('出店できません（資金・条件）', 'Can’t open here (funds or conditions)'));
     ctx.sfx?.('place');
-    ctx.toast(t(`空き店舗に出店！ ${RARE_AREA.vacant.days} 日で開店します`, `Moved into the vacant store! Opens in ${RARE_AREA.vacant.days} days`));
+    ctx.toast(t(`出店！ ${RARE_AREA.vacant.days} 日で開店`, `Store taken! Opens in ${RARE_AREA.vacant.days} days`));
     ctx.save();
     ctx.refresh();
     hooks.close();
@@ -81,7 +81,7 @@ function ruinPop(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): H
   const cost = repairCostOf(b.id);
   const days = repairDaysOf(b.id);
   body.append(
-    h('p', '', t('ランドを襲った災害で壊れてしまった建物。働かず、売りもしない。修繕すると元の建物に戻る（設備投資は 0 から）。', 'Wrecked by the disaster that struck the land. It does not work or sell. Repair it to get the building back (upgrades start from zero).')),
+    h('p', '', t('災害で壊れた建物。働かず、売りもしない。修繕すると元に戻る（設備投資は 0 から）。', 'Wrecked by the disaster. It does not work or sell. Repair it to get it back (upgrades start from zero).')),
     meta([
       [t('修繕', 'Repair'), money(cost)],
       [t('工期', 'Work'), t(`${days} 日`, `${days} days`)],
@@ -90,7 +90,7 @@ function ruinPop(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): H
   );
   const lock = repairLock(s, b.uid);
   const row = h('div', 'isl-row isl-pop-acts');
-  const go = btn(t(`🔨 修繕する（${money(cost)}・${days} 日）`, `🔨 Repair (${money(cost)} · ${days} days)`), () => {
+  const go = btn(t(`🔨 修繕（${money(cost)}）`, `🔨 Repair (${money(cost)})`), () => {
     const r = repair(s, b.uid);
     if (typeof r === 'string') {
       ctx.sfx?.('error');
@@ -115,8 +115,8 @@ function ruinPop(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): H
     }),
   );
   body.append(row);
-  if (lock === 'money') body.append(h('small', 'isl-warn', t(`あと ${money(cost - s.money)} 足りません`, `${money(cost - s.money)} short`)));
-  if (lock === 'limit') body.append(h('small', 'isl-warn', t('工房はもう建っている（工房は 1 つまで）。取り壊して空き地にしよう', 'You already have a workshop (only one). Clear this one')));
+  if (lock === 'money') body.append(h('small', 'isl-warn', t(`あと ${money(cost - s.money)}`, `${money(cost - s.money)} short`)));
+  if (lock === 'limit') body.append(h('small', 'isl-warn', t('工房は 1 つまで。取り壊して空き地に', 'Only one workshop. Clear this lot')));
   // 全部修繕
   const all = repairAllCost(s);
   if (ruinsOf(s).length >= 2 && all.n >= 2) {
@@ -136,9 +136,9 @@ function ruinPop(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): H
     ab.disabled = s.money < Math.min(...ruinsOf(s).map((x) => repairCostOf(x.id)));
     r2.append(ab);
     body.append(r2);
-    if (s.money < all.cost) body.append(h('small', 'isl-dim', t('資金のあるだけ、工房 → 安い順に直します', 'Repairs the workshop first, then cheapest first, as funds allow')));
+    if (s.money < all.cost) body.append(h('small', 'isl-dim', t('資金のあるだけ、工房から安い順に直す', 'Repairs the workshop first, then cheapest first, as funds allow')));
   }
-  body.append(h('small', 'isl-dim', t('手で直すほうが安上がり。ほかの町へ移るときは、ランドマップからヒーローに[[復興]]を任せることもできる（割高・自動）。', 'Repairing by hand is cheaper. When you move to another town, you can leave the [[recovery]] to a hero from the land map (pricier, automatic).').replace(/\[\[|\]\]/g, '')));
+  body.append(h('small', 'isl-dim', t('手で直すほうが安い。町を移るなら、ランドマップでヒーローに[[復興]]を任せられる（割高）。', 'Repairing by hand is cheaper. When you move on, you can leave the [[recovery]] to a hero from the land map (pricier).').replace(/\[\[|\]\]/g, '')));
   return body;
 }
 
@@ -169,21 +169,21 @@ export interface TileHooks {
 }
 
 const DESC: Record<string, string> = {
-  warehouse: t(`素材と、お店へ運ぶ前の商品をしまっておく倉庫。1 棟で置き場所が 200 個ふえ、強化（設備投資）で 1 棟を 500 個まで広げられます。倉庫が無いと、工房の物置（80 個）を超えては調達できません。商品は ${SALES1.units} 個で 1 個ぶんの場所です。`, `Stores materials and goods waiting to be hauled. Each adds 200 spaces, and upgrades take one up to 500; without one you can only stock 80 in the workshop. ${SALES1.units} goods take one space.`),
-  wholesale: t('素材を卸している問屋。調達係は工房からここまで歩いて買い付けに来ます。', 'The wholesaler that sells materials. Your buyer walks here from the workshop.'),
-  workshop: t('先代から引き継いだ本店。作業台で商品をクラフトし、できた商品を倉庫に置きます。', 'Your head office, inherited from your predecessor. Crafters make goods here and store them.'),
-  general_store: t('小さな物販店。最初は棚 1 つ。店員かアルバイトがいると開店します。', 'A small retail shop with one shelf to start. Opens when a clerk or part-timer is there.'),
-  import: t('棚が 2 つある輸入品店。売り場が少し強いお店です。', 'An import store with two shelves and a bit more pull.'),
-  boutique: t('棚が 2 つあり、売り場がとても強いお店です。', 'A shop with two shelves and strong pull.'),
+  warehouse: t(`素材と運ぶ前の商品の置き場。1 棟で 200 個ふえ、強化で 500 個まで。無いと工房の物置の 80 個までしか買えない。商品は ${SALES1.units} 個で 1 個ぶん。`, `Stores materials and goods waiting to be hauled. Each adds 200 spaces, and upgrades take one up to 500; without one you can only stock 80 in the workshop. ${SALES1.units} goods take one space.`),
+  wholesale: t('素材の問屋。調達係が工房から歩いて買い付けに来る。', 'The wholesaler that sells materials. Your buyer walks here from the workshop.'),
+  workshop: t('先代から継いだ本店。作業台で商品を作り、倉庫に置く。', 'Your head office, inherited from your predecessor. Crafters make goods here and store them.'),
+  general_store: t('小さな物販店。棚は 1 つから。店員かアルバイトがいると開く。', 'A small retail shop with one shelf to start. Opens when a clerk or part-timer is there.'),
+  import: t('棚が 2 つの輸入品店。売り場が少し強い。', 'An import store with two shelves and a bit more pull.'),
+  boutique: t('棚が 2 つ。売り場がとても強い店。', 'A shop with two shelves and strong pull.'),
   greengrocer: t('野菜や日用品を扱う、町の古いお店。', 'An old neighborhood shop for produce and daily goods.'),
   watch: t('小物も扱う、町の老舗。', 'A long-standing shop that also sells small goods.'),
-  station: t('列車が止まる駅。人の行き来がいちばん多く、駅の近くのお店にはお客さんがたくさん来ます。', 'The train station, the busiest spot in the area.'),
-  park: t('住民の憩いの場。休日は家族連れでにぎわいます。', 'Where residents relax. Busy with families on holidays.'),
+  station: t('列車が止まる駅。人の行き来がいちばん多く、近くの店はにぎわう。', 'The train station, the busiest spot in the area.'),
+  park: t('住民の憩いの場。休日は家族連れでにぎわう。', 'Where residents relax. Busy with families on holidays.'),
   police: t('エリアの安全を守る交番。', 'The police box that keeps the area safe.'),
-  museum: t('復興した町に、昔の Lime を伝える館。掘った遺物を飾ると、毎月お客さんが見に来て入館料が入ります。展示の価値が節目を超えるたびに、会社のブランド力と新商品の認知の上がり方が恒久に上がります。', 'A hall that tells of old Lime in the revived town. Display your relics and visitors pay to see them every month. Each value milestone permanently raises your brand and how fast new items become known.'),
-  logistics: t('工房からトラックの定期便で商品を運び、近くのお店へ荷車で届ける物流拠点。工房から遠いお店の便が速くなります。倉庫の代わりに置き場所 +150 個（保管棚で 300 個まで）にもなります。', 'A hub: a truck shuttles goods here from the workshop, and carts deliver to nearby shops. Speeds up runs to far shops, and stores 150 (up to 300 with racks) like a warehouse.'),
+  museum: t('昔の Lime を伝える館。遺物を飾ると、毎月入館料が入る。展示の価値が節目をこえるたび、ブランド力と新商品の認知の伸びがずっと上がる。', 'A hall that tells of old Lime in the revived town. Display your relics and visitors pay to see them every month. Each value milestone permanently raises your brand and how fast new items become known.'),
+  logistics: t('工房からトラックで運び、近くの店へ荷車で届ける拠点。遠い店への便が速くなる。置き場所にもなる（150 個、保管棚で 300 個まで）。', 'A hub: a truck shuttles goods here from the workshop, and carts deliver to nearby shops. Speeds up runs to far shops, and stores 150 (up to 300 with racks) like a warehouse.'),
 };
-const HOME = t('エリアの住民が暮らす家。住民は近いお店ほどよく行きます（集合住宅は人が多い）。', 'Homes of the area’s residents. They shop at nearby stores (apartments hold more people).');
+const HOME = t('住民の家。住民は近い店ほどよく行く。集合住宅は人が多い。', 'Homes of the area’s residents. They shop at nearby stores (apartments hold more people).');
 
 function meta(rows: [string, string][]): HTMLElement {
   const m = h('div', 'isl-pop-meta');
@@ -524,9 +524,9 @@ export function tileContent(ctx: Ctx, i: number, j: number, hooks: TileHooks): {
       // 段 UI3：調達係への指示（素材を注文する・調達を開く）
       const ob = orderBox(ctx, b, hooks);
       if (ob) body.append(ob);
-      body.append(meta([[t('建築者', 'Builder'), t('地元の工務店', 'Local builders')], [t('所有者', 'Owner'), t('卸問屋', 'Wholesaler')]]), h('p', '', DESC.wholesale));
+      body.append(h('p', '', DESC.wholesale));
       const trip = s.buyTrip;
-      if (trip) body.append(h('p', 'isl-dim', t(`${heroName(trip.hero)}が買い付けの途中です（あと ${trip.left} 日）。`, `${heroName(trip.hero)} is on a buying trip (${trip.left} days left).`)));
+      if (trip) body.append(h('p', 'isl-dim', t(`${heroName(trip.hero)}が買い付け中（あと ${trip.left} 日）。`, `${heroName(trip.hero)} is on a buying trip (${trip.left} days left).`)));
       // 指示の箱があれば「調達を開く」はその中（同じボタンを 2 つ出さない）
       if (!ob) {
         const row = h('div', 'isl-row');
@@ -535,9 +535,12 @@ export function tileContent(ctx: Ctx, i: number, j: number, hooks: TileHooks): {
       }
       return { title: name, body };
     }
-    body.append(meta(isHome ? [[t('建築者', 'Builder'), t('地元の工務店', 'Local builders')], [t('所有者', 'Owner'), t('住民', 'Residents')]] : [[t('建築者', 'Builder'), t('エリアの自治体', 'Local government')], [t('所有者', 'Owner'), t('エリアの自治体', 'Local government')]]));
     body.append(h('p', '', isHome ? HOME : (DESC[b.id] ?? '')));
-    if (isHome) body.append(h('p', 'isl-dim', t(`${DEF[b.id].homes} 世帯が暮らしています。`, `${DEF[b.id].homes} households live here.`)));
+    if (isHome) {
+      const g = h('div', 'isl-pop-grid');
+      stat(g, t('世帯', 'Households'), `${DEF[b.id].homes}`, 'is-key');
+      body.append(g);
+    }
     // R10-03：見た目を町並み・目印に替えた住宅は、題を見た目の名前に（住まいとして数えるのは同じ）
     const look = isHome ? townLooks(s.sector ?? 'c1', s.tier ?? 'C', s.n, s.buildings, (x) => isChiefHome(s, x as PBuilding)).get(b.uid) : undefined;
     if (look && DEF[look]) return { title: DEF[look].name, body };
@@ -610,16 +613,17 @@ function wastePop(s: P1State, k: number, body: HTMLElement, hooks: TileHooks, at
   if (s.dig?.dungeon?.site === k) return dungeonPop(s, body, hooks);
   if (st.revived) return revivedPop(s, k, body, hooks, at);
   const state = st.done ? t('掘りきった', 'Fully dug') : st.permit ? t('発掘許可あり', 'Permit granted') : t('発掘許可なし', 'No permit');
-  body.append(meta([[t('所有者', 'Owner'), t('Lime の国', 'Kingdom of Lime')], [t('状態', 'Status'), state]]));
-  body.append(h('p', '', t('Lime が復興を進めている荒れ地。国の発掘許可をもらって掘りきると、建物を建てられるようになる。栄えていた頃の Lime の遺物が眠っている。', 'A wasteland Lime is reviving. Dig it out with a national permit and it becomes buildable. Relics of Lime’s golden age lie beneath.')));
+  body.append(h('p', '', t('Lime の国が復興を進める荒れ地。許可をもらって掘りきると、建物を建てられる。昔の Lime の遺物が眠っている。', 'A wasteland the Kingdom of Lime is reviving. Dig it out with a permit and it becomes buildable. Relics of old Lime lie beneath.')));
+  const grid = h('div', 'isl-pop-grid');
   if (!met) {
-    body.append(h('p', 'isl-dim', t('まだ発掘許可がない。', 'No dig permit yet.')));
+    stat(grid, t('状態', 'Status'), state, 'is-key');
+    body.append(grid);
     return body;
   }
-  const grid = h('div', 'isl-pop-grid');
-  stat(grid, t('掘った割合', 'Dug'), `${Math.round(siteProgress(s, k) * 100)}%`);
+  stat(grid, t('掘った割合', 'Dug'), `${Math.round(siteProgress(s, k) * 100)}%`, 'is-key');
+  stat(grid, t('状態', 'Status'), state);
   const tp = siteTopic(s, k);
-  if (tp !== 'none') stat(grid, t('お題', 'Target'), tp === 'found' ? t('見つけ済み', 'Found') : t('？ 何かが眠っている気配', '? Something sleeps here'), tp === 'found' ? '' : 'isl-gold');
+  if (tp !== 'none') stat(grid, t('お題', 'Target'), tp === 'found' ? t('見つけ済み', 'Found') : t('？ 何か眠っている', '? Something sleeps here'), tp === 'found' ? '' : 'isl-gold');
   // 常駐（自動化）：作業していない日も、この荒れ地を発掘隊が掘っている
   const sd = standing(s);
   if (sd && sd.site === k && !s.digRun) stat(grid, t('発掘隊', 'Dig crew'), t(`常駐中：1 日 ${sd.perDay} 打`, `Standing: ${sd.perDay} strikes/day`), 'isl-good');
@@ -632,12 +636,12 @@ function wastePop(s: P1State, k: number, body: HTMLElement, hooks: TileHooks, at
   } else if (!st.permit) {
     const fee = permitFee(s);
     const lock = permitLock(s, k);
-    const b = btn(fee > 0 ? t(`📜 発掘許可を申請する（${money(fee)}）`, `📜 Apply for a dig permit (${money(fee)})`) : t('📜 発掘許可を申請する（無料）', '📜 Apply for a dig permit (free)'), () => hooks.permit?.(k), `isl-pop-permit ${lock ? '' : 'is-on'}`);
+    const b = btn(fee > 0 ? t(`📜 許可を申請（${money(fee)}）`, `📜 Get a permit (${money(fee)})`) : t('📜 許可を申請（無料）', '📜 Get a permit (free)'), () => hooks.permit?.(k), `isl-pop-permit ${lock ? '' : 'is-on'}`);
     b.disabled = !!lock;
     acts.append(b);
     body.append(acts);
     if (lock === 'money') body.append(h('small', 'isl-bad', t(`あと ${money(fee - s.money)}`, `${money(fee - s.money)} short`)));
-    else body.append(h('small', 'isl-dim', t('国の役所に申請する。一度もらえば、何度でも掘れる（セクタの 1 か所目は無料）。', 'Apply at the national office. Once granted, dig as often as you like (a sector’s first permit is free).')));
+    else body.append(h('small', 'isl-dim', t('一度もらえば何度でも掘れる。町の 1 か所目は無料。', 'Once granted, dig as often as you like. A town’s first permit is free.')));
     return body;
   } else {
     const meet = (s.flags.digMeet === 'tap' || (s.flags.digMeet === 'open' && !s.digRun)) && runLock(s, k) === null;
@@ -649,7 +653,7 @@ function wastePop(s: P1State, k: number, body: HTMLElement, hooks: TileHooks, at
     // いまの許可で掘れるマスが残っていない：深い層の許可が要る
     if (rl === 'deep') body.append(h('small', 'isl-warn', DEEP_LOCK()));
     if (hooks.notes) acts.append(btn(t('📖 研究ノート', '📖 Notebook'), () => hooks.notes?.()));
-    if (s.monthPause) body.append(h('small', 'isl-warn', t('発掘を始めると、次の月が始まるよ（作業のあいだは時間が流れる）。', 'Digging starts the next month (time flows while you dig).')));
+    if (s.monthPause) body.append(h('small', 'isl-warn', t('掘ると次の月が始まる', 'Digging starts the next month')));
   }
   body.append(acts);
   return body;
@@ -658,26 +662,24 @@ function wastePop(s: P1State, k: number, body: HTMLElement, hooks: TileHooks, at
 /** 復興した土地：建物を建てられる（遺物の展示館はここにだけ）・増えた家 */
 function revivedPop(s: P1State, k: number, body: HTMLElement, hooks: TileHooks, at: [number, number]): HTMLElement {
   const st = s.dig!.sites[k];
-  body.append(meta([[t('所有者', 'Owner'), t('売り地', 'For sale')], [t('状態', 'Status'), t('🌱 復興した土地', '🌱 Revived land')]]));
-  body.append(h('p', '', t('荒れ地を掘りきって整地した、新しい土地。建物を建てられる（遺物の展示館はここにだけ）。まわりに住む人も増えた。', 'Fresh land, dug out and leveled from the wasteland. You can build here (the relic museum only goes on such land). More people now live nearby.')));
+  body.append(h('p', '', t('掘りきって整地した土地。建物を建てられる（展示館はここだけ）。まわりの家も増えた。', 'Fresh land, dug out and leveled from the wasteland. You can build here (the relic museum only goes on such land). More people now live nearby.')));
   const grid = h('div', 'isl-pop-grid');
-  stat(grid, t('増えた家', 'New homes'), t(`+${st.homes ?? 0} 軒`, `+${st.homes ?? 0}`), 'isl-good');
+  stat(grid, t('増えた家', 'New homes'), t(`+${st.homes ?? 0} 軒`, `+${st.homes ?? 0}`), 'isl-good is-key');
   stat(grid, t('復興', 'Revived'), t(`${revivedSites(s).length} / ${s.dig!.sites.length}`, `${revivedSites(s).length} / ${s.dig!.sites.length}`));
   body.append(grid);
   const row = h('div', 'isl-row isl-pop-acts');
   row.append(btn(t('ここに建てる', 'Build here'), () => hooks.buildHere(at[0], at[1]), 'is-on'));
   body.append(row);
-  if (!(st.path ?? []).length) body.append(h('small', 'isl-warn', t('まわりが建物でふさがっていて、道路への小道が通っていない。', 'Buildings block the way, so no path to the road could be laid.')));
+  if (!(st.path ?? []).length) body.append(h('small', 'isl-warn', t('建物にふさがれ、道路への小道が無い。', 'Buildings block the way, so no path to the road could be laid.')));
   return body;
 }
 /** ダンジョンの入り口：潜る（発掘作業）・最深記録・入った回数・このダンジョンで見つけたもの。許可は要らない */
 function dungeonPop(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElement {
   const dg = s.dig!.dungeon!;
-  body.append(meta([[t('所有者', 'Owner'), t('Lime の国', 'Kingdom of Lime')], [t('状態', 'Status'), t('入るたびに中が変わる', 'Changes every visit')]]));
-  body.append(h('p', '', t('荒れ地の底で見つかった、古い地下の遺跡。そのセクタの出土品が無尽蔵に掘れて、入るたびに元に戻る。奥深くからは、本来このセクタでは手に入らない遺物も…。', 'Old underground ruins found beneath the wasteland. This sector’s finds never run out and the walls reset every visit. Deep inside lie relics not normally found here…')));
+  body.append(h('p', '', t('荒れ地の底の古い遺跡。この町の出土品がいくらでも掘れ、入るたびに中が変わる。奥では、よその遺物も出る。', 'Old ruins under the wasteland. This town’s finds never run out, and it changes every visit. Deep inside, relics from elsewhere turn up.')));
   const grid = h('div', 'isl-pop-grid');
-  stat(grid, t('最深記録', 'Deepest'), t(`最深 ${dg.best} 層`, `Layer ${dg.best}`), 'isl-gold');
-  stat(grid, t('掘れる層', 'Can dig'), t(`${dungeonDepth(s)} / 6 層（深い層の許可）`, `${dungeonDepth(s)} / 6 (deep-layer permit)`));
+  stat(grid, t('最深記録', 'Deepest'), t(`${dg.best} 層`, `Layer ${dg.best}`), 'isl-gold is-key');
+  stat(grid, t('掘れる層', 'Can dig'), t(`${dungeonDepth(s)} / 6 層`, `${dungeonDepth(s)} / 6 (deep-layer permit)`));
   stat(grid, t('入った回数', 'Visits'), t(`${dg.runs} 回`, `${dg.runs}`));
   body.append(grid);
   if (dg.found.length) {
@@ -694,22 +696,21 @@ function dungeonPop(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElemen
   }
   const acts = h('div', 'isl-row isl-pop-acts');
   const sec = sessionSec(s);
-  const go = btn(t(`⛏ ダンジョンに潜る（${sec} 秒）`, `⛏ Dive into the dungeon (${sec} s)`), () => hooks.dig?.(DUNGEON), 'isl-pop-dig is-on');
+  const go = btn(t(`⛏ 潜る（${sec} 秒）`, `⛏ Dive (${sec} s)`), () => hooks.dig?.(DUNGEON), 'isl-pop-dig is-on');
   go.disabled = runLock(s, DUNGEON) !== null;
   acts.append(go);
   if (hooks.notes) acts.append(btn(t('📖 研究ノート', '📖 Notebook'), () => hooks.notes?.()));
   body.append(acts);
-  if (dungeonDepth(s) < 6) body.append(h('small', 'isl-dim', t('もっと奥は「深い層の許可」の Lv4・5 で掘れる（スキル → 発掘）。', 'Deeper layers open at Deep-layer permit Lv4 and Lv5 (Skills → Digging).')));
-  if (s.monthPause) body.append(h('small', 'isl-warn', t('潜ると、次の月が始まるよ（作業のあいだは時間が流れる）。', 'Diving starts the next month (time flows while you dig).')));
+  if (dungeonDepth(s) < 6) body.append(h('small', 'isl-dim', t('もっと奥は、スキルの「深い層の許可」Lv4・5 で。', 'Deeper layers open with the Deep-layer permit skill Lv4 and Lv5.')));
+  if (s.monthPause) body.append(h('small', 'isl-warn', t('潜ると次の月が始まる', 'Diving starts the next month')));
   return body;
 }
 
 /** 関所：通行料を払うと開通して、次のランドセクタへ行ける */
 function gate(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElement {
-  body.append(meta([[t('管理者', 'Keeper'), t('ランドの自治体', 'Land government')], [t('この先', 'Beyond'), t('となりのランドセクタ', 'Next land sector')]]));
-  body.append(h('p', '', t('ランドのふちにある関所。この先は、まだ見ぬとなりのランドセクタです。まとまった通行料を納めると開通し、次のセクタへ進めるようになります。', 'A gate at the edge of the land. Beyond lies the next land sector. Pay the toll to open it and move on.')));
+  body.append(h('p', '', t('ランドのふちの関所。通行料を払うと開通し、となりのセクタへ行ける。', 'A gate at the edge of the land. Pay the toll to open it and reach the next sector.')));
   if (s.gateOpen) {
-    body.append(h('p', 'isl-gold', t('開通済み！ 関所の先のセクタは、ランドマップから行けます。', 'Open! Reach the sectors beyond from the land map.')));
+    body.append(h('p', 'isl-gold', t('開通済み。先のセクタへはランドマップから。', 'Open. Reach the sectors beyond from the land map.')));
     const row = h('div', 'isl-row isl-pop-acts');
     row.append(btn(t('ランドマップを開く', 'Open the land map'), () => hooks.land(), 'is-on'));
     body.append(row);
@@ -717,16 +718,16 @@ function gate(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElement {
   }
   const toll = gateToll(s);
   const grid = h('div', 'isl-pop-grid');
-  stat(grid, t('通行料', 'Toll'), money(toll), 'isl-gold');
+  stat(grid, t('通行料', 'Toll'), money(toll), 'isl-gold is-key');
   stat(grid, t('資金', 'Funds'), money(s.money));
   body.append(grid);
-  body.append(h('p', 'isl-dim', t('通行料は、このエリアで 1 位の会社のひと月の売上くらい。エリア 1 位を取れるくらい稼げたら、開けられます。', 'The toll is about one month of sales of the #1 company here. Once you earn like the area leader, you can open it.')));
+  body.append(h('p', 'isl-dim', t('通行料は、エリア 1 位の会社のひと月の売上ほど。', 'The toll is about one month of sales of the area’s #1 company.')));
   const row = h('div', 'isl-row isl-pop-acts');
-  const pay = btn(t(`${money(toll)} を払って開通する`, `Pay ${money(toll)} to open`), () => hooks.gate(), 'is-on');
+  const pay = btn(t(`開通する（${money(toll)}）`, `Open (${money(toll)})`), () => hooks.gate(), 'is-on');
   pay.disabled = s.money < toll;
   row.append(pay);
   body.append(row);
-  if (s.money < toll) body.append(h('small', 'isl-dim', t(`あと ${money(toll - s.money)} 足りません。`, `${money(toll - s.money)} short.`)));
+  if (s.money < toll) body.append(h('small', 'isl-dim', t(`あと ${money(toll - s.money)}`, `${money(toll - s.money)} short.`)));
   return body;
 }
 
@@ -735,17 +736,16 @@ function empty(s: P1State, i: number, j: number, body: HTMLElement, hooks: TileH
   if (wk >= 0 && s.dig) return { title: s.dig.dungeon?.site === wk ? t('ダンジョンの入り口', 'Dungeon entrance') : s.dig.sites[wk]?.revived ? t(`${wasteName(s.dig.sector, wk)}（復興）`, `${wasteName(s.dig.sector, wk)} (revived)`) : wasteName(s.dig.sector, wk), body: wastePop(s, wk, body, hooks, [i, j]) };
   const g = ground(s, i, j);
   if (g === 'road') {
-    body.append(meta([[t('所有者', 'Owner'), t('エリアの自治体', 'Local government')]]), h('p', '', t('荷車やお客さんが通る道路。建物の入口は道路の方に向けます。', 'A road for carts and shoppers. Entrances must face a road.')));
+    body.append(h('p', '', t('荷車や客が通る道路。建物の入口は道路へ向ける。', 'A road for carts and shoppers. Entrances must face a road.')));
     return { title: t('道路', 'Road'), body };
   }
   if (g === null) {
     const edge = i === -1 || j === -1 || i === s.n || j === s.n;
-    body.append(h('p', '', edge ? t('区画のふちの砂浜。建物は建てられません。', 'The beach at the edge of the district. Nothing can be built here.') : t('海。その先には、まだ見ぬランドが広がっています。', 'The sea. Unknown lands lie beyond.')));
+    body.append(h('p', '', edge ? t('区画のふちの砂浜。建物は建てられない。', 'The beach at the edge of the district. Nothing can be built here.') : t('海。その先に、まだ見ぬランドがある。', 'The sea. Unknown lands lie beyond.')));
     return { title: edge ? t('砂浜', 'Beach') : t('海', 'Sea'), body };
   }
   const ok = allowedDirs(s, 'general_store', i, j).length > 0;
-  body.append(meta([[t('所有者', 'Owner'), t('売り地', 'For sale')]]));
-  body.append(h('p', '', ok ? t('道路に面した空き地。工房やお店を建てられます。', 'An empty lot facing a road. You can build here.') : t('道路に面していない空き地。建物は道路に面した場所にしか建てられません。', 'An empty lot away from the road. Buildings must face a road.')));
+  body.append(h('p', '', ok ? t('道路に面した空き地。工房や店を建てられる。', 'An empty lot facing a road. You can build here.') : t('道路に面していない空き地。建物は道路ぞいにだけ建てられる。', 'An empty lot away from the road. Buildings must face a road.')));
   if (ok) {
     const row = h('div', 'isl-row isl-pop-acts');
     row.append(btn(t('ここに建てる', 'Build here'), () => hooks.buildHere(i, j), 'is-on'));
@@ -767,11 +767,10 @@ function mine(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTML
   if (ob) body.append(ob);
   // お店：店内の様子（店員・主力商品が決まっていなければ、その場で決める枠）
   if (kind === 'shop' && b.left <= 0 && s.shops[b.uid]) body.append(shopView(ctx, b.uid, redo));
-  body.append(meta([[t('建築者', 'Builder'), t('あなたの会社', 'Your company')], [t('所有者', 'Owner'), t('あなたの会社', 'Your company')]]));
   body.append(h('p', '', DESC[b.id] ?? ''));
   const grid = h('div', 'isl-pop-grid');
   if (b.left > 0) {
-    stat(grid, t('状態', 'Status'), t(`工事中（あと ${b.left} 日）`, `Building (${b.left} d left)`), 'is-wide');
+    stat(grid, t('工事中', 'Building'), t(`あと ${b.left} 日`, `${b.left} d left`), 'is-wide is-key');
     body.append(grid);
     return body;
   }
@@ -789,7 +788,7 @@ function mine(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTML
       grid.append(c);
     }
     if (sh) {
-      stat(grid, t('今月の売上', 'Sales this month'), money(sh.rev));
+      stat(grid, t('今月の売上', 'Sales this month'), money(sh.rev), 'is-key');
       stat(grid, t('今月の粗利率', 'Gross margin'), rate(sh.rev, sh.cost));
       stat(grid, t('先月の売上', 'Last month'), sh.last ? money(sh.last.rev) : '—');
       stat(grid, t('先月の利益率', 'Last month margin'), sh.last ? rate(sh.last.rev, sh.last.cost) : '—');
@@ -808,7 +807,7 @@ function mine(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTML
         goods.append(c);
       });
       if (!goods.childElementCount) goods.append(h('small', 'isl-warn', t('並べる商品が決まっていません', 'No product chosen')));
-      body.append(goods, h('small', 'isl-dim', t(`裏に置ける数 ${storageCap(b, s)}・利益率は維持費も含めた月の数字（今月の粗利率は素材代とアルバイト代だけ）`, `Backroom ${storageCap(b, s)}. Last month’s margin includes upkeep; this month’s counts materials and part-timers only.`)));
+      body.append(goods, h('small', 'isl-dim', t(`裏に置ける数 ${storageCap(b, s)}。利益率は維持費を含む（粗利率は素材とアルバイトだけ）`, `Backroom ${storageCap(b, s)}. Last month’s margin includes upkeep; this month’s counts materials and part-timers only.`)));
     }
   } else if (kind === 'depot') {
     // 段 TRADE1b：境の拠点なら「📦 輸入」（となり町の工房の商品の札。押すと選ぶ・もう一度で外す）
@@ -820,11 +819,11 @@ function mine(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTML
     const served = myShops(s).filter((x) => oneWay(s, x).from?.uid === b.uid);
     stat(grid, t('ここから運ぶお店', 'Shops served from here'), served.length ? served.map((x) => DEF[x.id].name).join(t('・', ', ')) : t('なし（工房からのほうが近い）', 'None (the workshop is closer)'), 'is-wide');
     // 段 UI5d：物流拠点も倉庫の代わりに置ける（置き場所の合計に入る）
-    stat(grid, t('置き場所（全体）', 'Storage (total)'), t(`${poolUsed(s)} / ${poolCap(s)} 個（${Math.round((poolUsed(s) / Math.max(1, poolCap(s))) * 100)}%）`, `${poolUsed(s)} / ${poolCap(s)} (${Math.round((poolUsed(s) / Math.max(1, poolCap(s))) * 100)}%)`), 'is-wide');
+    stat(grid, t('置き場所', 'Storage'), t(`${poolUsed(s)} / ${poolCap(s)} 個`, `${poolUsed(s)} / ${poolCap(s)}`), 'is-wide is-key');
     stat(grid, t('この拠点', 'This hub'), t(`${roomOf(b)} 個（保管棚 ${invLv(b, 'dock')}/${INVEST.dock.cost.length} 段）`, `${roomOf(b)} (racks ${invLv(b, 'dock')}/${INVEST.dock.cost.length})`), 'is-wide');
-    body.append(grid, h('small', 'isl-dim', t('工房からここまではトラックの定期便で速く運び、ここから近くのお店へ荷車で届けます。遠くにお店を出したら、そのそばに建てましょう。', 'A truck shuttles goods here from the workshop; carts deliver from here to nearby shops. Build one near your far shops.')));
+    body.append(grid, h('small', 'isl-dim', t('遠くに店を出したら、そのそばに建てる。', 'Build one near your far shops.')));
   } else if (kind === 'warehouse') {
-    stat(grid, t('置き場所（全体）', 'Storage (total)'), t(`${poolUsed(s)} / ${poolCap(s)} 個（${Math.round((poolUsed(s) / Math.max(1, poolCap(s))) * 100)}%）`, `${poolUsed(s)} / ${poolCap(s)} (${Math.round((poolUsed(s) / Math.max(1, poolCap(s))) * 100)}%)`), 'is-wide');
+    stat(grid, t('置き場所', 'Storage'), t(`${poolUsed(s)} / ${poolCap(s)} 個`, `${poolUsed(s)} / ${poolCap(s)}`), 'is-wide is-key');
     // 段 UI5d：倉庫の強化の段
     stat(grid, t('この倉庫', 'This warehouse'), t(`${roomOf(b)} 個（強化 ${invLv(b, 'rack')}/${INVEST.rack.cost.length} 段）`, `${roomOf(b)} (upgrade ${invLv(b, 'rack')}/${INVEST.rack.cost.length})`), 'is-wide');
     body.append(grid);
@@ -832,14 +831,14 @@ function mine(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTML
     // 遺物の展示館：展示の数・価値・先月の来館と入館料・次の節目
     const mk = museumMarks(s);
     stat(grid, t('展示', 'Exhibits'), t(`${(s.museum?.items ?? []).filter((x) => x != null).length} / ${museumSlots(s)} 枠`, `${(s.museum?.items ?? []).filter((x) => x != null).length} / ${museumSlots(s)}`));
-    stat(grid, t('展示の価値', 'Exhibit value'), `${museumValue(s)}`, 'isl-gold');
+    stat(grid, t('展示の価値', 'Exhibit value'), `${museumValue(s)}`, 'isl-gold is-key');
     stat(grid, t('先月の来館', 'Last month'), s.museum?.last ? t(`${s.museum.last.visitors} 人・${money(s.museum.last.income)}`, `${s.museum.last.visitors} · ${money(s.museum.last.income)}`) : '—');
     stat(grid, t('次の節目', 'Next milestone'), mk.next != null ? t(`${mk.next}（あと ${mk.left}）`, `${mk.next} (${mk.left} to go)`) : t('すべて達成', 'All reached'));
     body.append(grid);
   } else if (kind === 'workshop') {
     stat(grid, t('作業台', 'Benches'), `${s.slots.length}`);
     stat(grid, t('動いている作業台', 'Working'), `${s.slots.filter((x) => x.running).length}`);
-    stat(grid, t('今月作った数', 'Made this month'), t(`${s.ws.made} 個`, `${s.ws.made}`));
+    stat(grid, t('今月作った数', 'Made this month'), t(`${s.ws.made} 個`, `${s.ws.made}`), 'is-key');
     stat(grid, t('今月作った価値', 'Value made'), money(s.ws.value));
     stat(grid, t('先月作った数', 'Last month'), s.ws.last ? t(`${s.ws.last.made} 個`, `${s.ws.last.made}`) : '—');
     stat(grid, t('置き場所', 'Storage'), t(`${poolUsed(s)} / ${poolCap(s)} 個`, `${poolUsed(s)} / ${poolCap(s)}`));
@@ -860,18 +859,18 @@ function mine(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTML
     const guide = step === 'craft' && kind === 'workshop';
     acts.append(btn(kind === 'workshop' ? (b.lv ? t(`${bName(b)}を開く`, `Open ${bName(b)}`) : t('工房を開く', 'Open workshop')) : t('お店を開く', 'Open shop'), () => (kind === 'workshop' ? openWorkshop(ctx) : openShop(ctx, b.uid)), guide ? 'is-on is-guide' : 'is-on'));
   }
-  const mv = btn(t(`移転 ${money(moveCost(b))}`, `Move ${money(moveCost(b))}`), () => hooks.move(b.uid));
+  const mv = btn(t(`移転 ${money(moveCost(b))}`, `Move ${money(moveCost(b))}`), () => hooks.move(b.uid), 'isl-pop-move');
   // 段 FACTORY1a：建て替えの途中は移転しない
   mv.disabled = s.money < moveCost(b) || !!b.up;
-  acts.append(mv);
-  if (b.id === 'workshop') {
-    const x = btn(t('撤去（本店はできません）', 'Demolish (not the head office)'), () => undefined);
-    x.disabled = true;
-    acts.append(x);
-  } else
-    acts.append(
+  // 束 R（R3）：吹き出しのキーは開く 1 つ（物流拠点は開く画面が無いので移転）。移転・撤去は「くわしく」の中（本店は撤去できない）
+  const drop = h('div', 'isl-row isl-pop-drop');
+  if (acts.childElementCount) drop.append(mv);
+  else acts.append(mv);
+  if (b.id === 'workshop') drop.append(h('small', 'isl-dim', t('本店は撤去できない。', 'The head office can’t be demolished.')));
+  else
+    drop.append(
       btn(t(`撤去（${money(refundOf(b))} 戻る）`, `Demolish (+${money(refundOf(b))})`), () => {
-        confirmBox(body, t(`${DEF[b.id].name}を撤去しますか？ 棚と裏の商品は工房の倉庫に戻ります。`, `Demolish ${DEF[b.id].name}? Goods go back to the workshop.`), () => {
+        confirmBox(body, t(`${DEF[b.id].name}を撤去する？ 商品は工房の倉庫に戻る。`, `Demolish ${DEF[b.id].name}? Goods go back to the workshop.`), () => {
           demolish(s, b.uid);
           ctx.toast(t(`${DEF[b.id].name}を撤去しました`, `Demolished ${DEF[b.id].name}`));
           ctx.save();
@@ -880,7 +879,7 @@ function mine(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTML
         });
       }, 'is-danger'),
     );
-  body.append(acts, h('small', 'isl-dim', t(`移転すると約 ${Math.max(1, Math.ceil((P1B[b.id]?.days ?? 2) / 2))} 日休業します。在庫と設備はそのままです。`, `Moving closes it for about ${Math.max(1, Math.ceil((P1B[b.id]?.days ?? 2) / 2))} days; stock and upgrades stay.`)));
+  body.append(acts, drop, h('small', 'isl-dim', t(`移転中は約 ${Math.max(1, Math.ceil((P1B[b.id]?.days ?? 2) / 2))} 日休む。在庫と設備は残る。`, `Moving closes it for about ${Math.max(1, Math.ceil((P1B[b.id]?.days ?? 2) / 2))} days; stock and upgrades stay.`)));
   if (kind === 'shop' || kind === 'workshop' || kind === 'warehouse' || kind === 'depot' || kind === 'museum') body.append(h('h4', '', t('設備投資', 'Capital investment')), investList(ctx, b, hooks.redraw));
   return body;
 }
@@ -901,12 +900,11 @@ function rival(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTM
   const company = rivalName(rid);
   const def = rivalDef(rid);
   const st = s.rivals.find((r) => r.id === rid);
-  body.append(meta([[t('建築者', 'Builder'), company], [t('所有者', 'Owner'), company]]));
-  body.append(h('p', '', t(`同じエリアで物販をしている同業他社「${company}」のお店です。`, `A store of ${company}, a retail rival in your area.`) + (DESC[b.id] ? ` ${DESC[b.id]}` : '')));
+  body.append(h('p', '', t(`同業の「${company}」の店。`, `A store of ${company}, a retail rival in your area.`) + (DESC[b.id] ? ` ${DESC[b.id]}` : '')));
   const lv = intelLv(s, rid);
   const last = s.rivalLast[rid];
   const grid = h('div', 'isl-pop-grid');
-  stat(grid, t('先月の売上（公開）', 'Last month (public)'), last ? money(last.total) : '—', 'is-wide');
+  stat(grid, t('先月の売上', 'Last month (public)'), last ? money(last.total) : '—', 'is-wide is-key');
   // 商圏の取り合い（Rare の町 ②）：この店の取り分と撤退の危険
   const ar = s.area?.stores.find((x) => x.uid === b.uid);
   if (ar) {
@@ -946,7 +944,7 @@ function rival(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTM
   });
 
   const who = s.staff.find((x) => x.task === 'intel' && x.target === rid);
-  if (lv >= INTEL.length) box.append(h('p', 'isl-good', t('調査は完了しました。', 'Research complete.')));
+  if (lv >= INTEL.length) box.append(h('p', 'isl-good', t('調査は済んだ。', 'Research complete.')));
   else if (who) {
     const done = s.intel[rid] ?? 0;
     const prev = INTEL[lv - 1] ?? 0;
@@ -972,12 +970,12 @@ function rival(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTM
         }),
       ),
     );
-    box.append(row, h('small', 'isl-dim', t('調査は INT と AGI が高いヒーローが得意です。調査中はほかの仕事をしません。', 'High INT and AGI heroes research best. They do nothing else meanwhile.')));
+    box.append(row, h('small', 'isl-dim', t('INT と AGI の高い人が得意。調査中はほかの仕事をしない。', 'High INT and AGI heroes research best. They do nothing else meanwhile.')));
   }
   body.append(box);
 
   // 出店の作戦：近くで同じ商品を売ると、このお店のお客さんを取り合える
-  box.append(h('small', 'isl-dim', t('このお店の近くで同じ商品を売ると、お客さんを取り合えます（このお店の売上も減ります）。離れた場所に出せば、取り合わずに新しいお客さんに届きます。', 'Selling the same items near this store means fighting over its customers (its sales drop too). A shop farther away reaches new customers instead.')));
+  box.append(h('small', 'isl-dim', t('近くで同じ商品を売ると客を取り合う。離れて出せば新しい客に届く。', 'Selling the same items near this store means fighting over its customers (its sales drop too). A shop farther away reaches new customers instead.')));
 
   // 他店でバイト：ヒーローをこのお店で働かせて、日給をもらう
   const side = h('div', 'isl-intel');
@@ -995,7 +993,7 @@ function rival(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTM
   }
   side.append(
     btn(t('ヒーローをバイトに出す', 'Send a hero to work here'), () => sendSide(ctx, rid, company, hooks.redraw), 'is-on'),
-    h('small', 'isl-dim', t('日給がもらえ、ときどき能力が上がります。バイト中は自社の仕事をしません。', 'Earns a daily wage and sometimes raises a stat. They skip company work meanwhile.')),
+    h('small', 'isl-dim', t('日給が入り、ときどき能力が上がる。そのあいだ自社の仕事はしない。', 'Earns a daily wage and sometimes raises a stat. They skip company work meanwhile.')),
   );
   body.append(side);
 
@@ -1014,11 +1012,11 @@ function rival(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTM
     const x = btn(t('🔒 買収の打診', '🔒 Acquisition approach'), () => undefined);
     x.disabled = true;
     acts.append(x);
-    body.append(acts, h('small', 'isl-dim', t('他社の買収（M&A）は Epic の町で、法務の部門が受け持ちます。', 'Acquiring rivals (M&A) happens in Epic towns, handled by Legal.')));
+    body.append(acts, h('small', 'isl-dim', t('買収は Epic の町で、法務が受け持つ。', 'Acquiring rivals (M&A) happens in Epic towns, handled by Legal.')));
   }
   const sab = btn(t('🔒 妨害工作', '🔒 Sabotage'), () => undefined);
   sab.disabled = true;
-  body.append(sab, h('small', 'isl-dim', t('妨害工作は次の更新で（準備中）。', 'Sabotage comes in a later update.')));
+  body.append(sab, h('small', 'isl-dim', t('妨害工作は準備中。', 'Sabotage comes in a later update.')));
   void skuParts;
   return body;
 }
