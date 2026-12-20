@@ -744,7 +744,8 @@ describe('打ち手の層：建てたお店を開ける・売る棚を増やす�
     const mat = procMats(s)[0].m;
     setProcQty(s, mat, 1);
     planReset();
-    const m = planAll(s).find((x) => x.id === 'proc:match')!;
+    // 束 Q（W3G）：合わせ直しの鍵は 'proc:rematch'（「合わせる」の記録で外されないように）
+    const m = planAll(s).find((x) => x.id === 'proc:rematch')!;
     expect(m).toBeTruthy();
     expect(m.title).toMatch(/合わせ直す/);
     expect(m.cost).toEqual({ money: 0, rp: 0, monthly: 0 });
@@ -752,7 +753,7 @@ describe('打ち手の層：建てたお店を開ける・売る棚を増やす�
     expect(runMove(s, m).ok).toBe(true);
     expect(procQty(s, mat)).toBe(m.proc![mat]);
     planReset();
-    expect(planAll(s).some((x) => x.id === 'proc:match')).toBe(false);
+    expect(planAll(s).some((x) => x.id === 'proc:match' || x.id === 'proc:rematch')).toBe(false);
   });
   it('工房に品がたまっているのに棚がからのお店があるときは、運ぶ力が細い（③ 物流）。お店に品があれば、運ぶ人を足す手は出さない', () => {
     const s = fresh();
@@ -813,5 +814,121 @@ describe('案内の文の誤り（所見 R1 の付録）', () => {
     expect(ST).not.toContain("t('いちばん向いている', 'Best at')");
     const TUT = readFileSync(new URL('../src/island/p1/tut.ts', import.meta.url), 'utf8');
     expect(TUT).toContain('[[調達]]のいちばん得意な人');
+  });
+});
+
+describe('束 Q（W3G）：調達の段・アンコモン以上の町の手（押して実行できる）', () => {
+  /** 作業台 1 で、ルートの無い布の要る商品を作っている会社（布は手元に無い） */
+  function noCloth(money: number): P1State {
+    const s = fresh(1);
+    s.slots[0].sku = sku('Ribbon', 'C');
+    s.mats.cloth = 0;
+    s.money = money;
+    s.rp = money > 0 ? 500 : 0;
+    planReset();
+    return s;
+  }
+  it('ルートの無い素材で止まる作業台がある：「布のルートを開く」（パネル）を出し、押すとその日から布を買える', () => {
+    const s = noCloth(500000);
+    expect(s.routes.includes('cloth')).toBe(false);
+    const m = planAll(s).find((x) => x.id === 'route:cloth');
+    expect(m, planAll(s).map((x) => x.id).join(',')).toBeTruthy();
+    expect(m!.title).toContain('布のルートを開く');
+    expect(runnable(m!)).toBe(true);
+    expect(moveChanges(s, m!).map((c) => c.text).join('／')).toContain('布のルート');
+    expect(runMove(s, m!).ok).toBe(true);
+    expect(s.routes.includes('cloth')).toBe(true);
+    planReset();
+    expect(planAll(s).some((x) => x.id === 'route:cloth')).toBe(false);
+  });
+  it('パネルを取るお金が無い：手空きの人にルートを開拓してもらう（費用なし・1 押し）', () => {
+    const s = noCloth(0);
+    const st = s.staff.find((x) => x.task !== 'craft')!;
+    assign(s, st.hero, null);
+    planReset();
+    const m = planAll(s).find((x) => x.id === 'route:cloth');
+    expect(m, planAll(s).map((x) => x.id).join(',')).toBeTruthy();
+    expect(m!.free).toBe(true);
+    expect(m!.title).toContain('開拓');
+    expect(moveChanges(s, m!).map((c) => c.text).join('／')).toContain('開拓');
+    expect(runMove(s, m!).ok).toBe(true);
+    expect(s.staff.find((x) => x.hero === st.hero)?.task).toBe('explore');
+  });
+  it('前は「調達を見直す」（画面を開くだけ）だった止まり（route）でも、押して実行できる手が先に出る', () => {
+    const s = noCloth(500000);
+    s.slots.forEach((sl) => (sl.sku = sku('Ribbon', 'C')));
+    planReset();
+    const ms = planAll(s);
+    const i = ms.findIndex((x) => x.id === 'route:cloth');
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(ms.findIndex((x) => x.id === 'buy:route')).toBe(-1);
+  });
+  /** アンコモンの町の会社（作業台 1 の職人は、アンコモンを作れる適性） */
+  function uTown(): P1State {
+    const s = fresh(1);
+    s.tier = 'U';
+    s.money = 500000;
+    s.rp = 500;
+    const w = s.staff.find((x) => x.hero === s.slots[0].worker)!;
+    w.stats = { ...w.stats, phy: 60, int: 60, agi: 60 };
+    s.slots[0].sku = sku('Lantern', 'C');
+    s.routes.push('gem');
+    planReset();
+    return s;
+  }
+  it('アンコモンの町：開発がまだなら「◯◯のアンコモンを開発する」（魔法の釜ごと）。押すと開発が始まり、次の開発は済むまで出さない', () => {
+    const s = uTown();
+    const x = benchSku(s, 0)!;
+    const key = x.split(':')[0];
+    const m = planAll(s).find((y) => y.id === `dev:${key}`);
+    expect(m, planAll(s).map((y) => y.id).join(',')).toBeTruthy();
+    expect(moveChanges(s, m!).some((c) => c.text.includes('開発'))).toBe(true);
+    expect(runMove(s, m!).ok).toBe(true);
+    expect(s.skills.includes('pot')).toBe(true);
+    expect(s.lab?.key).toBe(key);
+    planReset();
+    expect(planAll(s).some((y) => y.id.startsWith('dev:'))).toBe(false);
+  });
+  it('開発が済んだ：作業台の作る物をアンコモンに替える手（費用なし）', () => {
+    const s = uTown();
+    const key = benchSku(s, 0)!.split(':')[0];
+    s.skills.push('pot');
+    s.dev.push(key);
+    planReset();
+    const m = planAll(s).find((y) => y.id === `upgrade:${key}`);
+    expect(m, planAll(s).map((y) => y.id).join(',')).toBeTruthy();
+    expect(runMove(s, m!).ok).toBe(true);
+    expect(benchSku(s, 0)).toBe(sku(key, 'U'));
+  });
+  it('コモンの町では、開発の手を出さない', () => {
+    const s = fresh(1);
+    s.money = 500000;
+    planReset();
+    expect(planAll(s).some((y) => y.id.startsWith('dev:') || y.id.startsWith('upgrade:') || y.id.startsWith('line:'))).toBe(false);
+  });
+});
+
+describe('束 Q（W3G）：調達を手で絞っているとき、棒と「詰まり」の言い方をそろえる', () => {
+  it('手で決めた量で絞った ① 調達は「絞り中」（buyCut）。詰まりの判定は別の段・月次報告の流れの窓に「絞り中」の 1 文', async () => {
+    const { buyCut, jamOf, stageCaps: caps } = await import('../src/island/p1/model');
+    const { monthSum } = await import('../src/island/p1/monthsum');
+    const s = fresh();
+    for (const o of procMats(s)) setProcQty(s, o.m, 1);
+    planReset();
+    const c = caps(s);
+    expect(buyCut(c)).toBe(true);
+    expect(jamOf(s)).not.toBe('buy');
+    const r = { ...s.reports[s.reports.length - 1], flow: { bought: 0, made: 50, hauled: 50, sold: 50 }, bottleneck: jamOf(s) } as Report;
+    s.reports[s.reports.length - 1] = r;
+    const m = monthSum(s, r, null, jamOf(s));
+    expect(m.flowWhy).toContain('絞り中');
+    // 自動の量に戻せば、印は出ない。棒の ① 調達がいちばん短いままなら「手元の素材を使ったから」の 1 行
+    for (const o of procMats(s)) setProcQty(s, o.m, null as unknown as number);
+    expect(buyCut(caps(s))).toBe(false);
+    const m2 = monthSum(s, r, null, jamOf(s));
+    expect(m2.flowWhy).toContain('手元の素材');
+    // 詰まりの段の棒がいちばん短ければ、1 行は出ない
+    const r3 = { ...r, flow: { bought: 999, made: 1, hauled: 999, sold: 999 }, bottleneck: 'craft' } as Report;
+    expect(monthSum(s, r3, null, 'craft').flowWhy).toBeNull();
   });
 });
