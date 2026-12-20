@@ -8,7 +8,7 @@ import { craftCheck, poolCap, poolUsed, type P1State, type Stage, type StageIf }
 import { t } from '../../i18n';
 import { CAPITAL } from './data';
 import { CAPITAL_ID, CAP_READY, capReady, setPrepProbe, tasksDone } from './capital';
-import { idleBatchMove, planMoves, runMove, runnable, storeMove, thinNow, widenMove, type Move } from './planmoves';
+import { factoryMove, idleBatchMove, planMoves, runMove, runnable, storeMove, thinNow, widenMove, type Move } from './planmoves';
 
 /**
  * 都の止まっている所（作業台に職人がいない・調達係がいない・お店に人がいない）へ、手空きの人を置く手（その場で打てる・費用なし）。
@@ -112,7 +112,12 @@ function prepOne(s: P1State, why: string): Move | null {
   if (m) {
     /* 置き場所 */
   } else if (matStop) m = pick(['buy'], buyerIf);
-  else if (f && f.made < f.sold) m = pick(['craft'], benchIf);
+  else if (f && f.made < f.sold) {
+    // 束 Q（W3H の 6 回目）：作業台の投資が終わっていれば、工房の建て替え（町工場・大工場）。建てる手は置くモードへ
+    const fx = factoryMove(s, 'jam', why);
+    if (fx && !fx.block) return fx;
+    m = pick(['craft'], benchIf);
+  }
   else if (f && f.made > f.sold) m = pick(['sell']);
   if (!m) {
     // 止まっている所（人がいない ほか）

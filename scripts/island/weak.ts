@@ -92,6 +92,9 @@ import {
   type P1State,
   type Report,
   type Stage,
+  upCheck,
+  upSpots,
+  startUp,
 } from '../../src/island/p1/model';
 import { MONTH_CAP, SIM_TIME, routeOf, runOnce, sweepTarget, type Action, type RunOpts, type RunResult } from './sim';
 
@@ -377,6 +380,17 @@ export function fromPlan(s: P1State, m: Move): Guide {
     return g('fix', name, m.cost.money, 0, lot ? () => { if (typeof build(s, go.id, ...lot) === 'string') return 'place'; logMove(s, m); return null; } : null);
   }
   if (go?.k === 'present') return g('fix', name, 0, 0, () => (typeof present(s) === 'string' ? 'present' : null));
+  // 束 Q（W3H の 6 回目）：工房の建て替え：画面と同じく、その場で広がれる置き方（無ければ近い候補）で始める
+  if (go?.k === 'rebuild')
+    return g('fix', name, m.cost.money, 0, () => {
+      const up = upCheck(s);
+      if (!up.lv || up.err) return up.err ?? 'none';
+      const sp = upSpots(s, up.lv)[0];
+      const e = startUp(s, sp.i, sp.j, sp.dir);
+      if (e) return String(e);
+      logMove(s, m);
+      return null;
+    });
   return g('fix', `${name}（画面を開くだけ）`, 0, 0, null);
 }
 /**
