@@ -534,7 +534,7 @@ function corpStep(ctx: Ctx, s: P1State, a: BoardAgenda, panel: HTMLElement, moda
     const sour = shown.filter((x) => x.score < 0);
     const say = sour.length
       ? t(`引き換えで${DEPT[a.items[sour[0].k].dept!].name}の士気が下がるよ。${heroNm(a.items[sour[0].k].hero)}さんの様子も見てね。`, `This costs ${DEPT[a.items[sour[0].k].dept!].name} some morale. Keep an eye on ${heroNm(a.items[sour[0].k].hero)}.`)
-      : t('社長の方針、みんなに届いたよ！ 今年はこれでいこう。', 'Your policy landed with everyone! This is our year.');
+      : t('あなたの方針、みんなに届いたよ！ 今年はこれでいこう。', 'Your policy landed with everyone! This is our year.');
     res.append(mineSay(say), list);
     tb.detail.replaceChildren(res);
     lead.textContent = t(`今年の全社方針を発表しました（${ids.length} 枚）。役員の反応を見て、次へ。`, `This year’s company policies are announced (${ids.length}). See how the board took it.`);
@@ -571,7 +571,7 @@ function deptSteps(ctx: Ctx, s: P1State, a: BoardAgenda, panel: HTMLElement, mod
       tx.append(h('b', '', t(`${heroNm(H.hero)}（${DEPT[d].name}部長）`, `${heroNm(H.hero)} (head of ${DEPT[d].name})`)), h('p', '', heroLine(H.hero, t(`今年の${DEPT[d].name}は「${rec ? POLICY_OF[rec].name : ''}」でいきます`, `this year ${DEPT[d].name} runs on “${rec ? POLICY_OF[rec].name : ''}”`))));
       sayBox.append(tx);
     } else {
-      sayBox.append(mineSay(t(`${DEPT[d].name}は部長がいないから、社長がカードを置いてね。`, `${DEPT[d].name} has no head — you place the card.`)));
+      sayBox.append(mineSay(t(`${DEPT[d].name}は部長がいないから、あなたがカードを置いてね。`, `${DEPT[d].name} has no head — you place the card.`)));
     }
     const body = h('div', 'pc-body');
     box.append(body);

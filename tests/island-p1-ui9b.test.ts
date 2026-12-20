@@ -256,7 +256,7 @@ describe('追加 2：サマリー文の声の層（意味 → 型 → 語り口�
   /** ユーザーの例（店員・販売の手）の意味の層 */
   const core: SummaryCore = {
     now: { what: '[[販売]]がボトルネックになっています。', evidence: '来店はお客様全体の[[ 10%]]にとどまり、工房には[[ 57 個]]の在庫が滞留しています。', num: ['10', '57'] },
-    cause: { what: '製造や輸送ではなく、[[販路の集客力不足]]が原因と考えます。' },
+    cause: { what: '製造や物流ではなく、[[販路の集客力不足]]が原因と考えます。' },
     ask: { move: '看板の設置', verb: 'で店頭の魅力を上げ', cost: '初期投資[[ 5,000 G]]', effect: '来月から売上[[ +20%]]', big: true },
   };
   const V = voiceRaw as Record<string, { reg?: string; tic: string[] }>;

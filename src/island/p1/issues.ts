@@ -70,7 +70,7 @@ export function issueName(k: IssueKey): string {
     case 'craft':
       return t('製造がボトルネック', 'Crafting is the bottleneck');
     case 'haul':
-      return t('輸送がボトルネック', 'Hauling is the bottleneck');
+      return t('物流がボトルネック', 'Hauling is the bottleneck');
     case 'sell':
       return t('販売がボトルネック', 'Selling is the bottleneck');
     case 'store':
@@ -97,7 +97,7 @@ export function issueShort(k: IssueKey): string {
     case 'craft':
       return t('製造', 'Crafting');
     case 'haul':
-      return t('輸送', 'Hauling');
+      return t('物流', 'Hauling');
     case 'sell':
       return t('販売', 'Selling');
     default:
@@ -253,7 +253,7 @@ export function issuesOf(s: P1State): CoIssue[] {
     const v = Math.round(s.cs.sat ?? CS.start);
     const warn = s.cs.warn && !s.cs.warn.done ? s.cs.warn : null;
     const days = warn ? Math.max(0, DAYS - (s.day - warn.day)) : null;
-    if (v < ISSUE.sat || warn) out.push({ key: 'sat', score: gross * 0.05 * urgencyOf(days), impact: gross * 0.05, days, now: v, note: warn ? t(`顧客満足度 ${v}・炎上の予告`, `Satisfaction ${v}, flame warning`) : t(`顧客満足度 ${v}`, `Satisfaction ${v}`) });
+    if (v < ISSUE.sat || warn) out.push({ key: 'sat', score: gross * 0.05 * urgencyOf(days), impact: gross * 0.05, days, now: v, note: warn ? t(`顧客満足度 ${v}・炎上のおそれ`, `Satisfaction ${v}, flame warning`) : t(`顧客満足度 ${v}`, `Satisfaction ${v}`) });
   }
   // 方針の大事な指標（重み 1 以上の、お金以外の指標）：低くなくても「伸ばす」課題に（段 UI7c：コストセンターの提案が、お金以外の効果で通る道）
   const sales = salesOf(s);
@@ -310,7 +310,7 @@ function unitShare(s: P1State): number {
   if (!r || sold <= 0 || r.revenue <= 0) return 0.5;
   return Math.max(0.1, Math.min(1, (unitMargin(s) * sold) / r.revenue));
 }
-const stageWord = (k: Stage) => ({ buy: t('調達', 'Buying'), craft: t('製造', 'Crafting'), haul: t('輸送', 'Hauling'), sell: t('販売', 'Selling') })[k];
+const stageWord = (k: Stage) => ({ buy: t('調達', 'Buying'), craft: t('製造', 'Crafting'), haul: t('物流', 'Hauling'), sell: t('販売', 'Selling') })[k];
 /** 制約の種類の言葉 */
 export const limitWord = (l: Limit) => ({ people: t('人員', 'staffing'), equip: t('設備', 'equipment'), room: t('置き場所', 'storage space'), demand: t('需要', 'demand') })[l];
 

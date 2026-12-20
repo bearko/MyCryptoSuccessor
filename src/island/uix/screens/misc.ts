@@ -227,7 +227,7 @@ function mapItem(ctx: Ctx, key: MapSetKey, changed: () => void, api: MapSetApi):
       draw(true);
     }, { kind: on ? '' : 'weak', ico: null, disabled: locked, cls: `uxh-ms-sw isl-mapset-sw${on ? ' is-on' : ''}`, attrs: { role: 'switch', 'aria-checked': String(on), 'aria-label': it.name(), 'data-ux-quiet': '' } });
     const legend = el('div.uxh-ms-legend');
-    if (key === 'flow') legend.append(lineKey(H.MAPVIZ_COLOR.supply, t('調達', 'Supply')), lineKey(H.MAPVIZ_COLOR.haul, t('輸送', 'Haul')));
+    if (key === 'flow') legend.append(lineKey(H.MAPVIZ_COLOR.supply, t('調達', 'Supply')), lineKey(H.MAPVIZ_COLOR.haul, t('物流', 'Haul')));
     else if (key === 'area') legend.append(areaKey(H.MAPVIZ_COLOR.mine, t('自分のお店', 'Your shops')), areaKey(H.MAPVIZ_COLOR.rival, t('他社のお店', 'Rival shops')));
     else for (const k of H.MARK_LEGEND) legend.append(markKey(H.MARK_KIND[k].color, k === 'mats' ? t('素材と製造', 'Materials, crafting') : H.MARK_KIND[k].name()));
     const when = it.when?.(s);
