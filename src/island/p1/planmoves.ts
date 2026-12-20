@@ -93,6 +93,8 @@ import {
 import { applyPlan, planCost, planOf, shopNm, type Plan, type PlanRes, type Step } from './plan';
 import { goodsName, sellMoves, type SellAct, type SellMove } from './moves';
 import { autoDuty, findLot, heroNm, reserveOf, runnerOf, type PropAct } from './deleg';
+import { headMove } from './headmove';
+import type { DeptId } from './data';
 import { fromStock, storeFix } from './stock';
 import { shelfGain } from './orders';
 import { sourceOf } from './tariff';
@@ -113,7 +115,9 @@ export type MoveGo =
   /** 置くモード（場所は自分で決める） */
   | { k: 'build'; id: string; at?: [number, number] }
   /** 束 Q（W3H の 6 回目）：工房の建て替えの置くモード（その場で広がれる置き方から。main.ts の startRebuild） */
-  | { k: 'rebuild' };
+  | { k: 'rebuild' }
+  /** 束 Q（W7F）：部長の任命の画面（その部門。おすすめの hero が選ばれた形） */
+  | { k: 'head'; dept: DeptId; hero: number };
 
 export type MoveSize = 'L' | 'M' | 'S';
 export interface Move {
@@ -1810,6 +1814,15 @@ function decide(s: P1State): Move[] {
   // 束 Q（W3H の 4 回目）：待機中の人をまとめて置く 1 手（1 人ずつ置く手より先。着いた町では「型で開業」の次＝型の手があればそれだけを出す）
   const batch = idleBatchMove(s);
   const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...(batch ? [batch] : []), ...digRoutine(s, goals), ...hard, ...gap, ...stalls.slice(0, 1), ...upNow, ...bmNow, ...stalls.slice(1), ...(fm ? [fm] : []), ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)].filter((m) => !firstDrops(fm).includes(m.id));
+  // 束 Q（W7F・所見 W5Q4-05）：部長の席が空いている月は「◯◯を物流の部長にする」を、発表・発掘・まとめて置く手のすぐ次に（headmove.ts）。
+  // お金を使わない 1 回きりの手で、Rare の章の中心（提案・経営会議）の入口。止まりの手のうしろに置くと、止まりが毎月ある人には出なかった
+  const hm = headMove(s);
+  if (hm) {
+    const goalish = (m: Move) => m === batch || ['present', 'dig', 'permit'].includes(m.id) || m.id.startsWith('skill:dig');
+    let at = 0;
+    while (at < pool.length && goalish(pool[at])) at++;
+    pool.splice(at, 0, hm);
+  }
   const out: Move[] = [];
   const held: Move[] = [];
   const noAds = noOpenShop(s);

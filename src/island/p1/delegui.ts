@@ -25,6 +25,7 @@ import { cardInbox } from './card';
 import { lineOf } from './voice';
 import { budgetLine } from './budget';
 import { uxd } from '../uix/screens/d-slots';
+import { planReset } from './planmoves';
 /** 段 UI7a：引き出しの説明の文（役ごと）。部長は持ち場の仕事と兼ねる・リーダーは選ぶと持ち場の仕事から外れる */
 export function pickNote(_dept: DeptId, want: PickRole): string {
   const base = t(`数字は「出来」（手でやると 100%）。`, `Numbers are quality (by hand = 100%). `);
@@ -52,7 +53,8 @@ export const headHooks: { first?: (go: () => void) => void } = {};
 export function pickHead(ctx: Ctx, dept: DeptId, current: number | null, onPick?: (hero: number) => void, onClear?: () => void) {
   const s = ctx.s();
   const d = DEPT[dept];
-  const pick = onPick ?? ((hero: number) => done(ctx, setHead(s, dept, hero), t(`${heroNm(hero)}を${d.name}部長にしました！`, `${heroNm(hero)} now heads ${d.name}!`)));
+  // 束 Q（W7F）：部長が変わると次の一手も変わる（行「◯◯を物流の部長にする」の控えを捨てる）
+  const pick = onPick ?? ((hero: number) => (planReset(), done(ctx, setHead(s, dept, hero), t(`${heroNm(hero)}を${d.name}部長にしました！`, `${heroNm(hero)} now heads ${d.name}!`))));
   const go = () => pickFor(ctx, { kind: 'head', dept }, t(`${d.name}部長`, `${d.name} head`), current, pick, onClear);
   if (!s.flags.headPick && current == null && !headDepts(s).length && headHooks.first) {
     s.flags.headPick = true;

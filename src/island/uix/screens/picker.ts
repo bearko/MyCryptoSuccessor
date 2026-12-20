@@ -313,6 +313,9 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
       : null;
   const d = uxpDrawer({ root, title: o.title.replace(/^\P{L}+\s*/u, ''), note: undefined, ico: 'hammer', cls: 'uxc-pick uxc-pick-ext', side, decide: { label: t('決める', 'Confirm'), onDecide: () => decide() } });
   const grid = el('div.uxv-rows.uxc-ext-grid', { role: 'list' });
+  // 束 Q（W7F・所見 W5Q3-02 の残り）：行の数字の見出し（単位はここに 1 つ。行ごとには足さない）
+  const head = el('div.uxc-ext-head', { 'aria-hidden': 'true' });
+  const setHead = (stock: boolean) => head.replaceChildren(el('span', stock ? t('作れる数', 'Can make') : t('見込み利益（月）', 'Est. profit / mo')));
   /** 選んでいる物と、決めたときにすること */
   let sel: { x: Sku; card: HTMLElement; go: () => void } | null = null;
   const cards = new Map<Sku, HTMLElement>();
@@ -369,7 +372,7 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
     const lines = [...(opt.badge && opt.badge !== t('おすすめ', 'Best') ? [opt.badge] : []), ...(opt.no ? [opt.no] : []), ...v.notes, ...(opt.lines ?? [])].slice(0, 2);
     const row = uxRow({
       ico: C.skuIcon(x, 32),
-      name: C.skuName(x),
+      name: el('span.uxc-ext-name', C.skuName(x)),
       value: opt.value ?? C.money(v.profit),
       lamp,
       dim: blocked,
@@ -427,6 +430,7 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
   // ---- 作業台の作る物（並びの切り替え・絞り込み・ランクアップ）
   function renderCraft(c: CraftOpts, first: boolean) {
     cards.clear();
+    setHead(tab === 'stock');
     const cur = o.current ? s.slots.find((y) => y.sku === o.current) : undefined;
     const backTo = cur?.back !== undefined ? cur.back : o.current;
     // 束 R（R9a）：頭の説明の 1 文（使い方）はやめた（行と窓の数字で分かる）
@@ -519,10 +523,11 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
         renderCraft(craft, false);
       },
     });
-    d.body.append(el('div.uxc-make-bar', seg.el, el('label.uxc-make-filter', el('span', t('いまのセクターで売れるもの', 'Sells in this sector')), filter.el)), grid);
+    d.body.append(el('div.uxc-make-bar', seg.el, el('label.uxc-make-filter', el('span', t('いまのセクターで売れるもの', 'Sells in this sector')), filter.el)), head, grid);
     renderCraft(craft, true);
   } else {
-    d.body.append(grid);
+    setHead(false);
+    d.body.append(head, grid);
     renderPlain();
   }
   requestAnimationFrame(() => sel?.card.scrollIntoView({ block: 'nearest' }));

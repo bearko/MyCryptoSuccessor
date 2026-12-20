@@ -220,6 +220,8 @@ export type DeptTalk = 'acct' | 'cs' | 'sales' | 'legal' | 'foot' | 'budget' | '
  * 到着の案内・災害の演出・移動が終わってから、会話・画面・カード・月次報告が無いとき。
  * 1 日に 1 つずつ：到着の案内か、ほかの紹介を出した日（flags.talkDay）には出さない（Uncommon に着いた日に 12 枚続いていた）
  */
+/** 束 Q（W7F）：Uncommon の町で、部門の紹介を出す締めの回数（その町の月次報告の数） */
+export const U_PACE = { acct: 1, cs: 2, slot: 3 };
 export function deptTalkNext(s: P1State, ui: TalkUi, o: { intro: boolean; reset: boolean }): DeptTalk | null {
   if ((typeof s.tut === 'number' && s.tut < 99) || talkWaits(ui) || o.intro || o.reset) return null;
   if ((s.flags.talkDay ?? -1) >= s.day) return null;
@@ -232,11 +234,14 @@ export function deptTalkNext(s: P1State, ui: TalkUi, o: { intro: boolean; reset:
   if (!s.flags.salesTalk && !!s.area && depts.includes('sales') && !rareSoon(s)) return 'sales';
   // 段 I1：Rare に届いたら「予算で任せる」の紹介（営業の紹介のあと）
   if (!s.flags.budgetTalk && s.flags.salesTalk && budgetOpen(s) && !rareStaged(s)) return 'budget'; // 束 Q（W3C）：Rare を 3 回で開く会社は、解放の札が 1 枚で言う
-  if (!s.flags.acctTalk && depts.includes('accounting') && tier !== 'C') return 'acct';
-  if (!s.flags.csTalk && s.flags.acctTalk && depts.includes('support') && tier !== 'C') return 'cs';
+  // 束 Q（W7F・所見 W5Q4-04）：Uncommon の町では、紹介を締めに合わせて分ける（着いた月＝型で開業と下の帯だけ・
+  // 1 回目の締めのあと＝経理と総務・2 回目＝カスタマーサポート・最初の四半期の締め＝全社方針の枠）。部門と仕組みは今までどおり着いた日に開く
+  const uWait = (n: number) => tier === 'U' && (s.reports?.length ?? 0) < n;
+  if (!s.flags.acctTalk && depts.includes('accounting') && tier !== 'C' && !uWait(U_PACE.acct)) return 'acct';
+  if (!s.flags.csTalk && s.flags.acctTalk && depts.includes('support') && tier !== 'C' && !uWait(U_PACE.cs)) return 'cs';
   // 段 K：初めて石板のノウハウを読んだ（経営方針が増える）。段 K2：初めて「全社方針の枠 +1」（ランクアップの特別なパネル）が受け取れるようになった
   if (!s.flags.polKnowTalk && (s.tablets ?? []).some((x) => !!TABLET_KNOW[x])) return 'polKnow';
-  if (!s.flags.polSlotTalk && slotPending(s) > 0) return 'polSlot';
+  if (!s.flags.polSlotTalk && slotPending(s) > 0 && !uWait(U_PACE.slot)) return 'polSlot';
   return null;
 }
 
