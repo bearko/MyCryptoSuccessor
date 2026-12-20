@@ -394,12 +394,11 @@ html.is-uxc .uxw-ln-name > span {
 html.is-uxc .uxw-ln-node.is-here .uxw-ln-name > span { background: var(--ux-amber); color: var(--ux-ink); box-shadow: inset 0 -2px 0 var(--ux-amber-lo); }
 html.is-uxc .uxw-ln-node.is-mine .uxw-ln-name > span { box-shadow: inset 0 -2px 0 var(--ux-good-lo); }
 html.is-uxc .uxw-ln-node:not(.is-can):not(.is-here) .uxw-ln-name > span { color: var(--ux-k5); }
+/* 束 Q（W7F・所見 W5Q4-02）：選んだ町の名前も、置ける幅の中で折る（1 行に伸ばすと、となりの町の名前に重なり、端の町は図の外へはみ出した）。
+   3 行めも見せる（「…」で切らない） */
 html.is-uxc .uxw-ln-node.is-sel .uxw-ln-name > span {
   display: block;
-  flex: none;
-  max-width: none;
   overflow: visible;
-  white-space: nowrap;
   background: var(--ux-white);
   color: var(--ux-ink);
   box-shadow: inset 0 -2px 0 var(--ux-paper2), 2px 2px 0 rgba(4, 6, 14, 0.5);

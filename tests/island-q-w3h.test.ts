@@ -332,9 +332,11 @@ describe('4 回目：待機中の人をまとめて置く・都の依頼状の�
     expect(runMove(s, m!).ok).toBe(true);
     for (const { k } of crafters) expect(s.slots[k].worker).not.toBeNull();
   });
-  it('都が調査依頼状で閉じていれば、制覇したあとの行は依頼状を得る町の名前と進み（20〜30 字）', () => {
+  it('都が調査依頼状で閉じていれば、制覇したあとの行は依頼状を得る町の名前（進みは札の 1 行。W7F）', () => {
     const src = readFileSync(new URL('../src/island/p1/nextstep.ts', import.meta.url), 'utf8');
-    expect(src).toContain('に進出する（都の調査依頼状 ${lt.got} / ${lt.need}）');
+    expect(src).toContain("t(`${lt.name}に進出する`");
+    expect(src).toContain('都の調査依頼状 ${lt.got} / ${lt.need}');
+    expect(src).toContain("go: { k: 'land', id: lt.id }");
     expect(src).toContain('letterLocked(s, CAPITAL_ID)');
   });
 });
