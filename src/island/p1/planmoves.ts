@@ -891,8 +891,10 @@ function benchMove(s: P1State, src: Move['src'], why: string, units: number, bal
  */
 export function factoryMove(s: P1State, src: Move['src'], why?: string): Move | null {
   // Rare の町から（Uncommon で出すと、月 1 手の人のヤツカノタウンが 1 シード 4 か月延びた：計測 w3h6-a-weak）
-  if ((s.tier ?? 'C') === 'C' || s.tier === 'U') return null;
+  if ((s.tier ?? 'C') === 'C') return null;
   const up = upCheck(s);
+  // 試し（c）：Uncommon の町では、手元が値段の 3 倍あるときだけ
+  if (s.tier === 'U' && s.money < up.cost * 3) return null;
   if (!up.lv || (up.err && up.err !== 'money')) return null;
   if (s.slots.length < benchCount(s) || !s.slots.every((x) => x.worker != null && !!x.sku)) return null;
   const rs = s.reports.slice(-2);
