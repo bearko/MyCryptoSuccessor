@@ -148,10 +148,9 @@ describe('W6T：吹き出しの主のキー', () => {
     expect(pop).toMatch(/data-need/);
   });
 
-  it('問い合わせ（uix/screens/cs.ts）：開いたときは、いちばん上の問い合わせの説明の窓を開いておく（おすすめの返事が選ばれていて、送るは主のキー 1 つ）', () => {
+  it('問い合わせ（uix/screens/cs.ts）：開いたときは一覧だけ（説明の窓は行を押してから）。窓の中では合う返事が選ばれていて、送るは主のキー 1 つ', () => {
     const src = readFileSync(new URL('../src/island/uix/screens/cs.ts', import.meta.url), 'utf8');
-    expect(src).toMatch(/let autoOpen = true;/);
-    expect(src).toMatch(/openReply\(ctx\.s\(\), q0, r0, true,/);
+    expect(src).not.toMatch(/autoOpen/);
     expect(src).toMatch(/firstReply\(fit,/);
   });
 
