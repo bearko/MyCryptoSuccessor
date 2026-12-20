@@ -43,7 +43,7 @@ export function managerBoxUx(ctx: Ctx, s: P1State, id: string): HTMLElement {
       onPick: (hero) => {
         if (hero == null) return;
         // 今の画面と同じ関数（役職は兼任しない）
-        if (R.setSectorHead(s, id, hero)) ctx.toast(t('いまの仕事・役目を外して、セクター長にしました', 'Moved from their current job or role'));
+        if (R.setSectorHead(s, id, hero)) ctx.toast(t('セクター長にしました', 'Now the sector head'));
         R.after(ctx);
       },
     }),
@@ -67,14 +67,14 @@ export function managerBoxUx(ctx: Ctx, s: P1State, id: string): HTMLElement {
         pic: el('span.uxr-nohead', hIcon('person', { ...dim, scale: 3 })),
         name: el('b', t('セクター長が不在', 'No sector head')),
         tags: uxLamp('bad', true, true),
-        desc: t('売上が大きく下がります。', 'Sales drop a lot.'),
+        desc: t('売上が大きく下がる', 'Sales drop a lot'),
         right: change,
         cls: 'uxr-head-card is-none',
       }),
     );
   }
   if (rec.base) box.append(uxpRow(t('離れたときの月の売上', 'Sales when you left'), R.money(rec.base.rev)), uxpRow(t('投資の合計', 'Invested'), R.money(rec.capital)));
-  else box.append(rLine('warn', t('離れる前に月の締めが無かったので、売上はまだ立ちません。戻って 1 か月営業しましょう。', 'No monthly close before you left, so it earns nothing yet. Come back and run it for a month.'), 'warn'));
+  else box.append(rLine('warn', t('離れる前に月の締めが無かったので、まだ売上が無い。', 'No monthly close before you left, so no sales yet.'), 'warn'));
   const last = rec.log[rec.log.length - 1];
   if (last) {
     const k = `uxr-mgr-${id}`;
@@ -92,13 +92,12 @@ export function managerBoxUx(ctx: Ctx, s: P1State, id: string): HTMLElement {
     if (lg.length) {
       const mon = (m: number) => String(m);
       box.append(
-        rHead(t('セクター長の月ごとの結果', 'Sector head, month by month'), 'chart', { kind: 'dark', right: el('span.uxr-dim', t(`先月の売上 ${R.money(last.rev)}`, `Last sales ${R.money(last.rev)}`)) }),
+        rHead(t('セクター長の月ごとの結果', 'Month by month'), 'chart', { kind: 'dark' }),
         el(
           'div.uxr-charts',
           chartBox(t('売上', 'Sales'), uxpBars(lg.map((x, i) => ({ label: mon(x.m), value: x.rev, kind: i === lg.length - 1 ? 'main' : '' })), { height: 132 }).el),
           chartBox(t('利益', 'Profit'), uxpBars(lg.map((x) => ({ label: mon(x.m), value: x.profit, text: (x.profit < 0 ? '-' : '') + uxpShort(Math.abs(x.profit)) })), { height: 132 }).el),
         ),
-        el('p.uxr-dim', t('下の数字は、会社の何か月目か', 'Numbers below: company month')),
       );
     }
   }
@@ -112,7 +111,7 @@ export function managerBoxUx(ctx: Ctx, s: P1State, id: string): HTMLElement {
     },
     { label: t('利益のうち、このセクタへ投資する割合', 'Share of profit reinvested here'), cls: 'uxr-seg' },
   );
-  box.append(rHead(t('利益のうち、このセクタへ投資する割合', 'Share of profit reinvested here'), 'coin', { kind: 'dark' }), seg.el, rLine(null, t(`投資 1 G で、このセクタの月の売上が ${R.MANAGER.roi} G 伸びます（戻ってきたときは、お客さんが増えています）。`, `Each 1 G reinvested raises monthly sales by ${R.MANAGER.roi} G (and brings more customers when you return).`), 'dim'));
+  box.append(rHead(t('利益から投資する割合', 'Share reinvested'), 'coin', { kind: 'dark' }), seg.el, rLine(null, t(`投資 1 G で、月の売上が ${R.MANAGER.roi} G 伸びる。`, `Each 1 G reinvested adds ${R.MANAGER.roi} G of monthly sales.`), 'dim'));
   return box;
 }
 
@@ -156,9 +155,9 @@ export function reviveBoxUx(ctx: Ctx, s: P1State, id: string): HTMLElement {
   if (rv.hero != null && (rv.fund > 0 || spent > 0)) {
     const st = R.staffOf(s, rv.hero);
     const per = st ? R.revivePerMonth(st.stats) : 1;
-    box.append(rLine('cal', t(`${R.heroName(rv.hero)}が毎月の締めで 1 か月に ${per} 軒ずつ直していく（1 軒は手で直す値段の ${R.RESET.delegate.costMul} 倍）。直ったお店の割合で、セクター長の売上が戻る。`, `${R.heroName(rv.hero)} rebuilds ${per} per month at each close (${R.RESET.delegate.costMul}× the hand-repair price). The sector head’s sales return as shops come back.`), 'dim'));
-  } else box.append(rLine('coin', t('ヒーローに復興支援金を送ると、毎月の締めで廃墟を直していってくれる（手で直すより割高だけど、自動で進む）。', 'Send recovery funds to a hero and they rebuild the ruins at each monthly close (pricier than by hand, but automatic).'), 'dim'));
-  box.append(rLine('pick', t('お題と出土品は手で掘ろう（任せた町でも、荒れ地はまた掘れる）', 'Dig the targets and finds yourself (the wastelands can be dug again)'), 'gold'));
+    box.append(rLine('cal', t(`${R.heroName(rv.hero)}が月に ${per} 軒ずつ直す。値段は手で直す ${R.RESET.delegate.costMul} 倍。`, `${R.heroName(rv.hero)} rebuilds ${per} a month at ${R.RESET.delegate.costMul}× the hand price.`), 'dim'));
+  } else box.append(rLine('coin', t('ヒーローに支援金を送ると、毎月の締めで直す。', 'Send funds to a hero to rebuild at each monthly close.'), 'dim'));
+  box.append(rLine('pick', t('お題と出土品は手で掘る。', 'Dig targets and finds yourself.'), 'gold'));
   const label = rv.fund > 0 || spent > 0 ? t('支援金を送る・担当を替える', 'Send funds / change hero') : t('復興を任せる', 'Leave the recovery');
   box.append(el('div.uxr-keys', uxKey(keyLabel('hammer', label), () => R.openDelegate(ctx, id), { kind: 'main', cls: 'uxr-go' })));
   return box;
@@ -194,7 +193,7 @@ export function delegateUx(ctx: Ctx, id: string, hero0?: number) {
         title: t(`「${d.name}」の復興の担当`, `Recovery lead for ${d.name}`),
         task: 'manager',
         current: null,
-        note: t('能力値の平均が高いほど、1 か月に直せる数が多い（1〜3 軒）。担当になったヒーローは、能力値が大きく伸びます。', 'Higher average stats rebuild more per month (1–3). The hero in charge grows a lot.'),
+        note: t('能力値が高いほど、月に直せる軒数が多い。担当は能力値が大きく伸びる。', 'Higher stats rebuild more a month. The hero in charge grows a lot.'),
         onPick: (h0) => h0 != null && R.openDelegate(ctx, id, h0),
       }),
     );
@@ -205,7 +204,7 @@ export function delegateUx(ctx: Ctx, id: string, hero0?: number) {
           pic: face(st.hero, 56, { breathe: !isCalm() }),
           name: el('span.uxr-name', el('b', R.heroName(st.hero)), rankChip(R.aptitude(st.stats, 'manager'))),
           desc: el('span.uxr-rate', el('span', t('1 か月に', 'Per month')), el('b.ux-num', String(per)), el('span', t('軒', ''))),
-          foot: rLine('up', t('復興の担当は、毎月 能力値が大きく伸びる（2 つが +2〜3）', 'The hero in charge grows a lot each month (two stats +2–3)'), 'good'),
+          foot: rLine('up', t('復興の担当は毎月 能力値 2 つが +2〜3', 'The hero in charge: two stats +2–3 a month'), 'good'),
           right: pick,
           cls: 'uxr-head-card',
           attrs: { 'data-hero': String(st.hero) },
@@ -217,7 +216,7 @@ export function delegateUx(ctx: Ctx, id: string, hero0?: number) {
     const bs = ((R.recOf(s, id).snap?.buildings as { id: string; owner?: string }[] | undefined) ?? []).filter((b) => b.owner === R.RUIN);
     const cheap = bs.map((b) => R.delegateCostOf(b.id)).sort((a, b) => a - b);
     root.append(
-      rHead(t('復興支援金を送る（所持金から）', 'Send recovery funds (from your funds)'), 'coin'),
+      rHead(t('復興支援金を送る', 'Send recovery funds'), 'coin'),
       uxpRow(t(`残り ${bs.length} 軒を直しきるには`, `To rebuild the last ${bs.length}`), t(`あと ${R.money(short)}`, `${R.money(short)} more`), { note: t(`1 軒 ${R.money(cheap[0] ?? 0)}〜`, `from ${R.money(cheap[0] ?? 0)} each`) }),
     );
     const amts = R.fundsOf(d.tier).map((v) => {
@@ -275,7 +274,7 @@ export function delegateUx(ctx: Ctx, id: string, hero0?: number) {
       });
       list.append(card);
     }
-    root.append(list, rLine('pick', t('自動でやってくれるのは、お店の復興と売上まで。お題と出土品は自分で掘りに行こう。', 'The hero handles shops and sales. Dig the targets and finds yourself.'), 'gold'));
+    root.append(list, rLine('pick', t('お題と出土品は自分で掘る。', 'Dig targets and finds yourself.'), 'gold'));
     body.append(root);
   });
 }

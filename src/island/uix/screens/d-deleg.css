@@ -19,6 +19,14 @@ html.is-uxc .uxd-dl-lvrow {
   gap: 6px 8px;
   color: var(--ux-paper2);
 }
+/* 束 R（R4）：要点の行の「？」を右へ */
+html.is-uxc .uxd-dl-gap {
+  flex: 1 1 auto;
+}
+html.is-uxc .uxd-dl-role > .uxd-dl-rows {
+  align-self: stretch;
+  justify-self: stretch;
+}
 html.is-uxc .uxd-dl-role {
   display: flex;
   flex-direction: column;
@@ -146,65 +154,40 @@ html.is-uxc .uxp-paper.uxd-dl-paper > p {
   gap: 6px;
   margin: 0;
 }
-/* 部長の提案の札 */
-html.is-uxc .uxd-pp-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+/* 受け箱（束 R・R5a）：要点の段と提案の行（行の形は窓の部品 win.css） */
+html.is-uxc .uxd-dl-top {
+  display: flex;
+  align-items: baseline;
   gap: 8px;
 }
-html.is-uxc .uxd-pp {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 8px 8px 12px;
-  background: var(--ux-k2);
-  box-shadow: inset 4px 0 0 var(--d, var(--ux-k4)), inset 0 0 0 2px var(--ux-k0);
-  animation: uxd-in 220ms steps(5, end) backwards;
-}
-html.is-uxc .uxd-pp.is-held {
-  background: var(--ux-dz25w) var(--ux-k2);
-}
-html.is-uxc .uxd-pp-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-html.is-uxc .uxd-pp-who {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-  color: var(--ux-k5);
-}
-html.is-uxc .uxd-pp-role {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ux-paper);
-}
-html.is-uxc .uxd-pp-title {
-  font-weight: 400;
-  font-size: var(--ux-t15);
-  line-height: 1.3;
-}
-html.is-uxc .uxp-paper.uxd-pp-why > p {
-  margin: 0;
-}
-html.is-uxc .uxd-pp-est,
-html.is-uxc .uxd-pp-cost {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-}
-html.is-uxc .uxd-pp-est {
-  color: var(--ux-good);
-}
-html.is-uxc .uxd-pp-cost {
-  color: var(--ux-k5);
-}
-html.is-uxc .uxd-pp-cost.is-short {
+html.is-uxc .uxd-dl-big {
+  font-size: var(--ux-n2);
+  line-height: 1;
   color: var(--ux-amber);
+}
+html.is-uxc .uxd-dl-top > .ux-key {
+  margin-left: auto;
+  align-self: center;
+}
+html.is-uxc .uxd-ib-card,
+html.is-uxc .uxd-ib-prop {
+  border-left: 4px solid var(--d, var(--ux-k4));
+}
+html.is-uxc .uxd-ib-nm {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+html.is-uxc .uxd-ib-tag {
+  color: var(--ux-k5);
+}
+html.is-uxc .uxd-ib-keys {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+html.is-uxc .uxd-dl-more {
+  margin-top: 10px;
 }
 /* 役目の列 */
 html.is-uxc .uxd-roles {

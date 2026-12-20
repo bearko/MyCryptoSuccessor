@@ -797,6 +797,40 @@ html.is-uxc #isl-ui .uxk-ga-item-s.is-good {
 }
 
 /* ---------------------------------------------------------------- 予算と部門 */
+/* 束 R（R5a）：要点の段（使った割合・計器・「？」）と部門の行（左の縁が部門の色）。行の形は窓の部品 win.css */
+html.is-uxc #isl-ui .uxk-bd-sum {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+html.is-uxc #isl-ui .uxk-bd-big {
+  font-size: var(--ux-n2);
+  line-height: 1;
+  color: var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxk-bd-amt {
+  font-size: var(--ux-n15);
+  color: var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxk-bd-capn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+}
+html.is-uxc #isl-ui .uxk-bd-summ {
+  flex: 1;
+  min-width: 0;
+}
+html.is-uxc #isl-ui .uxk-bd-drow {
+  border-left: 4px solid var(--c, var(--ux-k4));
+}
+html.is-uxc #isl-ui .uxk-bd-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
 html.is-uxc #isl-ui .uxk-bd-lead {
   margin: 0;
   color: var(--ux-k5);
@@ -1211,4 +1245,163 @@ html.is-uxc.is-calm #isl-ui .uxk-calm *::after {
 }
 html.is-uxc.is-calm #isl-ui .uxk-rk-move.is-wait {
   opacity: 1;
+}
+
+/* 決算書の明細（長い説明の窓：暗い面の上。束 R・R6a） */
+html.is-uxc #isl-ui .uxk-bk-detail .uxk-bk-row.is-head .uxp-row-k,
+html.is-uxc #isl-ui .uxk-bk-detail .uxk-bk-row.is-sum .uxp-row-k,
+html.is-uxc #isl-ui .uxk-bk-detail .uxk-bk-row.is-total .uxp-row-k {
+  color: #f4ecd4;
+  text-shadow: none;
+  font-weight: 700;
+}
+html.is-uxc #isl-ui .uxk-bk-detail .uxk-bk-row.is-sum {
+  border-top: 2px solid rgba(244, 236, 212, 0.35);
+}
+html.is-uxc #isl-ui .uxk-bk-detail .uxk-bk-row.is-total {
+  border-top: 2px solid #f4ecd4;
+  box-shadow: 0 -6px 0 -4px #f4ecd4;
+}
+
+/* 税と節税（束 R・R6a）：要点の行・説明の窓の表 */
+html.is-uxc #isl-ui .uxk-tx-close > b {
+  color: var(--ux-paper);
+}
+html.is-uxc #isl-ui .uxk-tx-big {
+  color: var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxk-tx-head .uxp-stamp {
+  flex: none;
+}
+html.is-uxc #isl-ui .uxk-tx-rows .uxk-bk-row.is-head .uxp-row-k,
+html.is-uxc #isl-ui .uxk-tx-rows .uxk-bk-row.is-sum .uxp-row-k,
+html.is-uxc #isl-ui .uxk-tx-rows .uxk-bk-row.is-total .uxp-row-k {
+  color: #f4ecd4;
+  text-shadow: none;
+  font-weight: 700;
+}
+html.is-uxc #isl-ui .uxk-tx-rows .uxk-bk-row.is-total {
+  border-top: 2px solid #f4ecd4;
+}
+html.is-uxc #isl-ui .uxk-bk-big .uxp-num-u {
+  font-size: 1rem;
+  color: var(--ux-k5);
+}
+
+/* 企業ランキング（束 R・R6a）：頭は順位の札と「？」だけ・自社の行は押せる（面・縁・▶）。選んだ行は琥珀の縁と ▼ */
+html.is-uxc #isl-ui .uxk-rk-head {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+@media (max-width: 699px) {
+  html.is-uxc #isl-ui .uxk-rk-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+html.is-uxc #isl-ui .uxk-rk-tap {
+  position: relative;
+  padding-right: 28px;
+  cursor: pointer;
+}
+html.is-uxc #isl-ui .uxk-rk-go {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  margin-top: -6px;
+  border-style: solid;
+  border-width: 6px 0 6px 8px;
+  border-color: transparent transparent transparent var(--ux-k5);
+}
+html.is-uxc #isl-ui .uxk-rk-tap.is-sel {
+  box-shadow: inset 0 0 0 2px var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxk-rk-tap.is-sel > .uxk-rk-go {
+  border-left-color: var(--ux-amber);
+  transform: rotate(90deg);
+}
+html.is-uxc #isl-ui .uxk-rk-alerts {
+  margin-bottom: 8px;
+}
+
+/* 束 R（R4）：疲れの要点の行（数字と「？」）・行の「休憩中」の札 */
+html.is-uxc #isl-ui .uxk-ga-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html.is-uxc #isl-ui .uxk-ga-head > .uxp-stat {
+  flex: 1 1 auto;
+}
+html.is-uxc #isl-ui .uxk-ga-card > .uxp-stamp {
+  position: absolute;
+  right: 72px;
+  top: 4px;
+}
+html.is-uxc .uxk-ga-more {
+  margin: 8px 0 0;
+  color: var(--ux-k5);
+}
+
+html.is-uxc #isl-ui .uxk-bk-detail .uxk-bk-row {
+  padding: 0;
+  line-height: 1.4;
+}
+
+/* 設備投資（束 R・R6a）：建物の行（名前・工事中・おすすめ）と、説明の窓の中のカード */
+html.is-uxc #isl-ui .uxk-iv-rname {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+html.is-uxc #isl-ui .uxk-iv-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ux-cyan);
+}
+html.is-uxc #isl-ui .uxk-iv-pick[hidden],
+html.is-uxc #isl-ui .uxk-iv-hold[hidden] {
+  display: none;
+}
+html.is-uxc #isl-ui .uxk-iv-top > button {
+  align-self: center;
+}
+html.is-uxc .uxk-iv-info .uxk-iv-card .uxp-card-desc > span:first-child {
+  display: none;
+}
+/* 説明の窓の中の設備のカード：1 段に詰める（絵・名前と値段・買うキー）。送らずに見える高さに */
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-list {
+  gap: 4px;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxp-card.uxk-iv-card.has-right {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 4px 6px;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-right {
+  grid-column: auto;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-right > .ux-key {
+  min-width: 88px;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-pic {
+  width: 40px;
+  height: 40px;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-pic > canvas {
+  width: 24px;
+  height: 24px;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-foot .uxp-price .ux-num {
+  font-size: 1.25rem;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-pic {
+  width: 40px;
+  min-width: 0;
+  overflow: hidden;
+}
+html.is-uxc #isl-ui .uxk-iv-top > button:last-child {
+  grid-column: 1 / -1;
+  justify-self: end;
 }

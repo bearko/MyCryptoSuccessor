@@ -49,8 +49,11 @@ describe('切り替え：入のときだけ新しい画面に分かれる（切�
     expect(MAIN).toMatch(/mineTip\(ctx, 'build', body\);\n[\s\S]{0,1600}if \(uxr\.build\) \{/);
     expect(MAIN).not.toContain("const tabs = h('div', 'isl-bcats');");
     // 任せる画面（UIX3d の deleg.ts）のセクター長の節・ランドマップ（UIX3w の land.ts）の箱
-    expect(src('uix/screens/deleg.ts')).toContain('if (uxr.sectorHeads) {\n    body.append(uxr.sectorHeads(s));\n    return;\n  }');
-    expect(src('uix/screens/land.ts')).toContain('box.append(mb.dataset.uxr ? mb : legacyBox(mb));');
+    // 束 R（R5a）：受け箱ではセクター長の札を「セクター長」の行から開く説明の窓に入れる
+    expect(src('uix/screens/deleg.ts')).toContain('if (uxr.sectorHeads && K.sectorLines(s).length) {');
+    expect(src('uix/screens/deleg.ts')).toContain('info.body.append(sh(s));');
+    // 束 R（R5b）：ランドマップのくわしい札では、セクター長の箱を説明の窓の中に今の形のまま入れる
+    expect(src('uix/screens/land.ts')).toContain('info.body.append(mb.dataset.uxr ? mb : legacyBox(mb));');
     const boot = src('uix/screens/r-boot.ts');
     for (const k of ['managerBox', 'reviveBox', 'delegate', 'sectorHeads', 'missions', 'build', 'settings']) expect(boot, k).toMatch(new RegExp(`uxr\\.${k} = \\w+;`));
   });
@@ -115,11 +118,11 @@ describe('セクター長の箱・復興の箱・復興を任せる', () => {
     expect(S).toContain('if (R.setSectorHead(s, id, hero)) ctx.toast(');
   });
   it('復興：進み（直した数 / 全部）・支援金の残り・使った額・担当・尽きた・説明 3 つ・主のキー（今と同じ字）', () => {
-    for (const x of ["t('支援金の残り'", "t('使った額'", "t('支援金が尽きた'", "t('担当なし'", 'R.revivePerMonth(st.stats)', 'R.RESET.delegate.costMul', "t('ヒーローに復興支援金を送ると", "t('お題と出土品は手で掘ろう", "t('支援金を送る・担当を替える'", "t('復興を任せる'"]) expect(S).toContain(x);
+    for (const x of ["t('支援金の残り'", "t('使った額'", "t('支援金が尽きた'", "t('担当なし'", 'R.revivePerMonth(st.stats)', 'R.RESET.delegate.costMul', "t('ヒーローに支援金を送ると", "t('お題と出土品は手で掘る", "t('支援金を送る・担当を替える'", "t('復興を任せる'"]) expect(S).toContain(x);
     expect(S).toMatch(/uxKey\(keyLabel\('hammer', label\), \(\) => R\.openDelegate\(ctx, id\), \{ kind: 'main'/);
   });
   it('復興を任せる：担当（1 か月に N 軒・伸びる）・ヒーローを選ぶ（選ぶ引き出し）・支援金 3 つ（N 軒ぶんの見込み・足りなければ「あと N G」）・送ると今と同じ関数', () => {
-    for (const x of ["t('ヒーローを選ぶ'", 'R.pickHero(ctx.root, s, {', "task: 'manager'", "t('復興の担当は、毎月 能力値が大きく伸びる", 'R.fundsOf(d.tier)', "t(`${a.n} 軒ぶんの見込み`", 'uxpGap(s.money, a.v)', 'R.delegate(s, id, hero, a.v)', 'R.openLand(ctx);', 'ctx.delegated?.(id);', "t('自動でやってくれるのは"]) expect(S).toContain(x);
+    for (const x of ["t('ヒーローを選ぶ'", 'R.pickHero(ctx.root, s, {', "task: 'manager'", "t('復興の担当は毎月 能力値 2 つが", 'R.fundsOf(d.tier)', "t(`${a.n} 軒ぶんの見込み`", 'uxpGap(s.money, a.v)', 'R.delegate(s, id, hero, a.v)', 'R.openLand(ctx);', 'ctx.delegated?.(id);', "t('お題と出土品は自分で掘る"]) expect(S).toContain(x);
     // 足りないときは責めない（押すと目盛りが進む）
     expect(S).toMatch(/if \(a\.e === 'money' \|\| s\.money < a\.v\) \{\n\s+gap\.nudge\(\);/);
   });
@@ -148,12 +151,14 @@ describe('建築の札', () => {
   it('今の目印：建物は .isl-bcard（is-guide・is-poor・is-off・is-secret）・並びは .isl-bgrid。押す順は今と同じ（札を 1 回押す）', () => {
     expect(B).toContain("button.isl-bcard.uxr-bcard${c.secret ? '.is-secret' : ''}${poor ? '.is-poor' : ''}${off ? '.is-off' : ''}${c.guide ? '.is-guide.ux-front' : ''}");
     expect(B).toContain("el('div.isl-bgrid.uxr-bgrid'");
-    expect(B).toContain('press(card, () => c.pick());');
+    // 束 R（R5a）：手引きが光らせている札は今と同じ 1 回で建てる。ほかの札は説明の窓（「建てる」で同じ c.pick()）
+    expect(B).toContain('if (c.guide) return c.pick();');
+    expect(B).toContain('onPick: (i) => (i.drop(), c.pick())');
     // 光る枠（c-dress.ts）は、札の中の .isl-bcard.is-guide を指す（今と同じ）
     expect(GUIDE_SEL).toContain('.isl-sheet .isl-bcard.is-guide');
   });
-  it('出す中身が今の札とそろう：種類（名前・N/M・錠・開いたばかり）・建物（絵・名前・値段／建設済み／条件・種類の一言・工期と維持費・あと N G）・？の札', () => {
-    for (const x of ['c.known}/${c.total}', 'c.isNew', "c.err === 'limit'", "c.err === 'locked'", 'uxpPrice(c.costN)', 'c.note', 'c.spec', 'uxpGap(money, c.costN)', "'???'", 'c.hint', 'v.lotNote', 'v.emptyNote']) expect(B).toContain(x);
+  it('出す中身が今の札とそろう：種類（名前・N/M・錠・開いたばかり）・建物（絵・名前・値段／建設済み／条件。種類の一言・工期と維持費・あと N G は説明の窓）・？の札', () => {
+    for (const x of ['c.known}/${c.total}', 'c.isNew', "c.err === 'limit'", "c.err === 'locked'", 'uxpPrice(c.costN)', 'c.note', 'specFacts(c.spec)', "t('足りない', 'Short')", "'???'", 'c.hint', 'v.lotNote', 'v.emptyNote']) expect(B).toContain(x);
     for (const x of ["t(`工期 ${b.days} 日・維持費 ${money(b.upkeep)}/月`", 'secretHint(id)', 'lockNote(id)', "t('建設済み', 'Built')", 'kindNote(b)']) expect(MAIN).toContain(x);
   });
   it('主役：チュートリアルで押す札だけが前の層（ux-front）', () => {
@@ -164,11 +169,12 @@ describe('建築の札', () => {
 describe('ミッションの一覧', () => {
   const M = src('uix/screens/mission.ts');
   it('出す中身が今の一覧とそろう：説明・受けている依頼・届いている依頼・差出人・題・中身・進み・報酬・気をつけること・受け取った数', () => {
-    for (const x of ["t('受けている依頼'", "t('届いている依頼'", "t('いまは新しい依頼がありません。'", 'm.from', 'm.title', 'm.text', 'R.missionProgress(s, m.id)', 'R.rewardText(m)', 'm.note && !st', "t('報酬を受け取った依頼'", "t('進行中', 'In progress')"]) expect(M).toContain(x);
-    expect(M).toContain("cls: `uxr-mi-card isl-mission${st === 'done' ? ' is-done' : ''}${st === 'accepted' ? ' is-on' : ''}`");
+    // 束 R（R6a）：一覧は行（題・報酬・印）、差出人・中身・気をつけること・進みは説明の窓。受け取った数は「？」
+    for (const x of ["t('受けている依頼'", "t('届いている依頼'", "t('いまは新しい依頼がありません。'", 'm.from', 'm.title', 'm.text', 'R.missionProgress(s, m.id)', 'R.rewardText(m)', 'm.note && !st', '受け取った依頼 ${n} / ${R.MISSIONS.length}', "t('進行中', 'In progress')"]) expect(M).toContain(x);
+    expect(M).toContain("cls: `uxr-mi-card${st === 'done' ? ' is-done' : ''}${st === 'accepted' ? ' is-on' : ''}`");
   });
   it('押した先は今と同じ関数・同じお知らせ（受ける・受け取る・上限・もう達成）', () => {
-    for (const x of ['R.claim(s, m.id)', 'R.accept(s, m.id)', "e === 'full'", "ctx.sfx?.('mission')", "t('もう達成しているね！ 報酬を受け取ろう'", "t(`「${m.title}」を受けました。右上のミッションに出ます`"]) expect(M).toContain(x);
+    for (const x of ['R.claim(s, m.id)', 'R.accept(s, m.id)', "e === 'full'", "ctx.sfx?.('mission')", "t('もう達成！ 報酬を受け取ろう'", "t(`「${m.title}」を受けました`"]) expect(M).toContain(x);
   });
   it('主役のキー：受け取れる報酬 → 無ければ受けられる最初の依頼（上限のときは無し）', () => {
     expect(mainMission(['a', 'b'], ['c'], (m) => m === 'b', 3)).toBe('b');

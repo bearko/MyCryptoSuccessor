@@ -62,8 +62,8 @@ import { BOARD_ITEM_LINES, BOARD_SCENES, drawSlack } from './boardui';
 import { bulletEl } from './chartkit';
 import { lineOf, styleTags } from './voice';
 import { headOf, heroNm } from './deleg';
-import { START_IDS, askLine as plAskLine, baseFxText, canSetCorp, canSetDept, claimSlot, corpOf, deptPolicyOf, fxLine, isOpen, meetingsOn, openPolicies, openText, polFxOf, policyName, presDepts, recDept, setCorp, setDept, setPolicy, slotLocked, slotNextTier, slotPending, slotsOf } from './policy';
-const PL = { START_IDS, askLine: plAskLine, baseFxText, canSetCorp, canSetDept, claimSlot, corpOf, deptPolicyOf, fxLine, isOpen, meetingsOn, openPolicies, openText, polFxOf, policyName, presDepts, recDept, setCorp, setDept, setPolicy, slotLocked, slotNextTier, slotPending, slotsOf };
+import { START_IDS, askLine as plAskLine, baseFxText, canSetCorp, canSetDept, claimSlot, corpOf, deptPolicyOf, fxLine, fxName, fxVal, isOpen, meetingsOn, openPolicies, openText, polFxOf, policyName, presDepts, recDept, setCorp, setDept, setPolicy, slotLocked, slotNextTier, slotPending, slotsOf } from './policy';
+const PL = { START_IDS, askLine: plAskLine, baseFxText, canSetCorp, canSetDept, claimSlot, corpOf, deptPolicyOf, fxLine, fxName, fxVal, isOpen, meetingsOn, openPolicies, openText, polFxOf, policyName, presDepts, recDept, setCorp, setDept, setPolicy, slotLocked, slotNextTier, slotPending, slotsOf };
 import { POLICIES, POLICY_OF } from './data';
 import { sideText } from './policycards';
 import { openCorpPick, openDeptPick, openPolicyView, policyCard, powerLines } from './policyui';
@@ -282,7 +282,7 @@ export function inboxView(ctx: Ctx) {
     .map((x) => {
       const role = roleOfCard(s, x);
       const loss = (x.iss && x.issues?.find((y) => y.key === x.iss!.key)?.loss) || '';
-      return { id: x.id, hero: x.hero, color: role.color, roleIcon: role.icon, title: `${role.text}${x.hero != null ? t(`・${heroName(x.hero)}`, ` · ${heroName(x.hero)}`) : ''}`, say: sayOf(s, x), iss: x.iss ? { icon: ISSUE_ICON[x.iss.key], text: loss ? t(`${issueTag(x.iss)}・${loss}`, `${issueTag(x.iss)} · ${loss}`) : issueTag(x.iss) } : null, held: !!x.held, open: () => showCard(ctx, x, hooks) };
+      return { id: x.id, hero: x.hero, color: role.color, roleIcon: role.icon, title: `${role.text}${x.hero != null ? t(`・${heroName(x.hero)}`, ` · ${heroName(x.hero)}`) : ''}`, say: sayOf(s, x), tag: x.iss ? issueTag(x.iss) : null, iss: x.iss ? { icon: ISSUE_ICON[x.iss.key], text: loss ? t(`${issueTag(x.iss)}・${loss}`, `${issueTag(x.iss)} · ${loss}`) : issueTag(x.iss) } : null, held: !!x.held, open: () => showCard(ctx, x, hooks) };
     });
   const trusted = (s.cards?.trust ?? []).map((key) => ({
     key,

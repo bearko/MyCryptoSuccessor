@@ -119,12 +119,14 @@ describe('段 UI7a：チームリーダーを選ぶ', () => {
 });
 
 describe('段 UI7a：説明の文は役ごと', () => {
-  it('部長は「持ち場の仕事はそのまま」、リーダーは「その仕事から外れて」', () => {
+  it('部長は「持ち場の仕事とは兼ねられ」、リーダーは「その仕事から外れる」（束 R・R4：注記は 2 文まで）', () => {
     const head = pickNote('marketing', { kind: 'head', dept: 'marketing' });
     const lead = pickNote('logistics', { kind: 'leader', duty: 'craft' });
-    expect(head).toContain('そのまま');
-    expect(head).not.toContain('外れます');
-    expect(lead).toContain('外れて');
+    expect(head).toContain('持ち場の仕事とは兼ねられ');
+    expect(head).not.toContain('外れ');
+    expect(lead).toContain('その仕事から外れる');
     expect(head).not.toBe(lead);
+    // 注記は 2 文まで（。で数える）
+    for (const x of [head, lead]) expect(x.split('。').filter(Boolean).length, x).toBeLessThanOrEqual(2);
   });
 });

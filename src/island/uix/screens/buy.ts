@@ -14,6 +14,7 @@ import { B } from './b-deps';
 import { bDim, bInk } from './b-icons';
 import { bEmpty, bHead, block, dim, done, facePic, heroSlot, key, matPic, num, payFx, put, root, sigOf, skuPic, stampLater, state, type Block, whyLine } from './b-kit';
 import './buy.css';
+import { uxHelp } from '../win';
 import { tradeCmpUx } from './tariff';
 import type { Mat } from '../../p1/data';
 import type { Order, P1State } from '../../p1/model';
@@ -144,7 +145,7 @@ function build(ctx: Ctx) {
     stamps.set(m, stamp);
     const mine = (st.orders ?? []).filter((o) => o.m === m);
     if (mine.length) stamp.show();
-    host.append(el('div.uxb-pend', stamp.el, mine.length ? el('span.uxb-pend-n', num(mine.reduce((a, o) => a + o.qty, 0)), t(' 個が届きます', ' on the way')) : null), ...mine.map((o) => etaRow(st, o)));
+    host.append(el('div.uxb-pend', stamp.el, mine.length ? el('span.uxb-pend-n', num(mine.reduce((a, o) => a + o.qty, 0)), t(' 個', ' on the way')) : null), ...mine.map((o) => etaRow(st, o)));
   }
 
   // ---- チュートリアルの「素材」の段：作るのに使う素材を、手で 1 ロット買う所だけ
@@ -195,11 +196,10 @@ function build(ctx: Ctx) {
       },
       (host) => {
         const st = s();
-        const wh = B.myWarehouses(st).length;
         const full = B.poolFree(st) <= 0;
         host.append(
           gauge(t('今月の調達', 'Bought'), 'b.buy.bought', st.proc.bought, B.procCap(st), { unit: t('個', ''), ico: 'box', full: B.procLeft(st) <= 0 }),
-          gauge(t('置き場所', 'Storage'), 'b.buy.pool', B.poolUsed(st), B.poolCap(st), { unit: t('個', ''), ico: 'shelf', full, note: wh ? t(`工房の物置＋倉庫 ${wh}`, `workshop + ${wh} warehouse(s)`) : full ? t('いっぱいです。「建築」で倉庫を', 'Full: build a warehouse') : t('工房の物置', 'workshop') }),
+          gauge(t('置き場所', 'Storage'), 'b.buy.pool', B.poolUsed(st), B.poolCap(st), { unit: t('個', ''), ico: 'shelf', full, note: full ? t('いっぱい。倉庫を建てる', 'Full: build a warehouse') : undefined }),
         );
       },
     );
@@ -251,8 +251,8 @@ function build(ctx: Ctx) {
         el(
           'div.uxb-mat-head',
           matPic(m, 32),
-          el('span.uxb-mat-title', el('b.uxb-mat-name', B.MATS[m].name), el('span.uxb-mat-tags', B.isCheap(st, m) ? uxTape(t('特産 −20%', 'Local −20%'), 'good') : null, sel?.from === 'item' ? uxTape(t('エクステから', 'From extensions'), 'amber') : null)),
-          el('span.uxb-mat-stock', el('span.uxb-mat-stock-k', t('在庫', 'Stock')), stock.el, el('span', t('個', ''))),
+          el('span.uxb-mat-title', el('b.uxb-mat-name', B.MATS[m].name), el('span.uxb-mat-tags', B.isCheap(st, m) ? uxTape(t('特産 −20%', 'Local −20%'), 'good') : null)),
+          el('span.uxb-mat-stock', el('span.uxb-mat-stock-k', t('在庫', 'Stock')), stock.el),
         ),
         sm.el,
         el('div.uxb-mat-price', uxpPrice(unit), el('span.uxb-mat-per', t('／個', ' each')), ev ? el('span.uxb-mat-ev', bDim(ev.startsWith(t('値上', 'price up')) ? 'up' : 'down'), ev) : null, route ? el('span.uxb-mat-lead', bDim('hour'), t(`納期 ${B.leadDays(st)} 日`, `${B.leadDays(st)} days`)) : null),
@@ -276,13 +276,12 @@ function build(ctx: Ctx) {
         };
         const step = (d: number) => uxKey(num(d > 0 ? `+${d}` : `−${-d}`), () => set(n + d), { cls: 'uxb-step', attrs: { 'aria-label': t(`月の量を ${d > 0 ? '+' : '−'}${Math.abs(d)}`, `Monthly amount ${d > 0 ? '+' : '−'}${Math.abs(d)}`), 'data-ux-quiet': '' } });
         const odo = rollNumber(`b.qty.${m}`, n, { digits: Math.max(3, String(n).length), dur: 200 });
-        const ref = [last == null ? t('先月の消費：記録なし', 'Last month: no record') : t(`先月の消費 ${last} 個`, `Used last month: ${last}`)];
-        if (u != null && u < 0.995) ref.push(t(`稼働率 100% なら ${full} 個`, `${full} at 100% utilization`));
-        else if (last == null) ref.push(t(`工房が 100% 動けば ${full} 個`, `${full} if the workshop runs 100%`));
+        const ref = last == null ? [] : [t(`先月 ${last} 個`, `Used last month: ${last}`)];
+        if ((u != null && u < 0.995) || last == null) ref.push(t(`100% なら ${full} 個`, `${full} at 100% utilization`));
         host.append(
           el(
             'div.uxb-qty',
-            el('div.uxb-qty-k', uxTape(t('月の量', 'Per month'), 'dark'), el('span.uxb-qty-how', q && !q.auto ? t('手で決めた量', 'Set by you') : (st.matUsedLast?.[m] ?? 0) > 0 ? t('先月と同じ（自動）', 'Same as last month (auto)') : t('いつもの体制の見込み（自動）', 'Usual pace estimate (auto)'))),
+            el('div.uxb-qty-k', uxTape(t('月の量', 'Per month'), 'dark'), el('span.uxb-qty-how', q && !q.auto ? t('手動', 'Set by you') : t('自動', 'Auto'))),
             el('div.uxb-qty-meter', qm.el, marks),
             el('div.uxb-qty-legend', last != null ? el('span', el('i.uxb-qty-mark.is-last'), t('先月', 'Last month')) : null, el('span', el('i.uxb-qty-mark.is-full'), t('100% 稼働', 'At 100%'))),
             el('div.uxb-qty-row', step(-10), step(-1), el('span.uxb-qty-n', odo.el, el('span', t('個／月', '/mo'))), step(1), step(10)),
@@ -306,10 +305,10 @@ function build(ctx: Ctx) {
         const cap5 = cap ? null : orderWhy(hv, 5 * B.LOT, unit);
         put(
           host,
-          el('div.uxb-spot', el('span.uxb-spot-k', bDim('cart'), t(`いま注文する（1 ロット ${B.LOT} 個）`, `Order now (${B.LOT} per lot)`)), el('div.uxb-spot-keys', keys)),
+          el('div.uxb-spot', el('span.uxb-spot-k', bDim('cart'), t(`いま注文（1 ロット ${B.LOT} 個）`, `Order now (${B.LOT} per lot)`)), el('div.uxb-spot-keys', keys)),
           gap.el,
-          cap === 'cap' ? whyLine(t('今月の調達の枠を使い切りました。来月になると、また買えます。', 'This month’s buying quota is used up. It resets next month.'), 'hour') : cap === 'storage' ? whyLine(t('置き場所がいっぱいです。倉庫を建てると、もっと置けます。', 'Storage is full. A warehouse gives you more room.'), 'shelf') : null,
-          cap5 === 'cap' ? dim(bDim('hour'), t(`5 ロットは、今月の調達の枠（あと ${hv.left} 個）を超えます。`, `5 lots go over this month’s quota (${hv.left} left).`)) : cap5 === 'storage' ? dim(bDim('shelf'), t(`5 ロットは、置き場所（あと ${hv.free} 個ぶん）に入りきりません。`, `5 lots don’t fit in storage (room for ${hv.free}).`)) : null,
+          cap === 'cap' ? whyLine(t('今月の枠を使い切りました（来月また買えます）', 'This month’s buying quota is used up. It resets next month.'), 'hour') : cap === 'storage' ? whyLine(t('置き場所がいっぱいです', 'Storage is full. A warehouse gives you more room.'), 'shelf') : null,
+          cap5 === 'cap' ? dim(bDim('hour'), t(`5 ロットは今月の枠をこえます（あと ${hv.left} 個）`, `5 lots go over this month’s quota (${hv.left} left).`)) : cap5 === 'storage' ? dim(bDim('shelf'), t(`5 ロットは置き場所に入りません（あと ${hv.free} 個）`, `5 lots don’t fit in storage (room for ${hv.free}).`)) : null,
         );
         pending(st, m, host);
         if (sel?.from !== 'item')
@@ -325,7 +324,6 @@ function build(ctx: Ctx) {
                 },
                 { kind: sel ? 'weak' : '', ico: sel ? null : 'check', attrs: { 'data-ux-quiet': '' } },
               ),
-              el('span.uxb-dim', sel ? t('調達係が、毎日すこしずつ買い付けます', 'The buyer tops it up every day') : t('追加すると、調達係が自動で買い付けます', 'Add it and the buyer tops it up')),
             ),
           );
       } else {
@@ -339,7 +337,7 @@ function build(ctx: Ctx) {
           host.append(
             el(
               'div.uxb-mat-foot',
-              el('span.uxb-dim', bDim('compass'), t(`ルートがまだありません（開拓 ${Math.round(need)} 日〜）`, `No route yet (scouting from ${Math.round(need)} days)`)),
+              el('span.uxb-dim', bDim('compass'), t(`ルートなし（開拓 ${Math.round(need)} 日〜）`, `No route yet (scouting from ${Math.round(need)} days)`)),
               key(t('ヒーローを開拓に出す', 'Send a scout'), () =>
                 B.pickHero(ctx.root, st, {
                   title: t(`${B.MATS[m].name}のルートを開拓する`, `Scout a ${B.MATS[m].name} route`),
@@ -432,7 +430,7 @@ function build(ctx: Ctx) {
       const sig = order.join(',');
       if (sig !== orderSig) {
         orderSig = sig;
-        matHost.replaceChildren(bHead(t('素材ごとの在庫と月の量', 'Stock and monthly amount'), { ico: 'list' }), ...order.map((m) => matBlocks.get(m)!.el));
+        matHost.replaceChildren(bHead(t('素材', 'Stock and monthly amount'), { ico: 'list' }), ...order.map((m) => matBlocks.get(m)!.el));
       }
       for (const m of order) matBlocks.get(m)!.sync();
     };
@@ -445,7 +443,7 @@ function build(ctx: Ctx) {
         const st = s();
         host.append(bHead(t('注文中', 'On order'), { ico: 'truck', right: st.orders?.length ? num(String(st.orders.length), 'uxb-count') : null }));
         if (!st.orders?.length) {
-          host.append(bEmpty(t('いま注文している素材はありません', 'No orders right now'), { ico: 'truck', sub: t('注文すると、納期に問屋の人が工房まで運んできます（工房に入ったら在庫になります）。', 'Ordered materials are carried to the workshop by the wholesaler’s staff on the due day.'), key: key(t('素材を見る', 'See materials'), () => tabs?.set('mats')) }));
+          host.append(bEmpty(t('注文はありません', 'No orders right now'), { ico: 'truck', sub: t('注文すると、納期に工房まで届きます。', 'Ordered materials are carried to the workshop on the due day.'), key: key(t('素材を見る', 'See materials'), () => tabs?.set('mats')) }));
           return;
         }
         for (const o of st.orders) {
@@ -467,7 +465,13 @@ function build(ctx: Ctx) {
         const st = s();
         const buyer = st.staff.find((x) => x.task === 'buy');
         host.append(
-          bHead(t('自動の買い付け', 'Automatic buying'), { ico: 'people' }),
+          bHead(t('自動の買い付け', 'Automatic buying'), {
+            ico: 'people',
+            right: uxHelp(t('自動の買い付け', 'Automatic buying'), [
+              t('調達係が問屋まで歩き、月の量をもとに次の便までのぶんを買います。', 'The buyer walks to the wholesaler and buys enough until the next delivery, based on the monthly amounts.'),
+              t('適性が高いほど速く歩き、ランクも早く上がります。', 'Higher aptitude walks faster and raises the rank faster.'),
+            ]),
+          }),
           heroSlot(st, {
             label: t('調達係', 'Buyer'),
             task: 'buy',
@@ -489,29 +493,36 @@ function build(ctx: Ctx) {
               }),
           }),
           !buyer
-            ? whyLine(t('調達係がいないので、自動では買いません。素材のタブの「月の量」は、調達係を決めると毎日少しずつ買い付けます。', 'No buyer: nothing is bought automatically. Assign one to buy the monthly amounts a little every day.'), 'person')
+            ? whyLine(t('調達係がいないので、自動では買いません', 'No buyer: nothing is bought automatically. Assign one to buy the monthly amounts a little every day.'), 'person')
             : buyer.resting
-              ? whyLine(t('調達係が休憩中なので、いまは買い付けが止まっています。', 'The buyer is resting; buying is paused.'), 'cup')
-              : dim(t('調達係が工房から卸問屋まで歩いて行き、「月の量」をもとに、次の買い付けが届くまでもつぶんを買って帰ります（休む前には休むあいだのぶんも。月の上限・資金・置き場所の中で）。適性が高いほど速く歩き、ランクも早く上がります。', 'The buyer walks from the workshop to the wholesaler and, based on the monthly amounts, brings back enough to last until the next delivery (plus the rest days before resting; within the limit, funds and storage). Higher aptitude walks faster and raises the rank faster.')),
+              ? whyLine(t('調達係が休憩中で、買い付けが止まっています', 'The buyer is resting; buying is paused.'), 'cup')
+              : '',
         );
         const u = B.utilRate(st.utilLast);
-        host.append(uxpRow(t('先月の工房の稼働率', 'Workshop utilization last month'), u == null ? t('まだ記録がありません', 'no record yet') : `${Math.round(u * 100)}%`, { ico: 'gear', tone: u == null ? 'dim' : '' }));
+        host.append(uxpRow(t('先月の稼働率', 'Workshop utilization last month'), u == null ? t('記録なし', 'no record yet') : `${Math.round(u * 100)}%`, { ico: 'gear', tone: u == null ? 'dim' : '' }));
         // 調達ランク
         const need = B.procNeed(st.proc.lv);
         const maxed = st.proc.lv >= B.PROC.maxLv;
         const bonus = Math.round(B.procBonus(st) * 100);
         const rm = uxMeter(maxed ? 1 : st.proc.exp / need);
         host.append(
-          bHead(t('調達ランク', 'Buying rank'), { ico: 'star', right: el('span.uxb-lv', 'Lv.', num(st.proc.lv)) }),
+          bHead(t('調達ランク', 'Buying rank'), {
+            ico: 'star',
+            right: [
+              el('span.uxb-lv', 'Lv.', num(st.proc.lv)),
+              uxHelp(t('調達ランク', 'Buying rank'), [
+                t('買った数と買い付けの回数で上がります。', 'Raised by units and purchases.'),
+                bonus ? t(`上がると月の枠が増えます（スキルで +${bonus}%）。`, `The monthly quota grows with rank (skills +${bonus}%).`) : t('上がると月の枠が増えます。スキルでも増やせます。', 'The monthly quota grows with rank and the “Bigger buying quota” skill.'),
+              ]),
+            ],
+          }),
           rm.el,
-          dim(maxed ? t('最高ランクです', 'Max rank') : t(`次のランクまで ${Math.ceil(need - st.proc.exp)}（買った数と買い付けの回数で上がります）`, `${Math.ceil(need - st.proc.exp)} to the next rank (raised by units and purchases)`)),
-          dim(bonus ? t(`今月の調達の枠（月に買える素材の数）は、ランクが上がると増えます（スキルで +${bonus}%）。`, `The monthly quota grows with rank (skills +${bonus}%).`) : t('今月の調達の枠（月に買える素材の数）は、ランクが上がると増えます。スキル「調達枠の拡大」でも増やせます。', 'The monthly quota grows with rank and the “Bigger buying quota” skill.')),
+          dim(maxed ? t('最高ランクです', 'Max rank') : t(`次のランクまで ${Math.ceil(need - st.proc.exp)}`, `${Math.ceil(need - st.proc.exp)} to the next rank (raised by units and purchases)`)),
         );
         // 作りたいエクステ
         const items = B.procItems(st);
         host.append(
-          bHead(t('作りたいエクステ', 'Extensions to make'), { ico: 'hammer' }),
-          dim(t('選ぶと、必要な素材が「素材」のタブで自動で選ばれます（最初は作業台で作っているもの）。', 'Their materials are selected on the Materials tab automatically (defaults to what the benches make).')),
+          bHead(t('作りたいエクステ', 'Extensions to make'), { ico: 'hammer', right: uxHelp(t('作りたいエクステ', 'Extensions to make'), [t('選ぶと、要る素材が「素材」のタブで選ばれます。', 'Their materials are selected on the Materials tab automatically.'), t('はじめは作業台で作っている物です。', 'Defaults to what the benches make.')]) }),
           el(
             'div.uxb-picks',
             B.craftable(st).map((x) => {

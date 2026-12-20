@@ -14,6 +14,7 @@ import { Odo, meterStep, shake, uxFader, uxKey, uxLamp, uxMeter, uxTape, uxToggl
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
 import { sIcon } from './s-icons';
+import { uxHelp, uxInfo, openInfo } from '../win';
 import { safe } from './s-press';
 import type { WsOpt } from './s-slots';
 import './workshop.css';
@@ -137,7 +138,8 @@ function benchView(ctx: Ctx, done: () => void): BenchView {
   const lamp = uxLamp('good');
   const status = el('span.uxs-bench-st');
   const plan = el('span.uxs-bench-plan.ux-t-dim');
-  const info = el('div.uxs-bench-info', el('div.uxs-bench-name', no, name, fresh), who, meter.el, el('div.uxs-bench-foot', lamp, status), plan);
+  // 束 R（R3）：名前・職人・様子の所を押すと、説明の窓（素材 → 商品・並ぶお店・主力にする・作り方）
+  const info = el('div.uxs-bench-info', { role: 'button', tabindex: 0, 'aria-haspopup': 'dialog' }, el('div.uxs-bench-name', no, name, fresh), who, meter.el, el('div.uxs-bench-foot', lamp, status), plan);
   // ---- 入れ替えのキー（チュートリアルの強調 is-hot はここに付く。今の目印 isl-slot・isl-ext-slot も同じ意味で付ける）
   const whoKey = uxKey(t('職人をかえる', 'Change crafter'), safe(() => pickWho()), { ico: null, cls: 'uxs-slot uxs-slot--who isl-slot' });
   const itemKey = uxKey(t('作る物をかえる', 'Change item'), safe(() => pickItem()), { ico: null, cls: 'uxs-slot uxs-slot--item isl-slot isl-ext-slot' });
@@ -147,7 +149,47 @@ function benchView(ctx: Ctx, done: () => void): BenchView {
   const note = el('div.uxs-make-note');
   const why = el('p.uxs-why', { role: 'status' });
   const ctl = el('div.uxs-ctl');
-  const row = el('div.uxs-bench', el('div.uxs-bench-top', left, info), keys, bom, note, why, ctl);
+  // 束 R（R3）：札に出すのは 絵・作る物・職人・様子・入れ替えのキー・止まっている理由・自動製造のスイッチ。
+  // 素材 → 商品（bom）とお店に並ぶ一言（note）は、説明の窓へ（札には入れない）
+  // 作る数・自動製造（ctl）も、説明の窓の中で操る（札には出さない。窓を閉じたら外す）
+  const row = el('div.uxs-bench', el('div.uxs-bench-top', left, info), keys, why);
+  let ctlText = '';
+  let mainKey: (() => void) | null = null;
+  function openBenchInfo() {
+    const st = s();
+    const sl = st.slots[k];
+    if (!sl?.sku) return pickItem();
+    const ic = D.skuIcon(sl.sku, 64);
+    ic.classList.add('ux-ext');
+    const recipe = Object.entries(D.recipeOf(sl.sku)) as [Mat, number][];
+    const facts: [string, string][] = recipe.slice(0, 3).map(([m, q]) => [D.MATS[m].name, t(`×${q}（あと ${st.mats[m] ?? 0}）`, `×${q} (${st.mats[m] ?? 0} left)`)]);
+    facts.push([t('できる数', 'Makes'), t(`×${D.batchOf(sl.sku, st)}`, `×${D.batchOf(sl.sku, st)}`)]);
+    const shops = D.shelvesAuto(st) ? D.myShops(st) : [];
+    if (shops.length) facts.push([t('並ぶ店', 'Sold at'), [...new Set(shops.map((b) => D.DEF[b.id]?.name ?? ''))].join(t('・', ', '))]);
+    const fn = mainKey;
+    uxInfo({
+      ico: ic,
+      title: D.skuName(sl.sku),
+      lines: ctlText ? [ctlText] : [],
+      facts,
+      main: fn ? { label: t('主力にする', 'Make it main'), onPick: (w) => (fn(), w.close()) } : undefined,
+      side: { label: t('作る物をかえる', 'Change item'), onPick: (w) => (w.drop(), pickItem()) },
+      from: info,
+      onClose: () => ctl.remove(),
+    }).body.append(ctl);
+  }
+  info.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (openInfo()?.from === info) return openInfo()?.close();
+    uxSfx('press');
+    openBenchInfo();
+  });
+  info.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openBenchInfo();
+    }
+  });
 
   function pickWho() {
     const st = s();
@@ -231,13 +273,19 @@ function benchView(ctx: Ctx, done: () => void): BenchView {
         done();
       },
     });
+    // 束 R（R3）：札には、気づいてほしいとき（次の切り替え・素材が足りない）だけ 1 行。作り方の説明は説明の窓へ
     const text = pend
-      ? t(`次は「${D.skuName(pend)}」：いまのロットが終わったら切り替わります。`, `Next: ${D.skuName(pend)} — switches after the current lot.`)
+      ? t(`次は「${D.skuName(pend)}」に切り替わります`, `Next: ${D.skuName(pend)} — switches after the current lot.`)
       : sl.repeat
-      ? t('素材があるかぎり作り続けます。', 'Keeps making while materials last.')
+      ? ''
       : max === 0
-        ? t('素材が足りないので、いまは作れません。', 'Not enough materials right now.')
-        : t(`手持ちの素材で最大 ${max} 個（1 ロット ${batch} 個ずつ）。${sl.running ? 'いま作っている 1 ロットのあとに、この数だけ作ります。' : ''}`, `Up to ${max} from stock (${batch} per lot).${sl.running ? ' Counted after the current lot.' : ''}`);
+        ? t('素材が足りません', 'Not enough materials right now.')
+        : '';
+    ctlText = pend || max === 0
+      ? ''
+      : sl.repeat
+        ? t('素材があるかぎり作り続けます。', 'Keeps making while materials last.')
+        : t(`手持ちの素材で最大 ${max} 個つくれます。`, `Up to ${max} from stock (${batch} per lot).`);
     // 今の目印（チュートリアルの会話が、枠で囲んで見せる所）：isl-plan-auto
     const rows: HTMLElement[] = [el('div.uxs-ctl-row.isl-plan-auto', uxTape(t('自動製造', 'Auto')), auto.el)];
     ctlRef = { fader: null, qty: null };
@@ -274,7 +322,8 @@ function benchView(ctx: Ctx, done: () => void): BenchView {
         rows.push(el('div.uxs-ctl-row', uxTape(t('作る数', 'Make')), fader.el), el('div.uxs-ctl-row.uxs-ctl-row--qty', minus, el('span.uxs-ctl-val', qty.el, t('個', 'pcs')), plus));
       } else rows.push(el('div.uxs-ctl-row', uxTape(t('作る数', 'Make')), el('span.uxs-ctl-val', qty.el, t('個', 'pcs'))));
     }
-    ctl.replaceChildren(...rows, el('p.uxs-ctl-note.ux-t-dim', text));
+    if (text) rows.push(el('p.uxs-ctl-note.ux-t-dim', text));
+    ctl.replaceChildren(...rows);
   }
 
   return {
@@ -305,7 +354,7 @@ function benchView(ctx: Ctx, done: () => void): BenchView {
         }
         hopY = NaN;
       }
-      setText(who, hero ? D.heroName(hero.hero) : t('職人がいません', 'No crafter yet'));
+      setText(who, hero ? D.heroName(hero.hero) : '');
       stat.hidden = !hero;
       stamina.el.hidden = !hero;
       if (hero) {
@@ -329,7 +378,7 @@ function benchView(ctx: Ctx, done: () => void): BenchView {
           itemBox.replaceChildren(ic);
         } else itemBox.replaceChildren(el('span.uxs-bench-none', sIcon('plus', { color: '#4a5486', scale: 3 })));
       }
-      setText(name, sl.sku ? D.skuName(sl.sku) : t('作る物を選びましょう', 'Choose what to make'));
+      setText(name, sl.sku ? D.skuName(sl.sku) : t('未定', 'Not set'));
       name.classList.toggle('ux-t-dim', !sl.sku);
       fresh.hidden = !row.classList.contains('is-new');
       // ---- 進みと様子（色だけに頼らない：ランプ・言葉）
@@ -340,14 +389,15 @@ function benchView(ctx: Ctx, done: () => void): BenchView {
       row.classList.toggle('is-stop', state === 'stop' || state === 'empty');
       lamp.className = `ux-lamp ${state === 'run' ? 'ux-lamp--good is-on' : state === 'stop' || state === 'empty' ? 'ux-lamp--bad is-on is-blink' : 'is-on'}`;
       const words: Record<BenchState, string> = {
-        run: t(`製造中・あと約 ${pr?.left ?? 0} 日`, `Crafting · ~${pr?.left ?? 0}d left`),
+        run: t(`製造中 あと ${pr?.left ?? 0} 日`, `Crafting · ~${pr?.left ?? 0}d left`),
         rest: t('休憩中', 'Resting'),
-        stop: t('止まっています', 'Stopped'),
-        empty: t('職人を待っています', 'Waiting for a crafter'),
+        stop: t('停止', 'Stopped'),
+        empty: t('職人なし', 'No crafter'),
         idle: t('待機中', 'Idle'),
       };
       setText(status, words[state]);
-      setText(plan, planText(st, sl, k));
+      setText(plan, sl.repeat ? '' : planText(st, sl, k));
+      plan.hidden = sl.repeat;
       // ---- 入れ替えのキー
       keyText(whoKey, sl.worker == null ? t('職人を置く', 'Assign crafter') : t('職人をかえる', 'Change crafter'));
       keyText(itemKey, sl.sku ? t('作る物をかえる', 'Change item') : t('作る物を選ぶ', 'Choose item'));
@@ -379,6 +429,18 @@ function benchView(ctx: Ctx, done: () => void): BenchView {
       const shops = sl.sku && D.shelvesAuto(st) ? D.myShops(st) : [];
       const not = shops.filter((b) => st.shops[b.uid]?.shelves[0] !== sl.sku);
       const nsig = shops.length ? `${sl.sku}|${shops.map((b) => b.uid).join(',')}|${not.length}` : '';
+      mainKey =
+        shops.length && sl.sku && not.length
+          ? () => {
+              const x = sl.sku!;
+              const cur = s();
+              const todo = D.myShops(cur).filter((b) => cur.shops[b.uid]?.shelves[0] !== x);
+              D.applyPlan(cur, D.manualPlan(todo.map((b) => ({ k: 'main' as const, uid: b.uid, x }))));
+              uxSfx('confirm');
+              ctx.toast(t(`${D.skuName(x)}を ${todo.length} 軒の主力にしました`, `${D.skuName(x)} is now the main item at ${todo.length} shop(s)`));
+              done();
+            }
+          : null;
       if (nsig !== noteSig) {
         noteSig = nsig;
         note.hidden = !shops.length;
@@ -689,10 +751,9 @@ function build(ctx: Ctx, body: HTMLElement) {
   const chips = el('div.uxs-chips');
   const store = el(
     'div.uxs-store',
-    el('div.uxs-store-head', uxTape(t('物置', 'Stockroom'), 'dark'), poolMeter.el, poolTxt),
-    el('div.uxs-store-k.ux-t-dim', t('工房の倉庫（運ぶ前の商品）', 'Workshop storage (goods to haul)')),
+    // 束 R（R3）：物置の説明（運ぶ前の商品・物流の担当が運ぶ）は「？」の窓へ
+    el('div.uxs-store-head', uxTape(t('物置', 'Stockroom'), 'dark'), poolMeter.el, poolTxt, uxHelp(t('物置', 'Stockroom'), [t('運ぶ前の商品の置き場。', 'Workshop storage (goods to haul).'), t('できた商品は、物流の担当がお店へ運びます。', 'Haulers carry finished goods to your shops.')])),
     chips,
-    el('p.ux-t-dim', t('できた商品は、物流の担当がお店へ運びます。', 'Haulers carry finished goods to your shops.')),
   );
   // ---- 工房の絵（今の画面と同じ絵：工房の中・炉の火のゆらぎ・魔法の釜を持っていれば釜）。細い帯にして、作業台を上に見せる
   const scene = el('div.uxs-scene', { 'aria-hidden': 'true' });
@@ -707,7 +768,7 @@ function build(ctx: Ctx, body: HTMLElement) {
   const paneCmp = el(
     'div.ux-pane.uxs-pane',
     { hidden: true },
-    el('p.ux-t-dim', t('素材 → 商品のつながりと、今の素材で何ロット作れるか、1 日あたりの粗利。押すと作業台 1 で作ります。', 'Materials → product, lots your stock makes and gross profit per day. Tap to make it on bench 1.')),
+    el('div.uxs-cmp-help', uxHelp(t('見くらべ', 'Compare'), [t('素材と商品のつながり、作れるロット数、1 日の粗利。', 'Materials → product, lots your stock makes and gross profit per day.'), t('押すと作業台 1 で作ります。', 'Tap to make it on bench 1.')])),
     cmpGrid,
   );
 
@@ -721,7 +782,7 @@ function build(ctx: Ctx, body: HTMLElement) {
     { hidden: true },
     fac.el,
     invBox,
-    el('p.ux-pane-note.ux-t-dim', t('作業台・荷車・トラック・物置など。建物ごと（セクタごと）の設備なので、新しいセクタでは入れ直します。', 'Workbenches, carts, truck, stockroom and more. Equipment belongs to each building, so new sectors start fresh.')),
+    el('div.uxs-cmp-help', uxHelp(t('設備投資', 'Equipment'), [t('設備は建物ごとの物。', 'Equipment belongs to each building.'), t('新しいセクタでは入れ直します。', 'New sectors start fresh.')])),
   );
 
   // ---- タブ：表示板が横へ「カタカタ」と送られる（520ms・8 段）

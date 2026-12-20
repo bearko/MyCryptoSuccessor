@@ -87,7 +87,7 @@ export const TALK_DEFS: Partial<Record<DeptId, TalkDef>> = {
 export function topicsOf(s: P1State, d: DeptId, mode: TalkMode = talkMode(s, d) ?? 'mine'): Topic[] {
   const n = checkItems(s, d).length;
   const check: Topic[] = n ? [{ id: 'check', label: t(`今月の確認事項（${n}）`, `To confirm (${n})`), n }] : [];
-  if (mode === 'mine') return [{ id: 'pick', label: t('任せる人を選ぶ', 'Pick someone to run it') }, ...check, { id: 'self', label: t('自分で決める（詳しい画面）', 'I’ll do it myself (details)') }];
+  if (mode === 'mine') return [{ id: 'pick', label: t('任せる人を選ぶ', 'Pick someone to run it') }, ...check, { id: 'self', label: t('自分で決める', 'I’ll do it myself') }];
   const def = TALK_DEFS[d];
   return [...(def?.topics ?? []).map((x) => ({ id: x.id, label: x.label() })), ...check, { id: 'deleg', label: t('任せ方を変える', 'Change who runs it') }];
 }

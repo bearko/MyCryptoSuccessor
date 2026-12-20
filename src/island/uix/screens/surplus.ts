@@ -43,20 +43,20 @@ export function openSurplusUx(ctx: Ctx, v0: SurplusView) {
     const kids: (Node | null)[] = [];
     kids.push(el('div.uxb-sp-head', { 'data-sp': 'spare' }, uxpRow(t('余っている資金', 'Spare funds'), v.spare, { ico: 'coin', tone: 'amber' })));
     // 行き先 1：研究
-    kids.push(bHead(t('① 研究への寄付', '① Donate to research'), { ico: 'star' }));
+    kids.push(bHead(t('研究への寄付', 'Donate to research'), { ico: 'star' }));
     kids.push(dim(v.rnd.note));
     kids.push(uxKey(el('b', v.rnd.label), () => run(v.donate), { cls: 'uxb-sp-key', disabled: !v.rnd.ok, attrs: { 'data-sp': 'rnd' } }));
     // 行き先 2：置いてきた町の復興
-    kids.push(bHead(t('② 置いてきた町の復興への出資', '② Fund the towns left behind'), { ico: 'pin' }));
+    kids.push(bHead(t('町の復興に出資', 'Fund a town’s recovery'), { ico: 'pin' }));
     kids.push(dim(v.townNote));
     v.towns.forEach((x, k) => kids.push(el('div.uxb-sp-town', uxpRow(x.name, x.short, { tone: 'dim' }), uxKey(el('b', x.label), () => run(() => v.fund(k)), { cls: 'uxb-sp-key', disabled: !x.ok, attrs: { 'data-sp': 'town' } }))));
     // 行き先 3：大きな建物
-    kids.push(bHead(t('③ 町を変える大きな建物', '③ A building that changes the town'), { ico: 'hammer' }));
+    kids.push(bHead(t('大きな建物', 'Large buildings'), { ico: 'hammer' }));
     kids.push(dim(v.big.note));
     kids.push(uxKey(el('b', v.big.label), () => (d.drop(), v.build()), { cls: 'uxb-sp-key', attrs: { 'data-sp': 'big' } }));
     // 毎月の割り振り
     kids.push(bHead(t('毎月の割り振り', 'Monthly split'), { ico: 'next' }));
-    kids.push(whyLine(t('月の締めで、余りのこの割合を研究と復興へ半分ずつ回します（0% なら回しません）', 'At each close, this share of the spare goes half to research, half to rebuilding (0% = off)'), 'info'));
+    kids.push(whyLine(t('月の締めで、余りのこの割合を研究と復興へ半分ずつ回す。', 'At each close, this share goes half to research, half to rebuilding.'), 'info'));
     const row = el('div.uxb-sp-pcts', { role: 'group', 'aria-label': t('毎月の割り振り', 'Monthly split') });
     for (const p of v.steps) row.append(uxKey(el('b', `${p}%`), () => run(() => v.setPct(p)), { kind: p === v.pct ? 'main' : '', cls: `uxb-sp-pct${p === v.pct ? ' is-on' : ''}`, attrs: { 'aria-pressed': String(p === v.pct), 'data-pct': String(p) } }));
     kids.push(row);

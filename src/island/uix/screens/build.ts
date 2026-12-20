@@ -7,7 +7,8 @@ import { t } from '../../../i18n';
 import type { BuildCardView, BuildCatView, BuildView } from './r-slots';
 import { el } from '../dom';
 import { press, uxKey, uxLamp } from '../parts';
-import { uxpGap, uxpPrice } from '../sparts';
+import { uxpPrice } from '../sparts';
+import { openInfo, uxInfo } from '../win';
 import { isCalm } from '../prefs';
 import { hIcon } from './h-kit';
 import { rLine } from './sector';
@@ -28,30 +29,54 @@ function catKey(c: BuildCatView): HTMLElement {
   return b;
 }
 
+/** 束 R（R5a）：工期と維持費の字（「工期 5 日・維持費 1,200 G/月」）を表の行に */
+export function specFacts(spec: string): [string, string][] {
+  return spec
+    .split(/[・·]\s*/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .map((x) => {
+      if (/^\d/.test(x)) return [t('工期', 'Build time'), x] as [string, string];
+      const i = x.search(/\s/);
+      return i > 0 ? ([x.slice(0, i), x.slice(i + 1).trim()] as [string, string]) : ([x, ''] as [string, string]);
+    });
+}
+
+/** 束 R（R5a）：建物の説明の窓（説明の 1 文・値段と工期と維持費の表・「建てる」） */
+function buildInfo(c: BuildCardView, money: number, card: HTMLElement) {
+  if (c.secret) return uxInfo({ ico: 'lock', title: '???', lines: [c.hint], from: card });
+  const facts: [string, string][] = [[t('値段', 'Cost'), c.cost], ...specFacts(c.spec)];
+  if (c.err === 'money') facts.push([t('足りない', 'Short'), t(`あと ${Math.max(0, c.costN - money).toLocaleString('en-US')} G`, `${Math.max(0, c.costN - money).toLocaleString('en-US')} G short`)]);
+  uxInfo({
+    ico: c.img ? el('span.uxr-bi-pic', c.img.cloneNode(true) as HTMLElement) : null,
+    title: c.name,
+    lines: c.note ? [c.note] : [],
+    facts,
+    // 建てられないときも押せる（今と同じ：音とお知らせで理由を伝える）
+    main: { label: t('建てる', 'Build'), ico: 'hammer', onPick: (i) => (i.drop(), c.pick()) },
+    from: card,
+  });
+}
+
 function buildCard(c: BuildCardView, money: number, i: number): HTMLElement {
   const off = !!c.err && c.err !== 'money';
   const poor = c.err === 'money';
   const card = el<HTMLButtonElement>(`button.isl-bcard.uxr-bcard${c.secret ? '.is-secret' : ''}${poor ? '.is-poor' : ''}${off ? '.is-off' : ''}${c.guide ? '.is-guide.ux-front' : ''}`, { type: 'button', 'data-build': c.id, style: `--d:${Math.min(i, 8) * 40}ms` });
   if (c.secret) {
-    card.append(el('span.uxr-bcard-pic.is-q', hIcon('lock', { ...lite, color: '#4a5486', hi: '#97a1cf', lo: '#20253d', scale: 3 })), el('span.uxr-bcard-body', el('b.uxr-bcard-name', '???'), rLine(null, c.hint, 'dim')));
+    card.append(el('span.uxr-bcard-pic.is-q', hIcon('lock', { ...lite, color: '#4a5486', hi: '#97a1cf', lo: '#20253d', scale: 3 })), el('span.uxr-bcard-body', el('b.uxr-bcard-name', '???')));
   } else {
+    // 束 R（R5a）：札は 絵・名前・値段 だけ（種類・工期・維持費・足りない額は説明の窓へ）
     const price = c.err === 'limit' ? el('span.ux-tape.ux-tape--good.uxr-bcard-done', hIcon('check', ink), el('b', c.cost)) : c.err === 'locked' ? rLine('lock', c.cost, 'dim') : uxpPrice(c.costN);
-    const gap = poor ? uxpGap(money, c.costN) : null;
-    card.append(
-      el('span.uxr-bcard-pic', c.img ?? null),
-      el(
-        'span.uxr-bcard-body',
-        el('span.uxr-bcard-top', el('b.uxr-bcard-name', c.name), c.guide ? uxLamp('', true, !isCalm()) : null),
-        el('span.uxr-bcard-cost', price),
-        c.note ? el('span.uxr-bcard-note', c.note) : null,
-        el('span.uxr-bcard-spec', hIcon('cal', { ...lite, color: '#97a1cf' }), el('span', c.spec)),
-        gap ? gap.el : null,
-      ),
-    );
-    if (gap) card.dataset.short = '1';
+    card.append(el('span.uxr-bcard-pic', c.img ?? null), el('span.uxr-bcard-body', el('span.uxr-bcard-top', el('b.uxr-bcard-name', c.name), c.guide ? uxLamp('', true, !isCalm()) : null), el('span.uxr-bcard-cost', price)));
+    if (poor) card.dataset.short = '1';
   }
-  // 押した瞬間に沈む（押した先は今と同じ：建てられなければ音とお知らせ）
-  press(card, () => c.pick());
+  // 押した瞬間に沈む。手引きが光らせている札は今と同じ 1 回で建てる。ほかは説明の窓（「建てる」で今と同じ処理）
+  press(card, () => {
+    if (c.guide) return c.pick();
+    const cur = openInfo();
+    if (cur && cur.from === card) return cur.close();
+    buildInfo(c, money, card);
+  });
   return card;
 }
 

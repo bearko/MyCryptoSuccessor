@@ -248,3 +248,43 @@ html.is-uxc .uxb-grade-step.is-on {
 html.is-uxc .uxb-grade-step.is-now {
   box-shadow: inset 0 0 0 2px var(--ux-amber);
 }
+
+/* 問い合わせ（束 R・R6a）：要点（満足度）・炎上の行・受け箱の行 */
+html.is-uxc #isl-ui .uxb-cs-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+html.is-uxc #isl-ui .uxb-cs-k {
+  color: var(--ux-k5);
+}
+html.is-uxc #isl-ui .uxb-cs-v {
+  font-size: var(--ux-n2);
+  color: var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxb-cs-v.is-good {
+  color: var(--ux-good);
+}
+html.is-uxc #isl-ui .uxb-cs-v.is-bad {
+  color: var(--ux-bad);
+}
+html.is-uxc #isl-ui .uxb-cs-top > .ux-key {
+  margin-left: auto;
+}
+html.is-uxc #isl-ui .uxb-fore-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+/* 広報の頭（束 R・R6a）：企業の格の星と名前・「？」 */
+html.is-uxc #isl-ui .uxb-grade.uxb-pr-top {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+html.is-uxc #isl-ui .uxb-pr-top > .ux-key {
+  margin-left: auto;
+}
