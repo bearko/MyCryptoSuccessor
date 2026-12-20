@@ -84,7 +84,7 @@ export function managerBoxUx(ctx: Ctx, s: P1State, id: string): HTMLElement {
         'div.uxp-stats.uxr-stats',
         uxpStat(t('先月の売上', 'Last sales'), last.rev, { key: `${k}-rev`, unit: 'G' }).el,
         uxpStat(t('利益', 'Profit'), last.profit, { key: `${k}-pro`, unit: 'G', tone: last.profit < 0 ? 'bad' : 'good', note: last.profit < 0 ? t('赤字', 'Loss') : undefined }).el,
-        uxpStat(t('このセクタへ投資', 'Reinvested'), last.invest, { key: `${k}-inv`, unit: 'G' }).el,
+        uxpStat(t('このセクターへ投資', 'Reinvested'), last.invest, { key: `${k}-inv`, unit: 'G' }).el,
         uxpStat(t('本社へ', 'To HQ'), last.toHQ, { key: `${k}-hq`, unit: 'G', tone: last.toHQ < 0 ? 'bad' : '' }).el,
       ),
     );
@@ -110,7 +110,7 @@ export function managerBoxUx(ctx: Ctx, s: P1State, id: string): HTMLElement {
       rec.invest = v;
       R.after(ctx);
     },
-    { label: t('利益のうち、このセクタへ投資する割合', 'Share of profit reinvested here'), cls: 'uxr-seg' },
+    { label: t('利益のうち、このセクターへ投資する割合', 'Share of profit reinvested here'), cls: 'uxr-seg' },
   );
   box.append(rHead(t('利益から投資する割合', 'Share reinvested'), 'coin', { kind: 'dark' }), seg.el, rLine(null, t(`投資 1 G で、月の売上が ${R.MANAGER.roi} G 伸びる。`, `Each 1 G reinvested adds ${R.MANAGER.roi} G of monthly sales.`), 'dim'));
   return box;
@@ -307,13 +307,13 @@ export function sectorHeadsUx(s: P1State): HTMLElement {
       }),
     );
   }
-  const help = uxHelp(t('セクター長（セクタを任せる）', 'Sector heads (whole sectors)'), [
+  const help = uxHelp(t('セクター長（セクターを任せる）', 'Sector heads (whole sectors)'), [
     ok.ready ? t(`新しく任命する条件：事業部長が ${ok.need} 部門以上（いま ${ok.heads}）`, `To appoint: ${ok.need}+ division heads (now ${ok.heads})`) : t(`新しく任命する条件：事業部長が ${ok.need} 部門以上（いま ${ok.heads}。準備中：いまは条件なしで任命できます）`, `To appoint: ${ok.need}+ division heads (now ${ok.heads}; coming soon — no condition for now)`),
-    t('セクター長のいるセクタは任せきり：会社に事業部長がいれば、そのセクタでも部長たちが提案を出し、セクター長が自分で承認します（1 件ごとに利益の 1 割をそのセクタへ投資）。', 'Sectors with a head run on their own: if the company has division heads, their proposals there are approved by the sector head (each puts 10% of the profit back into that sector).'),
+    t('セクター長のいるセクターは任せきり：会社に事業部長がいれば、そのセクターでも部長たちが提案を出し、セクター長が自分で承認します（1 件ごとに利益の 1 割をそのセクターへ投資）。', 'Sectors with a head run on their own: if the company has division heads, their proposals there are approved by the sector head (each puts 10% of the profit back into that sector).'),
   ]);
   sec.append(
     el('div.uxr-heads-top', el('span', t('先月の利益', 'Last profit')), help),
-    rows.length ? uxRows(rows) : uxpEmpty(t('ほかのセクタに出店して離れるときに、セクター長を選びます（ランドマップ）。', 'You pick a sector head when you leave a sector you opened in (land map).'), { ico: 'list' }),
+    rows.length ? uxRows(rows) : uxpEmpty(t('ほかのセクターに出店して離れるときに、セクター長を選びます（ランドマップ）。', 'You pick a sector head when you leave a sector you opened in (land map).'), { ico: 'list' }),
   );
   return sec;
 }

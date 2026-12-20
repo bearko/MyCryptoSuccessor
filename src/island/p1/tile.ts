@@ -53,7 +53,7 @@ function vacantPop(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks):
       [t('ほかの他社が入るまで', 'Until a rival moves in'), rh.by <= 1 ? t('次の締めで入る', 'At the next close') : rh.from <= 1 ? t(`次の締めから（${rh.by} か月までに必ず）`, `From next close (within ${rh.by} mo)`) : t(`${rh.from} か月後から（${rh.by} か月までに必ず）`, `From ${rh.from} mo (within ${rh.by} mo)`)],
     ]),
   );
-  if (surveyed(s)) body.append(h('p', 'isl-good', t(`取り分の予測：この店 ${pct(areaShares(s, [{ i: b.i, j: b.j, w: newStorePull(s) }]).extra[0])}`, `Share forecast: ${pct(areaShares(s, [{ i: b.i, j: b.j, w: newStorePull(s) }]).extra[0])} for this store`)));
+  if (surveyed(s)) body.append(h('p', 'isl-good', t(`シェアの予測：この店 ${pct(areaShares(s, [{ i: b.i, j: b.j, w: newStorePull(s) }]).extra[0])}`, `Share forecast: ${pct(areaShares(s, [{ i: b.i, j: b.j, w: newStorePull(s) }]).extra[0])} for this store`)));
   const e = vacantErr(s, b.uid);
   const row = h('div', 'isl-row isl-pop-acts');
   const go = btn(t(`出店する（${money(vacantCost(s))}）`, `Open a store (${money(vacantCost(s))})`), () => {
@@ -173,8 +173,8 @@ const DESC: Record<string, string> = {
   wholesale: t('素材の問屋。調達係が工房から歩いて買い付けに来る。', 'The wholesaler that sells materials. Your buyer walks here from the workshop.'),
   workshop: t('先代から継いだ本店。作業台で商品を作り、倉庫に置く。', 'Your head office, inherited from your predecessor. Crafters make goods here and store them.'),
   general_store: t('小さな物販店。棚は 1 つから。店員かアルバイトがいると開く。', 'A small retail shop with one shelf to start. Opens when a clerk or part-timer is there.'),
-  import: t('棚が 2 つの輸入品店。売り場が少し強い。', 'An import store with two shelves and a bit more pull.'),
-  boutique: t('棚が 2 つ。売り場がとても強い店。', 'A shop with two shelves and strong pull.'),
+  import: t('棚が 2 つの輸入品店。集客力が少し高い。', 'An import store with two shelves and a bit more pull.'),
+  boutique: t('棚が 2 つ。集客力がとても高い店。', 'A shop with two shelves and strong pull.'),
   greengrocer: t('野菜や日用品を扱う、町の古いお店。', 'An old neighborhood shop for produce and daily goods.'),
   watch: t('小物も扱う、町の老舗。', 'A long-standing shop that also sells small goods.'),
   station: t('列車が止まる駅。人の行き来がいちばん多く、近くの店はにぎわう。', 'The train station, the busiest spot in the area.'),
@@ -561,8 +561,8 @@ function chiefPop(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElement 
       'p',
       '',
       presentRes(s)
-        ? t('この町の長が住む家。「お題」の遺物を全部掘り出し、この町の荒れ地で出土品を掘り重ねたら、ここで研究成果を発表しよう。発表はこのセクタの制覇の条件のひとつ。', 'Home of the town head. Dig up every target relic and dig this town’s finds again and again, then present your findings here. Presenting is one of the conditions to conquer this sector.')
-        : t('この町の長が住む家。町の荒れ地から「お題」の遺物を全部掘り出したら、ここで研究成果を発表しよう。発表はこのセクタの制覇の条件のひとつで、Common の 2 つの町で発表すると Uncommon の調査依頼状がもらえる。', 'Home of the town head. Dig up every target relic from this town’s wastelands, then present your findings here. Presenting is one of the conditions to conquer this sector, and presenting in two Common towns earns the Uncommon survey request.'),
+        ? t('この町の長が住む家。「お題」の遺物を全部掘り出し、この町の荒れ地で出土品を掘り重ねたら、ここで研究成果を発表しよう。発表はこのセクターの制覇の条件のひとつ。', 'Home of the town head. Dig up every target relic and dig this town’s finds again and again, then present your findings here. Presenting is one of the conditions to conquer this sector.')
+        : t('この町の長が住む家。町の荒れ地から「お題」の遺物を全部掘り出したら、ここで研究成果を発表しよう。発表はこのセクターの制覇の条件のひとつで、Common の 2 つの町で発表すると Uncommon の調査依頼状がもらえる。', 'Home of the town head. Dig up every target relic from this town’s wastelands, then present your findings here. Presenting is one of the conditions to conquer this sector, and presenting in two Common towns earns the Uncommon survey request.'),
     ),
   );
   const [a, n] = topicProgress(s);
@@ -598,7 +598,7 @@ function chiefPop(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElement 
   body.append(acts);
   if (lock === 'not-yet') body.append(h('small', 'isl-warn', res ? t(`お題がそろい、この町の出土品 ${res.need} 種をこの町で ${res.dug} 個ずつ掘り出したら発表できる（お題 あと ${n - a} つ・出土品 ${res.have} / ${res.need} 種）`, `Present once all targets are found and ${res.need} of this town’s finds are dug ${res.dug}× here (targets ${n - a} to go · finds ${res.have} / ${res.need})`) : t(`お題がそろったら発表できる（あと ${n - a} つ）`, `Present once all targets are found (${n - a} to go)`)));
   else if (lock === 'research' && res) body.append(h('small', 'isl-warn', t(`🔒 出土品 ${res.need} 種を ${res.dug} 個ずつ（いま ${res.have} / ${res.need} 種）`, `🔒 Dig ${res.need} finds ${res.dug}× each (now ${res.have} / ${res.need})`)));
-  else if (lock === 'done') body.append(h('small', 'isl-dim', t('このセクタの研究成果は発表済み。', 'Findings already presented here.')));
+  else if (lock === 'done') body.append(h('small', 'isl-dim', t('このセクターの研究成果は発表済み。', 'Findings already presented here.')));
   return body;
 }
 
@@ -708,9 +708,9 @@ function dungeonPop(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElemen
 
 /** 関所：通行料を払うと開通して、次のランドセクタへ行ける */
 function gate(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElement {
-  body.append(h('p', '', t('ランドのふちの関所。通行料を払うと開通し、となりのセクタへ行ける。', 'A gate at the edge of the land. Pay the toll to open it and reach the next sector.')));
+  body.append(h('p', '', t('ランドのふちの関所。通行料を払うと開通し、となりのセクターへ行ける。', 'A gate at the edge of the land. Pay the toll to open it and reach the next sector.')));
   if (s.gateOpen) {
-    body.append(h('p', 'isl-gold', t('開通済み。先のセクタへはランドマップから。', 'Open. Reach the sectors beyond from the land map.')));
+    body.append(h('p', 'isl-gold', t('開通済み。先のセクターへはランドマップから。', 'Open. Reach the sectors beyond from the land map.')));
     const row = h('div', 'isl-row isl-pop-acts');
     row.append(btn(t('ランドマップを開く', 'Open the land map'), () => hooks.land(), 'is-on'));
     body.append(row);
@@ -909,7 +909,7 @@ function rival(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTM
   const ar = s.area?.stores.find((x) => x.uid === b.uid);
   if (ar) {
     const r = storeRisk(ar, s);
-    stat(grid, t('この店の商圏の取り分', 'This store’s share'), t(`${pct(ar.share)}（開店 ${pct(ar.share0)}）`, `${pct(ar.share)} (open ${pct(ar.share0)})`), r.below ? 'is-good' : '');
+    stat(grid, t('この店の商圏シェア', 'This store’s share'), t(`${pct(ar.share)}（開店 ${pct(ar.share0)}）`, `${pct(ar.share)} (open ${pct(ar.share0)})`), r.below ? 'is-good' : '');
     stat(grid, t('撤退の危険', 'Closing risk'), r.below ? t(`あり（あと ${Math.max(1, RARE_AREA.quitMonths - ar.weak)} か月）`, `Yes (${Math.max(1, RARE_AREA.quitMonths - ar.weak)} mo)`) : t('なし', 'None'), r.below ? 'is-good' : '');
   }
   body.append(grid);
@@ -925,7 +925,7 @@ function rival(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTM
     row.append(v);
     box.append(row);
   };
-  secret(t('① 扱っている商品と売り場の強さ', '① Products and pull'), lv >= 1, (v) => {
+  secret(t('① 扱っている商品と集客力', '① Products and pull'), lv >= 1, (v) => {
     for (const [k, w] of Object.entries(st?.sells ?? {})) {
       if (!w) continue;
       const c = h('span', 'isl-chip');

@@ -291,7 +291,7 @@ export function openDisasterUx(v: DisasterView) {
           el('h3', v.nth > 1 ? t(`第 ${v.nth} 回 復興協定書`, `Recovery Agreement No. ${v.nth}`) : t('復興協定書', 'Recovery Agreement')),
           el('p', t('ランド復興局（以下「甲」）と下記の店（以下「乙」）は、ランドの復興について次のとおり協定する。', 'The Land Recovery Office ("the Office") and the store below ("the Store") agree as follows on the recovery of the land.')),
           el('p', t(`第 1 条　乙は、復興のための徴収（${W.money(v.levy)}）に応じる。`, `Art. 1  The Store accepts the recovery levy (${W.money(v.levy)}).`)),
-          el('p', t(`第 2 条　甲は、乙に復興の支度金（${W.money(v.grant)}）を支給し、${v.to.tierName} のセクタ「${v.to.name}」への進出を認める。`, `Art. 2  The Office pays the Store a recovery grant (${W.money(v.grant)}) and permits it to expand into ${v.to.name} (${v.to.tierName}).`)),
+          el('p', t(`第 2 条　甲は、乙に復興の支度金（${W.money(v.grant)}）を支給し、${v.to.tierName} のセクター「${v.to.name}」への進出を認める。`, `Art. 2  The Office pays the Store a recovery grant (${W.money(v.grant)}) and permits it to expand into ${v.to.name} (${v.to.tierName}).`)),
           el('p', t('第 3 条　乙は、被災した町の復興に努める。', 'Art. 3  The Store shall work toward rebuilding the ruined towns.')),
           el('div.uxw-ds-line', el('span', t('乙（店の名前）', 'The Store (name)')), sig, stampAt),
         );

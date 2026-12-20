@@ -1705,8 +1705,8 @@ function core(s: P1State, c: Card, pick?: number): string {
       const wari = Math.max(1, Math.round(i.share * 10));
       const pct = Math.round(i.share * 100);
       return i.pile >= unitsX(10)
-        ? t(`[[お客さんの ${wari} 割]]しか来ず、工房に在庫が[[ ${i.pile} 個]]たまっています`, `only [[${pct}% of customers]] come in, and [[${i.pile}]] items pile up in the workshop`)
-        : t(`この売り場には[[お客さんの ${wari} 割]]しか来ていません`, `only [[${pct}% of customers]] come to our shops`);
+        ? t(`[[お客様の ${wari} 割]]しか来ず、工房に在庫が[[ ${i.pile} 個]]たまっています`, `only [[${pct}% of customers]] come in, and [[${i.pile}]] items pile up in the workshop`)
+        : t(`この売り場には[[お客様の ${wari} 割]]しか来ていません`, `only [[${pct}% of customers]] come to our shops`);
     }
     case 'craft':
       return t(`作業台が手いっぱいで、月[[ ${i.n} 個]]しか作れません`, `the benches are maxed out at [[${i.n}]] a month`);
@@ -1740,7 +1740,7 @@ function core(s: P1State, c: Card, pick?: number): string {
         case 'finds':
           return p.dig?.tablet ? t(`この荒れ地の[[ ${p.dig.tablet} 層目]]に石板が眠っています`, `a tablet lies in layer [[${p.dig.tablet}]] here`) : t(`この荒れ地に出土品が[[ ${p.dig?.finds ?? 0} 個]]ほど眠っています`, `about [[${p.dig?.finds ?? 0}]] finds sleep here`);
         case 'share':
-          return t(`ここに出せば、取り分が[[ +${p.est.toFixed(1)}%]]ほど伸びます`, `opening here grows our share by [[+${p.est.toFixed(1)}%]]`);
+          return t(`ここに出せば、シェアが[[ +${p.est.toFixed(1)}%]]ほど伸びます`, `opening here grows our share by [[+${p.est.toFixed(1)}%]]`);
         case 'legal':
           return p.act.k === 'ma' ? t('この会社は[[安く買えます]]', 'this company is [[cheap to buy]]') : t('この復刻品は[[もうすぐ真似されます]]', 'this revival is [[about to be copied]]');
       }
@@ -1970,7 +1970,7 @@ function askCore(s: P1State, c: Card, k: number): SummaryCore['ask'] | null {
       case 'finds':
         return t(`出土品[[ ${Math.round(est)} 個]]ぶん`, `[[${Math.round(est)}]] finds`);
       case 'share':
-        return t(`取り分[[ +${est.toFixed(1)}%]]`, `share [[+${est.toFixed(1)}%]]`);
+        return t(`シェア[[ +${est.toFixed(1)}%]]`, `share [[+${est.toFixed(1)}%]]`);
       case 'legal':
         return t('真似される前の権利の確保', 'securing our rights before copies appear');
       default:
@@ -2315,7 +2315,7 @@ export function roleOfCard(s: P1State, c: Card): { icon: string; text: string; c
 /** 段 UI4：できごと・外交のカードの見出し（名前の行・小さい一行） */
 export function eventHead(s: P1State, c: Card): { title: string; tag: string } | null {
   if (c.src === 'duo' && c.duo) return duoHead(c.duo);
-  if (c.src === 'event' && c.ev) return { title: `${evIcon(c.ev.kind)} ${evTitle(c.ev)}`, tag: isGood(c.ev.kind) ? t('できごと（良い知らせ）', 'Event (good news)') : t('できごと（困りごと）', 'Event (trouble)') };
+  if (c.src === 'event' && c.ev) return { title: `${evIcon(c.ev.kind)} ${evTitle(c.ev)}`, tag: isGood(c.ev.kind) ? t('できごと（よい知らせ）', 'Event (good news)') : t('できごと（困りごと）', 'Event (trouble)') };
   if (c.src === 'diplo' && c.dip) {
     const rel = relOf(s, c.dip.land);
     return { title: dipTitle(c.dip), tag: t(`${landDef(c.dip.land).envoy}・仲 ${Math.round(rel)} / 100`, `${landDef(c.dip.land).envoy} · Relations ${Math.round(rel)} / 100`) };
@@ -2415,7 +2415,7 @@ function choiceText0(s: P1State, c: Card, ch: Choice): { icon: string; label: st
     case 'approve': {
       const p = s.deleg?.inbox.find((x) => x.id === a.pid);
       const cost = ch.rp ? t(`研究 ${ch.rp} RP`, `${ch.rp} RP`) : ch.cost > 0 ? g(ch.cost) : t('費用なし', 'Free');
-      const est2 = p ? (p.unit === 'G' ? t(`月 ${sgn(p.est)} G`, `${sgn(p.est)} G/mo`) : p.unit === 'ad' ? t(`期間で ${sgn(p.est)} G`, `${sgn(p.est)} G over the run`) : p.unit === 'finds' ? t(`出土品 ${p.est} 個`, `${p.est} finds`) : p.unit === 'share' ? t(`取り分 +${p.est.toFixed(1)}%`, `share +${p.est.toFixed(1)}%`) : t(`月の売上 ${sgn(p.est)} G`, `${sgn(p.est)} G/mo sales`)) : '';
+      const est2 = p ? (p.unit === 'G' ? t(`月 ${sgn(p.est)} G`, `${sgn(p.est)} G/mo`) : p.unit === 'ad' ? t(`期間で ${sgn(p.est)} G`, `${sgn(p.est)} G over the run`) : p.unit === 'finds' ? t(`出土品 ${p.est} 個`, `${p.est} finds`) : p.unit === 'share' ? t(`シェア +${p.est.toFixed(1)}%`, `share +${p.est.toFixed(1)}%`) : t(`月の売上 ${sgn(p.est)} G`, `${sgn(p.est)} G/mo sales`)) : '';
       // 段 I1：予算で任せている部門の施策は、労力（人日）も
       const lab = p && budgetOpen(s) && headOf(s, p.dept) ? `${SEP()}${t(`労力 ${laborNeed(s, p.dept, p.act)} 人日`, `${laborNeed(s, p.dept, p.act)} p-days`)}` : '';
       // 段 UI5d：部長からの頼みのカードでは、予算の外（会社のお金）で払う額だと分かるように
@@ -2425,7 +2425,7 @@ function choiceText0(s: P1State, c: Card, ch: Choice): { icon: string; label: st
     case 'reject':
       return { icon: '✖', label: t('却下', 'Reject'), sub: t('この手はやめておく', 'Not this move') };
     case 'hold':
-      return { icon: '⏸', label: t('保留', 'Hold'), sub: t(`受け箱に残す（${DELEG.prop.expire} か月で消える）`, `Keep in the inbox (${DELEG.prop.expire} months)`) };
+      return { icon: '⏸', label: t('保留', 'Hold'), sub: t(`受信箱に残す（${DELEG.prop.expire} か月で消える）`, `Keep in the inbox (${DELEG.prop.expire} months)`) };
     case 'reply': {
       const nm = a.r === 'swap' ? t('代わりの品を渡す', 'Give a substitute') : a.r === 'refund' ? t('返金する', 'Refund') : t('謝る', 'Apologize');
       const lock = replyLock(s, a.r);
@@ -2471,7 +2471,7 @@ function choiceText0(s: P1State, c: Card, ch: Choice): { icon: string; label: st
   }
 }
 /** 下の一行の「任せる」の文 */
-export const trustText = () => ({ icon: '🤝', label: t('任せる（次から自分で実行）', 'Trust them (act, then report)'), sub: t('★3 だけ ・ 受け箱からいつでも戻せる', '★3 only · undo any time from the inbox') });
+export const trustText = () => ({ icon: '🤝', label: t('任せる（次から自分で実行）', 'Trust them (act, then report)'), sub: t('★3 だけ ・ 受信箱からいつでも戻せる', '★3 only · undo any time from the inbox') });
 
 /** 任せた提案の報告の文（トースト・月次報告） */
 export function autoText(s: P1State, x: AutoRec): string {

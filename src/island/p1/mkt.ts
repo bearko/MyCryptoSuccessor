@@ -192,7 +192,7 @@ export function forecast(s: P1State): Forecast {
     }
   const adName = (id: string) => ADS.find((a) => a.id === id)?.name ?? id;
   const cb = s.comeback;
-  if (cb && cb.left > 0) hints.push({ kind: 'sale', text: t(`${rivalDef(cb.rid)?.name ?? ''}のセールがあと ${cb.left} か月。宣伝で売り場を強くして取り返す打ち時`, `${rivalDef(cb.rid)?.name ?? ''}’s sale runs ${cb.left} more month(s). A good time to advertise and win customers back`), ad: bestAd?.id });
+  if (cb && cb.left > 0) hints.push({ kind: 'sale', text: t(`${rivalDef(cb.rid)?.name ?? ''}のセールがあと ${cb.left} か月。宣伝で集客力を上げて取り返す打ち時`, `${rivalDef(cb.rid)?.name ?? ''}’s sale runs ${cb.left} more month(s). A good time to advertise and win customers back`), ad: bestAd?.id });
   if ((s.rally ?? 0) > 0) hints.push({ kind: 'rally', text: t(`他社の反撃（宣伝）があと ${s.rally} か月。宣伝で 1 位を守る打ち時`, `Rivals’ counter-ads run ${s.rally} more month(s). Advertise to defend #1`), ad: bestAd?.id });
   const low = rows.filter((r) => r.mine && r.known < AWARE_GOODS.low).sort((a, b) => a.known - b.known)[0];
   if (low) hints.push({ kind: 'known', text: t(`『${low.name}』の認知 ${Math.round(low.known * 100)}%。宣伝のある日は認知が早く育つ`, `${low.name} awareness ${Math.round(low.known * 100)}%. Ads grow awareness faster`), ad: bestAd?.id });

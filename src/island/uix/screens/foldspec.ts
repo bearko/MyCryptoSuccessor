@@ -82,7 +82,7 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     press: '.ux-key--main',
     calm: () => t('切れている素材はありません', 'No materials have run out'),
   },
-  bom: { notes: NOTE, lists: [{ item: '.uxb-bomcard', keep: 4 }], calm: () => t('いまは手を打つ所がありません（素材と粗利の表です）', 'Nothing to do here (materials and margins)') },
+  bom: { notes: NOTE, lists: [{ item: '.uxb-bomcard', keep: 4 }], calm: () => t('いまは手を打つところがありません（素材と粗利の表です）', 'Nothing to do here (materials and margins)') },
   // growth：束 R・R4 で決まりを外した（要点 1 つと持ち物・ヒーローの行。昇格は説明の窓の主のキー）
   // pay：束 R・R4 で決まりを外した（要点 1 つとヒーローの行。給与の手は説明の窓）
   // staff：束 R・R4 で決まりを外した（要点 1 つと持ち場の札。仕事ごとの説明は「？」の窓へ）

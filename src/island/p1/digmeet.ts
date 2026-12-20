@@ -207,9 +207,9 @@ export function presentAfter(letter: Tier | null, left = 0, conquered = false, t
   if (conquered && !letter)
     return left > 0
       ? t(`[[制覇]]おめでとう！ 別の ${town} の町であと ${left} つ発表すると、調査依頼状だよ。`, `[[Conquered]]! Present in ${left} more ${town} town${left > 1 ? 's' : ''} for the survey request.`)
-      : t('[[制覇]]おめでとう！ 1 位を守って、次のセクタに備えよう。', '[[Conquered]]! Keep #1 and get ready for the next sector.');
+      : t('[[制覇]]おめでとう！ 1 位を守って、次のセクターに備えよう。', '[[Conquered]]! Keep #1 and get ready for the next sector.');
   if (left > 0) return t(`あと ${left} つ、別の ${town} の町で発表すると[[調査依頼状]]がもらえるよ。`, `Present in ${left} more ${town} town${left > 1 ? 's' : ''} to get the [[survey request]].`);
-  if (letter === 'U') return t('[[調査依頼状]]で Uncommon のセクタに出店できるよ。ランドマップから進もう！', 'The [[survey request]] opens Uncommon sectors. Go via the land map!');
+  if (letter === 'U') return t('[[調査依頼状]]で Uncommon のセクターに出店できるよ。ランドマップから進もう！', 'The [[survey request]] opens Uncommon sectors. Go via the land map!');
   if (letter === 'R') return t('[[Rare の調査依頼状]]で Rare に進出できるよ。災害と徴収の前に、研究への寄付を！', 'The [[Rare survey request]] opens Rare sectors. Before the disaster and levy, make a research donation!');
   if (letter === 'E') return t('[[Epic の調査依頼状]]で Epic に進出できるよ。徴収の前に研究への寄付を。骨董は運べるよ。', 'The [[Epic survey request]] opens Epic sectors. Donate before the levy; antiques come along.');
   if (letter === 'L')

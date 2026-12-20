@@ -101,15 +101,15 @@ export const CLEAR_LINE = (toll: number) => t(`2 か月続けて 1 位、研究�
 /** ランド制覇の文（ランクごと） */
 export const LAND_CLEAR_LINE = (tier: Tier, n: number) =>
   tier === 'C'
-    ? t(`Common の ${n} つのセクタすべてで 1 位！ 次は Uncommon。アンコモンを並べて 1 位を目指そう。`, `#1 in all ${n} Common sectors! Next, Uncommon sectors with Uncommon goods.`)
+    ? t(`Common の ${n} つのセクターすべてで 1 位！ 次は Uncommon。アンコモンを並べて 1 位を目指そう。`, `#1 in all ${n} Common sectors! Next, Uncommon sectors with Uncommon goods.`)
     : tier === 'U'
-      ? t(`Uncommon の ${n} つのセクタすべてで 1 位！ 次は Rare。アンコモンと復刻品で勝負しよう。`, `#1 in all ${n} Uncommon sectors! Next, Rare sectors with Uncommons and revivals.`)
+      ? t(`Uncommon の ${n} つのセクターすべてで 1 位！ 次は Rare。アンコモンと復刻品で勝負しよう。`, `#1 in all ${n} Uncommon sectors! Next, Rare sectors with Uncommons and revivals.`)
       : tier === 'R'
-        ? t(`Rare の ${n} つのセクタすべてで 1 位！ 次は Epic。復刻品と骨董で勝負しよう。`, `#1 in all ${n} Rare sectors! Next, Epic sectors with revivals and antiques.`)
+        ? t(`Rare の ${n} つのセクターすべてで 1 位！ 次は Epic。復刻品と骨董で勝負しよう。`, `#1 in all ${n} Rare sectors! Next, Epic sectors with revivals and antiques.`)
         : tier === 'E'
           ? SECTORS.some((x) => x.tier === 'L' && !x.cloud && !x.soon)
-            ? t(`Epic の ${n} つのセクタすべてで 1 位！ 次はランドのまん中、[[Legendary の都]]へ！`, `#1 in all ${n} Epic sectors! Next, the [[Legendary capital]] at the land’s heart!`)
-            : t(`Epic の ${n} つのセクタすべてで 1 位！ Legendary の都は、まだ雲の向こう。`, `#1 in all ${n} Epic sectors! The Legendary capital is still beyond the clouds.`)
+            ? t(`Epic の ${n} つのセクターすべてで 1 位！ 次はランドのまん中、[[Legendary の都]]へ！`, `#1 in all ${n} Epic sectors! Next, the [[Legendary capital]] at the land’s heart!`)
+            : t(`Epic の ${n} つのセクターすべてで 1 位！ Legendary の都は、まだ雲の向こう。`, `#1 in all ${n} Epic sectors! The Legendary capital is still beyond the clouds.`)
           : // 束 Q・W4C：Legendary の都の制覇（都は 1 つ）
             t('都の総力戦に勝った！ ランドのまん中で、いちばんの[[ブランド]]になったよ。', 'You won the capital showdown! Your [[brand]] is now the first at the heart of the land.');
 
@@ -173,7 +173,7 @@ export function arrivalPages(s: P1State, o: { target: string; fresh: boolean; ma
   if (o.fresh) {
     pages.push({ text: t(`[[${d.name}]]の出店許可がおりたよ！ ここは${tierLabel(d.tier)}。`, `We got the permit for [[${d.name}]]! It is a ${tierLabel(d.tier)}.`) });
     if (d.tier !== 'C') pages.push({ text: t('Common の品はあまり売れないから、[[アンコモン]]を急いで並べよう！', 'Common goods barely sell here. Hurry to stock [[Uncommons]]!') });
-    pages.push({ text: t('まずは[[工房]]を建てよう。建物はセクタごとで、お金とヒーローとスキルは会社で共通だよ。', 'Build a [[workshop]] first. Buildings are per sector; funds, heroes and skills are shared.') });
+    pages.push({ text: t('まずは[[工房]]を建てよう。建物はセクターごとで、お金とヒーローとスキルは会社で共通だよ。', 'Build a [[workshop]] first. Buildings are per sector; funds, heroes and skills are shared.') });
   } else if (ruinsOf(s).length) pages.push({ text: t(`[[${d.name}]]に戻ってきたよ。壊れた ${ruinsOf(s).length} 軒が廃墟のまま…。`, `Back in [[${d.name}]]. ${ruinsOf(s).length} wrecked buildings are still ruins…`) });
   else pages.push({ text: t(`[[${d.name}]]に戻ってきたよ。建物も担当も、離れたときのままだよ。`, `Back in [[${d.name}]]. Buildings and jobs are as you left them.`) });
   if (ruin) pages.push({ text: RUIN_LINE() });

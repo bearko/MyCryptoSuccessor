@@ -116,7 +116,7 @@ function act3(v: CapitalView, dr?: { drop: () => void }): HTMLElement[] {
       el('span', `${d.move.say}${t(`・王者 +${Math.round(d.move.pow * 100)}%`, ` · champion +${Math.round(d.move.pow * 100)}%`)}`),
     ),
   );
-  out.push(el('p.uxb-dim', t(`相性が良いカードほど、今月の売上を大きく数える。`, `A better-matched card counts this month’s sales higher.`)));
+  out.push(el('p.uxb-dim', t(`相性がよいカードほど、今月の売上を大きく数える。`, `A better-matched card counts this month’s sales higher.`)));
   if (d.cheer > 1) out.push(el('p.uxb-cap-cheer', t(`都の声援 ×${d.cheer}`, `Capital cheer ×${d.cheer}`)));
   // 束 Q（W5F・所見 W5Q2-07）：声援の決まりを先に 1 行で（負けても先がある）
   else out.push(el('p.uxb-cap-cheer', t(`2 敗でやり直すと声援 +${Math.round(d.cheerStep * 100)}%`, `2 losses: retry with +${Math.round(d.cheerStep * 100)}% cheer`)));
@@ -176,7 +176,7 @@ export function openCapitalUx(ctx: Ctx, v: CapitalView, mode: 'main' | 'report')
     note: v.sector,
     ico: 'target',
     cls: 'uxb-capital',
-    decide: { label: t('地図へもどる', 'Back to the map'), onDecide: () => d.close() },
+    decide: { label: t('地図へ戻る', 'Back to the map'), onDecide: () => d.close() },
     onClose: () => v.seenReports(),
   });
   d.setDecide({ on: true });

@@ -76,7 +76,7 @@ export const F3 = {
   by: (store: string) => t(`提案者　社長（${store}）`, `Proposed by: the Chief (${store})`),
   blank: () => t('（白紙）', '(blank)'),
   hint: () => t('教えを 3 枚選んで、机に出そう', 'Pick 3 lessons and lay them on the desk'),
-  hintBack: () => t('置いた札を押すと手札にもどる', 'Tap a placed card to take it back'),
+  hintBack: () => t('置いた札を押すと手札に戻る', 'Tap a placed card to take it back'),
   ok: () => t('この 3 枚で出す', 'Submit these 3'),
   title: () => t('Lime を、分けて続ける提案', 'Share Lime, and keep it going'),
   /** 題の下の行（何枚目・教えの名前） */
@@ -173,7 +173,7 @@ export const ENDING = {
   world: () => t('世界地図', 'World map'),
   worldLine: () => t('霧の向こうに、灯が 5 つ。', 'Beyond the mist, five lights.'),
   next: () => t('次の国：準備中', 'Next land: in preparation'),
-  back: () => t('Lime にもどる', 'Back to Lime'),
+  back: () => t('Lime に戻る', 'Back to Lime'),
   go: () => t('つぎへ', 'Next'),
   skip: () => t('とばす', 'Skip'),
 };

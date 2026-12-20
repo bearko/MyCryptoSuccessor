@@ -771,7 +771,7 @@ statJam.addEventListener('click', () => {
 const statInbox = h('button', 'isl-stat isl-stat-btn isl-stat-inbox');
 statInbox.type = 'button';
 statInbox.hidden = true;
-statInbox.title = t('受け箱：提案・報告・問い合わせ', 'Inbox: proposals, reports, inquiries');
+statInbox.title = t('受信箱：提案・報告・問い合わせ', 'Inbox: proposals, reports, inquiries');
 statInbox.addEventListener('click', () => {
   if (tutStep()) return lockedNote();
   closePop();
@@ -792,7 +792,7 @@ function renderInbox() {
   const key = `${n}:${isEn}`;
   if (key === inboxKey) return;
   inboxKey = key;
-  statInbox.replaceChildren(h('small', '', t('受け箱', 'Inbox')), h('b', '', `📥 ${n}`));
+  statInbox.replaceChildren(h('small', '', t('受信箱', 'Inbox')), h('b', '', `📥 ${n}`));
 }
 /**
  * 段 UI4：「効き目」の札（上の帯）。突発のできごとで選んだ手の、いま効いている倍率（アイコンと残りの日数）。押すと中身をトーストで
@@ -818,7 +818,7 @@ function renderEv() {
   evKey = key;
   statEv.classList.toggle('is-bad', bad);
   statEv.title = xs.map((x) => fxText(x)).join(' / ');
-  statEv.replaceChildren(h('small', '', t('効き目', 'Effect')), h('b', '', `${evIcon(f.ev)}${xs.length > 1 ? `×${xs.length}` : ''} ${t(`${left} 日`, `${left}d`)}`));
+  statEv.replaceChildren(h('small', '', t('効果', 'Effect')), h('b', '', `${evIcon(f.ev)}${xs.length > 1 ? `×${xs.length}` : ''} ${t(`${left} 日`, `${left}d`)}`));
 }
 let jamKey = '';
 /** 束 Q（W1C）：renderHud の 1 回のあいだの札（新しい帯の hud.sync も同じ値を使う。見込みの計算を 1 回に） */
@@ -2037,7 +2037,7 @@ function siteCard(id: string, i: number, j: number, dir: Dir, move?: number): HT
       if (info.fromMine >= unitsX(0.5)) rows.push({ label: t('自社の店と取り合い', 'Cannibalized'), value: t(`−${nU0(info.fromMine)} 個`, `−${nU0(info.fromMine)}`), tone: 'bad' });
       if (info.rivals) rows.push({ label: t('近くの競合', 'Rivals nearby'), value: t(`${info.rivals} 社`, `${info.rivals}`), tone: 'warn' });
       if (info.fromRivals >= unitsX(0.5)) rows.push({ label: t('他社から奪う', 'Taken from rivals'), value: t(`${nU0(info.fromRivals)} 個`, `${nU0(info.fromRivals)}`), tone: 'good' });
-      if (s.area && surveyed(s) && info.share != null) rows.push({ label: t('商圏の取り分（予測）', 'Trade-area share (forecast)'), value: `${Math.round(info.share * 1000) / 10}%`, tone: 'good' });
+      if (s.area && surveyed(s) && info.share != null) rows.push({ label: t('商圏シェア（予測）', 'Trade-area share (forecast)'), value: `${Math.round(info.share * 1000) / 10}%`, tone: 'good' });
       rows.push({ label: t('近くの家', 'Homes nearby'), value: t(`${info.homes} 軒`, `${info.homes}`), tone: '' });
       rows.push({ label: t('工房から', 'From workshop'), value: info.days < 0.5 ? t('すぐ近く', 'Right nearby') : t(`片道 ${info.days.toFixed(1)} 日`, `${info.days.toFixed(1)} d one way`), tone: info.days > 2.5 ? 'warn' : '' });
       return uxw.site({ say: c.firstChild as HTMLElement | null, head: t(`${name}の見込み`, `${name} forecast`), value: t(`月 ${Math.round(info.units)} 個`, `${Math.round(info.units)}/mo`), rows });
@@ -2053,7 +2053,7 @@ function siteCard(id: string, i: number, j: number, dir: Dir, move?: number): HT
     };
     row(t('近くの家', 'Homes nearby'), t(`${info.homes} 軒`, `${info.homes}`));
     // 営業の立地調査（Rare の町）：この店の商圏の取り分の予測
-    if (s.area && surveyed(s) && info.share != null) row(t('商圏の取り分（予測）', 'Trade-area share (forecast)'), `${Math.round(info.share * 1000) / 10}%`, 'is-good');
+    if (s.area && surveyed(s) && info.share != null) row(t('商圏シェア（予測）', 'Trade-area share (forecast)'), `${Math.round(info.share * 1000) / 10}%`, 'is-good');
     // 段 SALES1：個数は 20 倍（10 個以上は整数で）
     const nU = (v: number) => (v >= 10 ? Math.round(v).toLocaleString('en-US') : v.toFixed(1));
     if (info.fromRivals >= unitsX(0.5)) row(t('他社から奪う', 'Taken from rivals'), t(`${nU(info.fromRivals)} 個`, `${nU(info.fromRivals)}`), 'is-good');
@@ -4968,7 +4968,7 @@ function seamless(to: string): boolean {
   if (r.err) {
     blockedTo = to;
     sfx.play('error');
-    toast(r.err === 'manager' ? t('セクター長にできるヒーローがいません', 'No hero is free to be the sector head') : r.err === 'busy' ? t('そのヒーローは、ほかのセクタのセクター長です', 'That hero manages another sector') : t('このセクタへは移れません', 'You cannot move to this sector'));
+    toast(r.err === 'manager' ? t('セクター長にできるヒーローがいません', 'No hero is free to be the sector head') : r.err === 'busy' ? t('そのヒーローは、ほかのセクターのセクター長です', 'That hero manages another sector') : t('このセクターへは移れません', 'You cannot move to this sector'));
     return false;
   }
   blockedTo = null;
@@ -5059,18 +5059,18 @@ function advanceBtn(id: string): HTMLButtonElement {
   const d = sectorDef(id);
   // 調査依頼状が無い（Uncommon 以上）：押せず、理由はボタンの下（edgeEl・sectorPop）
   if (letterLocked(s, id)) {
-    const b = btn(t(`このセクタに進出（入国料 ${money(d.fee)}）`, `Expand here (permit ${money(d.fee)})`), () => toast(letterLockOf(s, id)));
+    const b = btn(t(`このセクターに進出（入国料 ${money(d.fee)}）`, `Expand here (permit ${money(d.fee)})`), () => toast(letterLockOf(s, id)));
     b.disabled = true;
     return b;
   }
   // 会社として初めて上のランクへ（発掘 v2 の 7 段目）：入国料は取らず、先に確認の画面（災害と徴収）
   if (rankUpTier(s, id))
-    return btn(t('このセクタに進出（災害と徴収あり）…', 'Expand here (disaster & levy)…'), () => {
+    return btn(t('このセクターに進出（災害と徴収あり）…', 'Expand here (disaster & levy)…'), () => {
       closePop();
       openRankUp(ctx, id);
     }, 'is-on');
   const short = d.fee - s.money;
-  const b = btn(short > 0 ? t(`あと ${money(short)}`, `${money(short)} short`) : t(`このセクタに進出（入国料 ${money(d.fee)}）`, `Expand here (permit ${money(d.fee)})`), () => {
+  const b = btn(short > 0 ? t(`あと ${money(short)}`, `${money(short)} short`) : t(`このセクターに進出（入国料 ${money(d.fee)}）`, `Expand here (permit ${money(d.fee)})`), () => {
     closePop();
     startMove(ctx, id);
   }, short > 0 ? '' : 'is-on');

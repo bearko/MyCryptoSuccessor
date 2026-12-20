@@ -312,7 +312,7 @@ export function digErrText(e: DigErr, cost = DRILL_FUEL): string {
     case 'dug':
       return t('このマスはいちばん奥まで掘った', 'This cell is dug to the back');
     case 'no-site':
-      return t('このセクタには荒れ地が無い（Rare 以降は準備中）', 'No wasteland in this sector (Rare and up: coming soon)');
+      return t('このセクターには荒れ地が無い（Rare 以降は準備中）', 'No wasteland in this sector (Rare and up: coming soon)');
     case 'deep':
       return t('この奥の層は国の許可が要る（スキル → 発掘の「深い層の許可」）', 'Deeper layers need a national permit (Skills → Digging: Deep-layer permit)');
     case 'no-drill':

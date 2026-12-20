@@ -48,7 +48,7 @@ export function openKit() {
   const swatches = (cvd: boolean) =>
     el(
       `div.ux-kit-pal${cvd ? '.ux-kit-cvd' : ''}`,
-      el('span.ux-kit-k', cvd ? t('色覚に配慮（良い＝青・急ぎ＝橙）', 'Colour-vision friendly (good = blue, urgent = orange)') : t('ふつう', 'Default')),
+      el('span.ux-kit-k', cvd ? t('色覚に配慮（よい＝青・急ぎ＝橙）', 'Colour-vision friendly (good = blue, urgent = orange)') : t('ふつう', 'Default')),
       el('div.ux-kit-sws', SW.map(([n, v]) => el('span.ux-kit-sw', { style: { background: `var(${v})` } }, el('i', n)))),
       rowOf(
         el('span.ux-set-chip.is-good', uxIcon('up', { color: '#1a1c2e', scale: 1 }), t('増えた', 'Up')),
@@ -90,7 +90,7 @@ export function openKit() {
   legacyDown.dataset.kitStatic = '1';
   const off = btn(t('決定', 'OK'), () => undefined);
   off.disabled = true;
-  const legacy = rowOf(btn(t('決定', 'OK'), () => undefined, 'is-on'), btn(t('もどる', 'Back'), () => undefined), btn(t('やり直す', 'Start over'), () => undefined, 'is-danger'), legacyDown, off);
+  const legacy = rowOf(btn(t('決定', 'OK'), () => undefined, 'is-on'), btn(t('戻る', 'Back'), () => undefined), btn(t('やり直す', 'Start over'), () => undefined, 'is-danger'), legacyDown, off);
 
   // ---- 器
   const tabs = [t('作業台', 'Benches'), t('設備投資', 'Equipment')].map((label, n) => {
@@ -119,7 +119,7 @@ export function openKit() {
   const openSheet = () => {
     const sh = sheet(root, t('調達', 'Buying'), () => ux.sheetClosed?.());
     ux.sheetOpen?.(sh.el, t('調達', 'Buying'));
-    sh.body.append(el('p', t('いまの札（sheet()）の、入のときの器です。✕ か外側を押すと、幕が閉じきってから消えます。', 'The current sheet in the new shell. Press ✕ or outside: it is removed after the wipe closes.')), btn(t('決定', 'OK'), () => undefined, 'is-on'), btn(t('もどる', 'Back'), () => undefined));
+    sh.body.append(el('p', t('いまの札（sheet()）の、入のときの器です。✕ か外側を押すと、幕が閉じきってから消えます。', 'The current sheet in the new shell. Press ✕ or outside: it is removed after the wipe closes.')), btn(t('決定', 'OK'), () => undefined, 'is-on'), btn(t('戻る', 'Back'), () => undefined));
     return sh;
   };
   const openModal = () => {
@@ -137,7 +137,7 @@ export function openKit() {
     uxKey(t('札を開く（幕）', 'Open a sheet (wipe)'), openSheet, { kind: 'main', ico: 'list' }),
     uxKey(t('窓を開く', 'Open a dialog'), openModal),
     uxKey(t('幕：開く', 'Wipe: open'), () => void wipe(pressOrigin(), undefined, { label: t('経営企画', 'Strategy') })),
-    uxKey(t('幕：もどる', 'Wipe: back'), () => void wipe(pressOrigin(), undefined, { reverse: true, label: t('地図', 'Map') })),
+    uxKey(t('幕：戻る', 'Wipe: back'), () => void wipe(pressOrigin(), undefined, { reverse: true, label: t('地図', 'Map') })),
   );
 
   // ---- カウンター
@@ -209,10 +209,10 @@ export function openKit() {
     'div.ux-kit-col',
     rowOf(uxToggle({ label: t('自動製造', 'Auto craft'), value: true }).el, uxToggle({ label: t('消音', 'Mute'), value: false }).el),
     el('div.ux-set-row', uxTape(t('つまみ', 'Fader')), el('div.ux-set-ctl', fader.el, faderV)),
-    rowOf(cell(t('消えている', 'Off'), uxLamp()), cell(t('点く', 'On'), uxLamp('', true)), cell(t('良い', 'Good'), uxLamp('good', true)), cell(t('急ぎ（またたく）', 'Urgent (blink)'), uxLamp('bad', true, true)), cell(t('知らせ', 'Info'), uxLamp('cyan', true))),
+    rowOf(cell(t('消えている', 'Off'), uxLamp()), cell(t('点く', 'On'), uxLamp('', true)), cell(t('よい', 'Good'), uxLamp('good', true)), cell(t('急ぎ（またたく）', 'Urgent (blink)'), uxLamp('bad', true, true)), cell(t('知らせ', 'Info'), uxLamp('cyan', true))),
     cell(t('計器（進みのバー）', 'Meter (progress)'), uxMeter(0.35).el, meter2.el, meter3.el),
     rowOf(uxKey(t('光らせる', 'Flash'), () => meter3.flash())),
-    rowOf(uxTape(t('貼り札', 'Tape')), uxTape(t('琥珀', 'Amber'), 'amber'), uxTape(t('良い', 'Good'), 'good'), uxTape(t('暗い', 'Dark'), 'dark')),
+    rowOf(uxTape(t('貼り札', 'Tape')), uxTape(t('琥珀', 'Amber'), 'amber'), uxTape(t('よい', 'Good'), 'good'), uxTape(t('暗い', 'Dark'), 'dark')),
     el('div.ux-kit-icons', UX_ICONS.map((n) => uxIcon(n))),
   );
 
@@ -325,7 +325,7 @@ export function openKit() {
         build: (pane) => {
           const bars = uxpBars([{ label: t('3月', 'Mar'), value: 121000 }, { label: t('4月', 'Apr'), value: 187000 }, { label: t('5月', 'May'), value: 268400, kind: 'main' }, { label: t('見込み', 'Next'), value: 290000, kind: 'dash' }], { auto: false });
           const lines = [uxpHead(t('5月の売上', 'May sales')), uxpRow(t('売上', 'Sales'), '268,400 G'), uxpRow(t('利益', 'Profit'), '−3,200 G', { tone: 'bad', note: t('設備を買った月', 'Bought equipment') }), bars.el];
-          pane.append(uxpPaper(lines), uxKey(t('もう一度打つ', 'Print again'), () => { lines.forEach((l) => l.classList.remove('is-on')); bars.el.classList.remove('is-grown'); requestAnimationFrame(() => uxpPrint(lines, { onDone: bars.grow })); }), uxpEmpty(t('まだ報告はありません', 'No reports yet'), { ico: 'note', sub: t('月末に、ここへ届きます。', 'They arrive here at month end.'), key: uxKey(t('地図へもどる', 'Back to the map'), undefined, { kind: 'weak' }) }));
+          pane.append(uxpPaper(lines), uxKey(t('もう一度打つ', 'Print again'), () => { lines.forEach((l) => l.classList.remove('is-on')); bars.el.classList.remove('is-grown'); requestAnimationFrame(() => uxpPrint(lines, { onDone: bars.grow })); }), uxpEmpty(t('まだ報告はありません', 'No reports yet'), { ico: 'note', sub: t('月末に、ここへ届きます。', 'They arrive here at month end.'), key: uxKey(t('地図へ戻る', 'Back to the map'), undefined, { kind: 'weak' }) }));
         },
         onShow: (pane) => {
           const ls = [...pane.querySelectorAll<HTMLElement>('.uxp-paper > *')];

@@ -138,7 +138,7 @@ export function kpisOf(b: Pick<Brief, 'vals' | 'cost' | 'dProfit' | 'now' | 'aft
     return Math.abs(now - v) >= 1 ? { v, renow: now } : { v };
   };
   if (S) out.push({ key: 'short', icon: METRIC_TEXT.short.icon, label: t('短期利益', 'Short-term'), ...sn('short', S.d), unit: 'G', tone: 'delta', sub: t('来月・導入費用を引いた差', 'Next month, net of setup') });
-  if (L) out.push({ key: 'long', icon: METRIC_TEXT.long.icon, label: t('長期利益', 'Long-term'), ...sn('long', L.d), unit: 'G', tone: 'delta', sub: once != null ? t(`単発（効き目 ${once} 日）`, `One-off (${once}-day effect)`) : t(`${POLICY.months} か月の合計の差`, `${POLICY.months}-month total`), ...(once != null ? { once: true } : {}) });
+  if (L) out.push({ key: 'long', icon: METRIC_TEXT.long.icon, label: t('長期利益', 'Long-term'), ...sn('long', L.d), unit: 'G', tone: 'delta', sub: once != null ? t(`単発（効果 ${once} 日）`, `One-off (${once}-day effect)`) : t(`${POLICY.months} か月の合計の差`, `${POLICY.months}-month total`), ...(once != null ? { once: true } : {}) });
   const setup = b.cost.money > 0 || b.cost.rp === 0;
   out.push({
     key: 'setup',
@@ -193,7 +193,7 @@ export function onceOf(b: Pick<Brief, 'cost'> & Partial<Pick<Brief, 'asks' | 'va
 export function roomKpi(used: number, cap0: number, cap1: number): Kpi | null {
   if (cap1 === cap0) return null;
   const pc = (c: number) => `${Math.round((used / Math.max(1, c)) * 100)}%`;
-  return { key: 'room', icon: '📦', label: t('置き場所', 'Storage'), v: cap1 - cap0, unit: t('個', ''), tone: 'delta', sub: t(`埋まり ${pc(cap0)} → ${pc(cap1)}`, `Full ${pc(cap0)} → ${pc(cap1)}`) };
+  return { key: 'room', icon: '📦', label: t('置き場所', 'Storage'), v: cap1 - cap0, unit: t('個', ''), tone: 'delta', sub: t(`使用率 ${pc(cap0)} → ${pc(cap1)}`, `Full ${pc(cap0)} → ${pc(cap1)}`) };
 }
 
 /** 来月の利益（導入込み）：このまま vs 承認後（短期の指標と同じ数字） */
@@ -222,7 +222,7 @@ export interface Fall {
 export function fallOf(b: Pick<Brief, 'parts' | 'asks' | 'dProfit' | 'cost' | 'now'>): Fall[] {
   const out: Fall[] = [];
   let at = b.now.profit;
-  out.push({ kind: 'start', label: t('As-Is の月の利益', 'As-Is monthly profit'), dept: null, icon: '💰', v: at, from: 0, to: at });
+  out.push({ kind: 'start', label: t('現状の月の利益', 'Monthly profit now'), dept: null, icon: '💰', v: at, from: 0, to: at });
   const add = (kind: Fall['kind'], label: string, dept: DeptId | null, icon: string, v: number) => {
     out.push({ kind, label, dept, icon, v, from: at, to: at + v });
     at += v;
@@ -245,7 +245,7 @@ export function fallOf(b: Pick<Brief, 'parts' | 'asks' | 'dProfit' | 'cost' | 'n
     if (m > 0.5) add('monthly', monthlyLabel(0), a?.dept ?? null, '📆', -m);
   }
   if (b.cost.money > 0) add('setup', t('導入費用（1 回）', 'Setup (once)'), null, '💳', -b.cost.money);
-  out.push({ kind: 'total', label: t('To-Be の短期利益', 'To-Be short-term profit'), dept: null, icon: METRIC_TEXT.short.icon, v: at, from: 0, to: at });
+  out.push({ kind: 'total', label: t('実施後の短期利益', 'Short-term profit after'), dept: null, icon: METRIC_TEXT.short.icon, v: at, from: 0, to: at });
   return out;
 }
 /** 承認事項の文の頭の種類（「商品：」）を外した短い名前（グラフのラベル） */
@@ -294,15 +294,15 @@ export function projLines(b: Pick<Brief, 'vals'>, name: (x: string) => string, s
     out.push(t(`🧪 ${name(u.x)} ${u.units} 個（1 個 ${Math.round(u.price).toLocaleString('en-US')} G）：作業台 ${u.slot + 1} で ${Math.ceil(u.days)} 日 → 来月 ${n1(u.sold[0])} 個売れる・${later}${where}`, `🧪 ${u.units} ${name(u.x)} (${Math.round(u.price).toLocaleString('en-US')} G each): bench ${u.slot + 1} for ${Math.ceil(u.days)} days → ${n1(u.sold[0])} sell next month, ${later}${where}`));
   }
   if (P.jam0) {
-    out.push(P.out0 != null ? t(`📦 As-Is：倉庫があふれて作業台が止まり、在庫は ${P.out0} か月目に売り切れ`, `📦 As-Is: storage full, no materials, benches stop → shops sell only stock (runs out in month ${P.out0})`) : t('📦 As-Is：倉庫があふれて作業台が止まり、お店は在庫だけ', '📦 As-Is: storage full, no materials, benches stop → shops sell only stock'));
-    if (!P.jam1) out.push(t(`📦 To-Be：置き場所が ${Math.round(P.room)} 個空き、調達と製造が戻る`, `📦 To-Be: ${Math.round(P.room)} spaces free, buying and crafting resume`));
+    out.push(P.out0 != null ? t(`📦 現状：倉庫があふれて作業台が止まり、在庫は ${P.out0} か月目に売り切れ`, `📦 Now: storage full, no materials, benches stop → shops sell only stock (runs out in month ${P.out0})`) : t('📦 現状：倉庫があふれて作業台が止まり、お店は在庫だけ', '📦 Now: storage full, no materials, benches stop → shops sell only stock'));
+    if (!P.jam1) out.push(t(`📦 実施後：置き場所が ${Math.round(P.room)} 個空き、調達と製造が戻る`, `📦 After: ${Math.round(P.room)} spaces free, buying and crafting resume`));
   }
   // 段 UI7f：このペースで倉庫があふれる日と、承認後。段 UI9：手が倉庫に効かない（承認後も同じ日）なら、手と無関係な As-Is／To-Be は出さない
   if (P.full0 != null && (P.full1 == null || Math.abs(P.full1 - P.full0) >= 1)) {
     const when = P.full0 < 1 ? t('もう倉庫があふれていて', 'storage is already full') : t(`${Math.round(P.full0)} 日目に倉庫があふれ`, `storage fills on day ${Math.round(P.full0)}`);
     const then = P.ramp != null ? t(`${Math.round(P.ramp)} 日で調達も製造も止まる → お店は在庫だけ${P.out0 != null ? `（${P.out0} か月目に売り切れ）` : ''}`, `buying and crafting stop within ${Math.round(P.ramp)} days → shops sell only stock${P.out0 != null ? ` (runs out in month ${P.out0})` : ''}`) : t(`売れ残りで処理量が月 ${Math.round(P.cut)} 個減る`, `throughput drops ${Math.round(P.cut)}/mo (unsold goods)`);
-    out.push(t(`📦 As-Is：${when}、${then}`, `📦 As-Is: ${when}; ${then}`));
-    out.push(P.full1 == null ? t(`📦 To-Be：${POLICY.months} か月のうちにあふれない`, `📦 To-Be: doesn’t fill within ${POLICY.months} months`) : t(`📦 To-Be：${Math.round(P.full1)} 日目にあふれる`, `📦 To-Be: fills on day ${Math.round(P.full1)}`));
+    out.push(t(`📦 現状：${when}、${then}`, `📦 Now: ${when}; ${then}`));
+    out.push(P.full1 == null ? t(`📦 実施後：${POLICY.months} か月のうちにあふれない`, `📦 After: doesn’t fill within ${POLICY.months} months`) : t(`📦 実施後：${Math.round(P.full1)} 日目にあふれる`, `📦 After: fills on day ${Math.round(P.full1)}`));
   }
   return out;
 }
@@ -522,7 +522,7 @@ export function coreOfBrief(B: Pick<Brief, 'issue' | 'iss' | 'asks' | 'cost' | '
   const whatNow = x ? (isEn ? `${issueName(x.key)}.` : `[[${issueName(x.key)}]]になっています。`) : t('いまの流れに大きな課題はありません。', 'There is no major issue in the current flow.'); // i18n-ja
   // 根拠：述語のある文（括弧の補足は ② の表に任せ、セリフには入れない）
   const evidence = x ? (isFlowKey(x.key) ? t(`いまの処理量は月[[ ${Math.round(x.now)} 個]]です。${lossSentence(x)}`, `Throughput is [[${Math.round(x.now)}]]/mo.${lossSentence(x)}`) : x.key === 'store' ? t(`倉庫は[[ ${Math.round(x.now)}%]]まで埋まっています。${lossSentence(x)}`, `Storage is [[${Math.round(x.now)}%]] full.${lossSentence(x)}`) : lossSentence(x)) : '';
-  const cause = x?.limit ? t(`[[${limitWord(x.limit)}]]が制約で、ここを解かないと処理量が伸びません。`, `The constraint is [[${limitWord(x.limit)}]]; throughput won’t rise until it is resolved.`) : x?.grow ? t('まだ伸ばせます。放っても損はしませんが、機会を逃します。', 'There is room to grow; leaving it costs nothing but misses the upside.') : t('このままだと今の数字が続きます。', 'As is, today’s figures continue.');
+  const cause = x?.limit ? t(`[[${limitWord(x.limit)}]]が制約で、ここを解かないと処理量が伸びません。`, `The constraint is [[${limitWord(x.limit)}]]; throughput won’t rise until it is resolved.`) : x?.grow ? t('まだ伸ばせます。放っても損はしませんが、機会を逃します。', 'There is room to grow; leaving it costs nothing but misses the upside.') : t('このままだといまの数字が続きます。', 'As is, today’s figures continue.');
   const cost = B.cost.money > 0 ? t(`初期投資[[ ${Math.round(B.cost.money).toLocaleString('en-US')} G]]`, `[[${Math.round(B.cost.money).toLocaleString('en-US')} G]] up front`) : '';
   // 効果の数字は KPI と同じ定義（短期利益 ＝ 来月の利益の差 − 導入費用・長期利益）
   const effect = B.cost.money > 0 ? t(`導入費用を引いて来月の利益[[ ${sgG(S)}]]、${POLICY.months} か月で[[ ${sgG(L)}]]`, `next month’s profit [[${sgG(S)}]] net of setup and [[${sgG(L)}]] over ${POLICY.months} months`) : t(`来月から月の利益[[ ${sgG(S)}]]、${POLICY.months} か月で[[ ${sgG(L)}]]`, `[[${sgG(S)}]]/mo from next month and [[${sgG(L)}]] over ${POLICY.months} months`);
@@ -702,7 +702,7 @@ export function counterOf(k: Risk['kind']): string {
     case 'read':
       return t('来月の報告で見込みと比べ、下振れなら人と棚を戻す', 'Check next month’s report; on a shortfall, move people and shelves back');
     case 'ad':
-      return t('効き目が費用より小さければ、次の宣伝は出さない', 'The ad is time-limited; if lift falls short of cost, don’t renew');
+      return t('効果が費用より小さければ、次の宣伝は出さない', 'The ad is time-limited; if lift falls short of cost, don’t renew');
     case 'stock':
       return t('売れ残りはセールか、別の品を作って減らす', 'Clear unsold stock with a sale or by crafting something else');
     case 'ops':

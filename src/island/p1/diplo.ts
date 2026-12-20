@@ -407,7 +407,7 @@ export function dipOptText(s: P1State, d: DipData, o: DipOpt): { icon: string; l
       return { icon: '🤝', label: t('交易の約束を結ぶ', 'Sign a trade pact'), sub: [t(`復刻品・骨董を毎月 ${tr.n} 個`, `${tr.n} revivals/antiques a month`), t(`1 個あたり +${Math.round(tr.bonus * 100)}%`, `+${Math.round(tr.bonus * 100)}% each`), t(`${tr.months} か月`, `${tr.months} months`), t(`見込み ${sg(o.ev)} G`, `Est. ${sg(o.ev)} G`)].join(sep) };
     }
     case 'host':
-      return { icon: '📜', label: t('まずは使者をもてなす', 'Host the envoy first'), sub: [g(o.cost), t(`仲 +${DIPLO.rel.host}`, `Relations +${DIPLO.rel.host}`), t('次の話で条件が良くなる', 'Better terms next time')].join(sep) };
+      return { icon: '📜', label: t('まずは使者をもてなす', 'Host the envoy first'), sub: [g(o.cost), t(`仲 +${DIPLO.rel.host}`, `Relations +${DIPLO.rel.host}`), t('次の話で条件がよくなる', 'Better terms next time')].join(sep) };
     case 'accept': {
       const q = d.req!;
       return { icon: '✅', label: t('引き受ける', 'Accept'), sub: [t(`品の代金 ${g(q.n * q.price)}`, `Goods ${g(q.n * q.price)}`), t(`お礼 ${g(q.reward)}`, `Thanks ${g(q.reward)}`), t(`研究 +${q.rp} RP`, `+${q.rp} RP`), t(`仲 +${DIPLO.rel.done}`, `Relations +${DIPLO.rel.done}`), t(`見込み ${sg(o.ev)} G`, `Est. ${sg(o.ev)} G`)].join(sep) };

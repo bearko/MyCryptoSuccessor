@@ -167,7 +167,7 @@ describe('単発の施策と、判断に要る指標だけ', () => {
     expect(onceOf(B)).toBe(30);
     const ks = kpisOf(B, null, { pick: true });
     expect(ks.find((k) => k.key === 'long')?.once).toBe(true);
-    expect(ks.find((k) => k.key === 'long')?.sub).toMatch(/単発（効き目 30 日）/);
+    expect(ks.find((k) => k.key === 'long')?.sub).toMatch(/単発（効果 30 日）/);
     expect(ks.some((k) => k.key === 'lead')).toBe(false);
     // 続く手（宣伝 ＋ パネル）は単発ではない
     const fx = s.buildings.find((b) => b.owner === 'me' && b.id === 'workshop');
@@ -327,7 +327,7 @@ describe('追加 2：サマリー文の声の層（意味 → 型 → 語り口�
         expect(text.endsWith(sp.ask)).toBe(true);
         // 文法・形：述語の無い断片（「月 −N G。」）・括弧の補足・「るだと思う」のような崩れが無い
         expect(text).not.toMatch(/[るう]だと思|[るう]じゃと思|になってござる|G[。！]/);
-        expect(text).not.toMatch(/（ほかの段|（調達係の能力/);
+        expect(text).not.toMatch(/（ほかの工程|（調達係の能力/);
         const core2 = coreOf(s, c)!;
         expect(text).toContain(core2.ask.move);
         for (const m of numsOf(core2.ask.effect)) expect(numsOf(text), text).toContain(m);
@@ -336,7 +336,7 @@ describe('追加 2：サマリー文の声の層（意味 → 型 → 語り口�
         const plan = planOfChoice(s, c, k)!;
         const B = briefOf(s, plan, { card: c.id, iss: c.issues });
         const S = B.vals.list.find((m) => m.key === 'short')!;
-        if (/G/.test(core2.ask.effect) && !/置き場所|出土品|取り分/.test(core2.ask.effect)) expect(numsOf(core2.ask.effect), `${c.src}: ${core2.ask.effect} vs short ${S.d}`).toContain(fmtS(S.d));
+        if (/G/.test(core2.ask.effect) && !/置き場所|出土品|シェア/.test(core2.ask.effect)) expect(numsOf(core2.ask.effect), `${c.src}: ${core2.ask.effect} vs short ${S.d}`).toContain(fmtS(S.d));
         if (B.cost.money > 0) expect(numsOf(core2.ask.cost), `${c.src}: ${core2.ask.cost}`).toContain(Math.round(B.cost.money).toLocaleString('en-US'));
         n++;
       }

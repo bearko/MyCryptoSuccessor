@@ -512,14 +512,14 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
       { label: t('並び', 'Order'), cls: 'uxc-make-tabs' },
     );
     const filter = uxToggle({
-      label: t('今のセクタで売れるもの', 'Sells in this sector'),
+      label: t('いまのセクターで売れるもの', 'Sells in this sector'),
       value: C.makeView.sellable,
       onChange: (v) => {
         C.makeView.sellable = v;
         renderCraft(craft, false);
       },
     });
-    d.body.append(el('div.uxc-make-bar', seg.el, el('label.uxc-make-filter', el('span', t('今のセクタで売れるもの', 'Sells in this sector')), filter.el)), grid);
+    d.body.append(el('div.uxc-make-bar', seg.el, el('label.uxc-make-filter', el('span', t('いまのセクターで売れるもの', 'Sells in this sector')), filter.el)), grid);
     renderCraft(craft, true);
   } else {
     d.body.append(grid);

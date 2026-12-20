@@ -120,7 +120,7 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
   funds.el.classList.add('uxk-iv-funds');
   const lvs = uxpStat(t('導入した設備（段）', 'Upgrades installed'), have(v0), { key: 'uxk.iv.lv', size: 's', digits: Math.max(2, String(total(v0)).length), unit: `/ ${total(v0)}` });
   // 束 R（R6a）：1 段目＝資金・導入した段と「？」・建物の行（絵・名前・工事中／おすすめの印）。2 段目（行を押す）＝その建物の設備のカードと「買う」
-  root.append(el('div.uxp-stats.uxk-iv-top', funds.el, lvs.el, uxHelp(t('設備投資', 'Upgrades'), [t('建物ごとに設備を良くします。地図で自社の建物をタップしても投資できます。', 'Upgrade each of your buildings. You can also invest by tapping a building on the map.'), t('「いまは効かない」は、買っても今は販売が増えない設備。', '“No effect now”: buying it won’t raise sales yet.')])));
+  root.append(el('div.uxp-stats.uxk-iv-top', funds.el, lvs.el, uxHelp(t('設備投資', 'Upgrades'), [t('建物ごとに設備をよくします。地図で自社の建物をタップしても投資できます。', 'Upgrade each of your buildings. You can also invest by tapping a building on the map.'), t('「いまは効かない」は、買ってもいまは販売が増えない設備。', '“No effect now”: buying it won’t raise sales yet.')])));
 
   const cards: CardView[] = [];
   const heads = new Map<number, { note: HTMLElement; lamp: HTMLElement; row: HTMLElement; pick: HTMLElement }>();

@@ -50,7 +50,7 @@
 | `footTalk`・`acctTalk`・`csTalk`・`salesTalk`・`budgetTalk`・`legalTalk`・`polKnowTalk`・`polSlotTalk` | 部門の紹介（マインちゃんの会話） | `mine.ts` の `deptTalkNext` で「次に出る」ものが無くなるまで |
 | `depts` | 新しい部門・理解度の節目のお知らせ | お知らせ待ちがあれば（`dept.ts` の `deptNews`） |
 | `pol.news`・`pol.told`・`lessons.fresh`・`cards.auto` | 一度きりのお知らせ（経営方針・全社方針の枠・教え・任せた提案） | たまっていれば |
-| `cards.seen:<枚>` | 時間を止めて出すカード | 受け箱の未読ぶんを既読に（受け箱には残る） |
+| `cards.seen:<枚>` | 時間を止めて出すカード | 受信箱の未読ぶんを既読に（受信箱には残る） |
 | `diplo.told:<ランド>` | はじめての使者の物語の会話 | 会ったランド |
 | `board`（`settle(s, { board: true })` のときだけ） | 開くのを待っている経営会議 | 推奨で決める（自動プレイと同じ `boardAuto`） |
 
@@ -112,7 +112,7 @@ node scripts/qa/saves-check.mjs --dir <出力先> --url http://localhost:5411/
 | `c_mid` | Common の最後の町・月の途中 | 進行中 |
 | `u1_start`・`r1_start`・`e1_start` | そのランクの最初の町に着いた日（ランクアップの災害のあと） | 進行中 |
 | `u1_mid` | 最初の Uncommon の町のまんなかの月の頭 | 計画 |
-| `r1_mid` | 最初の Rare の町で、受け箱に提案があり、予算と経営会議が動いている月の頭 | 計画 |
+| `r1_mid` | 最初の Rare の町で、受信箱に提案があり、予算と経営会議が動いている月の頭 | 計画 |
 | `e1_mid` | 最初の Epic の町で、法務・M&A・外交がいちばん動いている月の途中 | 進行中 |
 | `e_clear` | 通しの最後（Epic の町を制覇した月の頭） | 計画 |
 

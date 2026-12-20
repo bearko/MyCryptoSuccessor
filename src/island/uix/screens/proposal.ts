@@ -188,7 +188,7 @@ export function openProposalUx(ctx: Ctx, plan: Plan, o: ProposalOpts = {}) {
 
   // ---- 下に貼りつく帯：見送る・あとで（受け箱へ）。承認はレバー
   const skip = uxKey(t('見送る', 'Pass'), () => close('skip'), { kind: 'weak', cls: 'uxd-prop-skip', attrs: DC.rec === 'skip' ? { 'data-rec': '1' } : {} });
-  const laterKey = o.later ? uxKey(innerWidth < 600 ? t('あとで', 'Later') : t('あとで（受け箱へ）', 'Later (inbox)'), () => close('later'), { kind: 'weak', cls: 'uxd-prop-later' }) : null;
+  const laterKey = o.later ? uxKey(innerWidth < 600 ? t('あとで', 'Later') : t('あとで（受信箱へ）', 'Later (inbox)'), () => close('later'), { kind: 'weak', cls: 'uxd-prop-later' }) : null;
   const foot = uxpFoot(el('span.uxd-prop-side', skip, laterKey, DC.rec === 'skip' ? uxTape(el('b', t('推奨', 'Rec.')), 'amber') : null));
 
   const plate = el('div.uxd-prop.ux-plate.ux-root', { role: 'dialog', 'aria-label': t('提案書', 'Proposal') }, el('div.ux-screws'), head, screen, foot);

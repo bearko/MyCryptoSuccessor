@@ -342,13 +342,13 @@ function build(ctx: Ctx, uid: number) {
               pic: el('span.uxb-inv-pic', bIcon('star', { scale: 3, color: '#ffb81f', hi: '#ffe394', lo: '#b8650d' }), uxLamp('', mine)),
               name: mine ? t('このお店が名物店主のお店です', 'This is your famous shopkeeper’s shop') : t('名物店主のお店にする', 'Make this the famous shop'),
               tags: fs.el,
-              desc: t('売り場の強さ +40%（1 軒だけ）', 'One chosen shop gets +40% pull. You can switch any time.'),
+              desc: t('集客力 +40%（1 軒だけ）', 'One chosen shop gets +40% pull. You can switch any time.'),
               right: mine
                 ? null
                 : key(
                     other ? t(`ここに替える（いまは${other}）`, `Switch here (now: ${other})`) : t('名物店主にする', 'Make it famous'),
                     () => {
-                      if (B.setDustShop(st, uid)) ctx.toast(t(`${name()}を名物店主のお店にしました（売り場の強さ +40%）`, `${name()} is now the famous shop (pull +40%)`));
+                      if (B.setDustShop(st, uid)) ctx.toast(t(`${name()}を名物店主のお店にしました（集客力 +40%）`, `${name()} is now the famous shop (pull +40%)`));
                       done(ctx);
                       stampLater(() => {
                         uxSfx('stamp');

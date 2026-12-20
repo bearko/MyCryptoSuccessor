@@ -252,7 +252,7 @@ export function runSector(rec: SectorRec, st: Stats | null, m: number, rnd: () =
 }
 
 export const TIER_NAME: Record<Tier, string> = { C: 'Common', U: 'Uncommon', R: 'Rare', E: 'Epic', L: 'Legendary' };
-export const tierLabel = (tier: Tier) => t(`${TIER_NAME[tier]}ランドセクタ`, `${TIER_NAME[tier]} land sector`);
+export const tierLabel = (tier: Tier) => t(`${TIER_NAME[tier]}ランドセクター`, `${TIER_NAME[tier]} land sector`);
 
 // ---------------------------------------------------------------- 被災した町の復興（発掘 v2 の 7 段目。docs/ISLAND_PHASE1.md「ランクアップの災害と復興」）
 

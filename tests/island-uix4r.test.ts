@@ -113,7 +113,7 @@ describe('セクター長の箱・復興の箱・復興を任せる', () => {
     expect(S).toContain("el('div.uxr-box.uxr-revive.isl-land-mgr.isl-revive-box', { 'data-uxr': 'revive' })");
   });
   it('出す中身が今の箱とそろう：担当・売上の目安・不在・離れたときの売上と投資・先月の 4 つの数字・月ごとの結果・投資の割合', () => {
-    for (const x of ["t('売上の目安', 'Sales')", "t('セクター長が不在'", "t('離れたときの月の売上'", "t('投資の合計'", "t('先月の売上'", "t('利益'", "t('このセクタへ投資'", "t('本社へ'", "t('セクター長の月ごとの結果'", 'R.MANAGER.choices', 'R.MANAGER.roi', "t('離れる前に月の締めが無かったので"]) expect(S).toContain(x);
+    for (const x of ["t('売上の目安', 'Sales')", "t('セクター長が不在'", "t('離れたときの月の売上'", "t('投資の合計'", "t('先月の売上'", "t('利益'", "t('このセクターへ投資'", "t('本社へ'", "t('セクター長の月ごとの結果'", 'R.MANAGER.choices', 'R.MANAGER.roi', "t('離れる前に月の締めが無かったので"]) expect(S).toContain(x);
     // 替える：今と同じ関数（setSectorHead）を同じ引数で
     expect(S).toContain('if (R.setSectorHead(s, id, hero)) ctx.toast(');
   });
@@ -139,7 +139,7 @@ describe('セクター長の箱・復興の箱・復興を任せる', () => {
   });
   it('任せる画面のセクター長の節：今の 1 行と同じ中身（町・担当・先月の利益・自分で承認した数と投資）・条件の一言', () => {
     // 束 R（R9a）：1 町 1 行（町・顔・先月の利益）。承認と投資の一言は行の title、条件としくみは「？」の窓
-    for (const x of ["t('セクター長（セクタを任せる）'", "t('先月の利益'", "t(`・部長の提案 ${hd.n} 件を自分で承認", "t(`新しく任命する条件", "t('ほかのセクタに出店して離れるときに", "t('セクター長のいるセクタは任せきり"]) expect(S).toContain(x);
+    for (const x of ["t('セクター長（セクターを任せる）'", "t('先月の利益'", "t(`・部長の提案 ${hd.n} 件を自分で承認", "t(`新しく任命する条件", "t('ほかのセクターに出店して離れるときに", "t('セクター長のいるセクターは任せきり"]) expect(S).toContain(x);
   });
   it('動きを減らす：計器は、はじめから今の値', () => {
     expect(S).toContain("uxMeter(isCalm() ? rv.fixed / Math.max(1, rv.all) : 0");

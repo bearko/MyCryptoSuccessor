@@ -226,7 +226,7 @@ function dealCard(ctx: Ctx, s: P1State, d: Deal): HTMLElement {
       cell(t('月の売上', 'Monthly sales'), H.money(f.sales)),
       cell(t('利益（月）', 'Profit / mo'), d.dd ? t(`${H.money(f.profit)}（${pct(f.margin)}）`, `${H.money(f.profit)} (${pct(f.margin)})`) : null, d.dd ? '' : 'locked'),
       cell(t('店の数', 'Stores'), t(`${f.stores} 軒`, `${f.stores}`)),
-      cell(t('伸び（取り分）', 'Growth (share)'), d.dd ? `×${f.ratio.toFixed(2)}` : null, d.dd ? (f.ratio < 0.8 ? 'bad' : '') : 'locked'),
+      cell(t('伸び（シェア）', 'Growth (share)'), d.dd ? `×${f.ratio.toFixed(2)}` : null, d.dd ? (f.ratio < 0.8 ? 'bad' : '') : 'locked'),
       cell(t('売れ筋', 'Best-sellers'), d.dd && f.top ? f.top.map(pname).join(t('・', ', ')) || '—' : null, d.dd && f.top ? '' : 'locked', d.dd ? t('法務の理解度 3 から', 'Legal understanding 3+') : see.top ? '???' : t('理解度 3', 'Und. 3')),
       cell(t('隠れた借金', 'Hidden debt'), d.dd ? (f.debt ? H.money(f.debt) : t('なし', 'None')) : null, d.dd ? (f.debt ? 'bad' : 'good') : 'locked'),
       cell(t('訴えの種', 'Pending claims'), d.dd && f.seed != null ? (f.seed ? H.money(f.seed) : t('なし', 'None')) : null, d.dd && f.seed != null ? (f.seed ? 'bad' : 'good') : 'locked', d.dd ? t('調査の目利き（パネル）', 'Diligence eye (panel)') : '???'),

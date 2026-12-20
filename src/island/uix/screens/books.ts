@@ -97,7 +97,7 @@ function render(ctx: Ctx, body: HTMLElement) {
       uxHelp(t('決算書', 'Statements'), [
         t('会社全体の決算書（簡易版）。', 'Company-wide statements (simplified).'),
         t('会社の月は 30 日ごとに締め、3 か月で 1 四半期。', 'Months close every 30 days; 3 months make a quarter.'),
-        t('ほかのセクタの利益は「営業外の収入」に入る。', 'Profit from managed sectors counts as other income.'),
+        t('ほかのセクターの利益は「営業外の収入」に入る。', 'Profit from managed sectors counts as other income.'),
       ]),
     );
 

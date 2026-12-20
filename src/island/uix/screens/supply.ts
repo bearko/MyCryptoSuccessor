@@ -94,7 +94,7 @@ function build(ctx: Ctx) {
     dots: number;
   }
   const cols = {} as Record<Stage, Col>;
-  const colRow = el('div.uxb-flow-cols', { role: 'tablist', 'aria-label': t('流れの段', 'Stages') });
+  const colRow = el('div.uxb-flow-cols', { role: 'tablist', 'aria-label': t('流れの工程', 'Stages') });
   const belt = el('div.uxb-flow-belt', { 'aria-hidden': 'true' });
   for (const k of STAGES) {
     const lamp = uxLamp('good', true);
@@ -121,7 +121,7 @@ function build(ctx: Ctx) {
       uxTape([bInk('bars'), el('b', t('流れ', 'Flow'))], 'amber'),
       // 束 R（R3）：数字の見方は「？」の窓へ（前は見出しの横の注記と、下の「数字の見方」の折りたたみ）
       uxHelp(t('数字の見方', 'How to read the numbers'), [
-        t('数字は、その段がひと月に流せる商品の数。いちばん小さい段が詰まり。', 'Goods flow through four stages. Each number is how many products that stage can move per month; the smallest stage is the jam.'),
+        t('数字は、その工程の月の処理量。いちばん小さい工程が詰まり。', 'Goods flow through four stages. Each number is how many products that stage can move per month; the smallest stage is the jam.'),
         t('詰まりより多くは売れないので、そこを太くするのが近道。', 'You can’t sell more than the jam allows, so widen it first.'),
       ]),
     ), colRow, belt);
@@ -175,7 +175,7 @@ function build(ctx: Ctx) {
             'div.uxb-jam-gap',
             el('span.uxb-jam-gap-top', el('span', num(g.cur), t(' 個／月', ' /mo')), el('span.uxb-dim', bDim('next'), `${nx.n} ${nx.name}`, num(g.target))),
             m.el,
-            el('b.uxb-jam-gap-t', g.gap > 0 ? t(`あと ${B.fmt(g.gap)} 個／月で、${nx.n} ${nx.name}に並びます`, `${B.fmt(g.gap)} more / mo to match ${nx.n} ${nx.name}`) : t('ほかの段と並んでいます', 'Level with the other stages')),
+            el('b.uxb-jam-gap-t', g.gap > 0 ? t(`あと ${B.fmt(g.gap)} 個／月で、${nx.n} ${nx.name}に並びます`, `${B.fmt(g.gap)} more / mo to match ${nx.n} ${nx.name}`) : t('ほかの工程と並んでいます', 'Level with the other stages')),
             gain ? el('span.uxb-gain', bIcon('up', { color: '#36e08b', scale: 1 }), t(`ここを太くすると、売上は最大で +${gain.n} 個／月（≒ +${B.money(gain.g)}）`, `Widen this: up to +${gain.n} sold / mo (≈ +${B.money(gain.g)})`)) : null,
           ),
         );
@@ -532,7 +532,7 @@ function build(ctx: Ctx) {
         tags: uxTape(B.GOODS_WHY[g.why], g.why === 'ok' ? 'good' : 'amber'),
         desc: [
           uxpRow(t('エリアの需要／月', 'Area demand / mo'), t(`${Math.round(g.demand)} 個`, `${Math.round(g.demand)}`)),
-          uxpRow(t('自社の取り分', 'Your share'), pct(g.share), { tone: g.share < 0.3 ? 'bad' : 'good', note: g.share < 0.3 ? t('30% 未満', 'under 30%') : undefined }),
+          uxpRow(t('自社のシェア', 'Your share'), pct(g.share), { tone: g.share < 0.3 ? 'bad' : 'good', note: g.share < 0.3 ? t('30% 未満', 'under 30%') : undefined }),
           uxpRow(t('他社', 'Rivals'), g.sellers ? (g.saturated ? t(`${g.sellers} 社（飽和）`, `${g.sellers} (saturated)`) : t(`${g.sellers} 社`, `${g.sellers}`)) : t('なし', 'None'), { tone: g.saturated ? 'bad' : '' }),
           uxpRow(t('認知', 'Known'), pct(g.known), { tone: g.known < 0.7 ? 'amber' : '' }),
           uxpRow(t('いま売れる見込み／月', 'Expected now / mo'), t(`${Math.round(g.units)} 個`, `${Math.round(g.units)}`), { tone: 'amber' }),
@@ -546,7 +546,7 @@ function build(ctx: Ctx) {
       });
       box.append(card);
     }
-    box.append(dim(t('札を押すと、その商品が取れていない理由。取り分 30% 未満は赤と「30% 未満」。', 'Tap a card for why. Shares under 30% are red and marked.')));
+    box.append(dim(t('札を押すと、その商品が取れていない理由。シェア 30% 未満は赤と「30% 未満」。', 'Tap a card for why. Shares under 30% are red and marked.')));
     // お店ごと（押すと、そのお店の札）
     put(box, bHead(t('お店ごと', 'By shop'), { ico: 'shop' }));
     for (const r of info.shops)
@@ -586,8 +586,8 @@ function build(ctx: Ctx) {
     t('数字の見方', 'How to read the numbers'),
     (box) => {
       box.append(
-        el('p.uxb-how', t('4 つの段を商品が流れます。数字は、その段がひと月に流せる商品の数です。数字は大きいほどよく、いちばん小さい段が詰まり（赤いランプと「詰まり」の札）。詰まりの段より多くは売れないので、そこを太くするのが近道。全部をそろえる必要はなく、詰まりを順に直していきましょう。', 'Goods flow through four stages. Each number is how many products that stage can move per month. Bigger is better; the smallest stage is the jam (red lamp and the Jam tag). You can’t sell more than the jam allows, so widen it first. No need to even out everything — fix the jams one by one.')),
-        el('p.uxb-how', t('④ 販売は「並べている商品の需要のうち自社が取れる数」（とお店の品出しの速さの小さいほう）。棚やお店を増やしただけでは増えず、別の商品・遠い家の近くの 2 軒目・売り場の強さ・認知で増えます。', '④ Sell is how much of your items’ demand you can take (or how fast shops shelve, whichever is smaller). More shelves or shops alone won’t raise it; another item, a 2nd shop near far homes, stronger shops, or awareness will.')),
+        el('p.uxb-how', t('4 つの工程を商品が流れます。数字は、その工程の月の処理量です。数字は大きいほどよく、いちばん小さい工程が詰まり（赤いランプと「詰まり」の札）。詰まりの工程より多くは売れないので、そこを太くするのが近道。全部をそろえる必要はなく、詰まりを順に直していきましょう。', 'Goods flow through four stages. Each number is how many products that stage can move per month. Bigger is better; the smallest stage is the jam (red lamp and the Jam tag). You can’t sell more than the jam allows, so widen it first. No need to even out everything — fix the jams one by one.')),
+        el('p.uxb-how', t('④ 販売は「並べている商品の需要のうち自社が取れる数」（とお店の品出しの速さの小さいほう）。棚やお店を増やしただけでは増えず、別の商品・遠い家の近くの 2 軒目・集客力・認知で増えます。', '④ Sell is how much of your items’ demand you can take (or how fast shops shelve, whichever is smaller). More shelves or shops alone won’t raise it; another item, a 2nd shop near far homes, stronger shops, or awareness will.')),
       );
     },
     { ico: 'info', open: typeof innerWidth === 'number' && innerWidth >= 600 },
@@ -632,7 +632,7 @@ function build(ctx: Ctx) {
     const done1 = k === 'buy' ? B.boughtAsGoods(st, st.proc.bought) : k === 'craft' ? st.ws.made : k === 'haul' ? (st.ws.hauled ?? 0) : sumOf(st.monthUnits);
     const g = jamGap(caps, k);
     const facts: [string, string][] = [
-      [t('ひと月に流せる数', 'Per month'), caps[k].stopped ? t('止まっている', 'Stopped') : t(`${B.fmt(caps[k].perMonth)} 個`, `${B.fmt(caps[k].perMonth)}`)],
+      [t('月の処理量', 'Per month'), caps[k].stopped ? t('止まっている', 'Stopped') : t(`${B.fmt(caps[k].perMonth)} 個`, `${B.fmt(caps[k].perMonth)}`)],
       [t(`今月 ${stg.what}`, `${stg.what} this month`), t(`${B.fmt(done1)} 個`, B.fmt(done1))],
     ];
     if (g && k === B.scmJam(st) && g.gap > 0) facts.push([t(`${B.STAGE[g.next].name}まで`, `To ${B.STAGE[g.next].name}`), t(`あと ${B.fmt(g.gap)} 個`, `${B.fmt(g.gap)} more`)]);

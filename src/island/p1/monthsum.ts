@@ -75,7 +75,7 @@ export function flowWhy(s: P1State, r: Report, jam: Stage, latest: boolean): str
   const low = [...f].sort((a, b) => a.got - b.got)[0];
   if (!low || low.stage === jam || f.some((x) => x.stage === jam && x.got <= low.got)) return null;
   if (low.stage === 'buy') return latest && buyCut(stageCaps(s)) ? t('① 調達は売れる数に合わせて絞り中です', '① Buying is throttled to match sales') : t('① 調達が少ないのは、手元の素材を使ったから', '① Less bought: stored materials were used');
-  return t(`棒は今月の実績。細い所は能力で見ています`, 'Bars = this month; the jam is by capacity');
+  return t(`棒は今月の実績。細いところは能力で見ています`, 'Bars = this month; the jam is by capacity');
 }
 /** 束 Q（W3A）：月次報告の 1 枚に行を足す口（ほかの束も、ここへ関数を 1 つ足す） */
 export const monthNoteHooks: ((s: P1State, r: Report, latest: boolean) => MonthNote | null)[] = [
