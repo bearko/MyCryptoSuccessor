@@ -25,6 +25,7 @@ import { FX_PAL, fxLevel, playFx } from '../fx/layer';
 import type { Ctx } from './screens';
 import { btn, h, heroIcon, recTag } from './ui';
 import type { P1State } from './model';
+import { uxd } from '../uix/screens/d-slots';
 import './policycards.css';
 
 /** 開放のしかたの札（色だけに頼らず字で） */
@@ -85,21 +86,30 @@ function detailEl(s: P1State, p: PolicyDef, base: string[], act: { text: string;
   const xs = cardLines(s, p, base);
   const main = xs.filter((x) => x.kind === 'main');
   const side = xs.filter((x) => x.kind !== 'main');
-  const sec = (title: string, ys: CardLine[]) => {
+  const sec = (title: string, ys: CardLine[], help?: HTMLElement) => {
     if (!ys.length) return;
     const e = h('div', 'pc-det-sec');
     const head = h('div', 'pc-det-sh');
     head.append(h('b', '', title), h('small', '', t('いま → 選ぶと', 'now → chosen')));
+    if (help) head.append(help);
     e.append(head, ...ys.map(lineEl));
     box.append(e);
   };
   sec(t('主要な効果', 'Main effect'), main);
-  sec(t('副次効果', 'Side effects'), side);
+  // 束 R（R9b6）：副次効果の読み方は「？」の窓へ（1 つ 1 行）
+  // 説明の窓は差し込み口（uix/screens/d-slots.ts の info）から開く（本体から uix/win を読まない）
+  const sideLines = [
+    t('副次効果は、強さによらず一定。', 'Side effects don’t scale with strength.'),
+    t('士気は、目指す値。毎日そこへ近づく。', 'Morale is a target; it drifts there daily.'),
+    t('できごとは、同じ種類（よい・困りごと）の中での出やすさ。', 'Event odds are within the same kind (good or trouble).'),
+  ];
+  const sideHelp: HTMLElement = btn(t('？', '?'), () => uxd.info?.(t('副次効果', 'Side effects'), sideLines, sideHelp.closest<HTMLElement>('#isl-ui') ?? undefined), 'uxv-help pc-det-help');
+  sideHelp.setAttribute('aria-label', t('説明', 'Explain'));
+  sec(t('副次効果', 'Side effects'), side, sideHelp);
   const w = whenOf(p);
   if (w) box.append(h('p', 'pc-det-when', t(`🗓 向いている時期：${w}`, `🗓 Best when: ${w}`)));
   const f = h('div', 'pc-det-f');
   for (const x of powerLines(s, p)) f.append(h('small', '', x));
-  f.append(h('small', '', t('副次効果は強さによらず一定。士気は目指す値（毎日そこへ寄る）。できごとは同じよい／困りごとの中での選ばれやすさ。', 'Side effects don’t scale with strength. Morale is the target it drifts to. Event odds are within good or trouble events.')));
   box.append(f);
   return box;
 }

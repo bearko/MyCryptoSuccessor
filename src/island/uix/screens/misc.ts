@@ -57,7 +57,7 @@ export function openDiploUx(ctx: Ctx) {
         const def = H.landDef(L.id);
         const tr = D.trades.find((x) => x.land === L.id);
         const qs = D.reqs.filter((x) => x.land === L.id);
-        const facts: [string, string][] = [[t('仲', 'Relations'), `${Math.round(L.rel)} / 100`]];
+        const facts: [string, string][] = [[t('友好度', 'Relations'), `${Math.round(L.rel)} / 100`]];
         if (tr) facts.push([t('交易', 'Trade'), t(`毎月 ${tr.n} 個・+${Math.round(tr.bonus * 100)}%・あと ${tr.left} か月`, `${tr.n}/mo · +${Math.round(tr.bonus * 100)}% · ${tr.left} mo`)]);
         for (const q of qs.slice(0, 3)) facts.push([t(`依頼：${H.legal.PRODUCT[q.key]?.name ?? q.key}`, `Request: ${H.legal.PRODUCT[q.key]?.name ?? q.key}`), t(`${q.got} / ${q.n}・あと ${Math.max(0, q.due - s.day)} 日・お礼 ${g(q.reward)}`, `${q.got} / ${q.n} · ${Math.max(0, q.due - s.day)}d · ${g(q.reward)}`)]);
         const row = uxRow({
@@ -73,7 +73,7 @@ export function openDiploUx(ctx: Ctx) {
         landRows.push(row);
       }
       const lands = uxRows(landRows, { cls: 'uxh-dip-lands' });
-      const out: HTMLElement[] = [el('section.uxh-sec', sect(t(`会ったランド ${D.lands.length} / ${H.LAND_IDS.length}`, `Lands met ${D.lands.length} / ${H.LAND_IDS.length}`), 'globe', { right: uxHelp(t('外交', 'Diplomacy'), [t('行の数字は仲（100 まで）。約束を守ると上がる。', 'The number is relations (up to 100). Keeping pacts raises it.')]) }), lands)];
+      const out: HTMLElement[] = [el('section.uxh-sec', sect(t(`会ったランド ${D.lands.length} / ${H.LAND_IDS.length}`, `Lands met ${D.lands.length} / ${H.LAND_IDS.length}`), 'globe', { right: uxHelp(t('外交', 'Diplomacy'), [t('行の数字は友好度（100 まで）。約束を守ると上がる。', 'The number is relations (up to 100). Keeping pacts raises it.')]) }), lands)];
       const waiting = H.cardInbox(s).filter((x) => x.src === 'diplo');
       if (waiting.length) {
         const openCard = (x: (typeof waiting)[number]) => H.showCard(c, x, { done: () => (H.cardNav.done ? H.cardNav.done() : H.after(c)), open: (to) => H.cardNav.open?.(to) });
