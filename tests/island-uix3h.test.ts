@@ -290,7 +290,7 @@ describe('トロフィー（記章の棚）・遺物の展示館', () => {
     // 束 R・R1：1 段目は uxRow の札（今の目印 .isl-tr・is-got・data-trophy は残す）。説明の注記は「？」（uxHelp）へ
     expect(TR).toContain("cls: `uxh-trv isl-tr${r ? ' is-got' : ''}`,\n          attrs: { 'data-trophy': H.globalId(d.id) },");
     expect(TR).toContain("lamp: r ? null : { ico: 'lock' },");
-    for (const x of ['d.cond()', 'd.name()', 'd.from ?', 'Math.floor(r.day / 30) + 1', "t('遊び方ごとの記録。セーブとは別に、この端末に残る。'", "t('bearko.games 共通のトロフィーへの登録は準備中。'", 'uxRows(rows, { grid: true', 'uxInfo({']) expect(TR, x).toContain(x);
+    for (const x of ['d.cond()', 'd.name()', 'd.from ?', 'Math.floor(r.day / 30) + 1', "t('トロフィーは遊び方の記録で、セーブとは別にこの端末に残る。'", "t('bearko.games 共通のトロフィーへの登録は準備中。'", 'uxRows(rows, { grid: true', 'uxInfo({']) expect(TR, x).toContain(x);
   });
   it('開いたとき、取った記章が順に打たれる（動きを減らすときは打たれたまま）。取った瞬間の帯も記章が打たれる（今の目印 .isl-toast.isl-tr-pop）', () => {
     expect(stampDelay(0)).toBe(180);
@@ -301,7 +301,7 @@ describe('トロフィー（記章の棚）・遺物の展示館', () => {
     expect(src('uix/screens/c-dress.ts')).toContain("const i = e.querySelector<HTMLElement>(':scope > i');\n  if (!i || i.dataset.uxc) return;");
   });
   it('展示館：出す中身が今の画面とそろう（価値・来館・入館料・次の節目・推移・節目のボーナス・工事中・枠と錠・式の説明）。選ぶのは引き出し・外す・続けて次の枠', () => {
-    for (const x of ['H.museumValue(s)', 'H.museumMarks(s)', 'MB.visitors', 'MB.fee', 'H.museumHist(s.reports)', 'H.museumKnown(s)', 'H.museumOpen(s)', 'H.museumSlots(s)', "t('展示室の増築で', 'Gallery extension')", 'H.exhibitable(s)', 'H.exhibit(s, k, null)', 'H.exhibit(s, k, pick)', "e === 'dup'", "ctx.sfx?.('levelup')", 'H.stars(H.researchOf(s, id))', 'H.relicValue(s, id)', "t(`展示中（枠 ${at + 1}）`", 'const next = (s.museum?.items ?? []).findIndex((x, i) => x == null && i < H.museumSlots(s));']) expect(TR, x).toContain(x);
+    for (const x of ['H.museumValue(s)', 'H.museumMarks(s)', 'MB.visitors', 'MB.fee', 'H.museumHist(s.reports)', 'H.museumKnown(s)', 'H.museumOpen(s)', 'H.museumSlots(s)', "t('展示室の増築で', 'Gallery extension')", 'H.exhibitable(s)', 'H.exhibit(s, k, null)', 'H.exhibit(s, k, pick)', "e === 'dup'", "ctx.sfx?.('levelup')", 'H.stars(H.researchOf(s, id))', 'H.relicValue(s, id)', "t(`枠 ${at + 1} に展示中`", 'const next = (s.museum?.items ?? []).findIndex((x, i) => x == null && i < H.museumSlots(s));']) expect(TR, x).toContain(x);
     // 今の目印：.isl-mus-grid・.isl-mus-slot（is-on・is-empty・is-locked）
     expect(TR).toContain("el('div.uxh-mus-grid.isl-mus-grid')");
     expect(TR).toContain("cls: `uxh-mus-slot isl-mus-slot ${id != null ? 'is-on' : 'is-empty'}`");

@@ -114,9 +114,9 @@ describe('組織図（人事 → ヒーローの配置の中）', () => {
 });
 
 describe('下の帯がグループの帯になったときのマインちゃんの説明（フィードバック 5）', () => {
-  it('2 枚・1 枚 60 字まで・人事は「管理」の中と言う', () => {
+  it('1 枚（束 R7a で 2 → 1）・60 字まで・人事は「管理」の中と言う', () => {
     const xs = FOOT_TALK();
-    expect(xs).toHaveLength(2);
+    expect(xs).toHaveLength(1);
     for (const x of xs) expect(talkLen(x)).toBeLessThanOrEqual(TALK_MAX);
     expect(xs.join('')).toContain('管理');
     expect(xs.join('')).toContain('人事');

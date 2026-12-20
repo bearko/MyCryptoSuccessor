@@ -720,7 +720,7 @@ describe('画面のための数字', () => {
     s.flags.digBranch = 'new';
     const tip = digTips(s).find((x) => x.key === 'branch')!;
     expect(tip).toMatchObject({ tier: 'low', text: BRANCH_TIP() });
-    expect(tip.text).toContain('[[追加申請]]');
+    expect(tip.text).toContain('追加申請');
     lv(s, 'dig_ext', 1);
     expect(digTips(s).some((x) => x.key === 'branch')).toBe(false);
   });
@@ -731,7 +731,7 @@ describe('画面のための数字', () => {
     s.day = 100;
     s.dig!.last = 0;
     lv(s, 'dig_ext', 2);
-    expect(digTips(s).find((x) => x.key === 'idle')?.text).toContain('21 秒だけ掘ってみよう');
+    expect(digTips(s).find((x) => x.key === 'idle')?.text).toContain('21 秒だけ掘ろう');
   });
 });
 

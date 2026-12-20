@@ -646,7 +646,7 @@ export function briefOf(s: P1State, p: Plan, o: BriefOpts = {}, base = baseOf(s)
   b.stance = b.rec === 'ok' ? stanceOf(b) : null;
   // 段 UI9：短期が損（導入費用・契約金）でも承認を推すときは、根拠として投資回収期間を添える（一貫した扱い）
   const S = vals.list.find((m) => m.key === 'short');
-  if (b.stance && S && S.d < -0.5) b.why += b.stance.payback != null ? t(`。短期は導入費用で ${chip(S)} だが、投資回収期間 ${b.stance.payback} か月`, `. Short-term ${chip(S)} from setup, payback ${b.stance.payback} mo`) : t(`。短期は ${chip(S)}（毎月の費用）だが、${POLICY.months} か月では上回る`, `. Short-term ${chip(S)} (monthly cost), positive over ${POLICY.months} months`);
+  if (b.stance && S && S.d < -0.5) b.why += b.stance.payback != null ? t(`。短期は ${chip(S)} だが、${b.stance.payback} か月で回収`, `. Short-term ${chip(S)}, paid back in ${b.stance.payback} mo`) : t(`。短期は毎月の費用で ${chip(S)} だが、${POLICY.months} か月では得`, `. Short-term ${chip(S)} in monthly cost, ahead over ${POLICY.months} months`);
   // 段 UI7e：要約の一言の向きを推奨にそろえる（見送るなら「最善」と勧めない。同じカードにほかの推奨の手があれば、それを推す）
   if (b.rec === 'skip') b.pitch = pitchNo(p.hero, p.acts, dept, altOf(s, p, o.card));
   return b;
@@ -699,16 +699,16 @@ export function contraOf(s: P1State, dept: DeptId | null, v: Pick<Values, 'list'
 /** 段 UI7h：見送りの理由の種類（受け箱の取り下げの理由の一行：card.ts の staleWhy） */
 export type NoKind = 'money' | 'policy' | 'issue' | 'loss';
 export function recOf(b: Pick<Brief, 'block' | 'co' | 'vals'> & Partial<Pick<Brief, 'iss' | 'issue' | 'solved' | 'contra'>>): { rec: 'ok' | 'skip'; why: string; no?: NoKind } {
-  if (b.block.length) return { rec: 'skip', no: 'money', why: t('見送る：予算・資金が足りません（いまは払えない）', 'Pass: not enough budget or funds right now') };
-  if (b.co.left < 0) return { rec: 'skip', no: 'money', why: t('見送る：資金が足りません（承認すると資金がマイナス）', 'Pass: funds would go negative') };
-  if (b.contra) return { rec: 'skip', no: 'policy', why: t(`見送る：方針（${b.contra.pn}）と真っ向から反する（${b.contra.chip}）`, `Pass: runs straight against your policy (${b.contra.pn}): ${b.contra.chip}`) };
+  if (b.block.length) return { rec: 'skip', no: 'money', why: t('見送る：予算か資金が足りない', 'Pass: not enough budget or funds') };
+  if (b.co.left < 0) return { rec: 'skip', no: 'money', why: t('見送る：承認すると資金がマイナス', 'Pass: funds would go negative') };
+  if (b.contra) return { rec: 'skip', no: 'policy', why: t(`見送る：方針「${b.contra.pn}」に反する ${b.contra.chip}`, `Pass: against your policy “${b.contra.pn}” ${b.contra.chip}`) };
   const v = b.vals;
   const top = b.iss?.[0] ?? null;
   if (b.iss && !b.issue) {
     // いちばんの課題と、SCM のボトルネック（違えば両方）
     const fl = b.iss.find((x) => isFlowKey(x.key));
     const nm = [top, fl && fl !== top ? fl : null].filter((x): x is CoIssue => !!x).map((x) => issueName(x.key)).join(t('・', ', '));
-    return { rec: 'skip', no: 'issue', why: nm ? t(`見送る：課題（${nm}）の解消につながらない（制約の種類に合わないか、処理量の増加が小さい）`, `Pass: doesn’t resolve the issue (${nm}); wrong kind of move or too small a gain`) : t('見送る：解くべき課題が無い（提案の前提が成り立たない）', 'Pass: no issue to resolve (the premise doesn’t hold)') };
+    return { rec: 'skip', no: 'issue', why: nm ? t(`見送る：課題「${nm}」が解けない`, `Pass: doesn’t resolve “${nm}”`) : t('見送る：解く課題が無い', 'Pass: no issue to resolve') };
   }
   const L = v.list.find((m) => m.key === 'long');
   // 止まっている流れを戻す手は、その月の損では見送りにしない（流れを戻すのが先）
@@ -717,7 +717,7 @@ export function recOf(b: Pick<Brief, 'block' | 'co' | 'vals'> & Partial<Pick<Bri
   const plus = goods.slice(0, 2).map(chip).join(t('・', ', '));
   // 複数の課題に効くなら 2 つまで並べる（「課題（資金繰り・販売がボトルネック）に効く」）
   const sv = (b.solved?.length ? b.solved : b.issue ? [b.issue] : []).slice(0, 2);
-  const head = sv.length ? t(`課題（${sv.map((x) => issueName(x.key)).join('・')}）を解消。期待効果`, `Resolves ${sv.map((x) => issueName(x.key)).join(' and ')}; expected effect`) : t('期待効果', 'Expected effect');
+  const head = sv.length ? t(`課題「${sv.map((x) => issueName(x.key)).join('・')}」を解消。期待効果`, `Resolves ${sv.map((x) => issueName(x.key)).join(' and ')}; expected effect`) : t('期待効果', 'Expected effect');
   // 方針の大事な指標（重みがいちばん大きく 1 以上）が上がるなら、方針に合うことも添える
   const fits = (v.names ?? [v.policy]).filter((id) => {
     const w = POLICY_OF[id]?.w;
@@ -725,7 +725,7 @@ export function recOf(b: Pick<Brief, 'block' | 'co' | 'vals'> & Partial<Pick<Bri
     const k = (Object.keys(w) as ValueKey[]).sort((a, c) => w[c] - w[a])[0];
     return w[k] >= 1 && goods.some((m) => m.key === k);
   });
-  const fit = fits.length ? t(`。方針（${fits.map(polNm).join('・')}）にも合う`, `; fits your policy (${fits.map(polNm).join(', ')})`) : '';
+  const fit = fits.length ? t(`。方針「${fits.map(polNm).join('・')}」にも合う`, `; fits your policy “${fits.map(polNm).join(', ')}”`) : '';
   return { rec: 'ok', why: (plus ? t(`${head}：${plus}`, `${head}: ${plus}`) : head) + fit };
 }
 /**
@@ -740,11 +740,11 @@ export function stanceOf(b: Pick<Brief, 'cost' | 'dProfit' | 'err' | 'vals' | 'b
   const worst = Math.round(gross * (gross > 0 ? 1 - b.err : 1 + b.err) - b.cost.money);
   const amt = b.budget ? b.budget.amt : 0;
   const share = b.budget && amt > 0 ? Math.round(((b.budget.need + b.cost.monthly) / amt) * 100) : null;
-  const bold = pay != null ? t(`上振れシナリオ：投資回収期間 ${pay} か月、長期 ${sg(ld)}`, `Upside: payback ${pay} mo, long-term ${sg(ld)}`) : t(`上振れシナリオ：長期 ${sg(ld)}`, `Upside: long-term ${sg(ld)}`);
-  const bits = [worst < 0 ? t(`長期 ${sg(worst)}`, `long-term ${sg(worst)}`) : t(`長期でも ${sg(worst)}`, `long-term still ${sg(worst)}`), t(`予測精度 ±${Math.round(b.err * 100)}%`, `accuracy ±${Math.round(b.err * 100)}%`)];
-  if (share != null && b.budget) bits.push(t(`${DEPT[b.budget.dept].name}部の月の予算の ${share}%`, `${share}% of ${DEPT[b.budget.dept].name}’s monthly budget`));
+  const bold = pay != null ? t(`上振れ：${pay} か月で回収・長期 ${sg(ld)}`, `Upside: payback ${pay} mo, long-term ${sg(ld)}`) : t(`上振れ：長期 ${sg(ld)}`, `Upside: long-term ${sg(ld)}`);
+  const bits = [worst < 0 ? t(`長期 ${sg(worst)}`, `long-term ${sg(worst)}`) : t(`長期でも ${sg(worst)}`, `long-term still ${sg(worst)}`), t(`誤差 ±${Math.round(b.err * 100)}%`, `error ±${Math.round(b.err * 100)}%`)];
+  if (share != null && b.budget) bits.push(t(`${DEPT[b.budget.dept].name}部の予算の ${share}%`, `${share}% of ${DEPT[b.budget.dept].name}’s budget`));
   bits.push(t(`承認後の資金 ${g(b.co.left)}`, `funds after ${g(b.co.left)}`));
-  const safe = t(`下振れシナリオ：${bits.join('・')}`, `Downside: ${bits.join(', ')}`);
+  const safe = t(`下振れ：${bits.join('・')}`, `Downside: ${bits.join(', ')}`);
   return { bold, safe, payback: pay, worst, share };
 }
 
@@ -939,22 +939,22 @@ export function valuesOf(s: P1State, p: Plan, o: { base?: P1State; after?: P1Sta
     after: shortAft,
     d: shortAft - shortNow,
     why: P
-      ? t('短期：次の 1 か月の利益から導入の費用を引いたもの。作り続ける商品は作った数の材料費、在庫（売れ残り・手持ちの素材で作った品）を売る分は材料費 0（もう払ってある）', 'Short: next month’s profit minus setup. Products we keep making cost their materials; selling stock (leftovers, goods made from stock) costs nothing more')
-      : t('短期：次の 1 か月の利益（宣伝は効く日数で日割り）から導入の費用を引いたもの', 'Short: next month’s profit (ads pro-rated) minus setup'),
+      ? t('短期：来月の利益 − 導入費用。作る品は材料費を引き、在庫を売るぶんは材料費 0', 'Short: next month’s profit − setup. New goods carry material cost; selling stock costs none')
+      : t('短期：来月の利益 − 導入費用。宣伝は日割り', 'Short: next month’s profit − setup. Ads pro-rated'),
   });
   const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
   const longNow = P ? sum(P.now) - fixed * M : now.profit + settled.profit * (M - 1);
   const longAft = (P ? sum(P.after) - fixed * M - cost.money : aft.profit + set1.profit * (M - 1) - cost.money) + remote;
   const longWhy = (P
     ? projWhy(P, M)
-    : t(`長期：1 か月目 ＋ 落ち着いたときの月の利益 × ${M - 1} − 導入（宣伝は 1 か月目だけ。士気・満足度・ブランドの売上への効きも入れる）`, `Month 1 + settled monthly profit × ${M - 1} − setup (ads only in month 1; includes morale, satisfaction and brand effects on sales)`)) + (remote ? t(`。任せている町の売上の伸び（粗利）${Math.round(remote).toLocaleString('en-US')} G を足す`, `; plus ${Math.round(remote).toLocaleString('en-US')} G gross from delegated towns`) : '');
+    : t(`長期：1 か月目 ＋ 落ち着いた月の利益 × ${M - 1} − 導入。宣伝は 1 か月目だけ`, `Long: month 1 + settled monthly profit × ${M - 1} − setup. Ads only in month 1`)) + (remote ? t(`。任せた町の粗利の伸び ${Math.round(remote).toLocaleString('en-US')} G を足す`, `; plus ${Math.round(remote).toLocaleString('en-US')} G gross from delegated towns`) : '');
   list.push({ key: 'long', now: longNow, after: longAft, d: longAft - longNow, why: longWhy });
-  if (B.morale != null && morale1 != null && Math.abs(morale1 - B.morale) >= 0.5) list.push({ key: 'morale', now: B.morale, after: morale1, d: morale1 - B.morale, why: t('士気：給与・職場の環境のパネル・役目などで決まる、全員の士気の目指す値の平均（人事）', 'Average morale target from pay, workplace panels, roles (HR)') });
+  if (B.morale != null && morale1 != null && Math.abs(morale1 - B.morale) >= 0.5) list.push({ key: 'morale', now: B.morale, after: morale1, d: morale1 - B.morale, why: t('士気：全員の目指す値の平均。給与・職場・役目で決まる', 'Morale: average target, set by pay, workplace and roles') });
   if (B.sat != null && sat1 != null && Math.abs(sat1 - B.sat) >= 0.5) {
     const r = [...s.reports].reverse().find((x) => x.cs);
-    list.push({ key: 'sat', now: B.sat, after: sat1, d: sat1 - B.sat, why: t(`満足度：先月の問い合わせ ${r?.cs?.got ?? 0} 件と、自動で受ける割合・調査の効きから、落ち着く先（CS）`, `Where it settles, from last month’s ${r?.cs?.got ?? 0} inquiries, auto-handling and survey effects (CS)`) });
+    list.push({ key: 'sat', now: B.sat, after: sat1, d: sat1 - B.sat, why: t(`満足度：落ち着く先。先月の問い合わせ ${r?.cs?.got ?? 0} 件と自動の割合から`, `Satisfaction: where it settles, from last month’s ${r?.cs?.got ?? 0} inquiries and auto-handling`) });
   }
-  if (Math.abs(brand1 - B.brand) >= 0.5 || adBrand > 0) list.push({ key: 'brand', now: B.brand * M, after: brand1 * M + adBrand, d: (brand1 - B.brand) * M + adBrand, why: t(`ブランド：月の増加 ${sn(B.brand)} → ${sn(brand1)}（ブランド広告・広報室・取り組みのパネル・満足度 ${CS.brandHi} 以上）× ${M} か月`, `Monthly gain ${sn(B.brand)} → ${sn(brand1)} (brand ads, PR, initiatives, satisfaction ≥ ${CS.brandHi}) × ${M}`) + (adBrand ? t(` ＋ 宣伝の期間の終わりに +${adBrand}`, ` + ${adBrand} when the ad ends`) : '') });
+  if (Math.abs(brand1 - B.brand) >= 0.5 || adBrand > 0) list.push({ key: 'brand', now: B.brand * M, after: brand1 * M + adBrand, d: (brand1 - B.brand) * M + adBrand, why: t(`ブランド：月の増加 ${sn(B.brand)} → ${sn(brand1)} × ${M} か月`, `Brand: monthly gain ${sn(B.brand)} → ${sn(brand1)} × ${M}`) + (adBrand ? t(` ＋ 宣伝の期間の終わりに +${adBrand}`, ` + ${adBrand} when the ad ends`) : '') });
   const rpNow = B.rp * M;
   const rpAft = rp1 * M - cost.rp;
   if (Math.abs(rpAft - rpNow) >= 1) list.push({ key: 'rp', now: rpNow, after: rpAft, d: rpAft - rpNow, why: cost.rp ? t(`研究：使う ${cost.rp} RP と、先月の発掘の RP × 発掘の倍率 × ${M} か月`, `${cost.rp} RP spent, plus last month’s dig RP × dig multipliers × ${M}`) : t(`研究：先月の発掘の RP × 発掘の倍率 × ${M} か月`, `Last month’s dig RP × dig multipliers × ${M}`) });
@@ -1000,8 +1000,8 @@ function toMonth(m: PMonth, st: P1State): Month {
 }
 /** 長期の注記（月ごとに数えたとき） */
 function projWhy(P: Proj, M: number): string {
-  const bits: string[] = [t(`長期：${M} か月を 1 か月ずつ数えた利益の合計 − 導入`, `Long: ${M} months counted one by one, minus setup`)];
-  if (P.jam0) bits.push(P.out0 != null ? t(`このままだと倉庫があふれて素材が入らず、作業台が止まる（お店は在庫だけを売り、${P.out0} か月目に売り切れる）`, `As is, storage stays full, materials can’t come in and benches stop (shops sell only stock, which runs out in month ${P.out0})`) : t('このままだと倉庫があふれて素材が入らず、作業台が止まる（お店は在庫だけを売る）', 'As is, storage stays full, materials can’t come in and benches stop (shops sell only stock)'));
+  const bits: string[] = [t(`長期：${M} か月の利益の合計 − 導入`, `Long: ${M} months of profit − setup`)];
+  if (P.jam0) bits.push(P.out0 != null ? t(`このままだと倉庫があふれて作業台が止まり、在庫は ${P.out0} か月目に売り切れる`, `As is, storage stays full, benches stop, and stock runs out in month ${P.out0}`) : t('このままだと倉庫があふれて作業台が止まり、お店は在庫だけを売る', 'As is, storage stays full, benches stop, and shops sell only stock'));
   if (P.jam0 && !P.jam1) bits.push(t(`承認後は置き場所が ${Math.round(P.room)} 個空き、調達と製造が戻る`, `After approval, ${Math.round(P.room)} spaces free up and buying and crafting resume`));
   if (P.jam0 && P.jam1) bits.push(t('承認後も倉庫はあふれたまま', 'Storage stays full even after approval'));
   // 段 UI7f：このペースで倉庫があふれる日（月末の記録の増え方）と、あふれたあと
@@ -1009,18 +1009,18 @@ function projWhy(P: Proj, M: number): string {
     const c = Math.round(P.cut);
     const w = P.full0 < 1 ? t('倉庫はもうあふれていて', 'Storage is already full') : t(`このペースだと ${Math.round(P.full0)} 日目に倉庫があふれ`, `At this pace storage fills on day ${Math.round(P.full0)}`);
     const after = [
-      P.ramp != null ? t(`その ${Math.round(P.ramp)} 日後には置き場所が無くなり調達と製造が止まる（事業への影響：月の粗利まるごと）`, `${Math.round(P.ramp)} days later storage runs out and buying and crafting stop (impact: the whole month’s gross profit)`) : '',
-      c > 0 ? t(`処理量が売れ残りの増加ぶん（月 ${c} 個）減る（売上は減らない）`, `throughput drops by the unsold growth (${c}/mo; sales don’t drop)`) : '',
+      P.ramp != null ? t(`${Math.round(P.ramp)} 日後に調達と製造が止まり、月の粗利をまるごと失う`, `${Math.round(P.ramp)} days later buying and crafting stop, losing the whole month’s gross profit`) : '',
+      c > 0 ? t(`売れ残りのぶん処理量が月 ${c} 個減る。売上は減らない`, `throughput drops ${c}/mo from unsold goods; sales don’t drop`) : '',
     ].filter(Boolean).join(t('・', '; '));
     bits.push(t(`${w}、そこから調達係は空いたぶんしか買えない。${after}`, `${w}; then buyers only refill freed space. ${after}`));
-    bits.push(P.full1 == null ? t(`To-Be：${M} か月のうちにあふれない`, `To-Be: doesn’t fill within ${M} months`) : P.full1 > P.full0 + 0.5 ? t(`To-Be：${Math.round(P.full1)} 日目にあふれる（${Math.round(P.full1 - P.full0)} 日遅れる）`, `To-Be: fills on day ${Math.round(P.full1)} (${Math.round(P.full1 - P.full0)} days later)`) : t('この手は倉庫には効かない（あふれる日は同じ）', 'This move doesn’t affect storage (same fill day)'));
+    bits.push(P.full1 == null ? t(`To-Be：${M} か月のうちにあふれない`, `To-Be: doesn’t fill within ${M} months`) : P.full1 > P.full0 + 0.5 ? t(`To-Be：${Math.round(P.full1)} 日目にあふれる・${Math.round(P.full1 - P.full0)} 日遅れ`, `To-Be: fills on day ${Math.round(P.full1)} (${Math.round(P.full1 - P.full0)} days later)`) : t('この手ではあふれる日は変わらない', 'This move doesn’t change the fill day'));
   }
   const u = P.use;
   if (u) {
     const per = u.sold.slice(1).find((n) => n > unitsX(0.05)) ?? 0;
     const pn = per < 1 ? per.toFixed(1) : `${Math.round(per)}`;
-    const sell = per > 0.05 ? t(`月 ${pn} 個ほど売れていく`, `sell about ${pn} a month`) : t('空いた棚が無いので、作り終えたあとは売れ残る', 'stay unsold once done (no free shelf)');
-    bits.push(t(`いまの素材で作るのは 1 回きり：作業台 ${u.slot + 1} は${goodsName(u.x)} ${u.units} 個を作る ${Math.ceil(u.days)} 日だけ作り、そのあと元の商品に戻る。作った品は材料費 0 で、${sell}`, `Crafting from stock is one-off: bench ${u.slot + 1} makes ${u.units} ${goodsName(u.x)} for ${Math.ceil(u.days)} days, then returns to its product. The goods cost nothing more and ${sell}`));
+    const sell = per > 0.05 ? t(`月 ${pn} 個ほど売れていく`, `sell about ${pn} a month`) : t('空いた棚が無く、作ったあとは売れ残る', 'stay unsold with no free shelf');
+    bits.push(t(`1 回きり：作業台 ${u.slot + 1} は ${Math.ceil(u.days)} 日だけ${goodsName(u.x)}を ${u.units} 個作り、元の品に戻る。材料費 0 で、${sell}`, `One-off: bench ${u.slot + 1} makes ${u.units} ${goodsName(u.x)} for ${Math.ceil(u.days)} days, then returns. No material cost, and they ${sell}`));
   }
   return bits.join(t('。', '. '));
 }
@@ -1104,10 +1104,10 @@ export function bgOf(s: P1State, p: Plan, b: Pick<Brief, 'now' | 'vals' | 'theme
   const moraleLines = () => {
     const now = moraleNow(s);
     const tg = moraleAvg(s);
-    if (now != null && tg != null) out.push(t(`士気の平均 ${now}（いまの職場で目指す値 ${Math.round(tg)}）— 人事`, `Average morale ${now} (target with today’s workplace ${Math.round(tg)}) — HR`));
+    if (now != null && tg != null) out.push(t(`士気の平均 ${now}・目指す値 ${Math.round(tg)} — 人事`, `Average morale ${now}, target ${Math.round(tg)} — HR`));
     const low = s.staff.filter((x) => (x.morale ?? MORALE.start) < MORALE.warn).length;
     const quit = wantsToQuit(s).length;
-    out.push(t(`士気が ${MORALE.warn} 未満の人 ${low} 人・辞めたいと言っている人 ${quit} 人 — 人事`, `${low} below morale ${MORALE.warn}, ${quit} want to quit — HR`));
+    out.push(t(`士気 ${MORALE.warn} 未満 ${low} 人・辞めたい人 ${quit} 人 — 人事`, `${low} below morale ${MORALE.warn}, ${quit} want to quit — HR`));
   };
   switch (th) {
     case 'morale': {
@@ -1117,9 +1117,9 @@ export function bgOf(s: P1State, p: Plan, b: Pick<Brief, 'now' | 'vals' | 'theme
       break;
     }
     case 'workplace': {
-      out.push(t(`疲れの平均 ${Math.round(fatigueAvg(s) * 100)}%（60% を超えると士気が下がる）— 総務`, `Average fatigue ${Math.round(fatigueAvg(s) * 100)}% (morale drops past 60%) — General affairs`));
+      out.push(t(`疲れの平均 ${Math.round(fatigueAvg(s) * 100)}%・60% を超えると士気が下がる — 総務`, `Average fatigue ${Math.round(fatigueAvg(s) * 100)}% (morale drops past 60%) — General affairs`));
       moraleLines();
-      out.push(t(`職場の環境のパネル ${envPanels(s)} 個（士気の目指す値 +${MORALE.env}／個）— 総務`, `${envPanels(s)} workplace panels (+${MORALE.env} morale target each) — General affairs`));
+      out.push(t(`職場の環境のパネル ${envPanels(s)} 個・1 個で士気 +${MORALE.env} — 総務`, `${envPanels(s)} workplace panels (+${MORALE.env} morale target each) — General affairs`));
       break;
     }
     case 'people': {
@@ -1134,7 +1134,7 @@ export function bgOf(s: P1State, p: Plan, b: Pick<Brief, 'now' | 'vals' | 'theme
       else {
         out.push(t(`顧客満足度 ${Math.round(s.cs?.sat ?? CS.start)}${c ? `（先月 ${c.prev}）` : ''}— CS`, `Satisfaction ${Math.round(s.cs?.sat ?? CS.start)}${c ? ` (last month ${c.prev})` : ''} — CS`));
         if (c) out.push(t(`先月の問い合わせ ${c.got} 件（自動 ${c.auto}・返事 ${c.answered}・合う返事 ${c.good}・期限切れ ${c.expired}）— CS`, `Last month: ${c.got} inquiries (auto ${c.auto}, answered ${c.answered}, good ${c.good}, expired ${c.expired}) — CS`));
-        if (s.cs?.warn) out.push(t('炎上のおそれ（品切れ・放っておいた問い合わせ）— CS', 'Backlash warning (sell-outs, ignored inquiries) — CS'));
+        if (s.cs?.warn) out.push(t('品切れや放っておいた問い合わせで炎上のおそれ — CS', 'Backlash warning (sell-outs, ignored inquiries) — CS'));
       }
       break;
     }
@@ -1142,7 +1142,7 @@ export function bgOf(s: P1State, p: Plan, b: Pick<Brief, 'now' | 'vals' | 'theme
       out.push(t(`ブランド力 ${Math.round(s.brand ?? 0)} / 上限 ${brandCap(s)} — 企業ランキング`, `Brand ${Math.round(s.brand ?? 0)} / cap ${brandCap(s)} — Ranking`));
       const m = mval(b, 'brand');
       const rate = m ? m.now / POLICY.months : brandRate(s, csOn(s) ? s.cs?.sat ?? null : null);
-      out.push(t(`ブランド力の月の増加 ${sn(rate)}（ブランド広告・広報室・取り組みのパネル・満足度）— 月次報告`, `Brand gain ${sn(rate)}/mo (brand ads, PR, initiatives, satisfaction) — monthly report`));
+      out.push(t(`ブランド力の月の増加 ${sn(rate)} — 月次報告`, `Brand gain ${sn(rate)}/mo — monthly report`));
       if (r) out.push(t(`エリア ${r.rank} 位 — 企業ランキング`, `Area rank #${r.rank} — Ranking`));
       break;
     }
@@ -1195,13 +1195,13 @@ export function bgOf(s: P1State, p: Plan, b: Pick<Brief, 'now' | 'vals' | 'theme
       if (th === 'flow' || th === 'legal') {
         const c = stageCaps(s, true);
         const bn = bottleneck(c);
-        out.push(t(`4 段のうち処理量が最小なのは${STAGE[bn]()}：月 ${Math.round(c[bn].perMonth)} 個 — サプライチェーンの数字`, `The lowest throughput of the 4 stages is ${STAGE[bn]()}: ${Math.round(c[bn].perMonth)}/mo — flow`));
+        out.push(t(`いちばん細い段は${STAGE[bn]()}・月 ${Math.round(c[bn].perMonth)} 個 — サプライチェーン`, `The lowest throughput of the 4 stages is ${STAGE[bn]()}: ${Math.round(c[bn].perMonth)}/mo — flow`));
       }
     }
   }
   // お金の締め（どの種類でも、残りの 1 行に）
   // 段 UI9b（追加 1）：月次報告の利益は仕入れ・建築・宣伝の支出込み（現金ベース）。提案書の月の利益（売上 − 材料費 − 給料・維持費）と尺度が違うことを書く
-  if (r) out.push(t(`先月の売上 ${g(r.revenue)}・利益 ${g(r.profit)}（仕入れ・建築・宣伝の支出込み）— 月次報告`, `Last month: sales ${g(r.revenue)}, profit ${g(r.profit)} (incl. purchases, building and ad spend) — monthly report`));
+  if (r) out.push(t(`先月の売上 ${g(r.revenue)}・利益 ${g(r.profit)}（支出込み）— 月次報告`, `Last month: sales ${g(r.revenue)}, profit ${g(r.profit)} (incl. purchases, building and ad spend) — monthly report`));
   else out.push(t(`売上の見込み 月 ${g(b.now.sales)} — いまの見込み`, `Sales estimate ${g(b.now.sales)}/mo — current estimate`));
   return out.slice(0, 3);
 }
@@ -1270,7 +1270,7 @@ export function riskList(s: P1State, p: Plan, b: Brief, base: P1State, after: P1
   // 読みの下振れ（読みの確かさの誤差だけ、効き目が小さかったとき）
   if (Math.abs(b.dProfit) >= 0.5 && b.err > 0) {
     const low = b.dProfit - Math.abs(b.dSales) * b.err;
-    push(t(`予測が外れて売上の増加が ${Math.round(b.err * 100)}% 小さいとき：月の利益 ${sg(low)}（${g(b.now.profit + low)}）`, `If the sales gain is ${Math.round(b.err * 100)}% smaller: profit ${sg(low)}/mo (${g(b.now.profit + low)})`), low < -0.5 ? 3 : b.err >= 0.15 ? 2 : 1, 'read');
+    push(t(`売上の伸びが ${Math.round(b.err * 100)}% 小さいと、月の利益 ${sg(low)}（${g(b.now.profit + low)}）`, `If the sales gain is ${Math.round(b.err * 100)}% smaller: profit ${sg(low)}/mo (${g(b.now.profit + low)})`), low < -0.5 ? 3 : b.err >= 0.15 ? 2 : 1, 'read');
   }
   // 宣伝は効く日数だけ
   for (const a of p.acts) {
@@ -1278,20 +1278,20 @@ export function riskList(s: P1State, p: Plan, b: Brief, base: P1State, after: P1
     const ad = adOf(a.id);
     if (!ad) continue;
     const cost = b.asks.find((x) => p.acts[x.act] === a)?.money ?? 0;
-    push(t(`宣伝は ${ad.days} 日だけ効く（期待効果は日割り）。続けるなら、そのたびに ${g(cost)}`, `The ad lasts ${ad.days} days (effect pro-rated). Repeating costs ${g(cost)} each time`), 1, 'ad');
-    if (ad.days < DAYS && b.parts.length === 0 && b.dProfit < cost) push(t(`この宣伝だけでは、費用 ${g(cost)} を月の利益の増加（${sg(b.dProfit)}）で取り戻せない見込み`, `The extra profit (${sg(b.dProfit)}) won’t cover the ${g(cost)} cost`), 2, 'ad');
+    push(t(`宣伝は ${ad.days} 日だけ効く。続けるなら毎回 ${g(cost)}`, `The ad lasts ${ad.days} days. Repeating costs ${g(cost)} each time`), 1, 'ad');
+    if (ad.days < DAYS && b.parts.length === 0 && b.dProfit < cost) push(t(`この宣伝だけでは費用 ${g(cost)} を取り戻せない。月の利益は ${sg(b.dProfit)}`, `The extra profit (${sg(b.dProfit)}) won’t cover the ${g(cost)} cost`), 2, 'ad');
   }
   // 売れ残り・在庫：作らなくなる商品・注文する素材
   if (p.drop) {
     const n = stockAll(s, p.drop);
-    push(t(`作らなくなる${goodsName(p.drop)}の在庫 ${n} 個は、空いた棚で売り切るまで並ぶ`, `${n} ${goodsName(p.drop)} left in stock sell off from spare shelves`), 1, 'stock');
+    push(t(`作らなくなる${goodsName(p.drop)}の在庫 ${n} 個は、空いた棚で売り切る`, `${n} ${goodsName(p.drop)} left in stock sell off from spare shelves`), 1, 'stock');
   }
   const orders = p.steps.filter((x): x is Extract<Plan['steps'][number], { k: 'order' }> => x.k === 'order');
   if (orders.length) {
     const n = orders.reduce((a, x) => a + x.lots * LOT, 0);
     push(
       t(
-        `素材を ${n} 個注文（${orders.map((x) => MATS[x.m].name).join('・')}）。売れ方が予測より悪いと倉庫に残る（置き場所 ${poolUsed(s) + n} / ${poolCap(s)} 個）`,
+        `${orders.map((x) => MATS[x.m].name).join('・')}を ${n} 個注文。売れないと倉庫に残る（${poolUsed(s) + n} / ${poolCap(s)} 個）`,
         `Orders ${n} materials. If sales lag, they sit in storage (${poolUsed(s) + n} / ${poolCap(s)})`,
       ),
       poolUsed(s) + n > poolCap(s) * 0.9 ? 2 : 1,
@@ -1300,7 +1300,7 @@ export function riskList(s: P1State, p: Plan, b: Brief, base: P1State, after: P1
   }
   // 新しく作る商品のうち、売れる見込みが小さいもの
   const thin = (p.goods ?? []).filter((x) => (b.after.goods.find((y) => y.x === x)?.units ?? 0) < unitsX(3));
-  if (thin.length) push(t(`新しい商品（${thin.map((x) => goodsName(x)).join('・')}）は売れ方の予測が難しい（月 ${unitsX(3)} 個未満の見込み）`, `New items (${thin.map((x) => goodsName(x)).join(', ')}) are hard to read (<${unitsX(3)}/mo)`), 2, 'stock');
+  if (thin.length) push(t(`${thin.map((x) => goodsName(x)).join('・')}は新しく、売れ方が読みにくい（月 ${unitsX(3)} 個未満）`, `New items (${thin.map((x) => goodsName(x)).join(', ')}) are hard to read (<${unitsX(3)}/mo)`), 2, 'stock');
   // ほかの部門への影響（製造の切り替え・人の移動・依頼する手）
   for (const st of p.steps) {
     if (st.k === 'make') {
@@ -1308,13 +1308,13 @@ export function riskList(s: P1State, p: Plan, b: Brief, base: P1State, after: P1
       if (sl?.sku && sl.sku !== st.x)
         push(
           t(
-            `製造：作業台 ${st.slot + 1} は${sl.running ? 'いまのロットのあとで' : 'すぐに'}${goodsName(st.x)}へ切り替え（${goodsName(sl.sku)}はこの台では作らなくなる）`,
+            `作業台 ${st.slot + 1} は${sl.running ? 'いまのロットのあとで' : 'すぐに'}${goodsName(sl.sku)}から${goodsName(st.x)}へ切り替え`,
             `Crafting: bench ${st.slot + 1} switches to ${goodsName(st.x)}${sl.running ? ' after this lot' : ''} (stops ${goodsName(sl.sku)} there)`,
           ),
           1,
           'ops',
         );
-    } else if (st.k === 'worker') push(t(`人：待機中の${heroNm(st.hero)}を作業台 ${st.slot + 1} の担当へ`, `People: idle ${heroNm(st.hero)} goes to bench ${st.slot + 1}`), 1, 'ops');
+    } else if (st.k === 'worker') push(t(`待機中の${heroNm(st.hero)}を作業台 ${st.slot + 1} の担当へ`, `People: idle ${heroNm(st.hero)} goes to bench ${st.slot + 1}`), 1, 'ops');
   }
   for (const a of b.asks) if (!a.own) push(t(`${DEPT[a.dept].name}部の手が要る：${a.what}`, `Needs ${DEPT[a.dept].name}: ${a.what}`), 1, 'dept');
   // 流れの細いところが移る
@@ -1322,11 +1322,11 @@ export function riskList(s: P1State, p: Plan, b: Brief, base: P1State, after: P1
   const c1 = stageCaps(after, true);
   const bn0 = bottleneck(c0);
   const bn1 = bottleneck(c1);
-  if (bn1 !== bn0) push(t(`承認後はボトルネックが${STAGE[bn1]()}に移る見込み（処理量 月 ${Math.round(c1[bn1].perMonth)} 個）`, `The bottleneck moves to ${STAGE[bn1]()} (throughput ${Math.round(c1[bn1].perMonth)}/mo)`), 2, 'flow');
+  if (bn1 !== bn0) push(t(`承認後は${STAGE[bn1]()}がボトルネックに。月 ${Math.round(c1[bn1].perMonth)} 個`, `The bottleneck moves to ${STAGE[bn1]()} (throughput ${Math.round(c1[bn1].perMonth)}/mo)`), 2, 'flow');
   // 予算の超過
-  if (b.budget && !b.budget.inside) push(t(`${DEPT[b.budget.dept].name}部の予算を ${g(b.budget.need - b.budget.rest)} 超える（社長の承認なので会社の資金から払う）`, `Over the ${DEPT[b.budget.dept].name} budget by ${g(b.budget.need - b.budget.rest)} (paid from company funds)`), 2, 'budget');
+  if (b.budget && !b.budget.inside) push(t(`${DEPT[b.budget.dept].name}部の予算を ${g(b.budget.need - b.budget.rest)} 超える。超えたぶんは会社の資金から`, `Over the ${DEPT[b.budget.dept].name} budget by ${g(b.budget.need - b.budget.rest)} (paid from company funds)`), 2, 'budget');
   // 承認したあとの資金
-  if (b.co.left < b.co.reserve) push(t(`承認後の資金は ${g(b.co.left)}。ひと月の給料・維持費の目安 ${g(b.co.reserve)} を下回る`, `Funds after: ${g(b.co.left)}, below a month of wages and upkeep (${g(b.co.reserve)})`), 3, 'cash');
-  else push(t(`承認後の資金は ${g(b.co.left)}（ひと月の給料・維持費の目安 ${g(b.co.reserve)} は残る）`, `Funds after: ${g(b.co.left)} (a month of wages and upkeep, ${g(b.co.reserve)}, stays covered)`), 1, 'cash');
+  if (b.co.left < b.co.reserve) push(t(`承認後の資金 ${g(b.co.left)} は、ひと月の給料・維持費 ${g(b.co.reserve)} を下回る`, `Funds after: ${g(b.co.left)}, below a month of wages and upkeep (${g(b.co.reserve)})`), 3, 'cash');
+  else push(t(`承認後の資金 ${g(b.co.left)}。ひと月の給料・維持費 ${g(b.co.reserve)} は残る`, `Funds after: ${g(b.co.left)} (a month of wages and upkeep, ${g(b.co.reserve)}, stays covered)`), 1, 'cash');
   return out;
 }
