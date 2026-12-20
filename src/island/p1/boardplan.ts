@@ -327,7 +327,7 @@ export function causeName(c: Cause): string {
     case 'cash':
       return t('会社の資金を守った', 'Protected company cash');
     case 'lock':
-      return t('打てる手が無い（開放不足）', 'No move open (locked)');
+      return t('打てる手が無い（未開放）', 'No move open (locked)');
     case 'busy':
       return t('手はもう打ってある', 'Already running');
     case 'need':
@@ -374,7 +374,7 @@ function causeBody(c: Cause): string {
     case 'labor':
       return head + t(`人手が ${c.lab} 人日足りず、手が止まりました`, `we ran ${c.lab} person-days short`);
     case 'cash':
-      return head + t(`会社の資金の取り置き ${g(c.reserve)} を守り、止めました`, `I held back to keep the ${g(c.reserve)} reserve`);
+      return head + t(`会社の資金の取り置き ${g(c.reserve)} を守り、手を止めました`, `I held back to keep the ${g(c.reserve)} reserve`);
     case 'lock':
       if (c.save && c.units < BOARD.lever.minUnits) return head + t(`税と経費を月 ${g(c.save)} 減らす『${c.pre[0] ?? c.nm}』が未開放です`, `“${c.pre[0] ?? c.nm}”, worth ${g(c.save)}/mo in tax and costs, isn’t open`);
       return head + t(`ボトルネックの${STAGE_JA[c.stage]()}に効く『${c.pre[0] ?? c.nm}』が未開放です`, `“${c.pre[0] ?? c.nm}”, the fix for ${STAGE_JA[c.stage]()}, isn’t open`);
@@ -459,7 +459,7 @@ export function leverWhy(s: P1State, L: Lever, rec: 0 | 1): string {
   if (!L.now) return t('次のボトルネックへの備え。いまの売れる数は増えない', 'Prep for the next bottleneck; no gain today');
   const free = Math.max(0, s.money - headReserve(s));
   if (rec === 0) return L.cost ? t(`費用は自由に使える資金 ${g(free)} の ${Math.max(1, Math.round((L.cost / Math.max(1, free)) * 100))}%。見込み 月 +${g(L.val)}`, `Cost is ${Math.max(1, Math.round((L.cost / Math.max(1, free)) * 100))}% of free cash ${g(free)}; +${g(L.val)}/mo`) : t(`RP ${L.rp}（手持ち ${s.rp ?? 0}）。見込み 月 +${g(L.val)}`, `${L.rp} RP of ${s.rp ?? 0}; +${g(L.val)}/mo`);
-  return L.rp > (s.rp ?? 0) * BOARD.lever.rp ? t(`RP が足りない（要る ${L.rp}・手持ち ${s.rp ?? 0}）`, `Not enough RP (${L.rp} of ${s.rp ?? 0})`) : t(`費用 ${g(L.cost)} が自由に使える資金 ${g(free)} に重い`, `${g(L.cost)} is heavy against free cash ${g(free)}`);
+  return L.rp > (s.rp ?? 0) * BOARD.lever.rp ? t(`RP が足りない（要る ${L.rp}・手持ち ${s.rp ?? 0}）`, `Not enough RP (${L.rp} of ${s.rp ?? 0})`) : t(`費用 ${g(L.cost)} は自由に使える資金 ${g(free)} には重い`, `${g(L.cost)} is heavy against free cash ${g(free)}`);
 }
 /** 余力に対する割合の言い方（「余力の 1 割」「1 割未満」） */
 export function ofSlack(v: number, slack: number): string {

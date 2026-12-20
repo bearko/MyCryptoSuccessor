@@ -529,7 +529,7 @@ function appendix(body: HTMLElement, ctx: Ctx, s: P1State, plan: Plan, B: Brief,
     vt.append(lab, h('span', 'isl-prop-effnow', fmtM(x, x.now)), h('span', 'isl-prop-arrow', '→'), h('b', `isl-prop-effafter ${cls}`, fmtM(x, x.after)), h('span', `isl-prop-effd ${cls}`, chip(x).replace(/^\S+ /, '')));
   }
   s3.append(vt);
-  s3.querySelector('h4')?.append(infoTip(t(`推奨は、課題を解くか・方針（${(B.vals.names ?? [B.vals.policy]).map(policyName).join('・')}）と真っ向から反しないか・予算と資金が足りるかで決めます。方針の重みは、同じ課題に効く手どうしの選び分けに使います（経営企画の「受信箱」の上の「経営方針」）`, `The recommendation checks the issue, your policies (${(B.vals.names ?? [B.vals.policy]).map(policyName).join(', ')}) and budget/funds; policy weights pick between moves for the same issue`), t('推奨の決め方', 'How the recommendation is made')));
+  s3.querySelector('h4')?.append(infoTip(t(`推奨は、課題を解くか・方針（${(B.vals.names ?? [B.vals.policy]).map(policyName).join('・')}）と真っ向から反しないか・予算と資金が足りるかで決めます。方針の重みは同じ課題に効く手どうしの選び分けに使います（経営企画の「受信箱」の上の「経営方針」）`, `The recommendation checks the issue, your policies (${(B.vals.names ?? [B.vals.policy]).map(policyName).join(', ')}) and budget/funds; policy weights pick between moves for the same issue`), t('推奨の決め方', 'How the recommendation is made')));
   const h4m = h('h4', '', t('月あたりの内訳', 'Per month'));
   s3.append(h4m);
   const tbl = h('div', 'isl-prop-eff');
@@ -548,7 +548,7 @@ function appendix(body: HTMLElement, ctx: Ctx, s: P1State, plan: Plan, B: Brief,
   for (const r of B.costs) line(t(`・${r.label}`, `· ${r.label}`), r.now, r.after, 'down', false, true);
   line(t('利益', 'Profit'), B.now.profit, B.after.profit, 'up', true);
   s3.append(tbl);
-  const notes: string[] = [t('月の費用は、この提案で変わるものだけ（給料・維持費など変わらないものは入れない）。材料費＝売れる数 × 1 個の材料費', 'Only costs this changes (wages, upkeep etc. not included). Materials = units sold × cost each')];
+  const notes: string[] = [t('月の費用はこの提案で変わるものだけ（給料・維持費など変わらないものは入れない）。材料費＝売れる数 × 1 個の材料費', 'Only costs this changes (wages, upkeep etc. not included). Materials = units sold × cost each')];
   if (B.after.adDays && B.after.adDays < 30) notes.push(t(`宣伝は ${B.after.adDays} 日ぶんを日割り（月 30 日のうち）`, `Ads pro-rated: ${B.after.adDays} of 30 days`));
   notes.push(t(`${POLICY.months} か月の折れ線：1 か月目は来月の利益（承認後は導入を引く）、2 か月目からは落ち着いたときの月の利益を足したもの`, `${POLICY.months}-month line: month 1 is next month’s profit (minus setup after approval), then the settled monthly profit added each month`));
   if (B.parts.length > 1) notes.push(t('どの手で、いくら：承認事項の行を上から順に足したときの、月の利益の増加', 'Which move adds how much: the monthly profit gain as each line is added in order'));

@@ -71,7 +71,7 @@ export const MAPSET_ITEMS: Item[] = [
   {
     key: 'marks',
     name: () => t('困りごとの印', 'Trouble marks'),
-    note: () => t('困っている建物の上に印を出します。押すとその手の画面が開きます。', 'Shows a mark above a building in trouble. Tap it to open the screen that fixes it.'),
+    note: () => t('困っている建物の上に印を出します。押すと手を打つ画面が開きます。', 'Shows a mark above a building in trouble. Tap it to open the screen that fixes it.'),
     keys: () =>
       MARK_LEGEND.map((k) => {
         const x = h('span', 'isl-mapset-key');
@@ -89,14 +89,14 @@ export const MAPSET_ITEMS: Item[] = [
     name: () => t('現場の印', 'Site marks'),
     note: () => t('月が進むあいだ、自社の建物の上に空色の印が出ます。押すと 2〜3 秒の手伝い（品出し・呼び込み・荷の積み込み・仕上げの槌）で、その建物が数日だけ少しよくなります。やらなくても損はしません。', 'While the month runs, sky-blue marks pop up over your buildings. Tap one for a 2–3 second hands-on task that gives that building a small boost for a few days. Skipping costs nothing.'),
     keys: () => [],
-    when: () => t('ひと月に 2〜4 個（Rare からは「社長の現場視察」）', '2–4 a month (from Rare: “Chief’s site visit”)'),
+    when: () => t('月に 2〜4 個（Rare からは「社長の現場視察」）', '2–4 a month (from Rare: “Chief’s site visit”)'),
   },
   {
     key: 'area',
     name: () => t('お店の商圏', 'Shop trade areas'),
     note: () => t('自分のお店（赤）と他社のお店（青）のお客さんが来る範囲を地図に色で塗ります。どこに出店すれば取り合えるかが分かります。', 'Paints where customers come from for your shops (red) and rivals’ shops (blue), so you can see where a new shop would compete.'),
     keys: () => [areaKey(MAPVIZ_COLOR.mine, t('自分のお店', 'Your shops')), areaKey(MAPVIZ_COLOR.rival, t('他社のお店', 'Rival shops'))],
-    when: () => t('お店を押したときはその店だけ・建てるときはいつも出ます', 'Always shown while placing, and for one shop when you tap it'),
+    when: () => t('お店を押したときはその店だけ、建てるときはいつも出ます', 'Always shown while placing, and for one shop when you tap it'),
   },
 ];
 
