@@ -166,20 +166,6 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     label: () => t('見る', 'Show'),
     calm: () => t('品切れのお店はありません', 'No shop is out of stock'),
   },
-  // 営業 → 商圏
-  area: {
-    notes: NOTE,
-    hot: '.uxb-cand:has(.ux-key:not(:disabled))',
-    name: '.uxp-card-name b',
-    say: (n) => t(`出店の候補地が ${n} つあります（取り分が増える順）`, `${n} sites to open a shop (best first)`),
-    press: '.ux-key',
-    lists: [
-      { item: '.uxb-cand', keep: 1, row: false },
-      { item: '.uxp-ranks > *', keep: 3, row: false },
-      { item: '.uxb-rival', hot: '.is-risk', keep: 3, row: false },
-      { item: '.uxb-news, p.uxb-why', keep: 1, row: false },
-    ],
-  },
   diplo: { notes: NOTE },
   pr: { notes: NOTE, lists: [{ item: '.uxb-news', keep: 2 }] },
   ads: {
