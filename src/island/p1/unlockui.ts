@@ -35,7 +35,7 @@ export function unlockCard(s: P1State, k: RareStep): { tape: string; title: stri
       tape: t('新しい任せ方', 'A new way to delegate'),
       title: t(`事業部長の席が ${RARE_SEATS[1]} つ`, `${RARE_SEATS[1]} division-head seats`),
       lines: [rec.length ? t(`おすすめ：[[${deptNames(rec)}]]`, `Suggested: [[${deptNames(rec)}]]`) : t('任せたい部門を選ぼう', 'Pick the departments to hand over'), t('部長から[[提案]]が届き始める', 'Heads start sending [[proposals]]')],
-      say: t('ここからは、ぜんぶは見きれないよ。[[3 つの部門]]を、部長にまるごと預けてみない？', 'You can’t watch everything from here. Hand [[three departments]] to heads?'),
+      say: t('もう全部は見きれないよ。[[3 つの部門]]を部長にまるごと預けてみない？', 'You can’t watch everything now. Hand [[three departments]] to heads?'),
       key: t('組織図を開く', 'Open the org chart'),
     };
   }
@@ -43,8 +43,8 @@ export function unlockCard(s: P1State, k: RareStep): { tape: string; title: stri
     return {
       tape: t('最初の四半期', 'First quarter'),
       title: t('予算と経営会議', 'Budgets and the board'),
-      lines: [t('部長に[[月の予算]]。小さな手は部長が実行', 'Heads get a [[monthly budget]] and run small moves'), t(`[[経営会議]]の 1 回目・部長の席が ${RARE_SEATS[2]} つに`, `First [[board meeting]] · ${RARE_SEATS[2]} head seats`)],
-      say: t('部長たちが[[四半期の報告]]に来たよ。1 人 1 問だけ、答えてあげて！', 'Your heads are here with the [[quarterly report]]. One question each!'),
+      lines: [t('部長に[[月の予算]]・小さな手は部長が実行', 'Heads get a [[monthly budget]] and run small moves'), t(`[[経営会議]]の 1 回目・部長の席が ${RARE_SEATS[2]} つに`, `First [[board meeting]] · ${RARE_SEATS[2]} head seats`)],
+      say: t('部長たちが[[四半期の報告]]に来たよ。1 人 1 問ずつ答えてあげて！', 'Your heads are here with the [[quarterly report]]. One question each!'),
       key: t('会議へ', 'To the meeting'),
     };
   }
@@ -53,7 +53,7 @@ export function unlockCard(s: P1State, k: RareStep): { tape: string; title: stri
       tape: t('Rare の仕上げ', 'Rare, complete'),
       title: t('全社方針と、残りの席', 'Company policy and every seat'),
       lines: [t('全社方針の[[枠 +1]]が受け取れる', 'A free [[+1 policy slot]]'), t('事業部長の席が[[全部の部門]]に', 'Head seats in [[every department]]')],
-      say: t('会社の向きを決める時だよ。[[全社方針]]を、もう 1 つ掲げよう！', 'Time to set the company’s course. Raise one more [[company policy]]!'),
+      say: t('[[全社方針]]をもう 1 つ掲げて、会社の向きを決めよう！', 'Raise one more [[company policy]] and set the company’s course!'),
       key: t('方針を見る', 'See policies'),
     };
   }
