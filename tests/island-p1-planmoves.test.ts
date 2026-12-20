@@ -744,7 +744,8 @@ describe('打ち手の層：建てたお店を開ける・売る棚を増やす�
     const mat = procMats(s)[0].m;
     setProcQty(s, mat, 1);
     planReset();
-    const m = planAll(s).find((x) => x.id === 'proc:match')!;
+    // 束 Q（W3G）：合わせ直しの鍵は 'proc:rematch'（「合わせる」の記録で外されないように）
+    const m = planAll(s).find((x) => x.id === 'proc:rematch')!;
     expect(m).toBeTruthy();
     expect(m.title).toMatch(/合わせ直す/);
     expect(m.cost).toEqual({ money: 0, rp: 0, monthly: 0 });
@@ -752,7 +753,7 @@ describe('打ち手の層：建てたお店を開ける・売る棚を増やす�
     expect(runMove(s, m).ok).toBe(true);
     expect(procQty(s, mat)).toBe(m.proc![mat]);
     planReset();
-    expect(planAll(s).some((x) => x.id === 'proc:match')).toBe(false);
+    expect(planAll(s).some((x) => x.id === 'proc:match' || x.id === 'proc:rematch')).toBe(false);
   });
   it('工房に品がたまっているのに棚がからのお店があるときは、運ぶ力が細い（③ 物流）。お店に品があれば、運ぶ人を足す手は出さない', () => {
     const s = fresh();

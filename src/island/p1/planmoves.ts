@@ -1012,14 +1012,15 @@ export function upgradeMove(s: P1State, src: Move['src'], why: string): Move | n
     const st = staffOf(s, c.w);
     if (!st || aptOf(s, st, 'craft') < UNCOMMON.minCraft) continue;
     const nmC = goodsName(c.x);
-    const units = Math.max(unitsX(1), sellOf(c.x) * (UNCOMMON.pull - 1) + sellOf(c.x) * (UNCOMMON.price - 1));
+    // 効き目は売れる数の増え（引き寄せる力のぶん）。売上は単価のぶん、さらに増える（文に書く）
+    const units = Math.max(unitsX(1), sellOf(c.x) * (UNCOMMON.pull - 1));
     const base = { src, stage: 'sell' as const, why, units, size: sizeOf(s, units) };
     const trade = [t(`アンコモンは単価が ${UNCOMMON.price} 倍、お客さんを引き寄せる力が ${UNCOMMON.pull} 倍です`, `Uncommons sell for ${UNCOMMON.price}× and draw ${UNCOMMON.pull}× the customers`)];
     if (s.dev.includes(key)) {
       if (auto || ![null, 'mats', 'full'].includes(craftCheck(s, xu, c.w))) continue;
       return withPlan(s, mk({ ...base, id: `upgrade:${key}`, title: t(`作業台 ${c.k + 1} の「${nmC}」を、アンコモンに替える`, `Switch bench ${c.k + 1} from ${nmC} to its Uncommon`), trade: [...trade, t(`コモンの「${nmC}」は、在庫を売り切ったら棚から消えます`, `The Common ${nmC} leaves the shelves once sold out`)] }), manual([{ k: 'make', slot: c.k, x: xu }, ...ordersFor(s, xu)]));
     }
-    if (s.lab || devIdle(s) || s.money - devCost(key) < reserveOf(s)) return null;
+    if (s.lab || devIdle(s) || s.money - devCost(key) < reserveOf(s) * 0.5) return null;
     const steps: Step[] = [];
     if (!has(s, 'pot')) {
       if (!SKILL.pot || skillLock(s, SKILL.pot) !== null) return null;
@@ -1071,7 +1072,7 @@ export function lineMove(s: P1State, src: Move['src'], why: string): Move | null
     return withPlan(s, mk({ ...base, id: `line:${key}`, title: t(`「${nm}」を作る準備：${MATS[need.mat]?.name ?? need.mat}のルートを開く`, `Prepare to make ${nm}: open the ${MATS[need.mat]?.name ?? need.mat} route`), trade: [ready] }), planOf(s, chain.map((id) => ({ k: 'skill', id }) as PropAct)));
   }
   if (need?.kind === 'pot' || need?.kind === 'dev') {
-    if (s.lab || devIdle(s) || s.money - devCost(key) < reserveOf(s)) return null;
+    if (s.lab || devIdle(s) || s.money - devCost(key) < reserveOf(s) * 0.5) return null;
     const steps: Step[] = [];
     if (!has(s, 'pot')) {
       if (!SKILL.pot || skillLock(s, SKILL.pot) !== null) return null;
@@ -1206,6 +1207,8 @@ function matchMove(s: P1State, why: string, bal: GoodsBal[]): Move | null {
 }
 
 /**
+ * 束 Q（W3G）：鍵は 'proc:rematch'（前は「合わせる」と同じ 'proc:match'。合わせる手が 2 回続けて効かなかった記録で「効かない手」として外され、
+ * 主力をアンコモンに替えて素材が足りなくなっても、合わせ直しが出ずに毎月の手作業の注文が先頭に来ていた）。
  * 手で決めた調達の月の量（「売れる数に合わせる」で決めた量）が、いま要る量より少なくなった（お店や商品が増えた）ときの手：合わせ直す（費用なし）。
  * 打ち手の層の手を打つたびに量は決め直す（rematch）が、自分で建てたり並べたりしたあとは古いままになる。調達が細いまま気づけない、を防ぐ
  */
@@ -1216,7 +1219,7 @@ function underMove(s: P1State, bal: GoodsBal[]): Move | null {
   if (!mats.some((m) => s.proc.qty[m] && !s.proc.qty[m]!.auto && procQty(s, m) < (need[m] ?? 0) * 0.75)) return null;
   const proc: Partial<Record<Mat, number>> = {};
   for (const m of mats) proc[m] = need[m];
-  return mk({ id: 'proc:match', src: 'stall', stage: 'buy', why: t('調達の月の量が、いまの売れる数に足りていません（お店や商品が増えました）', 'Monthly buying has fallen behind what sells now (more shops or items)'), title: t('調達の月の量を、売れる数に合わせ直す', 'Re-match monthly buying to what sells'), proc, trade: [t('調達の画面で、いつでも「自動」に戻せます', 'Switch back to Auto anytime on the Buying screen')] });
+  return mk({ id: 'proc:rematch', src: 'stall', stage: 'buy', why: t('調達の月の量が、いまの売れる数に足りていません（お店や商品が増えました）', 'Monthly buying has fallen behind what sells now (more shops or items)'), title: t('調達の月の量を、売れる数に合わせ直す', 'Re-match monthly buying to what sells'), proc, trade: [t('調達の画面で、いつでも「自動」に戻せます', 'Switch back to Auto anytime on the Buying screen')] });
 }
 
 /**
@@ -1585,7 +1588,7 @@ function decide(s: P1State): Move[] {
   const up = upgradeMove(s, 'jam', t('いまはコモンの商品だけを作っています（アンコモンの町では、アンコモンがよく売れます）', 'You only make Commons (in Uncommon towns and above, Uncommons sell far better)')) ?? lineMove(s, 'jam', t('作りすぎている商品があります（売れる数の何倍も作っています）', 'Some goods are overproduced (made several times faster than they sell)'));
   // 束 Q（W3G）：お店に品が残っていて「販売が細い」と見える月でも、作っている商品が売れる見込みに作る数で追いつかないなら、作業台を足す手を先に
   //（売れ残りは作らなくなった前の商品。ウメコタウンで、アンコモンに替えた主力が売れる数の半分しか作れないまま 10 か月、作業台が 2 台のままだった）
-  const short = bn === 'sell' && (s.tier ?? 'C') !== 'C' ? needGoods(bal())[0] : undefined;
+  const short = (s.tier ?? 'C') !== 'C' ? needGoods(bal())[0] : undefined;
   const bm = short && short.sell > Math.max(unitsX(1), short.make) * 1.3 ? benchMove(s, 'jam', t(`「${goodsName(short.x)}」は、売れる見込みに作る数が追いついていません（月 ${Math.round(short.make)} / ${Math.round(short.sell)} 個）`, `${goodsName(short.x)}: crafting can’t keep up with demand (${Math.round(short.make)} / ${Math.round(short.sell)} a month)`), short.sell - short.make, bal()) : null;
   if (bn === 'sell') jams.push(...(up ? [up] : []), ...(bm && !bm.block ? [bm] : []), ...sells());
   else {
@@ -1618,7 +1621,14 @@ function decide(s: P1State): Move[] {
   // はじめは「止まりを 1 つ直した次」に置いたが、閉まったお店などの止まりが毎月 1 つ残る人は、32 か月たっても「掘る」が先頭に来なかった（所見 W5Q1-04 の 2 回目）
   // 束 Q（W3C）：最初の町の「はじめての手」は、止まりを直す手のあと（firsts.ts。1 か月に 1 つ）
   const fm = firstMove(s, [...stalls, ...jams]);
-  const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...digRoutine(s, goals), ...stalls, ...(fm ? [fm] : []), ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)].filter((m) => !firstDrops(fm).includes(m.id));
+  // 束 Q（W3G）：アンコモンの町から、作業台がどれもコモンを作っているあいだは、アンコモンにする手（開発・作業台を替える）を止まりの 1 つ目の次に
+  //（単価 2.5 倍の手が、止まりの小さな手のうしろで何か月も待っていた。ウメコタウンで開発が 9〜10 か月目）
+  const allC = (s.tier ?? 'C') !== 'C' && !s.slots.some((_sl, k) => benchSku(s, k)?.endsWith(':U'));
+  const upNow = allC && up && (up.id.startsWith('dev:') || up.id.startsWith('upgrade:')) ? [{ ...up, src: 'stall' as const }] : [];
+  // 束 Q（W3G）：アンコモンの町から、主力が売れる見込みに作る数で追いつかない：作業台を足す手も止まりの 1 つ目の次に
+  //（素材の注文・量の合わせ直しの止まりの手が毎月先に来て、作業台 2 台のまま 6 か月。ウメコタウン）
+  const bmNow = bm && !bm.block ? [{ ...bm, src: 'stall' as const }] : [];
+  const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...digRoutine(s, goals), ...stalls.slice(0, 1), ...upNow, ...bmNow, ...stalls.slice(1), ...(fm ? [fm] : []), ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)].filter((m) => !firstDrops(fm).includes(m.id));
   const out: Move[] = [];
   const held: Move[] = [];
   for (const m of pool) {

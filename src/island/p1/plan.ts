@@ -579,6 +579,8 @@ function actDid(_s: P1State, a: PropAct): string {
     case 'hire':
       return t(`${heroNm(a.hero)}を雇った`, `Hired ${heroNm(a.hero)}`);
     case 'assign':
+      // 束 Q（W3G）：ルートの開拓は、何を始めたかを言う
+      if (a.task === 'explore' && typeof a.target === 'string') return t(`${heroNm(a.hero)}が「${MATS[a.target as Mat]?.name ?? a.target}」のルートの開拓を始めた`, `${heroNm(a.hero)} started scouting a ${MATS[a.target as Mat]?.name ?? a.target} route`);
       return t(`${heroNm(a.hero)}を持ち場へ`, `${heroNm(a.hero)} put to work`);
     case 'ad':
       return t(`宣伝「${ADS.find((x) => x.id === a.id)?.name ?? a.id}」を開始`, `Started ad: ${ADS.find((x) => x.id === a.id)?.name ?? a.id}`);
