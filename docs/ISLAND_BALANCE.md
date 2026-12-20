@@ -3877,14 +3877,14 @@ v1 → v2 → v3 の「1 位までの月数」（シード 1・2・3 の平均�
 
 ## 下手な人の自動プレイ（束 Q・担当 R2）
 
-回した数：63 回・計測 912.8 秒。遊び方の中身は scripts/island/weak.ts の頭。
+回した数：63 回・計測 1484.0 秒。遊び方の中身は scripts/island/weak.ts の頭。
 
 ### 表 W1：遊び方ごとの結果（最初の町）と、町ごとの結果
 
 | 遊び方 | シード | 最初の町（タオックス）の制覇までの月数 | 初の 1 位 | 資金がマイナスの月 | いちばん低い資金 | 何も進まない月の最長の連続 | 手を打てなかった月の割合 | 辞めた人 | 終わり方 |
 |---|---|---|---|---|---|---|---|---|---|
-| 案内に従う（月 2 手・発掘 月 1 回） | 1・2・3・4・5・6・7・8・9 | 7〜12 | 4〜11 | 0〜4（最長の連続 0〜2） | -8k〜12k | 0〜2 | 0% | 0 | r1 で 36 か月たっても制覇できない / r2 で 36 か月たっても制覇できない / u2 で 36 か月たっても制覇できない |
-| 案内に従う（月 1 手・発掘 月 1 回） | 1・2・3・4・5 | 10〜14 | 9〜11 | 0〜16（最長の連続 0〜2） | -21k〜4k | 1〜2 | 0% | 0 | u2 で 36 か月たっても制覇できない / r1 で 36 か月たっても制覇できない / u1 で 36 か月たっても制覇できない |
+| 案内に従う（月 2 手・発掘 月 1 回） | 1・2・3・4・5・6・7・8・9 | 7〜12 | 4〜11 | 0〜9（最長の連続 0〜3） | -13k〜13k | 0〜2 | 0% | 0 | r2 で 36 か月たっても制覇できない / l1 で 36 か月たっても制覇できない / r1 で 36 か月たっても制覇できない |
+| 案内に従う（月 1 手・発掘 月 1 回） | 1・2・3・4・5 | 10〜14 | 9〜11 | 1〜11（最長の連続 1〜4） | -14k〜-3k | 1〜2 | 0% | 0 | r1 で 36 か月たっても制覇できない / u1 で 36 か月たっても制覇できない |
 | 通常（見習い期間を終えた状態） | 1・2・3・4・5 | 4〜13 | 3〜4 | 0（最長の連続 0） | 0k〜2k | 0〜1 | 0% | 0 | 完走 |
 | 通常（基準。sim.ts のまま） | 1・2・3 | 7〜9 | 4〜8 | 0（最長の連続 0） | -0k〜0k | 1〜2 | 0% | 0 | 完走 |
 | 通常から：月の半分は手を打たない | 1・2・3 | 10〜13 | 9〜10 | 0（最長の連続 0） | 1k〜19k | 1〜2 | 52% | 0 | 完走 |
@@ -3897,25 +3897,28 @@ v1 → v2 → v3 の「1 位までの月数」（シード 1・2・3 の平均�
 | 通常から：パネルを取らない | 1・2・3 | 31〜36（できず 1/3） | 4（できず 1/3） | 0（最長の連続 0） | 8k〜13k | 6〜14 | 1% | 0 | 完走 / c1 で 36 か月たっても制覇できない |
 | 通常から：発掘をしない | 1・2・3 | できず（3/3） | 6〜8 | 0（最長の連続 0） | 6k〜9k | 1〜3 | 1% | 0 | c1 で 36 か月たっても制覇できない |
 | 何もしない（月を進めるだけ） | 1・2・3 | できず（3/3） | できず（3/3） | 0（最長の連続 0） | 26k | 7〜12 | 0% | 0 | c1 で 36 か月たっても制覇できない |
-| 12 か月何もしない → 案内に従う | 1・2・3・4・5 | 18〜20 | 15〜19 | 0（最長の連続 0） | 26k | 4〜10 | 0% | 0 | 完走 |
+| 12 か月何もしない → 案内に従う | 1・2・3・4・5 | 18〜19 | 15〜17 | 0（最長の連続 0） | 26k | 4〜10 | 0% | 0 | 完走 |
 | 案内に従う（案内に無い手は打たない） | 1・2・3 | 12 | 8〜11 | 0（最長の連続 0） | 18k〜19k | 0〜2 | 0% | 0 | 完走 |
-| 案内に従う（発掘はしない） | 1・2・3 | できず（3/3） | 5〜7 | 0（最長の連続 0） | 6k〜19k | 0〜1 | 19% | 0 | c1 で 36 か月たっても制覇できない |
+| 案内に従う（発掘はしない） | 1・2・3 | できず（3/3） | 5 | 0（最長の連続 0） | 3k〜19k | 0 | 18% | 0 | c1 で 36 か月たっても制覇できない |
 
 | 遊び方 | 町 | 制覇までの月数 | 初の 1 位 | 着いてから離れるまでの月数 | 何も進まない月の最長の連続 | 制覇できた |
 |---|---|---|---|---|---|---|
 | 案内に従う（月 2 手・発掘 月 1 回） | タオックス（c1） | 7〜12 | 4〜11 | 7〜12 | 0〜2 | 9/9 |
-| 案内に従う（月 2 手・発掘 月 1 回） | ユーホタウン（c2） | 7〜13 | 3〜12 | 7〜13 | 0〜3 | 9/9 |
-| 案内に従う（月 2 手・発掘 月 1 回） | リデル・ヒルズ（c3） | 4〜8 | 2〜7 | 4〜8 | 0〜1 | 9/9 |
-| 案内に従う（月 2 手・発掘 月 1 回） | ウメコタウン（u1） | 11〜21 | 5〜18 | 11〜21 | 0〜4 | 9/9 |
-| 案内に従う（月 2 手・発掘 月 1 回） | ヤツカノタウン（u2） | 11〜14（できず 2/9） | 6〜10（できず 2/9） | 11〜36 | 0〜15 | 7/9 |
-| 案内に従う（月 2 手・発掘 月 1 回） | グリーン・マウス（r1） | 36（できず 6/7） | 25〜33（できず 1/7） | 36 | 2〜10 | 1/9 |
-| 案内に従う（月 2 手・発掘 月 1 回） | カスミシティ（r2） | できず（1/1） | できず（1/1） | 36 | 4 | 0/9 |
+| 案内に従う（月 2 手・発掘 月 1 回） | ユーホタウン（c2） | 7〜15 | 3〜12 | 7〜15 | 0〜3 | 9/9 |
+| 案内に従う（月 2 手・発掘 月 1 回） | リデル・ヒルズ（c3） | 4〜6 | 2〜5 | 4〜6 | 0 | 9/9 |
+| 案内に従う（月 2 手・発掘 月 1 回） | ウメコタウン（u1） | 10〜20 | 5〜17 | 10〜20 | 0〜3 | 9/9 |
+| 案内に従う（月 2 手・発掘 月 1 回） | ヤツカノタウン（u2） | 9〜12 | 2〜6 | 9〜12 | 0〜3 | 9/9 |
+| 案内に従う（月 2 手・発掘 月 1 回） | グリーン・マウス（r1） | 19〜31（できず 2/9） | 15〜25（できず 2/9） | 19〜36 | 1〜11 | 7/9 |
+| 案内に従う（月 2 手・発掘 月 1 回） | カスミシティ（r2） | 30（できず 6/7） | 23〜28（できず 4/7） | 30〜36 | 3〜18 | 1/9 |
+| 案内に従う（月 2 手・発掘 月 1 回） | ヒトシタウン（e1） | 31 | 14 | 31 | 3 | 1/9 |
+| 案内に従う（月 2 手・発掘 月 1 回） | ヌコカントリー（e2） | 35 | 21 | 35 | 7 | 1/9 |
+| 案内に従う（月 2 手・発掘 月 1 回） | ヤマピーキングダム（l1） | できず（1/1） | できず（1/1） | 36 | 13 | 0/9 |
 | 案内に従う（月 1 手・発掘 月 1 回） | タオックス（c1） | 10〜14 | 9〜11 | 10〜14 | 1〜2 | 5/5 |
-| 案内に従う（月 1 手・発掘 月 1 回） | ユーホタウン（c2） | 9〜11 | 8〜10 | 9〜11 | 1〜2 | 5/5 |
+| 案内に従う（月 1 手・発掘 月 1 回） | ユーホタウン（c2） | 10〜11 | 9〜10 | 10〜11 | 0〜2 | 5/5 |
 | 案内に従う（月 1 手・発掘 月 1 回） | リデル・ヒルズ（c3） | 4〜8 | 2〜7 | 4〜8 | 0〜2 | 5/5 |
-| 案内に従う（月 1 手・発掘 月 1 回） | ウメコタウン（u1） | 30〜36（できず 1/5） | 26〜31（できず 1/5） | 30〜36 | 3〜6 | 4/5 |
-| 案内に従う（月 1 手・発掘 月 1 回） | ヤツカノタウン（u2） | 27（できず 3/4） | 23〜31（できず 2/4） | 27〜36 | 3〜16 | 1/5 |
-| 案内に従う（月 1 手・発掘 月 1 回） | グリーン・マウス（r1） | できず（1/1） | できず（1/1） | 36 | 7 | 0/5 |
+| 案内に従う（月 1 手・発掘 月 1 回） | ウメコタウン（u1） | 23〜27（できず 1/5） | 19〜23（できず 1/5） | 23〜36 | 1〜9 | 4/5 |
+| 案内に従う（月 1 手・発掘 月 1 回） | ヤツカノタウン（u2） | 9〜13 | 5〜8 | 9〜13 | 0〜1 | 4/5 |
+| 案内に従う（月 1 手・発掘 月 1 回） | グリーン・マウス（r1） | できず（4/4） | できず（4/4） | 36 | 2〜15 | 0/5 |
 | 通常（見習い期間を終えた状態） | タオックス（c1） | 4〜13 | 3〜4 | 4〜13 | 0〜1 | 5/5 |
 | 通常（見習い期間を終えた状態） | ユーホタウン（c2） | 4〜9 | 2〜5 | 4〜9 | 0〜2 | 5/5 |
 | 通常（見習い期間を終えた状態） | リデル・ヒルズ（c3） | 2〜3 | 2 | 2〜3 | 0 | 5/5 |
@@ -3982,18 +3985,21 @@ v1 → v2 → v3 の「1 位までの月数」（シード 1・2・3 の平均�
 | 遊び方 | 町 | シードごと（倍・月数） |
 |---|---|---|
 | 案内に従う（月 2 手・発掘 月 1 回） | c1 | 1.27 倍・12 か月 ／ 1.29 倍・12 か月 ／ 1.28 倍・12 か月 ／ 0.97 倍・9 か月 ／ 0.88 倍・7 か月 ／ 0.93 倍・7 か月 ／ 1.04 倍・8 か月 ／ 1.05 倍・8 か月 ／ 0.94 倍・9 か月 |
-| 案内に従う（月 2 手・発掘 月 1 回） | c2 | 1.18 倍・7 か月 ／ 1.52 倍・9 か月 ／ 1.33 倍・9 か月 ／ 1.29 倍・12 か月 ／ 1.25 倍・10 か月 ／ 1.16 倍・9 か月 ／ 1.16 倍・10 か月 ／ 1.14 倍・8 か月 ／ 1.34 倍・13 か月 |
-| 案内に従う（月 2 手・発掘 月 1 回） | c3 | 1.14 倍・4 か月 ／ 1.13 倍・4 か月 ／ 1.20 倍・5 か月 ／ 1.12 倍・4 か月 ／ 1.20 倍・4 か月 ／ 1.05 倍・4 か月 ／ 0.99 倍・4 か月 ／ 0.80 倍・4 か月 ／ 1.10 倍・8 か月 |
-| 案内に従う（月 2 手・発掘 月 1 回） | u1 | 1.20 倍・12 か月 ／ 1.14 倍・11 か月 ／ 1.25 倍・15 か月 ／ 1.14 倍・11 か月 ／ 1.14 倍・11 か月 ／ 2.05 倍・21 か月 ／ 1.23 倍・19 か月 ／ 1.21 倍・18 か月 ／ 1.19 倍・11 か月 |
-| 案内に従う（月 2 手・発掘 月 1 回） | u2 | 1.24 倍・14 か月 ／ 1.24 倍・12 か月 ／ 1.15 倍・11 か月 ／ 1.19 倍・13 か月 ／ 1.16 倍・13 か月 ／ 1.22 倍・11 か月 ／ 1.40 倍・36 か月（制覇できず） ／ 1.28 倍・36 か月（制覇できず） ／ 1.13 倍・11 か月 |
-| 案内に従う（月 2 手・発掘 月 1 回） | r1 | 1.15 倍・36 か月（制覇できず） ／ 1.21 倍・36 か月（制覇できず） ／ 1.14 倍・36 か月（制覇できず） ／ 1.24 倍・36 か月（制覇できず） ／ 1.17 倍・36 か月 ／ 1.09 倍・36 か月（制覇できず） ／ — ／ — ／ 1.30 倍・36 か月（制覇できず） |
-| 案内に従う（月 2 手・発掘 月 1 回） | r2 | — ／ — ／ — ／ — ／ 1.05 倍・36 か月（制覇できず） ／ — ／ — ／ — ／ — |
-| 案内に従う（月 1 手・発掘 月 1 回） | c1 | 1.03 倍・14 か月 ／ 1.01 倍・12 か月 ／ 0.99 倍・12 か月 ／ 1.01 倍・10 か月 ／ 1.02 倍・13 か月 |
-| 案内に従う（月 1 手・発掘 月 1 回） | c2 | 1.22 倍・11 か月 ／ 1.21 倍・9 か月 ／ 1.22 倍・10 か月 ／ 1.20 倍・10 か月 ／ 1.20 倍・10 か月 |
-| 案内に従う（月 1 手・発掘 月 1 回） | c3 | 1.01 倍・8 か月 ／ 0.98 倍・4 か月 ／ 0.97 倍・4 か月 ／ 1.02 倍・4 か月 ／ 0.99 倍・4 か月 |
-| 案内に従う（月 1 手・発掘 月 1 回） | u1 | 1.39 倍・30 か月 ／ 1.47 倍・36 か月 ／ 1.42 倍・34 か月 ／ 1.42 倍・33 か月 ／ 1.44 倍・36 か月（制覇できず） |
-| 案内に従う（月 1 手・発掘 月 1 回） | u2 | 1.36 倍・36 か月（制覇できず） ／ 1.33 倍・36 か月（制覇できず） ／ 1.22 倍・27 か月 ／ 1.33 倍・36 か月（制覇できず） ／ — |
-| 案内に従う（月 1 手・発掘 月 1 回） | r1 | — ／ — ／ 1.26 倍・36 か月（制覇できず） ／ — ／ — |
+| 案内に従う（月 2 手・発掘 月 1 回） | c2 | 1.18 倍・7 か月 ／ 1.52 倍・9 か月 ／ 1.33 倍・8 か月 ／ 1.29 倍・12 か月 ／ 1.25 倍・10 か月 ／ 1.16 倍・9 か月 ／ 1.16 倍・10 か月 ／ 1.14 倍・8 か月 ／ 1.42 倍・15 か月 |
+| 案内に従う（月 2 手・発掘 月 1 回） | c3 | 1.14 倍・4 か月 ／ 1.13 倍・4 か月 ／ 1.17 倍・4 か月 ／ 1.12 倍・4 か月 ／ 1.20 倍・4 か月 ／ 1.05 倍・4 か月 ／ 0.99 倍・4 か月 ／ 0.80 倍・4 か月 ／ 1.15 倍・6 か月 |
+| 案内に従う（月 2 手・発掘 月 1 回） | u1 | 1.14 倍・11 か月 ／ 1.21 倍・12 か月 ／ 1.23 倍・14 か月 ／ 1.21 倍・12 か月 ／ 1.14 倍・11 か月 ／ 1.31 倍・19 か月 ／ 1.67 倍・20 か月 ／ 1.59 倍・20 か月 ／ 1.13 倍・10 か月 |
+| 案内に従う（月 2 手・発掘 月 1 回） | u2 | 1.18 倍・11 か月 ／ 1.17 倍・11 か月 ／ 1.10 倍・9 か月 ／ 1.17 倍・12 か月 ／ 1.10 倍・9 か月 ／ 1.13 倍・11 か月 ／ 1.10 倍・9 か月 ／ 1.13 倍・10 か月 ／ 1.10 倍・9 か月 |
+| 案内に従う（月 2 手・発掘 月 1 回） | r1 | 1.09 倍・27 か月 ／ 1.08 倍・30 か月 ／ 1.03 倍・24 か月 ／ 1.02 倍・31 か月 ／ 1.09 倍・19 か月 ／ 1.02 倍・23 か月 ／ 0.92 倍・36 か月（制覇できず） ／ 1.28 倍・36 か月（制覇できず） ／ 0.93 倍・24 か月 |
+| 案内に従う（月 2 手・発掘 月 1 回） | r2 | 1.03 倍・36 か月（制覇できず） ／ 0.96 倍・30 か月 ／ 0.96 倍・36 か月（制覇できず） ／ 0.97 倍・36 か月（制覇できず） ／ 1.01 倍・36 か月（制覇できず） ／ 1.09 倍・36 か月（制覇できず） ／ — ／ — ／ 1.03 倍・36 か月（制覇できず） |
+| 案内に従う（月 2 手・発掘 月 1 回） | e1 | — ／ 1.19 倍・31 か月 ／ — ／ — ／ — ／ — ／ — ／ — ／ — |
+| 案内に従う（月 2 手・発掘 月 1 回） | e2 | — ／ 1.00 倍・35 か月 ／ — ／ — ／ — ／ — ／ — ／ — ／ — |
+| 案内に従う（月 2 手・発掘 月 1 回） | l1 | — ／ 1.13 倍・36 か月（制覇できず） ／ — ／ — ／ — ／ — ／ — ／ — ／ — |
+| 案内に従う（月 1 手・発掘 月 1 回） | c1 | 1.03 倍・14 か月 ／ 0.98 倍・12 か月 ／ 0.99 倍・12 か月 ／ 1.01 倍・10 か月 ／ 0.97 倍・13 か月 |
+| 案内に従う（月 1 手・発掘 月 1 回） | c2 | 1.22 倍・11 か月 ／ 1.28 倍・11 か月 ／ 1.22 倍・10 か月 ／ 1.20 倍・10 か月 ／ 1.21 倍・11 か月 |
+| 案内に従う（月 1 手・発掘 月 1 回） | c3 | 1.01 倍・8 か月 ／ 0.97 倍・4 か月 ／ 0.97 倍・4 か月 ／ 1.02 倍・4 か月 ／ 1.05 倍・4 か月 |
+| 案内に従う（月 1 手・発掘 月 1 回） | u1 | 1.32 倍・25 か月 ／ 1.58 倍・24 か月 ／ 1.33 倍・23 か月 ／ 1.46 倍・36 か月（制覇できず） ／ 1.39 倍・27 か月 |
+| 案内に従う（月 1 手・発掘 月 1 回） | u2 | 1.14 倍・13 か月 ／ 1.10 倍・9 か月 ／ 1.11 倍・11 か月 ／ — ／ 1.11 倍・11 か月 |
+| 案内に従う（月 1 手・発掘 月 1 回） | r1 | 1.23 倍・36 か月（制覇できず） ／ 1.14 倍・36 か月（制覇できず） ／ 1.19 倍・36 か月（制覇できず） ／ — ／ 1.23 倍・36 か月（制覇できず） |
 | 通常（見習い期間を終えた状態） | c1 | 1.35 倍・8 か月 ／ 1.29 倍・7 か月 ／ 1.39 倍・9 か月 ／ 1.42 倍・13 か月 ／ 1.06 倍・4 か月 |
 | 通常（見習い期間を終えた状態） | c2 | 1.21 倍・5 か月 ／ 1.16 倍・4 か月 ／ 1.22 倍・5 か月 ／ 1.21 倍・4 か月 ／ 1.29 倍・9 か月 |
 | 通常（見習い期間を終えた状態） | c3 | 1.10 倍・3 か月 ／ 1.07 倍・3 か月 ／ 1.02 倍・3 か月 ／ 0.99 倍・3 か月 ／ 0.98 倍・2 か月 |
@@ -4058,24 +4064,24 @@ v1 → v2 → v3 の「1 位までの月数」（シード 1・2・3 の平均�
 | 通常から：パネルを取らない | c1 | 1.99 倍・31 か月 ／ 2.07 倍・36 か月（制覇できず） ／ 2.26 倍・36 か月 |
 | 通常から：発掘をしない | c1 | 1.53 倍・36 か月（制覇できず） ／ 1.58 倍・36 か月（制覇できず） ／ 1.52 倍・36 か月（制覇できず） |
 | 何もしない（月を進めるだけ） | c1 | 1.77 倍・36 か月（制覇できず） ／ 1.79 倍・36 か月（制覇できず） ／ 1.78 倍・36 か月（制覇できず） |
-| 12 か月何もしない → 案内に従う | c1 | 1.14 倍・18 か月 ／ 1.17 倍・18 か月 ／ 1.22 倍・20 か月 ／ 1.07 倍・18 か月 ／ 1.11 倍・18 か月 |
+| 12 か月何もしない → 案内に従う | c1 | 1.14 倍・18 か月 ／ 1.17 倍・18 か月 ／ 1.15 倍・18 か月 ／ 1.07 倍・19 か月 ／ 1.11 倍・18 か月 |
 | 案内に従う（案内に無い手は打たない） | c1 | 1.27 倍・12 か月 ／ 1.29 倍・12 か月 ／ 1.28 倍・12 か月 |
-| 案内に従う（発掘はしない） | c1 | 1.60 倍・36 か月（制覇できず） ／ 1.48 倍・36 か月（制覇できず） ／ 1.54 倍・36 か月（制覇できず） |
+| 案内に従う（発掘はしない） | c1 | 1.40 倍・36 か月（制覇できず） ／ 1.51 倍・36 か月（制覇できず） ／ 1.24 倍・36 か月（制覇できず） |
 
 ### 表 W3：案内に従う人の手の出どころ（シードの平均。回）
 
 | 遊び方 | いちばんの改善案 | 地図の印 | 💡 のパネル | 依頼の手 | マインちゃんの会話 | 発掘 | 案内に無い手 | 案内が画面を開くだけ |
 |---|---|---|---|---|---|---|---|---|
-| 案内に従う（月 2 手・発掘 月 1 回） | 92.8 | 103.6 | 4.9 | 5.7 | 18.7 | 47.8 | 0.0 | 11.6 |
-| 案内に従う（月 1 手・発掘 月 1 回） | 96.2 | 81.0 | 0.0 | 0.2 | 15.8 | 38.2 | 0.0 | 25.4 |
+| 案内に従う（月 2 手・発掘 月 1 回） | 178.0 | 87.8 | 4.9 | 7.9 | 20.2 | 72.8 | 1.8 | 14.7 |
+| 案内に従う（月 1 手・発掘 月 1 回） | 95.2 | 58.2 | 0.0 | 1.4 | 16.8 | 51.4 | 0.8 | 11.6 |
 | 案内に従う（案内に無い手は打たない） | 13.7 | 10.7 | 4.3 | 1.0 | 2.0 | 6.0 | 0.0 | 4.7 |
-| 案内に従う（発掘はしない） | 34.0 | 73.7 | 0.7 | 1.0 | 1.0 | 0.0 | 0.0 | 17.0 |
+| 案内に従う（発掘はしない） | 34.7 | 77.3 | 0.3 | 1.0 | 1.0 | 0.0 | 0.0 | 10.0 |
 
 ### 月ごとの記録（見本）
 
 「打った手」はその月のあいだに打った手、「画面のいちばんの改善案」はその月の締めに出ていた案内（次の月の手になる）。
 
-#### 案内に従う（月 2 手・発掘 月 1 回）・シード 1（r1 で 36 か月たっても制覇できない・2589 日）
+#### 案内に従う（月 2 手・発掘 月 1 回）・シード 1（r2 で 36 か月たっても制覇できない・3285 日）
 
 | 町 | 月 | 順位 | 売上 | 1 位の他社 | 資金 | 利益 | 詰まり | 1 位の続き | お題 | 人（手空き） | 店・台 | 打った手 | 画面の「いちばんの改善案」 | 気づき |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -4095,65 +4101,65 @@ v1 → v2 → v3 の「1 位までの月数」（シード 1・2・3 の平均�
 | c2 | 2 | 2 | 36k | 42k | 172k | 7k | sell | 0 | 1/3 | 8（0） | 2・2 | fix:goal:permit ／ mark:印:sell→jam:stock:Monocle@58 ／ dig:発掘 15 秒 ／ mark:印:sell→jam:famous ／ mark:印:sell→jam:invest:truck | goal:permit |  |
 | c2 | 3 | 1 | 48k | 43k | 235k | 25k | sell | 1 | 2/3 | 8（0） | 2・2 | fix:goal:permit ／ mark:印:sell→jam:skill:host ／ dig:発掘 15 秒 ／ mark:印:sell→jam:skill:manual ／ mark:印:sell→rp:skill:incentive | goal:permit |  |
 | c2 | 4 | 4 | 39k | 47k | 260k | -16k | sell（止:haul:backlog） | 0 | 3/3✔ | 9（0） | 2・3 | fix:goal:permit ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 ／ mark:印:sell→jam:invest:bench ／ mine:研究成果を発表 | stall:proc:match | 案内が画面を開くだけ：印:sell→サプライチェーン（手なし） |
-| c2 | 5 | 2 | 47k | 48k | 328k | 14k | sell（止:haul:backlog） | 0 | 3/3✔ | 9（0） | 2・3 | card:event:ev ／ fix:stall:proc:match ／ mark:印:full→jam:skill:jig ／ mark:印:full→stall:proc:match 〔進まず〕 | stall:build:general_store |  |
-| c2 | 6 | 1 | 53k | 46k | 389k | 8k | sell（止:haul:backlog） | 1 | 3/3✔ | 10（0） | 3・3 | fix:stall:build:general_store ／ mark:印:full→stall:proc:match ／ mark:印:people→店員を置く（雇う） ／ mark:印:sell→jam:skill:jig2 | stall:invest:carts |  |
-| c2 | 7 | 1 👑 | 56k | 50k | 467k | 9k | sell（止:haul:backlog） | 2 | 3/3✔ | 11（0） | 3・3 | fix:stall:invest:carts ／ mark:印:sell→stall:hire:transport ／ mark:印:full→stall:proc:match | stall:proc:match |  |
-| c3 | 1 | 3 | 24k | 45k | 468k | -65k | sell | 0 | 0/3 | 11（0） | 2・3 | card:event:ev ／ fix:stall:proc:match ／ mark:印:full→jam:level:jig2 ／ mine:c3 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「Knife」の準備（金工の技） | goal:permit |  |
+| c2 | 5 | 2 | 47k | 48k | 328k | 14k | sell（止:haul:backlog） | 0 | 3/3✔ | 9（0） | 2・3 | card:event:ev ／ fix:stall:proc:match ／ mark:印:full→jam:skill:jig ／ mark:印:full→stall:proc:rematch 〔進まず〕 | stall:build:general_store |  |
+| c2 | 6 | 1 | 53k | 46k | 389k | 8k | sell（止:haul:backlog） | 1 | 3/3✔ | 10（0） | 3・3 | fix:stall:build:general_store ／ mark:印:full→stall:proc:rematch ／ mark:印:people→店員を置く（雇う） ／ mark:印:sell→jam:skill:jig2 | stall:invest:carts |  |
+| c2 | 7 | 1 👑 | 56k | 50k | 467k | 9k | sell（止:haul:backlog） | 2 | 3/3✔ | 11（0） | 3・3 | fix:stall:invest:carts ／ mark:印:sell→stall:hire:transport ／ mark:印:full→stall:proc:match | stall:proc:rematch |  |
+| c3 | 1 | 3 | 24k | 45k | 468k | -65k | sell | 0 | 0/3 | 11（0） | 2・3 | card:event:ev ／ fix:stall:proc:rematch ／ mark:印:full→jam:level:jig2 ／ mine:c3 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「Knife」の準備（金工の技） | goal:permit |  |
 | c3 | 2 | 1 | 55k | 44k | 582k | 27k | sell（止:haul:backlog） | 1 | 1/3 | 11（0） | 2・3 | fix:goal:permit ／ mark:印:sell→jam:famous ／ dig:発掘 15 秒 ／ mark:印:sell→jam:level:jig2 | goal:permit |  |
 | c3 | 3 | 1 | 62k | 52k | 703k | 29k | sell | 2 | 2/3 | 12（0） | 3・3 | fix:goal:permit ／ mark:印:full→stall:build:general_store ／ dig:発掘 15 秒 ／ mark:印:people→店員を置く（雇う） | goal:permit |  |
 | c3 | 4 | 1 👑 | 82k | 52k | 837k | 27k | sell（止:haul:backlog） | 3 | 3/3✔ | 13（0） | 4・3 | fix:goal:permit ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 ／ mark:印:full→stall:build:general_store ／ mine:研究成果を発表 ／ mark:印:people→店員を置く（雇う） | stall:invest:truck |  |
 | u1 | 1 | 5 | 4k | 208k | 14k | -32k | sell（止:haul:backlog） | 0 | 0/4 | 13（3） | 1・2 | card:event:ev ／ fix:stall:invest:truck ／ mark:印:sell→stall:invest:carts ／ mine:u1 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「MusicBox」の準備（宝飾の技） | goal:permit |  |
-| u1 | 2 | 5 | 21k | 208k | 14k | 1k | sell（止:haul:backlog） | 0 | 0/4 | 13（3） | 1・2 | fix:goal:permit ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 ／ mark:印:cs→問い合わせに返事 | stall:proc:match | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
-| u1 | 3 | 5 | 66k | 211k | 43k | 24k | sell | 0 | 1/4 | 14（3） | 2・2 | card:event:ev ／ fix:stall:proc:match ／ mark:印:full→stall:build:general_store ／ dig:発掘 15 秒 ／ mission:受け取る(uncommon) ／ mission:受ける(u1_dev) ／ mark:印:people→店員を置く（雇う） | goal:permit |  |
-| u1 | 4 | 5 | 114k | 215k | 110k | 83k | sell（止:haul:backlog） | 0 | 1/4 | 14（3） | 2・2 | fix:goal:permit ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 ／ mark:印:cs→問い合わせに返事 | stall:invest:truck | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
-| u1 | 5 | 2 | 152k | 219k | 224k | 112k | sell | 0 | 2/4 | 14（3） | 2・2 | card:event:ev ／ fix:stall:invest:truck ／ mark:印:full→stall:invest:carts ／ dig:発掘 15 秒 ／ mark:印:full→stall:famous | goal:permit |  |
-| u1 | 6 | 2 | 207k | 223k | 389k | 173k | sell | 0 | 2/4 | 14（3） | 2・2 | fix:goal:permit ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 ／ mark:印:full→stall:proc:match | rp:skill:flow |  |
-| u1 | 7 | 1 | 243k | 227k | 512k | 200k | sell（止:haul:backlog） | 1 | 2/4 | 14（3） | 2・2 | fix:rp:skill:flow ／ mark:印:full→jam:stock:Relic-2160@91 ／ dig:発掘 15 秒 | stall:build:general_store |  |
-| u1 | 8 | 2 | 296k | 329k | 773k | 261k | sell | 0 | 2/4 | 14（3） | 3・2 | fix:stall:build:general_store ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 ／ mark:印:cs→問い合わせに返事 | stall:assign:shop | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
-| u1 | 9 | 2 | 254k | 339k | 986k | 213k | sell | 0 | 2/4 | 14（2） | 3・2 | fix:stall:assign:shop ／ mark:印:sell→rp:skill:u_sys_3 ／ dig:発掘 15 秒 ／ mark:印:sell→stall:build:warehouse ／ mark:印:sell→stall:skill:host 〔進まず〕 | rp:skill:order |  |
-| u1 | 10 | 1 | 308k | 264k | 1,102k | 255k | sell | 1 | 3/4 | 14（2） | 3・2 | fix:rp:skill:order ／ mark:印:sell→rp:skill:u_shop_3 ／ dig:発掘 15 秒 ／ mark:印:sell→rp:skill:t_master ／ mark:印:sell→jam:skill:pos | goal:permit |  |
-| u1 | 11 | 1 | 373k | 248k | 1,403k | 309k | sell | 2 | 3/4 | 14（2） | 3・2 | fix:goal:permit ／ mark:印:sell→jam:skill:manual ／ dig:発掘 15 秒 ／ mark:印:sell→stall:skill:u_people_1 | stall:proc:match |  |
-| u1 | 12 | 1 👑 | 366k | 251k | 1,715k | 312k | sell | 3 | 4/4✔ | 14（2） | 3・2 | fix:stall:proc:match ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 ／ mine:研究成果を発表 ／ mark:印:cs→問い合わせに返事 | jam:stock:MusicBox | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
-| u2 | 1 | 5 | 32k | 267k | 1,737k | -43k | sell（止:buy:rest） | 0 | 0/4 | 14（0） | 3・3 | card:event:ev ／ fix:jam:stock:MusicBox ／ mark:印:people→従業員を 2 人に ／ mine:u2 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「Knife」の準備（布のルート） | goal:permit |  |
-| u2 | 2 | 5 | 55k | 270k | 2,057k | 5k | sell（止:haul:backlog） | 0 | 0/4 | 14（0） | 3・3 | fix:goal:permit ／ mark:印:sell→rp:skill:u_people_2 ／ dig:発掘 15 秒 ／ mark:印:sell→stall:proc:match ／ mark:印:sell→stall:invest:truck | stall:stock:Knife@91 |  |
-| u2 | 3 | 5 | 126k | 274k | 2,239k | 71k | sell | 0 | 0/4 | 14（0） | 3・3 | card:event:ev ／ fix:stall:stock:Knife@91 ／ mark:印:sell→stall:stock:Knife@92 ／ dig:発掘 15 秒 ／ mark:印:full→stall:proc:match | stall:proc:match |  |
-| u2 | 4 | 5 | 162k | 283k | 2,715k | 112k | sell（止:haul:backlog） | 0 | 0/4 | 14（0） | 3・3 | fix:stall:proc:match ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 ／ mark:印:cs→問い合わせに返事 | stall:proc:match | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
-| u2 | 5 | 5 | 194k | 287k | 3,199k | 129k | sell（止:haul:backlog） | 0 | 1/4 | 14（0） | 3・3 | card:event:ev ／ fix:stall:proc:match ／ mark:印:full→stall:stock:Knife@91 ／ dig:発掘 15 秒 ／ mark:印:full→stall:stock:Knife@92 | goal:permit |  |
-| u2 | 6 | 5 | 210k | 294k | 3,474k | 150k | sell | 0 | 2/4 | 15（0） | 4・3 | fix:goal:permit ／ mark:印:full→stall:build:general_store ／ dig:発掘 15 秒 ／ mark:印:people→店員を置く（雇う） | goal:permit |  |
-| u2 | 7 | 5 | 266k | 302k | 4,161k | 222k | buy（止:haul:backlog） | 0 | 2/4 | 15（0） | 4・3 | card:event:ev ／ fix:goal:permit ／ mark:印:sell→rp:skill:u_people_3 ／ dig:発掘 15 秒 ／ mark:印:sell→jam:famous ／ mark:印:sell→stall:proc:match | jam:skill:ga_canteen |  |
-| u2 | 8 | 5 | 263k | 305k | 4,779k | 172k | buy | 0 | 2/4 | 15（0） | 4・3 | fix:jam:skill:ga_canteen ／ mark:印:sell→jam:skill:ga_nap ／ dig:発掘 15 秒 ／ mark:印:sell→jam:ad:poster ／ mark:印:sell→jam:ad:event 〔進まず〕 | jam:ad:event |  |
-| u2 | 9 | 5 | 220k | 308k | 5,072k | 137k | sell（止:haul:backlog） | 0 | 2/4 | 15（0） | 4・3 | fix:jam:ad:event ／ mark:印:sell→jam:ad:flyer ／ dig:発掘 15 秒 ／ mark:印:sell→stall:build:warehouse ／ mark:印:sell→jam:stock:Relic-2153@93 〔進まず〕 | jam:ad:poster |  |
-| u2 | 10 | 1 | 333k | 310k | 5,955k | 235k | sell | 1 | 3/4 | 15（0） | 4・3 | card:event:ev ／ fix:jam:ad:poster ／ mark:印:sell→jam:ad:flyer ／ dig:発掘 15 秒 ／ mark:印:sell→rp:skill:ga_check ／ mark:印:sell→rp:skill:u_people_5 | goal:permit |  |
-| u2 | 11 | 2 | 437k | 447k | 6,948k | 341k | sell | 0 | 4/4✔ | 15（0） | 4・3 | fix:goal:permit ／ mark:印:sell→jam:ad:poster ／ dig:発掘 15 秒 ／ mark:印:sell→stall:proc:match ／ mine:研究成果を発表 ／ mark:印:sell→jam:ad:event | jam:build:general_store |  |
-| u2 | 12 | 2 | 481k | 489k | 7,483k | 392k | sell | 0 | 4/4✔ | 15（0） | 5・3 | fix:jam:build:general_store ／ mark:印:cs→問い合わせに返事 ／ mark:印:cs→問い合わせに返事 | stall:hire:shop | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
-| u2 | 13 | 1 | 509k | 417k | 8,711k | 404k | sell | 1 | 4/4✔ | 16（0） | 5・3 | fix:stall:hire:shop ／ mark:印:sell→jam:invest:carts ／ mark:印:sell→jam:ad:poster ／ mark:印:sell→jam:ad:event | jam:ad:event |  |
-| u2 | 14 | 1 👑 | 574k | 332k | 10,040k | 469k | sell | 2 | 4/4✔ | 16（0） | 5・3 | fix:jam:ad:event ／ mark:印:sell→jam:ad:flyer ／ mark:印:sell→jam:ad:poster ／ mark:印:sell→jam:ad:event | jam:ad:event |  |
-| r1 | 1 | 5 | 1k | 432k | 21k | -61k | sell（止:buy:full） | 0 | 0/4 | 16（3） | 1・3 | card:event:ev ／ fix:jam:ad:event ／ mark:印:sell→jam:ad:flyer ／ mine:r1 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「Chair」の準備（木工の技） | goal:permit |  |
-| r1 | 2 | 5 | 16k | 429k | 11k | -12k | sell | 0 | 0/4 | 16（3） | 1・3 | card:stock:do ／ fix:goal:permit ／ mission:依頼:他社を調べる ／ dig:発掘 15 秒 ／ mission:受け取る(research) ／ mission:受ける(r1_dig) ／ mission:受け取る(r1_dig) ／ mission:受ける(rank3) | jam:famous |  |
-| r1 | 3 | 5 | 48k | 428k | 21k | 6k | sell | 0 | 0/4 | 16（3） | 1・3 | card:clerk:do ／ fix:jam:famous ／ dig:発掘 15 秒 ／ mine:他店でバイト | stall:proc:match |  |
-| r1 | 4 | 5 | 64k | 435k | 46k | 26k | sell | 0 | 0/4 | 16（3） | 1・3 | card:event:ev ／ fix:stall:proc:match ／ dig:発掘 15 秒 | stall:proc:match |  |
-| r1 | 5 | 5 | 76k | 442k | 83k | 37k | sell | 0 | 0/4 | 16（3） | 1・3 | fix:stall:proc:match ／ dig:発掘 15 秒 | jam:build:general_store |  |
-| r1 | 6 | 5 | 95k | 449k | 138k | 54k | sell（止:haul:backlog） | 0 | 0/4 | 16（3） | 2・3 | card:event:ev ／ fix:jam:build:general_store ／ dig:発掘 15 秒 ／ card:tax:open | stall:assign:shop |  |
-| r1 | 7 | 5 | 111k | 452k | 169k | 71k | sell（止:haul:backlog） | 0 | 1/4 | 16（2） | 2・3 | card:cs:reply ／ fix:stall:assign:shop ／ dig:発掘 15 秒 | goal:permit |  |
-| r1 | 8 | 5 | 126k | 456k | 226k | 77k | sell（止:haul:backlog） | 0 | 2/4 | 16（2） | 2・3 | fix:goal:permit ／ dig:発掘 15 秒 | goal:permit |  |
-| r1 | 9 | 5 | 115k | 458k | 284k | 72k | sell（止:haul:backlog） | 0 | 2/4 | 16（2） | 2・3 | card:event:ev ／ fix:goal:permit ／ dig:発掘 15 秒 ／ card:tax:open 〔進まず〕 | stall:proc:match |  |
-| r1 | 10 | 5 | 118k | 462k | 306k | 73k | sell（止:haul:backlog） | 0 | 2/4 | 16（2） | 2・3 | fix:stall:proc:match ／ dig:発掘 15 秒 〔進まず〕 | stall:stock:Relic-3005@108 |  |
-| r1 | 11 | 5 | 119k | 462k | 380k | 74k | sell（止:haul:backlog） | 0 | 2/4 | 16（2） | 2・3 | card:cs:reply ／ fix:stall:stock:Relic-3005@108 ／ dig:発掘 15 秒 〔進まず〕 | stall:build:general_store |  |
-| r1 | 12 | 5 | 149k | 464k | 478k | 98k | sell（止:haul:backlog） | 0 | 2/4 | 16（2） | 3・3 | card:event:ev ／ card:flame:apologize ／ card:cs:reply ／ fix:stall:build:general_store ／ dig:発掘 15 秒 ／ card:tax:open | stall:assign:shop |  |
-| r1 | 13 | 5 | 159k | 464k | 515k | 106k | sell（止:haul:backlog） | 0 | 2/4 | 16（1） | 3・3 | card:flame:apologize ／ card:cs:reply ／ fix:stall:assign:shop ／ dig:発掘 15 秒 | stall:stock:Relic-3117@109 |  |
-| r1 | 14 | 5 | 184k | 466k | 650k | 136k | sell（止:haul:backlog） | 0 | 2/4 | 16（1） | 3・3 | card:event:ev ／ card:cs:reply ／ fix:stall:stock:Relic-3117@109 ／ dig:発掘 15 秒 | stall:stock:Relic-3143@108 |  |
-| r1 | 15 | 5 | 221k | 468k | 814k | 164k | sell（止:haul:backlog） | 0 | 2/4 | 16（1） | 3・3 | card:cs:reply ／ fix:stall:stock:Relic-3143@108 ／ dig:発掘 15 秒 ／ card:tax:open | stall:skill:host |  |
-| r1 | 16 | 5 | 234k | 467k | 883k | 184k | sell（止:haul:backlog） | 0 | 2/4 | 16（1） | 3・3 | fix:stall:skill:host ／ dig:発掘 15 秒 | stall:build:general_store |  |
-| r1 | 17 | 5 | 240k | 469k | 1,065k | 182k | sell（止:haul:backlog） | 0 | 3/4 | 16（1） | 4・3 | card:event:ev ／ card:cs:reply ／ fix:stall:build:general_store ／ dig:発掘 15 秒 | goal:permit |  |
-| r1 | 18 | 5 | 203k | 472k | 1,194k | 149k | sell | 0 | 4/4✔ | 16（1） | 4・3 | card:cs:reply ／ fix:goal:permit ／ dig:発掘 15 秒 ／ mine:研究成果を発表 ／ card:tax:open | stall:assign:shop |  |
-| r1 | 19 | 5 | 220k | 471k | 1,237k | 168k | sell（止:haul:backlog） | 0 | 4/4✔ | 16（0） | 4・3 | card:event:ev ／ card:cs:reply ／ fix:stall:assign:shop 〔進まず〕 | stall:proc:match |  |
-| r1 | 20 | 5 | 268k | 472k | 1,456k | 219k | sell（止:haul:backlog） | 0 | 4/4✔ | 16（0） | 4・3 | card:flame:apologize ／ card:cs:reply ／ fix:stall:proc:match | stall:stock:Relic-3117@110 |  |
-| r1 | 21 | 5 | 256k | 475k | 139k | -1,317k | sell | 0 | 4/4✔ | 16（0） | 4・3 | card:flame:apologize ／ card:cs:reply ／ fix:stall:stock:Relic-3117@110 ／ card:tax:donate 〔進まず〕 | jam:build:general_store |  |
-| r1 | 22 | 4 | 315k | 478k | 311k | 256k | sell | 0 | 4/4✔ | 16（0） | 5・3 | card:event:ev ／ card:cs:reply ／ fix:jam:build:general_store | stall:hire:shop |  |
-| r1 | 23 | 4 | 315k | 475k | 570k | 259k | sell | 0 | 4/4✔ | 17（0） | 5・3 | card:cs:reply ／ fix:stall:hire:shop 〔進まず〕 | jam:build:general_store |  |
-| … | （あと 13 か月） | | | | | | | | | | | | | |
+| u1 | 2 | 5 | 21k | 208k | 14k | 1k | sell（止:haul:backlog） | 0 | 0/4 | 13（3） | 1・2 | fix:goal:permit ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 ／ mark:印:cs→問い合わせに返事 | stall:build:general_store | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
+| u1 | 3 | 5 | 95k | 211k | 45k | 24k | sell | 0 | 1/4 | 14（2） | 2・3 | card:event:ev ／ fix:stall:build:general_store ／ mark:印:full→stall:stock:MusicBox ／ dig:発掘 15 秒 ／ mine:他店でバイト ／ mission:受け取る(uncommon) ／ mission:受ける(u1_dev) ／ mark:印:people→店員を置く（雇う） ／ mark:印:sell→jam:dev:Compass | goal:permit |  |
+| u1 | 4 | 3 | 146k | 215k | 138k | 106k | sell | 0 | 1/4 | 14（2） | 2・3 | fix:goal:permit ／ mark:印:sell→rp:skill:flow ／ dig:発掘 15 秒 ／ mission:受け取る(u1_dev) ／ mission:受ける(u1_top) ／ mark:印:sell→stall:proc:rematch ／ mark:印:sell→stall:proc:rematch | rp:skill:u_sys_3 |  |
+| u1 | 5 | 2 | 163k | 219k | 252k | 111k | sell（止:haul:backlog） | 0 | 2/4 | 14（2） | 2・3 | card:event:ev ／ fix:rp:skill:u_sys_3 ／ mark:印:sell→jam:famous ／ dig:発掘 15 秒 ／ mark:印:sell→jam:skill:host ／ mark:印:sell→stall:invest:truck | goal:permit |  |
+| u1 | 6 | 1 | 241k | 223k | 454k | 209k | sell | 1 | 2/4 | 14（2） | 2・3 | fix:goal:permit ／ mark:印:sell→stall:skill:order ／ dig:発掘 15 秒 ／ mark:印:sell→stall:proc:rematch ／ mark:印:sell→stall:proc:rematch | stall:order:Relic-2084 |  |
+| u1 | 7 | 2 | 182k | 327k | 515k | 153k | sell（止:buy:full） | 0 | 2/4 | 14（2） | 2・3 | fix:stall:order:Relic-2084 ／ mark:印:sell→stall:order:Relic-2084 ／ dig:発掘 15 秒 ／ mark:印:sell→stall:skill:u_shop_3 ／ mark:印:sell→stall:skill:pos 〔進まず〕 | stall:build:warehouse |  |
+| u1 | 8 | 1 | 281k | 263k | 718k | 203k | sell | 1 | 2/4 | 14（2） | 2・3 | fix:stall:build:warehouse ／ mark:印:sell→jam:invest:stockroom ／ dig:発掘 15 秒 ／ mark:印:sell→jam:skill:manual | jam:build:general_store | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
+| u1 | 9 | 1 | 364k | 284k | 1,010k | 292k | sell | 2 | 2/4 | 15（2） | 3・3 | fix:jam:build:general_store ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 ／ mark:印:people→店員を置く（雇う） ／ mark:印:sell→stall:proc:match | rp:skill:u_people_2 |  |
+| u1 | 10 | 1 | 410k | 245k | 1,205k | 337k | sell | 3 | 3/4 | 15（2） | 3・3 | fix:rp:skill:u_people_2 ／ mark:印:sell→rp:skill:u_people_3 ／ dig:発掘 15 秒 ／ mark:印:sell→jam:stock:Relic-2019@91 ／ mark:印:sell→goal:permit ／ dig:発掘 15 秒 | jam:invest:carts |  |
+| u1 | 11 | 1 👑 | 490k | 237k | 1,656k | 416k | sell | 4 | 4/4✔ | 15（2） | 3・3 | fix:jam:invest:carts ／ mark:印:sell→jam:invest:carts ／ dig:発掘 15 秒 ／ mine:研究成果を発表 ／ mission:受け取る(u1_top) ／ mission:受ける(u1_dig) ／ mission:受ける(rank3) ／ mission:受ける(m_edi) ／ mission:受け取る(rank3) ／ mission:受け取る(u1_dig) | stall:proc:rematch |  |
+| u2 | 1 | 5 | 98k | 267k | 1,863k | 18k | sell | 0 | 0/4 | 15（1） | 3・3 | card:event:ev ／ fix:stall:proc:rematch ／ mark:印:cs→問い合わせに返事 ／ mine:u2 へ進出 ／ fix:setup:tpl ／ fix:stall:route:gem ／ implicit:商品開発「Knife」 | goal:permit |  |
+| u2 | 2 | 5 | 213k | 270k | 2,399k | 162k | sell | 0 | 0/4 | 15（1） | 3・3 | fix:goal:permit ／ mark:印:sell→jam:famous ／ dig:発掘 15 秒 ／ mark:印:sell→stall:order:Relic-2160 ／ mark:印:sell→jam:stock:Relic-2019@92 | jam:skill:u_people_1 |  |
+| u2 | 3 | 5 | 207k | 274k | 2,996k | 134k | sell | 0 | 0/4 | 15（1） | 3・3 | fix:jam:skill:u_people_1 ／ mark:印:sell→jam:skill:ga_canteen ／ dig:発掘 15 秒 ／ mark:印:sell→stall:proc:match ／ mark:印:sell→stall:proc:rematch 〔進まず〕 | stall:proc:rematch |  |
+| u2 | 4 | 5 | 226k | 278k | 3,267k | 180k | sell（止:haul:backlog） | 0 | 0/4 | 15（1） | 3・3 | card:event:ev ／ fix:stall:proc:rematch ／ mark:印:sell→jam:ad:poster ／ dig:発掘 15 秒 ／ mark:印:sell→stall:proc:rematch ／ mark:印:sell→stall:proc:rematch | stall:stock:Relic-2160@92 |  |
+| u2 | 5 | 5 | 269k | 283k | 3,995k | 190k | sell（止:haul:backlog） | 0 | 1/4 | 15（1） | 3・3 | fix:stall:stock:Relic-2160@92 ／ mark:印:sell→stall:stock:Relic-2152@91 ／ dig:発掘 15 秒 ／ mark:印:sell→stall:skill:ga_nap | goal:permit |  |
+| u2 | 6 | 1 | 350k | 287k | 4,818k | 305k | sell | 1 | 2/4 | 15（1） | 3・3 | card:event:ev ／ fix:goal:permit ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 ／ mark:印:cs→問い合わせに返事 ／ mark:印:sell→jam:ad:poster | goal:permit |  |
+| u2 | 7 | 2 | 294k | 463k | 5,220k | 243k | sell（止:haul:backlog） | 0 | 2/4 | 15（1） | 3・3 | fix:goal:permit ／ mark:印:sell→rp:skill:t_master ／ dig:発掘 15 秒 ／ mark:印:sell→jam:ad:event ／ mark:印:sell→stall:proc:rematch 〔進まず〕 | stall:proc:match |  |
+| u2 | 8 | 2 | 341k | 356k | 6,202k | 288k | sell | 0 | 2/4 | 15（1） | 4・3 | fix:stall:proc:match ／ mark:印:sell→stall:ad:poster ／ dig:発掘 15 秒 ／ mark:印:sell→stall:proc:rematch ／ mark:印:full→stall:build:general_store 〔進まず〕 | stall:assign:shop |  |
+| u2 | 9 | 1 | 374k | 343k | 7,169k | 302k | sell（止:haul:backlog） | 1 | 2/4 | 15（0） | 4・3 | fix:stall:assign:shop ／ mark:印:sell→jam:stock:Relic-2647@91 ／ dig:発掘 15 秒 ／ mark:印:sell→jam:ad:poster ／ mark:印:sell→jam:ad:signage | jam:stock:Relic-2160@93 |  |
+| u2 | 10 | 1 | 342k | 300k | 7,666k | 280k | sell | 2 | 3/4 | 15（0） | 4・3 | fix:jam:stock:Relic-2160@93 ／ mark:印:sell→jam:ad:event ／ dig:発掘 15 秒 ／ mark:印:sell→jam:ad:poster ／ mark:印:sell→jam:ad:signage | goal:permit |  |
+| u2 | 11 | 4 👑 | 301k | 314k | 8,846k | 245k | sell | 0 | 4/4✔ | 15（0） | 4・3 | fix:goal:permit ／ mark:印:sell→jam:ad:event ／ dig:発掘 15 秒 ／ mark:印:sell→jam:ad:poster ／ mine:研究成果を発表 ／ mark:印:sell→jam:ad:event | jam:ad:event |  |
+| r1 | 1 | 5 | 14k | 424k | 19k | -61k | sell（止:haul:backlog） | 0 | 0/4 | 15（2） | 1・3 | card:event:ev ／ fix:jam:ad:event ／ mark:印:sell→jam:ad:flyer ／ mine:r1 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「Chair」の準備（木工の技） | goal:permit |  |
+| r1 | 2 | 5 | 42k | 420k | 32k | 12k | sell（止:buy:rest） | 0 | 0/4 | 15（2） | 1・3 | card:clerk:do ／ card:stock:do ／ fix:goal:permit ／ mission:依頼:他社を調べる ／ dig:発掘 15 秒 ／ mission:受け取る(research) ／ mission:受ける(r1_dig) ／ mission:受け取る(r1_dig) ／ mission:受ける(m_relief) | stall:proc:rematch |  |
+| r1 | 3 | 5 | 51k | 426k | 45k | 13k | sell | 0 | 0/4 | 15（2） | 1・3 | fix:stall:proc:rematch ／ mission:依頼:パネル「POS レジ」 ／ dig:発掘 15 秒 | jam:build:general_store |  |
+| r1 | 4 | 5 | 85k | 438k | 71k | 23k | sell（止:haul:backlog） | 0 | 0/4 | 15（2） | 2・3 | card:event:ev ／ fix:jam:build:general_store ／ mission:依頼:パネル「自動発注（EDI）」 ／ dig:発掘 15 秒 ／ mission:受け取る(m_edi) ／ mission:受ける(m_timetable) ／ card:tax:open | stall:assign:shop |  |
+| r1 | 5 | 5 | 73k | 438k | 74k | 19k | sell（止:haul:backlog） | 0 | 0/4 | 15（1） | 2・3 | card:cs:reply ／ fix:stall:assign:shop ／ mission:依頼:パネル「まとめ買い」 ／ dig:発掘 15 秒 〔進まず〕 | stall:stock:Relic-3112@108 |  |
+| r1 | 6 | 5 | 132k | 444k | 142k | 65k | sell（止:haul:backlog） | 0 | 0/4 | 15（1） | 2・3 | card:event:ev ／ card:flame:apologize ／ card:cs:reply ／ fix:stall:stock:Relic-3112@108 ／ mission:依頼:パネル「大口契約」 ／ dig:発掘 15 秒 | stall:stock:Relic-3112@108 |  |
+| r1 | 7 | 5 | 145k | 452k | 212k | 69k | sell（止:haul:backlog） | 0 | 1/4 | 15（1） | 2・3 | card:flame:apologize ／ fix:stall:stock:Relic-3112@108 ／ mission:依頼:パネル「調達の交代要員」 ／ dig:発掘 15 秒 ／ card:tax:open | goal:permit |  |
+| r1 | 8 | 5 | 129k | 457k | 212k | 73k | sell（止:haul:backlog） | 0 | 2/4 | 15（1） | 2・3 | fix:goal:permit ／ mission:依頼:パネル「積み込みの工夫」 ／ dig:発掘 15 秒 | goal:permit |  |
+| r1 | 9 | 5 | 142k | 460k | 284k | 81k | sell（止:haul:backlog） | 0 | 2/4 | 15（1） | 2・3 | card:event:ev ／ fix:goal:permit ／ mission:依頼:パネル「定期便の時刻表」 ／ dig:発掘 15 秒 ／ mission:受け取る(m_timetable) 〔進まず〕 | stall:build:general_store |  |
+| r1 | 10 | 5 | 143k | 459k | 364k | 81k | sell | 0 | 2/4 | 15（1） | 3・3 | fix:stall:build:general_store ／ fix:stall:skill:host ／ dig:発掘 15 秒 ／ card:tax:open 〔進まず〕 | stall:assign:shop |  |
+| r1 | 11 | 5 | 191k | 457k | 426k | 129k | sell（止:haul:backlog） | 0 | 2/4 | 15（0） | 3・3 | card:event:ev ／ card:cs:reply ／ fix:stall:assign:shop ／ fix:jam:stock:Relic-3117@109 ／ dig:発掘 15 秒 | stall:build:general_store |  |
+| r1 | 12 | 5 | 215k | 460k | 565k | 139k | sell（止:haul:backlog） | 0 | 2/4 | 15（0） | 4・3 | card:flame:apologize ／ card:cs:reply ／ fix:stall:build:general_store ／ fix:stall:stock:Relic-3005@109 ／ dig:発掘 15 秒 | stall:hire:shop |  |
+| r1 | 13 | 5 | 245k | 458k | 737k | 172k | sell（止:haul:backlog） | 0 | 2/4 | 16（0） | 4・3 | card:flame:apologize ／ card:cs:reply ／ fix:stall:hire:shop ／ fix:stall:stock:Relic-3005@110 ／ dig:発掘 15 秒 ／ card:tax:open | stall:build:general_store |  |
+| r1 | 14 | 4 | 293k | 459k | 835k | 218k | sell | 0 | 2/4 | 16（0） | 5・3 | card:event:ev ／ card:flame:apologize ／ card:cs:reply ／ fix:stall:build:general_store ／ fix:stall:skill:erp ／ dig:発掘 15 秒 | stall:hire:shop |  |
+| r1 | 15 | 3 | 336k | 458k | 1,086k | 251k | sell（止:haul:backlog） | 0 | 2/4 | 17（0） | 5・3 | card:cs:reply ／ fix:stall:hire:shop ／ fix:jam:stock:Relic-3005@110 ／ dig:発掘 15 秒 | stall:stock:Relic-3005@111 |  |
+| r1 | 16 | 2 | 367k | 460k | 1,376k | 290k | sell | 0 | 2/4 | 17（0） | 5・3 | card:cs:reply ／ fix:stall:stock:Relic-3005@111 ／ fix:stall:skill:u_sys_4 ／ dig:発掘 15 秒 ／ card:tax:open | jam:stock:Relic-3117@111 |  |
+| r1 | 17 | 2 | 377k | 463k | 1,456k | 289k | sell | 0 | 3/4 | 17（0） | 6・3 | card:cs:reply ／ fix:jam:stock:Relic-3117@111 ／ fix:jam:build:general_store ／ dig:発掘 15 秒 | goal:permit |  |
+| r1 | 18 | 1 | 462k | 454k | 1,811k | 376k | sell（止:haul:backlog） | 1 | 4/4✔ | 18（0） | 6・3 | card:clerk:do ／ card:cs:reply ／ card:clerk:do ／ card:hr:do ／ fix:goal:permit ／ fix:stall:assign:shop ／ dig:発掘 15 秒 ／ mine:研究成果を発表 | stall:proc:match |  |
+| r1 | 19 | 3 | 326k | 620k | 731k | -1,081k | sell（止:haul:backlog） | 0 | 4/4✔ | 18（0） | 6・3 | card:cs:reply ／ card:rally:do ／ fix:stall:proc:match ／ fix:stall:stock:Relic-3117@112 ／ card:tax:donate 〔進まず〕 | stall:build:general_store |  |
+| r1 | 20 | 4 | 280k | 585k | 776k | 152k | sell（止:haul:backlog） | 0 | 4/4✔ | 18（0） | 7・3 | card:cs:reply ／ fix:stall:build:general_store ／ fix:stall:skill:r_sys_1 〔進まず〕 | stall:hire:shop |  |
+| r1 | 21 | 2 | 374k | 518k | 1,073k | 297k | sell（止:haul:backlog） | 0 | 4/4✔ | 19（0） | 7・3 | card:cs:reply ／ fix:stall:hire:shop ／ fix:stall:stock:Relic-3005@113 〔進まず〕 | stall:build:general_store |  |
+| r1 | 22 | 2 | 411k | 466k | 1,405k | 332k | sell | 0 | 4/4✔ | 19（0） | 8・3 | card:cs:reply ／ fix:stall:build:general_store ／ fix:stall:skill:r_sys_2 ／ card:tax:open 〔進まず〕 | stall:hire:shop |  |
+| r1 | 23 | 2 | 449k | 465k | 1,525k | 358k | sell（止:haul:backlog） | 0 | 4/4✔ | 20（0） | 9・3 | card:cs:reply ／ fix:stall:hire:shop ／ fix:jam:build:general_store 〔進まず〕 | stall:hire:shop |  |
+| r1 | 24 | 1 | 493k | 464k | 1,915k | 390k | sell（止:haul:backlog） | 1 | 4/4✔ | 21（0） | 9・3 | card:cs:reply ／ fix:stall:hire:shop ／ fix:stall:stock:Relic-3191@113 | stall:proc:match |  |
+| r1 | 25 | 2 | 435k | 470k | 736k | -1,180k | sell | 0 | 4/4✔ | 21（0） | 9・3 | card:cs:reply ／ card:rally:do ／ fix:stall:proc:match ／ fix:stall:stock:Relic-3117@114 ／ card:tax:donate 〔進まず〕 | jam:invest:truck |  |
+| r1 | 26 | 1 | 454k | 449k | 949k | 351k | sell（止:haul:backlog） | 1 | 4/4✔ | 21（0） | 9・3 | card:flame:apologize ／ card:cs:reply ／ fix:jam:invest:truck ／ fix:jam:invest:carts | stall:stock:Relic-3117@115 |  |
+| r1 | 27 | 1 👑 | 579k | 460k | 1,417k | 468k | sell（止:haul:backlog） | 2 | 4/4✔ | 21（0） | 10・3 | card:flame:apologize ／ card:cs:reply ／ card:rally:do ／ fix:stall:stock:Relic-3117@115 ／ fix:stall:build:general_store | stall:hire:shop |  |
+| … | （あと 36 か月） | | | | | | | | | | | | | |
 
-#### 案内に従う（月 2 手・発掘 月 1 回）・シード 3（r1 で 36 か月たっても制覇できない・2679 日）
+#### 案内に従う（月 2 手・発掘 月 1 回）・シード 3（r2 で 36 か月たっても制覇できない・3268 日）
 
 | 町 | 月 | 順位 | 売上 | 1 位の他社 | 資金 | 利益 | 詰まり | 1 位の続き | お題 | 人（手空き） | 店・台 | 打った手 | 画面の「いちばんの改善案」 | 気づき |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -4166,70 +4172,70 @@ v1 → v2 → v3 の「1 位までの月数」（シード 1・2・3 の平均�
 | c1 | 7 | 2 | 35k | 43k | 107k | 17k | sell | 0 | 3/3✔ | 6（0） | 2・2 | fix:goal:permit ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 ／ mine:研究成果を発表 | jam:stock:Lantern |  |
 | c1 | 8 | 1 | 47k | 40k | 113k | -2k | haul（止:haul:rest） | 1 | 3/3✔ | 7（0） | 2・3 | fix:jam:stock:Lantern ／ tip:💡 パネル「POS レジ」 ／ mission:受け取る(lantern50) ／ mission:受ける(rank3) ／ mission:受ける(m_edi) ／ mark:印:full→stall:proc:match ／ mission:受け取る(rank3) | jam:invest:truck | 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） |
 | c1 | 9 | 2 | 43k | 44k | 128k | 15k | sell | 0 | 3/3✔ | 7（0） | 2・3 | fix:jam:invest:truck ／ tip:💡 パネル「在庫管理システム」 〔進まず〕 | jam:build:general_store | 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） |
-| c1 | 10 | 3 | 35k | 51k | 137k | 9k | sell | 0 | 3/3✔ | 8（0） | 3・3 | fix:jam:build:general_store ／ tip:💡 パネル「製造計画の自動化」 ／ mark:印:people→店員を置く（雇う） ／ mark:印:sell→stall:proc:match 〔進まず〕 | jam:stock:Sensu@58 | 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） ／ 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） |
+| c1 | 10 | 3 | 35k | 51k | 137k | 9k | sell | 0 | 3/3✔ | 8（0） | 3・3 | fix:jam:build:general_store ／ tip:💡 パネル「製造計画の自動化」 ／ mark:印:people→店員を置く（雇う） ／ mark:印:sell→stall:proc:rematch 〔進まず〕 | jam:stock:Sensu@58 | 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） ／ 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） |
 | c1 | 11 | 1 | 52k | 50k | 142k | 5k | sell | 1 | 3/3✔ | 9（0） | 3・3 | card:event:ev ／ fix:jam:stock:Sensu@58 ／ mark:印:sell→jam:stock:Sensu@60 ／ mark:印:sell→jam:stock:Sensu@60 ／ mark:印:sell→jam:hire:transport | jam:invest:carts |  |
 | c1 | 12 | 1 👑 | 72k | 54k | 178k | 35k | sell | 2 | 3/3✔ | 9（0） | 3・3 | fix:jam:invest:carts ／ mark:印:sell→jam:invest:carts | jam:build:general_store |  |
 | c2 | 1 | 5 | 15k | 43k | 87k | -61k | sell | 0 | 0/3 | 9（0） | 2・3 | fix:jam:build:general_store ／ mark:印:people→従業員を 2 人に ／ mine:関所を開ける ／ mine:c2 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「Goblet」の準備（ガラス細工） | goal:permit |  |
 | c2 | 2 | 4 | 29k | 43k | 111k | -16k | sell | 0 | 1/3 | 9（0） | 2・3 | fix:goal:permit ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 | goal:permit |  |
 | c2 | 3 | 5 | 19k | 43k | 149k | -2k | sell | 0 | 2/3 | 9（0） | 2・3 | card:event:ev ／ fix:goal:permit ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 | goal:permit |  |
 | c2 | 4 | 4 | 33k | 44k | 194k | 5k | sell（止:haul:backlog） | 0 | 3/3✔ | 9（0） | 2・3 | fix:goal:permit ／ tip:💡 パネル「勤務シフトの自動化」 ／ dig:発掘 15 秒 ／ mine:研究成果を発表 | stall:proc:match |  |
-| c2 | 5 | 5 | 32k | 48k | 244k | -1k | sell（止:haul:backlog） | 0 | 3/3✔ | 9（0） | 2・3 | fix:stall:proc:match ／ mark:印:full→stall:stock:Monocle@58 ／ mark:印:full→stall:proc:match 〔進まず〕 | stall:proc:match |  |
-| c2 | 6 | 5 | 32k | 49k | 277k | -14k | sell（止:haul:backlog） | 0 | 3/3✔ | 9（0） | 2・3 | card:event:ev ／ fix:stall:proc:match ／ mark:印:full→stall:stock:Monocle 〔進まず〕 | stall:build:general_store |  |
-| c2 | 7 | 2 | 49k | 50k | 326k | -7k | sell（止:haul:backlog） | 0 | 3/3✔ | 10（0） | 3・3 | fix:stall:build:general_store ／ mark:印:full→stall:famous ／ mark:印:people→店員を置く（雇う） ／ mark:印:sell→stall:invest:truck | stall:proc:match |  |
-| c2 | 8 | 1 | 64k | 51k | 401k | 18k | sell（止:haul:backlog） | 1 | 3/3✔ | 10（0） | 3・3 | fix:stall:proc:match ／ mark:印:full→stall:stock:Goblet | stall:proc:match |  |
-| c2 | 9 | 1 👑 | 75k | 57k | 487k | 28k | sell（止:buy:rest） | 2 | 3/3✔ | 11（0） | 5・3 | fix:stall:proc:match ／ mark:印:full→stall:build:general_store ／ mark:印:people→店員を置く（雇う） ／ mark:印:full→stall:build:general_store | stall:hire:shop |  |
-| c3 | 1 | 4 | 19k | 43k | 501k | -73k | sell | 0 | 0/3 | 12（2） | 2・3 | card:event:ev ／ fix:stall:hire:shop ／ mark:印:sell→jam:stock:Goblet ／ mine:c3 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「Knife」の準備（金工の技） | goal:permit |  |
-| c3 | 2 | 1 | 45k | 41k | 614k | 6k | sell | 1 | 1/3 | 12（2） | 2・3 | fix:goal:permit ／ mark:印:sell→jam:stock:Lantern@58 ／ dig:発掘 15 秒 ／ mark:印:sell→rp:skill:shift ／ mark:印:sell→stall:invest:truck | goal:permit |  |
-| c3 | 3 | 2 | 44k | 49k | 735k | 12k | sell | 0 | 2/3 | 13（2） | 3・3 | fix:goal:permit ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 ／ mark:印:full→stall:build:general_store ／ mark:印:people→店員を置く（雇う） | goal:permit |  |
-| c3 | 4 | 1 | 53k | 50k | 874k | 16k | sell | 1 | 3/3✔ | 13（2） | 4・3 | fix:goal:permit ／ mark:印:sell→rp:skill:welfare ／ dig:発掘 15 秒 ／ mark:印:sell→stall:stock:Compass ／ mine:研究成果を発表 ／ mark:印:full→stall:build:general_store | stall:assign:shop |  |
-| c3 | 5 | 1 👑 | 74k | 51k | 1,031k | 19k | sell | 2 | 3/3✔ | 13（1） | 4・3 | fix:stall:assign:shop ／ mark:印:sell→jam:stock:Compass ／ mark:印:sell→stall:famous ／ mark:印:sell→jam:skill:host | stall:proc:match |  |
-| u1 | 1 | 5 | 8k | 195k | 21k | -24k | sell | 0 | 0/4 | 13（4） | 1・2 | card:event:ev ／ fix:stall:proc:match ／ mark:印:people→従業員を 2 人に ／ mine:u1 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「MusicBox」の準備（宝飾の技） | goal:permit |  |
-| u1 | 2 | 5 | 17k | 195k | 23k | 2k | sell | 0 | 0/4 | 13（4） | 1・2 | fix:goal:permit ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 ／ mark:印:cs→問い合わせに返事 | stall:proc:match | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
-| u1 | 3 | 5 | 68k | 198k | 49k | 21k | sell | 0 | 1/4 | 14（4） | 2・2 | card:event:ev ／ fix:stall:proc:match ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 ／ mark:印:full→stall:build:general_store ／ mission:受け取る(uncommon) ／ mission:受ける(u1_dev) ／ mark:印:people→店員を置く（雇う） | goal:permit |  |
-| u1 | 4 | 5 | 124k | 201k | 124k | 92k | sell | 0 | 1/4 | 14（4） | 2・2 | fix:goal:permit ／ mark:印:sell→jam:famous ／ dig:発掘 15 秒 ／ mark:印:sell→stall:proc:match ／ mark:印:sell→rp:skill:flow | stall:proc:match |  |
-| u1 | 5 | 5 | 112k | 205k | 188k | 64k | craft | 0 | 2/4 | 14（4） | 2・2 | card:event:ev ／ fix:stall:proc:match ／ mark:印:sell→jam:stock:MusicBox ／ dig:発掘 15 秒 ／ mark:印:sell→jam:stock:MusicBox ／ mark:印:sell→jam:skill:host | goal:permit |  |
-| u1 | 6 | 2 | 183k | 209k | 334k | 153k | craft | 0 | 2/4 | 14（4） | 2・2 | fix:goal:permit ／ mark:印:sell→rp:skill:order ／ dig:発掘 15 秒 ／ mark:印:sell→rp:skill:u_shop_3 | stall:proc:match |  |
-| u1 | 7 | 2 | 205k | 212k | 426k | 156k | haul | 0 | 2/4 | 14（3） | 2・3 | fix:stall:proc:match ／ mark:印:sell→rp:skill:t_master ／ dig:発掘 15 秒 ／ mark:印:sell→jam:stock:Compass | stall:proc:match |  |
-| u1 | 8 | 1 | 242k | 215k | 640k | 214k | buy | 1 | 2/4 | 14（3） | 2・3 | fix:stall:proc:match ／ mark:印:sell→rp:skill:u_sys_3 ／ dig:発掘 15 秒 ／ mark:印:cs→問い合わせに返事 | stall:proc:match | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
-| u1 | 9 | 2 | 175k | 327k | 782k | 142k | buy | 0 | 2/4 | 14（3） | 2・3 | fix:stall:proc:match ／ mark:印:full→jam:skill:pos ／ dig:発掘 15 秒 〔進まず〕 | jam:build:general_store |  |
-| u1 | 10 | 2 | 177k | 252k | 811k | 137k | buy（止:haul:backlog） | 0 | 3/4 | 15（3） | 3・3 | fix:jam:build:general_store ／ mark:印:full→jam:skill:manual ／ dig:発掘 15 秒 ／ mark:印:people→店員を置く（雇う） ／ mark:印:sell→rp:skill:u_people_3 | goal:permit |  |
-| u1 | 11 | 2 | 211k | 234k | 973k | 170k | buy（止:haul:backlog） | 0 | 3/4 | 15（3） | 3・3 | fix:goal:permit ／ mark:印:sell→stall:stock:Relic-2160@92 ／ dig:発掘 15 秒 ／ mark:印:sell→rp:skill:incentive ／ mark:印:sell→stall:stock:Relic-2019@92 〔進まず〕 | stall:skill:u_people_1 |  |
-| u1 | 12 | 2 | 211k | 225k | 1,094k | 121k | buy | 0 | 4/4✔ | 15（3） | 3・3 | fix:stall:skill:u_people_1 ／ mark:印:sell→stall:skill:u_people_2 ／ dig:発掘 15 秒 ／ mine:研究成果を発表 ／ mark:印:sell→stall:skill:ga_canteen ／ mark:印:sell→stall:skill:ga_nap | jam:ad:poster |  |
-| u1 | 13 | 2 | 191k | 227k | 1,124k | 122k | sell | 0 | 4/4✔ | 15（3） | 3・3 | fix:jam:ad:poster ／ mark:印:sell→jam:ad:event ／ mark:印:sell→stall:build:warehouse ／ mark:印:sell→jam:invest:truck 〔進まず〕 | jam:ad:poster |  |
-| u1 | 14 | 1 | 378k | 230k | 1,418k | 294k | craft | 1 | 4/4✔ | 15（3） | 3・3 | fix:jam:ad:poster ／ mark:印:sell→jam:ad:event ／ mark:印:sell→jam:ad:event ／ mark:印:sell→jam:ad:event | jam:ad:poster |  |
-| u1 | 15 | 1 👑 | 476k | 243k | 1,815k | 396k | craft | 2 | 4/4✔ | 15（3） | 3・3 | fix:jam:ad:poster ／ mark:印:sell→jam:ad:event ／ mark:印:sell→jam:ad:event ／ mark:印:sell→jam:ad:event | jam:ad:poster |  |
-| u2 | 1 | 5 | 39k | 268k | 2,062k | -40k | sell | 0 | 0/4 | 15（2） | 3・3 | card:event:ev ／ fix:jam:ad:poster ／ mark:印:sell→jam:ad:signage ／ mine:u2 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「Knife」の準備（布のルート） | goal:permit |  |
-| u2 | 2 | 5 | 95k | 271k | 2,552k | 60k | sell | 0 | 0/4 | 15（2） | 3・3 | fix:goal:permit ／ mark:印:sell→jam:famous ／ dig:発掘 15 秒 ／ mark:印:sell→stall:proc:match ／ mark:印:sell→stall:proc:match | stall:proc:match |  |
-| u2 | 3 | 5 | 124k | 275k | 2,742k | 61k | sell | 0 | 0/4 | 15（2） | 3・3 | fix:stall:proc:match ／ mark:印:sell→jam:invest:truck ／ dig:発掘 15 秒 ／ mark:印:sell→stall:build:warehouse ／ mark:印:sell→jam:stock:Knife@91 | jam:stock:Relic-1185@91 |  |
-| u2 | 4 | 5 | 162k | 279k | 3,352k | 90k | sell | 0 | 0/4 | 15（2） | 3・3 | card:event:ev ／ fix:jam:stock:Relic-1185@91 ／ mark:印:sell→jam:stock:Knife@92 ／ dig:発掘 15 秒 ／ mark:印:sell→jam:invest:carts | stall:proc:match |  |
-| u2 | 5 | 5 | 246k | 284k | 4,084k | 176k | sell | 0 | 1/4 | 15（2） | 3・3 | fix:stall:proc:match ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 | goal:permit |  |
-| u2 | 6 | 1 | 305k | 288k | 4,497k | 233k | craft | 1 | 2/4 | 15（2） | 3・3 | fix:goal:permit ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 ／ mark:印:cs→問い合わせに返事 | goal:permit | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
-| u2 | 7 | 5 | 291k | 404k | 5,332k | 220k | craft | 0 | 2/4 | 15（2） | 3・3 | fix:goal:permit ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 〔進まず〕 | stall:proc:match |  |
-| u2 | 8 | 2 | 315k | 353k | 6,310k | 249k | craft | 0 | 2/4 | 15（2） | 3・3 | fix:stall:proc:match ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 | jam:build:general_store | 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） ／ 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） |
-| u2 | 9 | 1 | 336k | 333k | 6,726k | 266k | sell | 1 | 2/4 | 16（2） | 4・3 | fix:jam:build:general_store ／ mark:印:full→jam:ad:poster ／ dig:発掘 15 秒 ／ mark:印:people→店員を置く（雇う） | jam:stock:Knife@94 |  |
-| u2 | 10 | 1 | 327k | 306k | 7,822k | 260k | sell | 2 | 3/4 | 16（2） | 4・3 | fix:jam:stock:Knife@94 ／ mark:印:sell→jam:stock:Knife@94 ／ dig:発掘 15 秒 ／ mark:印:cs→問い合わせに返事 | goal:permit | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
-| u2 | 11 | 1 👑 | 309k | 308k | 8,896k | 247k | sell | 3 | 4/4✔ | 16（2） | 4・3 | fix:goal:permit ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 ／ mine:研究成果を発表 | jam:stock:Knife@92 |  |
-| r1 | 1 | 5 | 10k | 430k | 14k | -68k | sell | 0 | 0/4 | 16（4） | 1・3 | card:event:ev ／ fix:jam:stock:Knife@92 ／ mark:印:cs→問い合わせに返事 ／ mine:r1 へ進出 ／ fix:setup:tpl ／ fix:stall:proc:match ／ mine:市場データ:「Chair」の準備（木工の技） | goal:permit | 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） ／ 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） |
-| r1 | 2 | 5 | 38k | 426k | 32k | 14k | sell | 0 | 0/4 | 16（4） | 1・3 | card:clerk:do ／ card:cs:reply ／ card:stock:do ／ mine:他店でバイト ／ fix:goal:permit ／ mission:依頼:他社を調べる ／ dig:発掘 15 秒 ／ mission:受け取る(research) ／ mission:受ける(r1_dig) ／ mission:受け取る(r1_dig) ／ mission:受ける(m_relief) | stall:proc:match |  |
-| r1 | 3 | 5 | 43k | 432k | 40k | 8k | sell | 0 | 0/4 | 16（4） | 1・3 | card:event:ev ／ fix:stall:proc:match ／ mission:依頼:パネル「POS レジ」 ／ dig:発掘 15 秒 ／ card:tax:open | jam:build:general_store |  |
-| r1 | 4 | 5 | 52k | 445k | 31k | -7k | sell | 0 | 0/4 | 16（4） | 2・3 | fix:jam:build:general_store ／ mission:依頼:パネル「自動発注（EDI）」 ／ dig:発掘 15 秒 ／ mission:受け取る(m_edi) ／ mission:受ける(m_timetable) | stall:assign:shop |  |
-| r1 | 5 | 5 | 71k | 442k | 51k | 17k | sell（止:haul:backlog） | 0 | 0/4 | 16（3） | 2・3 | card:event:ev ／ card:cs:reply ／ fix:stall:assign:shop ／ mission:依頼:パネル「まとめ買い」 ／ dig:発掘 15 秒 | stall:build:general_store |  |
-| r1 | 6 | 5 | 121k | 448k | 99k | 48k | sell（止:haul:backlog） | 0 | 0/4 | 16（3） | 3・3 | card:flame:apologize ／ card:cs:reply ／ fix:stall:build:general_store ／ mission:依頼:パネル「大口契約」 ／ dig:発掘 15 秒 ／ card:tax:open | stall:assign:shop |  |
-| r1 | 7 | 5 | 109k | 453k | 123k | 51k | sell | 0 | 1/4 | 16（2） | 3・3 | card:flame:apologize ／ card:cs:reply ／ fix:stall:assign:shop ／ mission:依頼:パネル「調達の交代要員」 ／ dig:発掘 15 秒 | goal:permit |  |
-| r1 | 8 | 5 | 150k | 454k | 187k | 84k | sell | 0 | 2/4 | 16（2） | 3・3 | card:event:ev ／ card:flame:apologize ／ card:clerk:do ／ card:cs:reply ／ card:idle:do ／ fix:goal:permit ／ mission:依頼:パネル「積み込みの工夫」 ／ dig:発掘 15 秒 | goal:permit |  |
-| r1 | 9 | 5 | 136k | 459k | 242k | 72k | sell（止:haul:backlog） | 0 | 2/4 | 16（2） | 3・3 | card:flame:apologize ／ card:cs:reply ／ fix:goal:permit ／ mission:依頼:パネル「定期便の時刻表」 ／ dig:発掘 15 秒 ／ mission:受け取る(m_timetable) ／ card:tax:open 〔進まず〕 | stall:proc:match |  |
-| r1 | 10 | 5 | 146k | 462k | 281k | 95k | sell | 0 | 2/4 | 16（2） | 3・3 | card:flame:apologize ／ card:cs:reply ／ fix:stall:proc:match ／ dig:発掘 15 秒 〔進まず〕 | jam:stock:Relic-3117@108 |  |
-| r1 | 11 | 5 | 179k | 464k | 406k | 125k | sell（止:haul:backlog） | 0 | 2/4 | 16（2） | 3・3 | card:event:ev ／ fix:jam:stock:Relic-3117@108 ／ dig:発掘 15 秒 | stall:stock:Relic-2647@108 |  |
-| r1 | 12 | 5 | 203k | 466k | 550k | 144k | sell | 0 | 2/4 | 16（2） | 3・3 | fix:stall:stock:Relic-2647@108 ／ dig:発掘 15 秒 ／ card:tax:open | stall:proc:match |  |
-| r1 | 13 | 5 | 214k | 467k | 608k | 165k | sell | 0 | 2/4 | 16（2） | 3・3 | card:cs:reply ／ fix:stall:proc:match ／ dig:発掘 15 秒 | jam:stock:Relic-2647@109 |  |
-| r1 | 14 | 5 | 237k | 469k | 803k | 195k | sell（止:haul:backlog） | 0 | 2/4 | 16（2） | 3・3 | card:event:ev ／ card:cs:reply ／ fix:jam:stock:Relic-2647@109 ／ dig:発掘 15 秒 | stall:stock:Relic-3117@109 |  |
-| r1 | 15 | 5 | 204k | 473k | 954k | 152k | sell | 0 | 2/4 | 16（2） | 3・3 | card:cs:reply ／ fix:stall:stock:Relic-3117@109 ／ dig:発掘 15 秒 ／ card:tax:open 〔進まず〕 | stall:proc:match |  |
-| r1 | 16 | 5 | 198k | 477k | 982k | 151k | sell | 0 | 2/4 | 16（2） | 3・3 | card:event:ev ／ fix:stall:proc:match ／ dig:発掘 15 秒 〔進まず〕 | jam:build:general_store |  |
-| r1 | 17 | 5 | 202k | 479k | 1,135k | 153k | sell | 0 | 3/4 | 16（2） | 4・3 | fix:jam:build:general_store ／ dig:発掘 15 秒 | goal:permit |  |
-| r1 | 18 | 5 | 188k | 481k | 1,247k | 132k | sell | 0 | 4/4✔ | 16（2） | 4・3 | card:event:ev ／ card:cs:reply ／ fix:goal:permit ／ dig:発掘 15 秒 ／ mine:研究成果を発表 ／ card:tax:open | stall:assign:shop |  |
-| r1 | 19 | 5 | 293k | 480k | 1,371k | 249k | sell | 0 | 4/4✔ | 16（1） | 4・3 | card:cs:reply ／ fix:stall:assign:shop | jam:stock:Relic-3117@110 |  |
-| r1 | 20 | 3 | 346k | 484k | 1,674k | 281k | sell | 0 | 4/4✔ | 16（1） | 4・3 | card:event:ev ／ card:flame:apologize ／ card:cs:reply ／ fix:jam:stock:Relic-3117@110 | jam:stock:Relic-3117@110 |  |
-| … | （あと 16 か月） | | | | | | | | | | | | | |
+| c2 | 5 | 5 | 32k | 48k | 235k | -10k | sell（止:haul:backlog） | 0 | 3/3✔ | 9（0） | 2・3 | fix:stall:proc:match ／ mark:印:full→stall:stock:Monocle@58 ／ mark:印:full→stall:stock:Monocle 〔進まず〕 | stall:famous |  |
+| c2 | 6 | 3 | 41k | 49k | 281k | -1k | sell（止:haul:backlog） | 0 | 3/3✔ | 9（0） | 3・3 | card:event:ev ／ fix:stall:famous ／ mark:印:full→stall:skill:host ／ mark:印:full→stall:build:general_store | stall:hire:shop |  |
+| c2 | 7 | 1 | 51k | 50k | 332k | -4k | sell（止:haul:backlog） | 1 | 3/3✔ | 10（0） | 3・3 | fix:stall:hire:shop ／ mark:印:sell→stall:stock:Goblet ／ mark:印:sell→rp:skill:shift | stall:stock:Goblet |  |
+| c2 | 8 | 1 👑 | 65k | 57k | 396k | 8k | sell（止:haul:backlog） | 2 | 3/3✔ | 11（0） | 4・3 | fix:stall:stock:Goblet ／ mark:印:full→stall:build:general_store ／ mark:印:people→店員を置く（雇う） ／ mark:印:sell→stall:proc:rematch | stall:invest:truck |  |
+| c3 | 1 | 4 | 19k | 43k | 399k | -64k | sell | 0 | 0/3 | 11（1） | 2・3 | card:event:ev ／ fix:stall:invest:truck ／ mark:印:sell→stall:invest:carts ／ mine:c3 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「Knife」の準備（金工の技） | goal:permit |  |
+| c3 | 2 | 2 | 41k | 42k | 485k | -7k | sell（止:haul:backlog） | 0 | 1/3 | 11（1） | 2・3 | fix:goal:permit ／ mark:印:sell→jam:stock:Lantern@58 ／ dig:発掘 15 秒 ／ mark:印:sell→jam:invest:truck ／ mark:印:sell→jam:invest:carts | goal:permit |  |
+| c3 | 3 | 1 | 46k | 45k | 597k | 17k | sell（止:haul:backlog） | 1 | 2/3 | 12（1） | 3・3 | fix:goal:permit ／ mark:印:full→stall:build:general_store ／ dig:発掘 15 秒 ／ mark:印:people→店員を置く（雇う） | goal:permit |  |
+| c3 | 4 | 1 👑 | 52k | 50k | 702k | 7k | sell（止:haul:backlog） | 2 | 3/3✔ | 13（1） | 4・3 | fix:goal:permit ／ mark:印:full→stall:build:general_store ／ dig:発掘 15 秒 ／ mark:印:full→stall:stock:Compass ／ mine:研究成果を発表 ／ mark:印:people→店員を置く（雇う） | stall:stock:Compass |  |
+| u1 | 1 | 5 | 8k | 195k | 17k | -27k | sell | 0 | 0/4 | 13（4） | 1・2 | card:event:ev ／ fix:stall:stock:Compass ／ mark:印:sell→stall:stock:Compass ／ mine:u1 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「MusicBox」の準備（宝飾の技） | goal:permit |  |
+| u1 | 2 | 5 | 26k | 195k | 24k | 7k | sell | 0 | 0/4 | 13（4） | 1・2 | fix:goal:permit ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 | stall:proc:rematch |  |
+| u1 | 3 | 5 | 78k | 198k | 44k | 15k | sell | 0 | 1/4 | 13（3） | 1・3 | card:event:ev ／ fix:stall:proc:rematch ／ tip:💡 パネル「品出しの名人」 ／ dig:発掘 15 秒 ／ mission:受け取る(uncommon) ／ mission:受ける(u1_dev) | goal:permit | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） ／ 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） ／ 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） ／ 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
+| u1 | 4 | 5 | 101k | 201k | 106k | 70k | sell | 0 | 1/4 | 13（3） | 1・3 | fix:goal:permit ／ tip:💡 パネル「積み込みの工夫」 ／ dig:発掘 15 秒 | jam:dev:Lantern | 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） |
+| u1 | 5 | 5 | 106k | 205k | 181k | 68k | sell（止:haul:backlog） | 0 | 2/4 | 13（3） | 1・3 | fix:jam:dev:Lantern ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 ／ mission:受け取る(u1_dev) ／ mission:受ける(u1_top) | goal:permit | 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） |
+| u1 | 6 | 3 | 137k | 209k | 240k | 102k | sell（止:haul:backlog） | 0 | 2/4 | 14（3） | 2・3 | card:event:ev ／ fix:goal:permit ／ mark:印:full→stall:build:general_store ／ dig:発掘 15 秒 ／ mark:印:people→店員を置く（雇う） ／ mark:印:sell→stall:proc:rematch | stall:famous |  |
+| u1 | 7 | 2 | 174k | 212k | 385k | 145k | sell（止:buy:rest） | 0 | 2/4 | 14（3） | 2・3 | fix:stall:famous ／ mark:印:sell→stall:stock:MusicBox ／ dig:発掘 15 秒 ／ mark:印:cs→問い合わせに返事 | stall:order:Relic-2019 | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
+| u1 | 8 | 2 | 179k | 215k | 538k | 153k | sell | 0 | 2/4 | 14（3） | 2・3 | fix:stall:order:Relic-2019 ／ mark:印:full→jam:skill:mold ／ dig:発掘 15 秒 | stall:proc:rematch | 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） |
+| u1 | 9 | 2 | 198k | 217k | 615k | 159k | sell（止:buy:rest） | 0 | 2/4 | 14（3） | 2・3 | fix:stall:proc:rematch ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 ／ mark:印:full→stall:stock:MusicBox | stall:order:Relic-2157 |  |
+| u1 | 10 | 1 | 231k | 220k | 820k | 205k | sell | 1 | 3/4 | 14（3） | 2・3 | fix:stall:order:Relic-2157 ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 | goal:permit | 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） ／ 案内が画面を開くだけ：印:tired→staff（画面を開くだけ） |
+| u1 | 11 | 2 | 179k | 312k | 967k | 156k | sell | 0 | 3/4 | 14（3） | 2・3 | fix:goal:permit ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 〔進まず〕 | jam:build:general_store | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） ／ 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
+| u1 | 12 | 2 | 217k | 258k | 1,042k | 182k | sell | 0 | 4/4✔ | 15（3） | 3・3 | fix:jam:build:general_store ／ mark:印:full→jam:skill:host ／ dig:発掘 15 秒 ／ mine:研究成果を発表 ／ mark:印:people→店員を置く（雇う） ／ mark:印:sell→rp:skill:order | rp:skill:u_shop_3 |  |
+| u1 | 13 | 1 | 266k | 243k | 1,282k | 240k | sell（止:haul:backlog） | 1 | 4/4✔ | 15（3） | 3・3 | fix:rp:skill:u_shop_3 ／ mark:印:sell→rp:skill:welfare ／ mark:印:sell→rp:skill:flow ／ mark:印:sell→rp:skill:u_sys_3 | stall:stock:MusicBox |  |
+| u1 | 14 | 1 👑 | 257k | 240k | 1,503k | 221k | sell（止:haul:backlog） | 2 | 4/4✔ | 15（3） | 3・3 | fix:stall:stock:MusicBox ／ mark:印:sell→stall:skill:pos ／ mark:印:sell→rp:skill:t_master ／ mark:印:sell→jam:skill:manual | rp:skill:incentive |  |
+| u2 | 1 | 5 | 118k | 268k | 1,576k | 39k | sell（止:buy:rest） | 0 | 0/4 | 15（2） | 3・3 | card:event:ev ／ mission:受け取る(u1_top) ／ mission:受ける(u1_dig) ／ mission:受ける(m_relief) ／ fix:rp:skill:incentive ／ mark:印:sell→rp:skill:u_people_2 ／ mine:u2 へ進出 ／ mission:受け取る(u1_dig) ／ fix:setup:tpl ／ fix:stall:route:gem ／ implicit:商品開発「Knife」 | goal:permit |  |
+| u2 | 2 | 5 | 232k | 271k | 1,957k | 187k | sell（止:haul:backlog） | 0 | 0/4 | 15（2） | 3・3 | fix:goal:permit ／ mark:印:sell→stall:order:Relic-2160 ／ dig:発掘 15 秒 ／ mark:印:sell→rp:skill:u_people_3 ／ mark:印:sell→jam:famous | jam:stock:Relic-2160@91 |  |
+| u2 | 3 | 1 | 311k | 275k | 2,199k | 240k | sell | 1 | 0/4 | 15（2） | 3・3 | fix:jam:stock:Relic-2160@91 ／ mark:印:sell→jam:stock:Relic-2160@92 ／ dig:発掘 15 秒 ／ mark:印:sell→jam:skill:u_people_1 ／ mark:印:sell→jam:stock:Relic-2019@91 | jam:stock:Relic-2160@92 |  |
+| u2 | 4 | 2 | 334k | 412k | 2,708k | 227k | sell（止:haul:backlog） | 0 | 0/4 | 15（2） | 3・3 | fix:jam:stock:Relic-2160@92 ／ mark:印:sell→jam:skill:ga_canteen ／ dig:発掘 15 秒 ／ mark:印:sell→stall:skill:ga_nap ／ mark:印:sell→stall:invest:truck | stall:ad:poster |  |
+| u2 | 5 | 1 | 429k | 388k | 3,395k | 372k | sell | 1 | 1/4 | 15（2） | 3・3 | fix:stall:ad:poster ／ mark:印:sell→stall:ad:event ／ dig:発掘 15 秒 | goal:permit |  |
+| u2 | 6 | 1 | 456k | 382k | 3,703k | 407k | sell | 2 | 2/4 | 16（2） | 4・3 | fix:goal:permit ／ mark:印:full→jam:build:general_store ／ dig:発掘 15 秒 ／ mark:印:people→店員を置く（雇う） | goal:permit |  |
+| u2 | 7 | 1 | 568k | 296k | 4,593k | 516k | buy（止:buy:rest） | 3 | 2/4 | 16（2） | 4・3 | fix:goal:permit ／ mark:印:people→従業員を 2 人に ／ dig:発掘 15 秒 ／ dig:発掘 15 秒 ／ mark:印:full→stall:stock:Relic-2647@93 | jam:invest:stockroom |  |
+| u2 | 8 | 1 | 557k | 295k | 5,501k | 495k | sell | 4 | 3/4 | 16（2） | 4・3 | fix:jam:invest:stockroom ／ mark:印:cs→問い合わせに返事 ／ dig:発掘 15 秒 ／ dig:発掘 15 秒 | jam:build:general_store | 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） ／ 案内が画面を開くだけ：印:cs→お客さん（画面を開くだけ） |
+| u2 | 9 | 1 👑 | 582k | 296k | 5,923k | 520k | sell | 5 | 4/4✔ | 17（2） | 5・3 | fix:jam:build:general_store ／ mark:印:full→jam:skill:ga_check ／ fix:goal:permit ／ dig:発掘 15 秒 ／ mark:印:people→店員を置く（雇う） ／ mine:研究成果を発表 | stall:proc:rematch |  |
+| r1 | 1 | 5 | 15k | 429k | 3k | -80k | sell | 0 | 0/4 | 17（5） | 1・3 | card:event:ev ／ fix:stall:proc:rematch ／ mark:印:sell→rp:skill:u_people_5 ／ mine:r1 へ進出 ／ fix:setup:tpl ／ mine:市場データ:「Chair」の準備（木工の技） | goal:permit |  |
+| r1 | 2 | 5 | 58k | 425k | 29k | 21k | sell | 0 | 0/4 | 17（5） | 1・3 | card:clerk:do ／ card:cs:reply ／ card:stock:do ／ mine:他店でバイト ／ fix:goal:permit ／ mission:依頼:他社を調べる ／ dig:発掘 15 秒 ／ mission:受け取る(research) ／ mission:受ける(r1_dig) ／ mission:受け取る(r1_dig) ／ mission:受ける(m_timetable) | stall:proc:rematch |  |
+| r1 | 3 | 5 | 66k | 436k | 41k | 14k | sell（止:haul:backlog） | 0 | 0/4 | 17（5） | 1・3 | fix:stall:proc:rematch ／ mission:依頼:パネル「POS レジ」 ／ dig:発掘 15 秒 | stall:build:general_store |  |
+| r1 | 4 | 5 | 58k | 439k | 57k | 13k | sell（止:haul:backlog） | 0 | 0/4 | 17（5） | 2・3 | card:event:ev ／ fix:stall:build:general_store ／ mission:依頼:パネル「自動発注（EDI）」 ／ dig:発掘 15 秒 ／ mission:受け取る(m_edi) 〔進まず〕 | stall:assign:shop |  |
+| r1 | 5 | 5 | 100k | 440k | 102k | 45k | sell（止:haul:backlog） | 0 | 0/4 | 17（4） | 2・3 | card:cs:reply ／ card:stock:do ／ fix:stall:assign:shop ／ mission:依頼:パネル「まとめ買い」 ／ dig:発掘 15 秒 ／ card:tax:open | stall:stock:Lantern@107 |  |
+| r1 | 6 | 5 | 104k | 450k | 123k | 46k | sell | 0 | 0/4 | 17（4） | 2・3 | card:flame:apologize ／ card:cs:reply ／ card:stock:do ／ fix:stall:proc:rematch ／ mission:依頼:パネル「大口契約」 ／ dig:発掘 15 秒 | stall:proc:rematch |  |
+| r1 | 7 | 5 | 124k | 456k | 208k | 81k | sell（止:haul:backlog） | 0 | 1/4 | 17（4） | 2・3 | card:event:ev ／ card:flame:apologize ／ card:cs:reply ／ fix:stall:proc:rematch ／ mission:依頼:パネル「調達の交代要員」 ／ dig:発掘 15 秒 | goal:permit |  |
+| r1 | 8 | 5 | 126k | 460k | 240k | 50k | sell | 0 | 2/4 | 17（4） | 2・3 | card:flame:apologize ／ card:stock:do ／ fix:goal:permit ／ mission:依頼:パネル「定期便の時刻表」 ／ dig:発掘 15 秒 ／ mission:受け取る(m_timetable) ／ card:tax:open | goal:permit |  |
+| r1 | 9 | 5 | 187k | 460k | 269k | 102k | sell | 0 | 2/4 | 17（4） | 2・3 | card:cs:reply ／ fix:goal:permit ／ fix:jam:stock:Lantern@107 ／ dig:発掘 15 秒 | stall:proc:rematch |  |
+| r1 | 10 | 5 | 222k | 462k | 426k | 148k | sell（止:haul:backlog） | 0 | 2/4 | 17（4） | 2・3 | card:event:ev ／ fix:stall:proc:rematch ／ fix:jam:stock:Lantern@107 ／ dig:発掘 15 秒 | stall:build:general_store |  |
+| r1 | 11 | 5 | 237k | 461k | 593k | 167k | sell | 0 | 2/4 | 17（4） | 3・3 | fix:stall:build:general_store ／ fix:stall:skill:host ／ dig:発掘 15 秒 ／ card:tax:open | stall:assign:shop |  |
+| r1 | 12 | 5 | 212k | 461k | 606k | 128k | sell | 0 | 2/4 | 17（3） | 3・3 | card:cs:reply ／ fix:stall:assign:shop ／ fix:jam:invest:truck ／ dig:発掘 15 秒 〔進まず〕 | jam:stock:Relic-3041@109 |  |
+| r1 | 13 | 5 | 236k | 465k | 744k | 139k | sell（止:buy:rest） | 0 | 2/4 | 17（3） | 3・3 | card:event:ev ／ card:flame:apologize ／ card:cs:reply ／ fix:jam:stock:Relic-3041@109 ／ fix:jam:stock:Lantern@109 ／ dig:発掘 15 秒 〔進まず〕 | stall:proc:rematch |  |
+| r1 | 14 | 5 | 235k | 467k | 888k | 143k | sell | 0 | 2/4 | 17（3） | 4・3 | card:flame:apologize ／ card:cs:reply ／ fix:stall:proc:rematch ／ fix:jam:build:general_store ／ dig:発掘 15 秒 ／ card:tax:open 〔進まず〕 | stall:assign:shop |  |
+| r1 | 15 | 2 | 347k | 459k | 1,021k | 262k | sell | 0 | 2/4 | 17（2） | 4・3 | card:cs:reply ／ fix:stall:assign:shop ／ fix:jam:stock:Lantern@110 ／ dig:発掘 15 秒 | jam:stock:Relic-3117@110 |  |
+| r1 | 16 | 3 | 329k | 466k | 1,272k | 251k | sell | 0 | 2/4 | 17（2） | 5・3 | card:cs:reply ／ fix:jam:stock:Relic-3117@110 ／ fix:jam:build:general_store ／ dig:発掘 15 秒 〔進まず〕 | stall:assign:shop |  |
+| r1 | 17 | 3 | 339k | 454k | 579k | -725k | sell | 0 | 3/4 | 17（1） | 5・3 | card:event:ev ／ card:cs:reply ／ fix:stall:assign:shop ／ fix:jam:stock:Relic-3117@111 ／ dig:発掘 15 秒 ／ card:tax:donate | goal:permit |  |
+| r1 | 18 | 3 | 338k | 461k | 724k | 272k | sell | 0 | 4/4✔ | 17（1） | 5・3 | fix:goal:permit ／ fix:jam:stock:Relic-3005@111 ／ dig:発掘 15 秒 ／ mine:研究成果を発表 | jam:build:general_store |  |
+| r1 | 19 | 2 | 366k | 466k | 1,020k | 297k | sell | 0 | 4/4✔ | 17（1） | 6・3 | card:event:ev ／ card:cs:reply ／ fix:jam:build:general_store ／ fix:jam:skill:erp | stall:assign:shop |  |
+| r1 | 20 | 1 | 508k | 455k | 300k | -720k | sell | 1 | 4/4✔ | 17（0） | 6・3 | card:clerk:do ／ card:cs:reply ／ card:clerk:do ／ card:hr:do ／ card:idle:do ／ fix:stall:assign:shop ／ fix:jam:stock:Relic-3117@112 ／ card:tax:donate | jam:skill:u_sys_4 |  |
+| r1 | 21 | 2 | 490k | 607k | 574k | 414k | sell | 0 | 4/4✔ | 17（0） | 7・3 | card:clerk:do ／ card:cs:reply ／ card:clerk:do ／ fix:jam:skill:u_sys_4 ／ fix:jam:build:general_store 〔進まず〕 | stall:hire:shop |  |
+| r1 | 22 | 2 | 483k | 571k | 986k | 413k | sell | 0 | 4/4✔ | 18（0） | 7・3 | card:cs:reply ／ fix:stall:hire:shop ／ fix:jam:stock:Relic-3117@113 〔進まず〕 | jam:stock:Relic-3005@113 |  |
+| r1 | 23 | 1 | 621k | 506k | 206k | -780k | sell | 1 | 4/4✔ | 18（0） | 7・3 | card:cs:reply ／ fix:jam:stock:Relic-3005@113 ／ fix:jam:stock:Relic-3005@112 ／ card:tax:donate | jam:skill:r_sys_1 |  |
+| r1 | 24 | 1 👑 | 598k | 444k | 490k | 481k | sell（止:haul:backlog） | 2 | 4/4✔ | 18（0） | 7・3 | card:cs:reply ／ card:rally:do ／ fix:jam:skill:r_sys_1 ／ fix:jam:skill:r_sys_2 | stall:build:general_store |  |
+| r2 | 1 | 5 | 60k | 1,076k | 413k | -80k | sell | 0 | 0/4 | 18（2） | 4・3 | card:event:ev ／ card:cs:reply ／ fix:stall:build:general_store ／ fix:stall:skill:manual ／ mine:r2 へ進出 ／ mission:受ける(r2_dig) ／ fix:setup:tpl | goal:permit | 打てない（money）：商品開発「Goblet」 |
+| … | （あと 35 か月） | | | | | | | | | | | | | |
 
 #### 何もしない（月を進めるだけ）・シード 1（c1 で 36 か月たっても制覇できない・1089 日）
 
