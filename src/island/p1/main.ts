@@ -3629,8 +3629,18 @@ spotEl.addEventListener('click', (e) => {
   const sp = mapSpotNow();
   if (sp) quickBuild(sp[0], sp[1]);
 });
+/** 束 Q（W5F）：手引きのあとの光る空き地へ、カメラを 1 回寄せた（町とマス） */
+let setupSeen = '';
 function updateSpot() {
   const sp = mapSpotNow();
+  // 手引きのあとの光る空き地（都の最初の工房）は、出たときに 1 回だけカメラを寄せる（前は地図の端で半分隠れていた）
+  if (sp && !tutStep()?.spot && !tween) {
+    const k = `${s.sector ?? ''}:${sp[0]}:${sp[1]}`;
+    if (k !== setupSeen) {
+      setupSeen = k;
+      tweenTo(sp[0], sp[1]);
+    }
+  }
   // カメラが動いているあいだは出さない（押すつもりの所から逃げない）
   setHidden(spotEl, !sp || sheetOpen() || !!tween);
   if (!sp || spotEl.hidden) return;

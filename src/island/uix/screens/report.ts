@@ -752,7 +752,19 @@ function pageOne(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | n
   );
   // 制覇まで
   const gl = m.goal;
-  list.push(
+  // 束 Q（W5F）：都の 3 幕の月は、制覇の行も都の条件（3 幕の 2 勝＝CAPITAL.duel.need ＋ 研究成果の発表）。前は都を制覇した月も「1 位 0/2」と出た
+  if (duel)
+    list.push(
+      uxRow({
+        ico: inkIcon('flag', 2),
+        name: t('制覇', 'Conquest'),
+        value: duel.won ? null : `${duel.wins}/2`,
+        lamp: duel.won ? 'good' : null,
+        attrs: { 'data-one': 'goal' },
+        onPick: (row) => info({ from: row, ico: 'flag', title: duel.won ? t('制覇', 'Conquered') : t('制覇まで', 'To conquer'), lines: [t('3 幕で 2 勝と、研究成果の発表', '2 wins in Act 3, plus your findings')] }),
+      }),
+    );
+  else list.push(
     uxRow({
       ico: inkIcon('flag', 2),
       name: t('制覇', 'Conquest'),
