@@ -292,6 +292,8 @@ export function openInboxUx(ctx: Ctx, hooks: CsHooks = {}) {
       title: t(`${B.KIND_NAME[q.kind]()}・${name}`, `${B.KIND_NAME[q.kind]()}: ${name}`),
       lines: [B.inquiryText(q)],
       long: true,
+      // is-tall：手紙の文と返事の札 3 つが、送らずに見える高さに（win.css）
+      cls: 'is-tall',
       main: { label: t('返事を送る', 'Send reply'), ico: 'check', kind: first ? 'main' : undefined, onPick: (i) => go(i) },
     });
     const setNow = (r: ReplyKind, feel: boolean) => {
