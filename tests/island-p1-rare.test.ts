@@ -137,7 +137,7 @@ describe('1. Rare の町を開く', () => {
     expect(present(t2)).toMatchObject({ letter: 'R' });
     expect(t2.letters).toEqual(['U', 'R']);
     expect(letterProgress(t2, 'R')).toBeNull();
-    expect(presentAfter('R', 0, false, 'U')).toContain('Rare のセクタに進出');
+    expect(presentAfter('R', 0, false, 'U')).toContain('Rare に進出');
     expect(presentAfter(null, 1, false, 'U')).toContain('別の Uncommon の町');
   });
 
