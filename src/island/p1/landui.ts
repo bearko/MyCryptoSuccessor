@@ -4,23 +4,21 @@
  */
 import { t } from '../../i18n';
 import { assetUrl } from '../../render/images';
-import { BRAND, BRAND_CAP, SECTORS, SKILLS, type SectorDef } from './data';
-import { gradeName, gradeNext, gradeOf } from './mkt';
-import { flameCard } from './csui';
-import { TIER_NAME, brandCap, brandPull, topTierOf, sectorDef, sectorState, tierLabel, type SectorState } from './company';
+import { SECTORS, type SectorDef } from './data';
+import { TIER_NAME, sectorDef, sectorState, tierLabel, type SectorState } from './company';
 import { letterLockOf, hasBusiness, moveTo, type MoveErr } from './land';
 import { rankUpTier, reviveView } from './reset';
-import { date, lvMul, type P1State } from './model';
+import type { P1State } from './model';
 import { sectorHeadOk } from './deleg';
 import { pickHero } from './heroui';
 import { adjacent } from './world';
-import { open, type Ctx } from './screens';
-import { h, heroName, money, signed } from './ui';
-import { arw, histBox, type TSer } from './chartkit';
-import { brandHist } from './dash';
+import type { Ctx } from './screens';
+import { heroName, money } from './ui';
 import { uxw } from '../uix/screens/w-slots';
 import { uxk } from '../uix/screens/k-slots';
 import { uxr } from '../uix/screens/r-slots';
+import { uxb } from '../uix/screens/b-slots';
+import { brandView } from './brandui';
 
 // ---------------------------------------------------------------- ランドマップ
 
@@ -191,88 +189,7 @@ export function openBooks(ctx: Ctx) {
 // ---------------------------------------------------------------- ブランド力
 
 export function openBrand(ctx: Ctx) {
-  open(ctx, t('ブランド力', 'Brand power'), (body) => {
-    const s = ctx.s();
-    const v = s.brand ?? 0;
-    // 段 G：炎上のおそれ・炎上中の札（スマホは上の帯のブランド力の札の印から来る）
-    const fc = flameCard(ctx, s);
-    if (fc) body.append(fc);
-    const top = h('div', 'isl-card2 isl-brand-top');
-    top.append(h('small', 'isl-dim', t('いまのブランド力', 'Brand power')), h('b', 'isl-brand-big', `★ ${v}`), h('small', 'isl-good', t(`売り場の強さ +${Math.round((brandPull(v, lvMul(s, 'd_ops')) - 1) * 100)}%（最大 +${Math.round(BRAND.pullCap * (1 + lvMul(s, 'd_ops')) * 100)}%）`, `Shop pull +${Math.round((brandPull(v, lvMul(s, 'd_ops')) - 1) * 100)}% (max +${Math.round(BRAND.pullCap * (1 + lvMul(s, 'd_ops')) * 100)}%)`)));
-    // 段 H1：ブランド力の上限（出店したいちばん上のランクで決まる。上のランクの町に出店すると上がる）
-    const cap = brandCap(s);
-    const top0 = topTierOf(s);
-    const up = (['U', 'R', 'E', 'L'] as const).find((x) => BRAND_CAP[x] > cap);
-    top.append(
-      h(
-        'small',
-        v >= cap ? 'isl-warn' : 'isl-dim',
-        up
-          ? t(`上限 ★ ${cap}（${TIER_NAME[top0]}。${TIER_NAME[up]} の町に出店すると ★ ${BRAND_CAP[up]} に）`, `Cap ★ ${cap} (${TIER_NAME[top0]}; ★ ${BRAND_CAP[up]} once you open in a ${TIER_NAME[up]} town)`)
-          : t(`上限 ★ ${cap}`, `Cap ★ ${cap}`),
-      ),
-    );
-    // 段 G：企業の格（ブランド力から決まる段。くわしくはマーケ → 広報と企業の格）
-    const nx = gradeNext(s);
-    top.append(h('small', 'isl-dim', nx ? t(`企業の格：${gradeName(gradeOf(s))}（次の「${nx.name}」まで あと ${nx.need}）`, `Standing: ${gradeName(gradeOf(s))} (${nx.need} more to “${nx.name}”)`) : t(`企業の格：${gradeName(gradeOf(s))}`, `Standing: ${gradeName(gradeOf(s))}`)));
-    body.append(top);
-    // 段 UI8b：ブランド力の推移（月の締め）と上限の線。記録の無い以前の月は、月の増えからさかのぼった値（点線）
-    const bh = brandHist(s.reports, s.brandStart ?? v);
-    const rec = bh.map((x) => (x.est ? null : x.v));
-    const est = bh.map((x, k) => (x.est || (k > 0 && bh[k - 1].est && !x.est) ? x.v : null));
-    const series: TSer[] = [{ name: t('ブランド力', 'Brand'), kind: 'line', cls: 'is-gold', vals: rec }];
-    if (bh.some((x) => x.est)) series.push({ name: t('さかのぼった値', 'Back-calculated'), kind: 'dash', cls: 'is-grey', vals: est });
-    const d1 = bh.length >= 2 ? bh[bh.length - 1].v - bh[bh.length - 2].v : 0;
-    const bx = histBox({
-      title: t('ブランド力の推移（月の締め）', 'Brand at each close'),
-      note: t(`先月の締めから ${arw(d1)} ${signed(d1)}・上限 ★ ${cap}`, `${arw(d1)} ${signed(d1)} since last close · cap ★ ${cap}`),
-      months: bh.map((x) => x.month),
-      series,
-      refs: [{ v: cap, label: t(`上限 ★ ${cap}`, `Cap ★ ${cap}`), cls: 'is-goal' }],
-      lo: 0,
-      fmt: (x) => `★ ${Math.round(x)}`,
-      aria: t(`ブランド力の推移：いま ★ ${v}・上限 ★ ${cap}`, `Brand: now ★ ${v}, cap ★ ${cap}`),
-    });
-    if (bx) body.append(bx);
-    // ブランド力が要るスキル
-    const sk = h('div', 'isl-card2');
-    sk.append(h('h3', '', t('ブランド力で開くスキル', 'Skills unlocked by brand')));
-    for (const k of SKILLS.filter((x) => x.brand).sort((a, b) => (a.brand ?? 0) - (b.brand ?? 0))) {
-      // v2：ブランド力が要るパネルは外周（Uncommon・Rare）。外周が開いていなければ、エリアの名前を添える
-      const tier = k.tier ?? 'C';
-      const closed = tier !== 'C' && !s.flags.rings?.includes(tier);
-      const r = h('div', `isl-brand-skill ${v >= (k.brand ?? 0) && !closed ? 'is-on' : ''}`);
-      r.append(h('b', '', `★ ${k.brand}`), h('span', '', k.name), h('small', 'isl-dim', closed ? t(`${k.note}（${TIER_NAME[tier]} のセクタに進出すると開く）`, `${k.note} (opens in a ${TIER_NAME[tier]} sector)`) : k.note));
-      sk.append(r);
-    }
-    body.append(sk);
-    const how = h('div', 'isl-card2');
-    how.append(h('h3', '', t('上がるとき・下がるとき', 'What moves it')));
-    const ul = h('ul', 'isl-brand-how');
-    for (const line of [
-      t(`ランドセクタを制覇（2 か月続けて 1 位）：+${BRAND.sectorTop}（そのあと守った月は +${BRAND.stayTop}）`, `Conquer a land sector (#1 two months running): +${BRAND.sectorTop} (+${BRAND.stayTop} each month you stay)`),
-      t(`順位が上がる：1 つにつき +${BRAND.rankUp}`, `Rank up: +${BRAND.rankUp} per place`),
-      t(`依頼を達成：+${BRAND.mission}・アンコモンを開発：+${BRAND.uncommon}・関所を開通：+${BRAND.gate}`, `Request: +${BRAND.mission} · Uncommon: +${BRAND.uncommon} · Gate: +${BRAND.gate}`),
-      t(`新しいセクタに出店：Common +${BRAND.enter.C}・Uncommon +${BRAND.enter.U}`, `Open in a new sector: Common +${BRAND.enter.C} · Uncommon +${BRAND.enter.U}`),
-      t(`順位が 2 つ以上下がる：1 つにつき −${BRAND.rankDown}`, `Rank falls 2+ places: −${BRAND.rankDown} per place`),
-      t(`不祥事が発覚する（妨害工作など。これから）：−${BRAND.scandal}`, `Scandals (sabotage, later): −${BRAND.scandal}`),
-    ])
-      ul.append(h('li', '', line));
-    how.append(ul);
-    body.append(how);
-    const log = h('div', 'isl-card2');
-    log.append(h('h3', '', t('最近の動き', 'Recent changes')));
-    if (!s.brandLog?.length) log.append(h('p', 'isl-dim', t('まだありません。最初の売上や依頼の達成で上がります。', 'Nothing yet. Your first sale or request will raise it.')));
-    for (const e of s.brandLog ?? []) {
-      const r = h('div', 'isl-brand-log');
-      r.append(h('b', e.d > 0 ? 'isl-good' : 'isl-bad', signed(e.d)), h('span', '', e.why), h('small', 'isl-dim', dayLabel(s, e.day)));
-      log.append(r);
-    }
-    body.append(log);
-  });
+  // 束 R（R5a）：一覧の窓 → 説明の窓（uix/screens/brand.ts。中身は brandui.ts）
+  return uxb.brand!(ctx, (s) => brandView(ctx, s));
 }
 
-function dayLabel(s: P1State, day: number): string {
-  const d = date({ day, open: s.open });
-  return d ? t(`${d.year} 年目 ${d.month} 月 ${d.day} 日`, `Y${d.year} M${d.month} D${d.day}`) : t(`${day} 日目`, `Day ${day}`);
-}
