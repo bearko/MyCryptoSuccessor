@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { assign, deserializeP1, freeRanked, unitPrice, LOT, type P1State } from '../src/island/p1/model';
-import { planAll, planReset, runMove } from '../src/island/p1/planmoves';
+import { planAll, planReset, runMove, type Move } from '../src/island/p1/planmoves';
 import { mainSwap, popKeyOf, popKeyWho, TOAST_MAX } from '../src/island/p1/popkey';
 
 const load = (): P1State => {
@@ -15,6 +15,11 @@ const load = (): P1State => {
   return s;
 };
 const bOf = (s: P1State, uid: number) => s.buildings.find((b) => b.uid === uid)!;
+/** 行の手の中の、置く・雇う人 */
+const lineHero = (m: Move) => {
+  for (const st of m.plan?.steps ?? []) if (st.k === 'act' && (st.a.k === 'assign' || st.a.k === 'hire')) return st.a.hero;
+  return -1;
+};
 const WS = 105;
 const SHOP1 = 106;
 const SHOP2 = 109;
@@ -27,8 +32,7 @@ describe('W6T：吹き出しの主のキー', () => {
     expect(k.kind).toBe('crafter');
     expect(k.confirm).toBe(false);
     const line = planAll(s).find((m) => m.id === 'assign:craft')!;
-    const lineHero = line.plan!.steps.find((st) => st.k === 'act')!;
-    expect(popKeyWho(k).hero).toBe(lineHero.k === 'act' ? lineHero.a.hero : -1);
+    expect(popKeyWho(k).hero).toBe(lineHero(line));
     expect(k.label).toMatch(/^作業台 3 に.+を置く$/);
     expect(runMove(s, k.move).ok).toBe(true);
     expect(s.slots[2].worker).toBe(popKeyWho(k).hero);
@@ -62,10 +66,7 @@ describe('W6T：吹き出しの主のキー', () => {
     expect(k.kind).toBe('clerk');
     expect(k.confirm).toBe(false);
     const line = planAll(s).find((m) => m.id === 'assign:shop');
-    if (line) {
-      const st = line.plan!.steps.find((x) => x.k === 'act')!;
-      expect(popKeyWho(k).hero).toBe(st.k === 'act' ? st.a.hero : -1);
-    }
+    if (line) expect(popKeyWho(k).hero).toBe(lineHero(line));
     expect(runMove(s, k.move).ok).toBe(true);
     expect(s.shops[SHOP1].staff).toBe(popKeyWho(k).hero);
   });
