@@ -10,7 +10,8 @@ import { t } from '../../../i18n';
 import { el } from '../dom';
 import { uxKey, uxLamp, uxTape } from '../parts';
 import { uxSfx } from '../sound';
-import { uxpCard, uxpDrawer, uxpEmpty, uxpFace, uxpHead, uxpSelect, uxpStamp } from '../sparts';
+import { uxpCard, uxpDrawer, uxpEmpty, uxpHead, uxpSelect, uxpStamp } from '../sparts';
+import { uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import type { Ctx } from '../../p1/screens';
 import type { DeptId, PolicyDef } from '../../p1/data';
 import type { P1State } from '../../p1/model';
@@ -34,8 +35,7 @@ export function polCard(s: P1State, p: PolicyDef, o: { on?: boolean; rec?: boole
     pic: el('span.uxd-pol-pic', polIco(p)),
     name: dText(p.name),
     tags: [st?.el ?? null, o.rec ? uxTape(el('b', t('推奨', 'Rec.')), 'amber') : null, p.kind === 'dept' ? dDept(p.dept) : null],
-    desc: dText(p.note),
-    foot: el('span.uxd-pol-fx', ...fx.filter(Boolean).map((x) => el('span.uxd-pol-fxl', kIcon('up', { ...LITE, color: '#36e08b' }), el('span', dText(x)))), el('span.uxd-pol-side', kIcon('scales', LITE), el('span', t(`副次効果：${dText(P.sideText(p))}`, `Side effects: ${dText(P.sideText(p))}`)))),
+    foot: el('span.uxd-pol-fx', ...fx.filter(Boolean).map((x) => el('span.uxd-pol-fxl', kIcon('up', { ...LITE, color: '#36e08b' }), el('span', dText(x)))), el('span.uxd-pol-side', kIcon('scales', LITE), el('span', dText(P.sideText(p))))),
     right: o.right ?? null,
     onTap: o.onTap,
     selected: o.selected,
@@ -61,12 +61,12 @@ export function openPolicyPickUx(ctx: Ctx, o: { mine?: boolean; then?: () => voi
   };
   const dr = uxpDrawer({
     root: ctx.root,
-    title: o.mine ? t('全社方針（社長の価値観）を聞かせて', 'Your values: the company policy') : t('全社方針（社長の価値観）', 'Company policy (your values)'),
+    title: o.mine ? t('社長の価値観を聞かせて', 'Your values, please') : t('全社方針', 'Company policy'),
     ico: 'flag',
     cls: 'isl-pol uxd-pol-dr',
-    note: t('提案書の推奨・ヒーローの言い方・部長の提案の並びが、この方針で変わります。方針ごとに小さな効き目もあります。', 'This shapes recommendations, how heroes pitch and how proposals are ordered. Each policy also has a small effect.'),
+    note: t('提案の推奨と並びが、この方針で変わる。', 'This shapes which proposals are recommended and how they’re ordered.'),
     decide: { label: t('この方針にする', 'Set this policy'), onDecide: () => go() },
-    side: uxKey(o.mine ? t('あとで決める（バランスのまま）', 'Decide later (stay Balanced)') : t('閉じる', 'Close'), () => dr.close(), { kind: 'weak', cls: 'isl-pol-later' }),
+    side: uxKey(o.mine ? t('あとで決める', 'Decide later') : t('閉じる', 'Close'), () => dr.close(), { kind: 'weak', cls: 'isl-pol-later' }),
     onClose: () => {
       if (!done) later();
       o.then?.();
@@ -94,7 +94,7 @@ export function openPolicyPickUx(ctx: Ctx, o: { mine?: boolean; then?: () => voi
     done = true;
     P.setPolicy(ctx.s(), sel);
     ctx.sfx?.('tap');
-    ctx.toast(t(`全社方針を「${P.policyName(sel)}」にしました`, `Company policy set to “${P.policyName(sel)}”`));
+    ctx.toast(t(`全社方針は「${P.policyName(sel)}」`, `Company policy set to “${P.policyName(sel)}”`));
     Q.after(ctx);
     dr.close();
   }
@@ -122,73 +122,171 @@ export function policyCardUx(ctx: Ctx): HTMLElement {
 
 // ---------------------------------------------------------------- 方針の画面
 const TIER_EN: Record<string, string> = { C: 'Common', U: 'Uncommon', R: 'Rare', E: 'Epic', L: 'Legendary' };
-/** 方針の画面（札の中身）。器は今の札（open）のまま */
+/** 方針の説明（束 R）：「手法：中身」の 1 文を、手法と中身の 2 行に */
+export function noteLines(note: string): string[] {
+  const n = dText(note);
+  const i = n.search(/[：:]/);
+  return i > 0 ? [n.slice(0, i).trim(), n.slice(i + 1).trim()].filter(Boolean) : [n];
+}
+/** 副次効果の 1 つ（「経理の士気 +3」）を表の行［名前, 値］に。値の形でなければ名前だけ */
+export function sideFact(x: string): [string, string] {
+  const m = x.trim().match(/^(.*?)\s*([+−-][\d.]+%?|×[\d.]+|▼)$/);
+  return m ? [m[1], m[2]] : [x.trim(), ''];
+}
+/** 方針の画面（札の中身）。器は今の札（open）のまま。束 R：一覧の窓（絵・名前・効き目の数字 1 つ）→ 押すと説明の窓 */
 export function policyViewBody(ctx: Ctx, body: HTMLElement) {
   const P = Q.polKit;
   const s = ctx.s();
   body.classList.add('isl-pv', 'uxd-pv', 'ux-root');
   const lock = P.meetingsOn(s);
-  body.append(el('p.uxd-pv-lead', lock ? t('方針は毎年、年初の経営会議（経営方針発表会）で決めます。空いた枠・方針の無い部門は、いつでも埋められます。主要な効き目は＋だけで、部門のレベル（理解度）と部長の能力で強くなります。副次効果には＋も−もあります。', 'Policies are set each year at the opening board meeting. Empty slots and divisions without a policy can be filled anytime. Main effects are positive and grow with department level and the head’s ability; side effects can cut both ways.') : t('方針はいつでも変えられます（Rare から、年初の経営会議で決めるようになります）。主要な効き目は＋だけで、部門のレベル（理解度）と部長の能力で強くなります。副次効果には＋も−もあります。', 'You can change policies anytime (from Rare they’re set at the opening board meeting). Main effects are positive and grow with department level and the head’s ability; side effects can cut both ways.')));
-  // 全社方針
+  /** 効き目の表：主要な効き目（いまの強さ）と副次効果 */
+  const facts = (p: PolicyDef, now: boolean): [string, string][] => [
+    ...(now ? P.polFxOf(s, p).map((f) => [dText(P.fxName(f.k)), P.fxVal(f.k, f.v)] as [string, string]) : p.fx.map((f) => [dText(P.fxName(f.k)), P.fxVal(f.k, f.v)] as [string, string])),
+    ...dText(P.sideText(p))
+      .split(dot())
+      .filter(Boolean)
+      .map(sideFact),
+  ];
+  /** 行の数字：主要な効き目の 1 つ目 */
+  const fxNum = (p: PolicyDef) => {
+    const f = P.polFxOf(s, p)[0];
+    return f ? P.fxVal(f.k, f.v) : null;
+  };
+  const polInfo = (p: PolicyDef, row: HTMLElement, o: { now?: boolean; main?: Parameters<typeof uxInfo>[0]['main']; locked?: boolean } = {}) =>
+    uxInfo({
+      ico: o.locked ? kIcon('lock', { ...LITE, scale: 2 }) : polIco(p),
+      title: dText(p.name),
+      lines: o.locked ? [dText(P.openText(s, p))] : noteLines(p.note),
+      facts: o.locked ? [] : facts(p, !!o.now),
+      main: o.main,
+      from: row,
+    });
+  // 全社方針：見出し（枠のランプ＝要点）・選び直す・「？」
   const n = P.slotsOf(s);
   const corp = P.corpOf(s);
   const lamps = el('span.uxd-pol-slots', Array.from({ length: n }, (_, i) => uxLamp('good', i < corp.length)), el('span.ux-num', `${corp.length}/${n}`));
-  body.append(uxpHead(t('全社方針', 'Company policies'), { kind: 'amber', ico: 'flag', note: lamps, right: uxKey(t('選び直す', 'Choose'), () => Q.polOpenCorp(ctx), { cls: 'uxd-pv-pick isl-pv-pick' }) }));
-  const l1 = el('div.uxp-list');
-  for (const id of corp) l1.append(polCard(s, P.POLICY_OF[id], { on: true, fx: 'power' }));
-  for (let k = corp.length; k < n; k++) l1.append(el('div.uxd-pv-free', uxLamp('cyan', true, true), el('span', t('空いた枠（選ぶと効き目が重なります）', 'Free slot — effects stack'))));
-  body.append(l1);
+  const help = uxHelp(t('経営方針', 'Policies'), [
+    lock ? t('方針は毎年、年初の経営会議で決める。空いた枠と方針の無い部門は、いつでも埋められる。', 'Policies are set at each opening board meeting. Empty slots and divisions without one can be filled anytime.') : t('方針はいつでも変えられる。Rare からは年初の経営会議で決める。', 'You can change policies anytime. From Rare, they’re set at the opening board meeting.'),
+    t('主な効き目は＋だけ。部門のレベルと部長の能力で強くなる。副次効果には＋も−もある。', 'Main effects are positive and grow with division level and the head’s ability. Side effects cut both ways.'),
+    t('枠は、上のランクの町に初めて進出するたびに 1 つ増える（Legendary で 5 つ）。', 'You gain a slot each time you first reach a higher-rank town (5 at Legendary).'),
+  ]);
+  body.append(uxpHead(t('全社方針', 'Company'), { kind: 'amber', ico: 'flag', note: lamps, right: el('span.uxd-pv-keys', help, uxKey(t('選び直す', 'Choose'), () => Q.polOpenCorp(ctx), { cls: 'uxd-pv-pick isl-pv-pick' })) }));
+  const rows: HTMLElement[] = [];
+  for (const id of corp) {
+    const p = P.POLICY_OF[id];
+    rows.push(uxRow({ ico: polIco(p), name: dText(p.name), value: fxNum(p), lamp: 'good', attrs: { 'data-policy': p.id }, onPick: (row) => polInfo(p, row, { now: true }) }));
+  }
+  for (let k = corp.length; k < n; k++) rows.push(uxRow({ ico: 'flag', name: t('空き', 'Free slot'), lamp: { kind: 'cyan', on: true, blink: true }, cls: 'uxd-pv-free', onPick: () => Q.polOpenCorp(ctx) }));
   // 特別なパネル「全社方針の枠 +1」
   const tier = P.slotNextTier(s);
   if (tier) {
-    const claim = uxKey(t('受け取る', 'Claim'), () => {
-      const m = P.claimSlot(s);
-      if (m == null) return;
-      ctx.sfx?.('okay');
-      ctx.toast(t(`🎁 全社方針の枠が ${m} つになりました。空いた枠に方針を選べます`, `🎁 You now have ${m} company policy slots — fill the new one`));
-      ctx.save();
-      Q.after(ctx);
-      Q.polOpenView(ctx);
-    }, { kind: 'main', big: true, cls: 'uxd-pv-claim isl-pv-gift', ico: 'check' });
-    body.append(uxpCard({ pic: el('span.uxd-pol-pic', kIcon('gift', { ...LITE, color: '#ffb81f', scale: 2 })), name: t('全社方針の枠 +1', 'Company policy slot +1'), desc: t(`${TIER_EN[tier]} の町に進出した特典。無償（お金・RP 0）で、全社方針が ${n} → ${n + 1} 枠に`, `Reward for reaching a ${TIER_EN[tier]} town. Free (no money or RP): ${n} → ${n + 1} slots`), right: claim, cls: 'uxd-pv-gift' }));
+    rows.push(
+      uxRow({
+        ico: kIcon('gift', { ...LITE, color: '#ffb81f', scale: 2 }),
+        name: t('枠 +1', 'Slot +1'),
+        lamp: { kind: '', on: true, blink: true },
+        cls: 'uxd-pv-gift',
+        onPick: (row) =>
+          uxInfo({
+            ico: kIcon('gift', { ...LITE, color: '#ffb81f', scale: 2 }),
+            title: t('全社方針の枠 +1', 'Company policy slot +1'),
+            lines: [t(`${TIER_EN[tier]} の町に進出した特典。お金も RP も要らない。`, `Reward for reaching a ${TIER_EN[tier]} town. Free.`)],
+            facts: [[t('枠', 'Slots'), `${n} → ${n + 1}`]],
+            from: row,
+            main: {
+              label: t('受け取る', 'Claim'),
+              cls: 'uxd-pv-claim isl-pv-gift',
+              onPick: (info) => {
+                const m = P.claimSlot(s);
+                if (m == null) return;
+                info.drop();
+                ctx.sfx?.('okay');
+                ctx.toast(t(`全社方針の枠が ${m} つに`, `${m} company policy slots`));
+                ctx.save();
+                Q.after(ctx);
+                Q.polOpenView(ctx);
+              },
+            },
+          }),
+      }),
+    );
   }
+  // まだの枠：1 行にまとめる（押すと、枠ごとの開き方の表）
   const locked = P.slotLocked(s).filter((x) => x.n > n + P.slotPending(s));
-  for (const x of locked) body.append(el('p.uxd-pv-lock', kIcon('lock', LITE), x.why ? t(`${x.n} 枠目：${x.why}`, `Slot ${x.n}: ${x.why}`) : t(`${x.n} 枠目：${TIER_EN[x.tier]} の町に進出すると取れる`, `Slot ${x.n}: expand to a ${TIER_EN[x.tier]} town`)));
-  if (n < 5 && !tier) body.append(el('p.uxd-pv-dim', t('枠は、上のランクの町に初めて進出するたびに 1 つ増えます（無償の特別なパネル。Legendary の進出で 5 つ）。', 'You gain a slot each time you first expand to a higher-rank town (a free special panel; 5 at Legendary).')));
-  // 事業別の方針
-  body.append(uxpHead(t('事業別の方針', 'Division policies'), { kind: 'amber', ico: 'list' }));
+  if (locked.length) {
+    const span = locked.length > 1 ? `${locked[0].n}〜${locked[locked.length - 1].n}` : `${locked[0].n}`;
+    rows.push(
+      uxRow({
+        ico: 'lock',
+        name: t(`${span} 枠目`, `Slot ${span}`),
+        dim: true,
+        cls: 'uxd-pv-lock',
+        onPick: (row) =>
+          uxInfo({
+            ico: 'lock',
+            title: t('まだの枠', 'Locked slots'),
+            lines: [t('上のランクの町に初めて進出すると開く。', 'Opens when you first reach a higher-rank town.')],
+            facts: locked.map((x) => [t(`${x.n} 枠目`, `Slot ${x.n}`), x.why ? dText(x.why) : TIER_EN[x.tier]] as [string, string]),
+            from: row,
+          }),
+      }),
+    );
+  }
+  body.append(uxRows(rows));
+  // 事業別の方針：部門ごとに 1 行（部門の札・方針の名前・効き目の数字）
+  body.append(uxpHead(t('事業別', 'Divisions'), { kind: 'amber', ico: 'list' }));
   const ds = P.presDepts(s);
-  if (!ds.length) body.append(uxpEmpty(t('まだ選べる事業別の方針がありません', 'No division policies yet'), { ico: 'flag', sub: t('スキルツリーの各部門の「経営方針」パネルと、石板のノウハウで開きます', 'Unlock them with each department’s “Policy” panel and tablet know-how') }));
+  if (!ds.length) body.append(uxpEmpty(t('まだありません', 'None yet'), { ico: 'flag', sub: t('スキルツリーの「経営方針」と石板で開く', 'Unlock via “Policy” panels and tablets') }));
+  const drows: HTMLElement[] = [];
   for (const d of ds) {
     const id = P.deptPolicyOf(s, d);
+    const p = id ? P.POLICY_OF[id] : null;
     const H = Q.headOf(s, d);
-    const top = el(
-      'div.uxd-pv-dhead',
-      dDept(d),
-      H ? uxpFace(Q.heroIcon(H.hero, 64), { win: 40 }) : null,
-      el('span.uxd-pv-dwho', H ? t(`部長 ${Q.heroNm(H.hero)}`, `Head ${Q.heroNm(H.hero)}`) : t('部長なし（社長が決める）', 'No head (you decide)')),
-      P.canSetDept(s, d) || !lock ? uxKey(id ? t('変える', 'Change') : t('選ぶ', 'Choose'), () => Q.polOpenDept(ctx, d), { cls: 'uxd-pv-pick isl-pv-pick' }) : null,
-    );
-    top.style.setProperty('--d', Q.DEPT[d].color);
-    const sec = el('section.uxd-pv-dept.isl-pv-dept', top, id ? polCard(s, P.POLICY_OF[id], { on: true, fx: 'power' }) : el('div.uxd-pv-free', uxLamp('', false), el('span', t('方針なし（選ぶと効き目が付きます）', 'No policy (choose one to add its effect)'))));
-    sec.dataset.dept = d;
-    body.append(sec);
+    const can = P.canSetDept(s, d) || !lock;
+    const pick = () => Q.polOpenDept(ctx, d);
+    const row = uxRow({
+      ico: p ? polIco(p) : 'flag',
+      name: el('span.uxd-pv-dn', dDept(d), el('span', p ? dText(p.name) : t('方針なし', 'None'))),
+      value: p ? fxNum(p) : null,
+      dim: !p,
+      cls: 'uxd-pv-dept isl-pv-dept',
+      attrs: { 'data-dept': d },
+      onPick: (r) => {
+        if (!p) return can ? pick() : uxInfo({ ico: 'flag', title: Q.DEPT[d].name, lines: [t('年初の経営会議で決める。', 'Set at the opening board meeting.')], from: r });
+        const fs = facts(p, true).slice(0, 4);
+        fs.push([t('部長', 'Head'), H ? Q.heroNm(H.hero) : t('なし', 'None')]);
+        uxInfo({ ico: polIco(p), title: dText(p.name), lines: noteLines(p.note), facts: fs, main: can ? { label: t('変える', 'Change'), ico: 'flag', onPick: (i) => (i.drop(), pick()) } : undefined, from: r });
+      },
+    });
+    row.style.setProperty('--d', Q.DEPT[d].color);
+    drows.push(row);
   }
-  // 開放の一覧
-  body.append(uxpHead(t('開放の一覧', 'Unlocks'), { kind: 'dark', ico: 'list', right: el('span.ux-num.uxd-pv-cnt', `${P.openPolicies(s).length} / ${P.POLICIES.length}`) }));
-  for (const [kind, title] of [
-    ['corp', t('全社方針', 'Company')],
-    ['dept', t('事業別', 'Division')],
-  ] as const) {
-    body.append(el('h4.uxd-pv-h', title));
-    const grid = el('div.uxd-pv-grid');
-    for (const p of P.POLICIES.filter((x) => x.kind === kind)) {
+  if (drows.length) body.append(uxRows(drows));
+  // 開放の一覧：1 行（押すと、絵と名前の棚の窓。棚の札を押すとその方針の説明の窓。「一覧」で棚へもどる）
+  const shelf = (row: HTMLElement) => {
+    const info = uxInfo({ ico: 'list', title: t('開いた方針', 'Unlocked policies'), from: row, cls: 'is-tall uxd-pv-shelf' });
+    const cells = P.POLICIES.map((p) => {
       const ok = P.isOpen(s, p.id);
-      const e = el(`div.uxd-pv-item.isl-pv-item.${ok ? 'is-open' : 'is-lock'}`, { 'data-policy': p.id }, el('span.uxd-pv-ih', ok ? polIco(p) : kIcon('lock', { ...LITE, scale: 2 }), kind === 'dept' ? dDept(p.dept) : null, el('b', dText(p.name))), el('span.uxd-pv-in', ok ? dText(p.note) : dText(P.openText(s, p))), ok ? el('span.uxd-pv-if', dText(P.baseFxText(p))) : null);
-      grid.append(e);
-    }
-    body.append(grid);
-  }
+      return uxRow({
+        ico: ok ? polIco(p) : 'lock',
+        name: dText(p.name),
+        dim: !ok,
+        cls: `uxd-pv-item isl-pv-item ${ok ? 'is-open' : 'is-lock'}`,
+        attrs: { 'data-policy': p.id },
+        onPick: () =>
+          uxInfo({
+            ico: ok ? polIco(p) : kIcon('lock', { ...LITE, scale: 2 }),
+            title: dText(p.name),
+            lines: ok ? noteLines(p.note) : [dText(P.openText(s, p))],
+            facts: ok ? facts(p, false) : [],
+            side: { label: t('一覧', 'List'), onPick: () => shelf(row) },
+            from: row,
+          }),
+      });
+    });
+    info.body.append(uxRows(cells, { grid: true }));
+  };
+  body.append(uxRows([uxRow({ ico: 'list', name: t('開いた方針', 'Unlocked'), value: `${P.openPolicies(s).length}/${P.POLICIES.length}`, cls: 'uxd-pv-open', onPick: shelf })]));
 }
 export function openPolicyViewUx(ctx: Ctx) {
   Q.open(ctx, t('経営方針', 'Management policy'), (body: HTMLElement) => policyViewBody(ctx, body));
@@ -206,10 +304,10 @@ export function openCorpPickUx(ctx: Ctx) {
   const lamps = el('span.uxd-pol-slots');
   const dr = uxpDrawer({
     root: ctx.root,
-    title: t(`全社方針を選ぶ（${n} 枠まで）`, `Choose company policies (up to ${n})`),
+    title: t('全社方針を選ぶ', 'Company policies'),
     ico: 'flag',
     cls: 'isl-pol uxd-pol-dr',
-    note: keep.length ? t('いま選んでいる方針は、年初の経営会議まで替えられません。空いた枠に足せます。', 'Current policies stay until the opening board meeting; you can fill empty slots.') : t('選んだ方針の重みを合わせて推奨を決めます。効き目は重なります。', 'Recommendations blend the chosen policies; effects stack.'),
+    note: keep.length ? t('いまの方針は年初の経営会議まで替えられない。空いた枠に足せる。', 'Current policies stay until the opening board meeting; fill empty slots.') : t('効き目は重なる。', 'Effects stack.'),
     decide: { label: t('決める', 'Set'), onDecide: () => go() },
     side: lamps,
   });
@@ -237,7 +335,7 @@ export function openCorpPickUx(ctx: Ctx) {
   }
   dr.body.append(list);
   function draw(hit?: string) {
-    lamps.replaceChildren(...Array.from({ length: n }, (_, i) => uxLamp('good', i < pick.length)), el('span.ux-num', t(`選んだ ${pick.length} / ${n}`, `${pick.length} / ${n} chosen`)));
+    lamps.replaceChildren(...Array.from({ length: n }, (_, i) => uxLamp('good', i < pick.length)), el('span.ux-num', `${pick.length}/${n}`));
     cards.forEach((c) => uxpSelect(c, pick.includes(c.dataset.policy!), !!hit && c.dataset.policy === hit && pick.includes(hit)));
     dr.setDecide({ on: pick.length > 0, name: pick.map((x) => dText(P.policyName(x))).join(dot()) });
   }
@@ -284,7 +382,7 @@ export function openDeptPickUx(ctx: Ctx, d: DeptId) {
   if (sel) dr.setDecide({ on: true, name: dText(P.POLICY_OF[sel].name) });
   function go() {
     if (sel && P.setDept(s, d, sel)) {
-      ctx.toast(t(`${Q.DEPT[d].name}の方針を「${P.POLICY_OF[sel].name}」にしました`, `${Q.DEPT[d].name} policy set to “${P.POLICY_OF[sel].name}”`));
+      ctx.toast(t(`${Q.DEPT[d].name}は「${P.POLICY_OF[sel].name}」`, `${Q.DEPT[d].name} policy set to “${P.POLICY_OF[sel].name}”`));
       ctx.save();
       Q.after(ctx);
     }

@@ -14,6 +14,8 @@ import type { RescueView } from '../../p1/rescueui';
 import type { CapitalView } from '../../p1/capitalui';
 import type { TplView } from './template';
 import type { SurplusView } from './surplus';
+import type { BrandView } from './brand';
+import type { P1State } from '../../p1/model';
 
 export interface UxbScreens {
   /** 調達 */
@@ -56,6 +58,8 @@ export interface UxbScreens {
   shelfChoice?: (ctx: Ctx, plan: Plan, gate: OneShelf[], go: (p: Plan | null, pick: ShelfPick) => void) => void;
   /** 商品のランクアップ（Common → Uncommon） */
   rankUp?: (ctx: Ctx, x: Sku, worker: number | null, onMake: (u: Sku) => void, closeParent?: () => void) => void;
+  /** 束 R（R5a）：ブランド力（uix/screens/brand.ts。中身は p1/brandui.ts の brandView を描くたびに作る） */
+  brand?: (ctx: Ctx, mk: (s: P1State) => BrandView) => void;
   /** 資金が 0 を切った月の「立て直す」札（束 Q・R2-04） */
   rescue?: (ctx: Ctx, v: RescueView) => void;
   /** 束 Q・W4C：Legendary の都の 3 幕の総力戦の札（mode：report＝部長の 3 行の報告から）・都に着いたときの揺れと「残ったもの＝全部」 */
