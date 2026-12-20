@@ -279,25 +279,25 @@ const STAGE_NM: Record<Stage, () => string> = { buy: () => t('① 調達', '① 
 
 /** 担当のひと言（口調の型ごと。30 字まで） */
 const GREET: Record<Tone, () => string> = {
-  scholar: () => t('データは揃っています。ご指示を。', 'The data is ready. Your orders?'),
-  warrior: () => t('命令を待っておる！', 'Awaiting your command!'),
-  leader: () => t('次の一手を決めよう。', 'Let us choose the next move.'),
+  scholar: () => t('データは揃っています。ご指示をどうぞ。', 'The data is ready. Your orders?'),
+  warrior: () => t('ご命令をお待ちしております！', 'Awaiting your command!'),
+  leader: () => t('次の一手を決めましょう。', 'Let us choose the next move.'),
   polite: () => t('何なりとお申し付けください。', 'How may I help, chief?'),
-  cheer: () => t('次は何する？', 'What’s next?'),
+  cheer: () => t('社長、次は何をしますか？', 'What’s next, chief?'),
   merchant: () => t('稼ぎどころ、ありますよ！', 'There’s money to be made!'),
-  easy: () => t('なにするー？', 'What should we do?'),
-  quiet: () => t('…指示を。', '…Orders?'),
+  easy: () => t('次は何をしましょう？', 'What should we do?'),
+  quiet: () => t('…ご指示を。', '…Orders?'),
 };
-/** 指示を受けたひと言の言い出し（口調の型ごと） */
+/** 指示を受けたひと言の言い出し（口調の型ごと。束 R・4b：社長への返事は丁寧語） */
 const ACK: Record<Tone, () => string> = {
-  scholar: () => t('了解です。', 'Understood. '),
-  warrior: () => t('承知！', 'At once! '),
-  leader: () => t('よし、', 'Right — '),
+  scholar: () => t('承知しました。', 'Understood. '),
+  warrior: () => t('承知しました！', 'At once! '),
+  leader: () => t('では、', 'Right — '),
   polite: () => t('かしこまりました。', 'Certainly. '),
-  cheer: () => t('まかせて！', 'On it! '),
-  merchant: () => t('毎度！', 'Deal! '),
-  easy: () => t('はーい、', 'Okay~ '),
-  quiet: () => t('…了解。', '…Roger. '),
+  cheer: () => t('お任せください！', 'On it! '),
+  merchant: () => t('はい、喜んで！', 'Deal! '),
+  easy: () => t('はい、', 'Okay~ '),
+  quiet: () => t('…承知しました。', '…Roger. '),
 };
 export const ACK_MAX = 30;
 /** 担当のひと言 */
