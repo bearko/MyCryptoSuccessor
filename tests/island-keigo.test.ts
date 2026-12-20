@@ -122,3 +122,13 @@ describe('マインちゃんの呼び方', () => {
     expect(hit).toEqual(['scenes-fin.ts: 行こう。——社長。']);
   });
 });
+
+// 束 Q（W7F・所見 W5Q3-08b）：語尾の色は、社長への報告の文末に「ね」「よ」を足さない（「ですね」「ますよ」は同意を求める・教える言い方）
+describe('語尾の色（summary.ts の COLOR）', () => {
+  it('どの色も「ね」「よ」で終わらない', async () => {
+    const { voiceSentence } = await import('../src/island/p1/summary');
+    for (const reg of ['polite', 'genki', 'assert', 'tosa', 'archaic', 'gentle', 'terse', 'rough'] as const)
+      for (const x of ['休業日ゼロの見込みです。', '今月から始めます。', '一気に伸ばしましょう。']) expect(voiceSentence(x, reg), `${reg}: ${x}`).not.toMatch(/[ねよ][。！？]?$/);
+    expect(voiceSentence('初期投資 2,500 G はかかりますが、休業日ゼロの見込みです。', 'gentle')).toBe('初期投資 2,500 G はかかりますが、休業日ゼロの見込みです。');
+  });
+});
