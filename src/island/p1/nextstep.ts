@@ -18,6 +18,7 @@ import { digDue, idleBatchMove, planMoves, type Move } from './planmoves';
 import { CAPITAL_ID, TASK_OF, capDue, capReady, capTaskPick, capitalLine, duelLast, tasksDone } from './capital';
 import { deptOpen } from './dept';
 import { capPrepMove, capSupplyMove, idleStalls } from './capgo';
+import { capAct2Line } from './capact2';
 import { lampItems, lampsOf } from './goallamps';
 import { surplusOf } from './surplus';
 
@@ -162,6 +163,8 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     // 束 Q（W3H の 7 回目）：3 幕のあいだも、作業台が素材切れで止まっていれば、素材を直す手が 1 番目（カード・幕の手は 2 番目）
     const sup = capSupplyMove(s);
     if (sup) return { kind: 'move', title: sup.title, items: [{ label: sup.why, st: 'todo' }, { label: cap.text, st: duel && !duel.card ? 'todo' : 'booked' }], go: { k: 'move', move: sup } };
+    const hb = c?.act === 2 && capAct2Line(s, cap.text, 'head'); // 束 Q（W8C-B）：2 幕は、部長のいない部門に部長をまとめて置く手が先頭
+    if (hb) return hb;
     if (c && c.act < 4 && !(duel && !duel.card)) {
       // 束 Q（W3H の 4 回目・所見 W5Q3-11）：空いている持ち場に、待機中の人をまとめて置く（雇った人・前の町から来た人が待機中のまま残らない）
       const bm = idleBatchMove(s);
@@ -183,6 +186,8 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     }
     // 束 Q（W5F・所見 W5Q2-06）：2 幕は、残っている「社長の手」のうちいちばん早く済む物が題（押すとその画面）。前は「都の総力戦：2 幕…」のままで、押すと札が開くだけだった
     const pick = c?.act === 2 ? capTaskPick(s, (d) => deptOpen(s, d)) : null;
+    const a2 = pick === 'hr' && capAct2Line(s, cap.text, pick); // 束 Q（W8C-B）：「都で 2 人を雇う」は 1 手で雇って持ち場へ（p1/capact2.ts）
+    if (a2) return a2;
     if (pick && c) {
       const T = TASK_OF[pick];
       const n = `${tasksDone(c)} / ${CAPITAL.tasks}`;
