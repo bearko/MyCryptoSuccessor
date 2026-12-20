@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { aptitude } from '../src/island/p1/data';
 import { allowedDirs, assign, autoCash, build, deserializeP1, freeRanked, heroStats, hire, hireClerk, myShops, newP1, step, type P1State } from '../src/island/p1/model';
-import { planAll } from '../src/island/p1/planmoves';
+import { idleBatchMove, moveKind, planAll, runMove } from '../src/island/p1/planmoves';
 import { safeRec, type Choice } from '../src/island/p1/card';
 import { monthFixed, payThin } from '../src/island/p1/safepay';
 import { staffEmptyShops } from '../src/island/p1/sales';
@@ -144,7 +144,9 @@ describe('B：言い方とともに 1 つの決まり', () => {
     expect(mc).toContain(q);
     expect(sp).toContain(q);
     expect(mc).not.toContain('半分を切る');
-    expect(pm).toMatch(/payThin\(s, m\.cost\.money, m\.cost\.monthly\)\) m\.thin = true/);
+    // 束 Q（W3H の 3 回目）：並びは thinNow（payThin ＋ 着いたばかりの町は 2 か月ぶん）
+    expect(pm).toMatch(/thinNow\(s, m\.cost\.money, m\.cost\.monthly\)\) m\.thin = true/);
+    expect(pm).toMatch(/const thinNow = [^\n]*payThin\(s, cost, monthly\)/);
   });
 });
 
@@ -279,5 +281,60 @@ describe('所見 W5Q3-05：行の題と確かめの 1 枚の束が合う', () =>
     const src = readFileSync(new URL('../src/island/p1/planmoves.ts', import.meta.url), 'utf8');
     expect(src).toContain('作業台と棚を足して「${nm}」を作って並べる');
     expect(src).toContain("title: title2, trade");
+  });
+});
+
+// ---------------------------------------------------------------- 3 回目：いま制覇を止めている物から並べる
+
+describe('3 回目：案内の並び', () => {
+  it('同じ種類の手は、品とお店が替わっても同じ手（効かない手を外す鍵）', () => {
+    expect(moveKind('stock:Relic-3005@108')).toBe('stock:Relic');
+    expect(moveKind('stock:Relic-3117@111')).toBe('stock:Relic');
+    expect(moveKind('stock:Scissors@12')).toBe('stock:Scissors');
+    expect(moveKind('build:general_store')).toBe('build:general_store');
+  });
+  it('1 位が取れていない町で販売が細いとき、差を縮める販売の手（販売の手の並びのいちばん上で、払える物）を、流れが止まっている手の次・細い工程の手より先に', () => {
+    const src = readFileSync(new URL('../src/island/p1/planmoves.ts', import.meta.url), 'utf8');
+    const pool = src.slice(src.indexOf('const gap = gapLead('), src.indexOf('const out: Move[] = [];', src.indexOf('const gap = gapLead(')));
+    expect(pool.indexOf('...hard, ...gap, ...stalls.slice(0, 1)')).toBeGreaterThan(-1);
+    const fn = src.slice(src.indexOf('function gapLead('), src.indexOf('function decide('));
+    expect(fn).toContain("bn !== 'sell'");
+    expect(fn).toContain('!(rep.rank > 1)');
+    expect(fn).toContain('sells().find(');
+    expect(fn).toContain('thinNow(');
+  });
+});
+
+describe('3 回目：着いたばかりの町の資金', () => {
+  it('締めが 2 回済むまでは 2 か月ぶん残す・開いたお店が無ければ宣伝を出さない・手元がひと月の費用を切ったらバイトの手を先に', () => {
+    const src = readFileSync(new URL('../src/island/p1/planmoves.ts', import.meta.url), 'utf8');
+    expect(src).toMatch(/s\.reports\.length < 2 && cost > 0 && s\.money - cost < 2 \* monthFixed\(s\)/);
+    expect(src).toContain("if (noAds && m.id.startsWith('ad:')) continue;");
+    expect(src).toContain('(cashLow(s) || s.money < monthFixed(s))');
+  });
+});
+
+describe('4 回目：待機中の人をまとめて置く・都の依頼状の行', () => {
+  it('空いている持ち場が 2 つ以上・待機中の人が 2 人以上なら「待機中の N 人を、空いている持ち場に置く」を先頭に。押すと向いている人から全部付く', () => {
+    const s = r1mid();
+    // 作業台の職人を 2 人外す（作る物はそのまま）→ 空いた作業台 2 つ・待機中 2 人以上
+    const crafters = s.slots.map((sl, k) => ({ sl, k })).filter(({ sl }) => sl.sku && sl.worker != null).slice(0, 2);
+    for (const { sl } of crafters) assign(s, sl.worker!, null);
+    for (const st of s.staff) st.resting = false;
+    const m = idleBatchMove(s);
+    expect(m).toBeTruthy();
+    expect(m!.title).toMatch(/^待機中の \d+ 人を、空いている持ち場に置く$/);
+    // 発表への手（1 位を 2 か月守ったあとの「掘る」など）のすぐ次。1 人ずつ置く手より先
+    const ids = planAll(s).map((x) => x.id);
+    expect(ids.indexOf('assign:batch')).toBeGreaterThan(-1);
+    expect(ids.slice(0, ids.indexOf('assign:batch')).every((id) => ['present', 'dig', 'permit'].includes(id) || id.startsWith('skill:dig'))).toBe(true);
+    expect(ids.slice(0, ids.indexOf('assign:batch')).some((id) => id.startsWith('assign:'))).toBe(false);
+    expect(runMove(s, m!).ok).toBe(true);
+    for (const { k } of crafters) expect(s.slots[k].worker).not.toBeNull();
+  });
+  it('都が調査依頼状で閉じていれば、制覇したあとの行は依頼状を得る町の名前と進み（20〜30 字）', () => {
+    const src = readFileSync(new URL('../src/island/p1/nextstep.ts', import.meta.url), 'utf8');
+    expect(src).toContain('に進出する（都の調査依頼状 ${lt.got} / ${lt.need}）');
+    expect(src).toContain('letterLocked(s, CAPITAL_ID)');
   });
 });

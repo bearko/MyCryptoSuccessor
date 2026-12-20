@@ -18,7 +18,7 @@
  * 実行は runMove（plan.ts の applyPlan。知らせは実際に起きたことの文 did）。効き目・値段はいまの手のまま（数字は変えない）。
  * 仕様は docs/ISLAND_PHASE1.md「打ち手の層（束 Q・W1A）」。
  */
-import { payThin } from './safepay';
+import { monthFixed, payThin } from './safepay';
 import { firstDrops, firstMove } from './firsts';
 import { t } from '../../i18n';
 import { DEF } from '../defs';
@@ -84,6 +84,7 @@ import {
   type Stage,
   type StageIf,
   type Stall,
+  type StallWhy,
 } from './model';
 import { applyPlan, planCost, planOf, shopNm, type Plan, type PlanRes, type Step } from './plan';
 import { goodsName, sellMoves, type SellAct, type SellMove } from './moves';
@@ -418,14 +419,22 @@ export function staleMoves(s: P1State): Set<string> {
   const now = s.reports.length;
   for (const a of log) {
     if (now - a.rep > 4) continue;
-    const b = log.find((x) => x.id === a.id && x.rep === a.rep - 1);
+    // 束 Q（W3H の 3 回目）：同じ種類の手（復刻品を棚に・お店ごとの棚）は、品やお店が替わっても同じ手として見る（moveKind）
+    const b = log.find((x) => moveKind(x.id) === moveKind(a.id) && x.rep === a.rep - 1);
     if (!b) continue;
     const da = resultOf(s, a);
     const db = resultOf(s, b);
-    if (da != null && db != null && missed(a, da) && missed(b, db)) out.add(a.id);
+    if (da != null && db != null && missed(a, da) && missed(b, db)) out.add(a.id).add(moveKind(a.id));
   }
   return out;
 }
+/**
+ * 束 Q（W3H の 3 回目）：手の種類（効かなかった手を外すときの鍵）。案内に従う人は「復刻品を棚に」を、品とお店を替えて何か月も続けていた
+ * （id が「stock:Relic-3005@108」「stock:Relic-3117@111」と毎月違うので、2 か月続けて効かなくても外れなかった）
+ */
+export const moveKind = (id: string) => (id.startsWith('stock:Relic-') ? 'stock:Relic' : id.replace(/@\d+$/, ''));
+/** 効かなかった手（その手か、同じ種類の手） */
+const isStale = (stale: Set<string>, id: string) => stale.has(id) || stale.has(moveKind(id));
 
 /** 止まっていた理由 → 直す画面（月次報告の「下がった理由」のキー） */
 const stopGo = (why: StopWhy): MoveGo => (why === 'mats' || why === 'nobuyer' ? { k: 'screen', id: 'buy' } : why === 'noworker' || why === 'rest' || why === 'money' ? { k: 'screen', id: 'staff' } : why === 'nomake' ? { k: 'screen', id: 'workshop' } : { k: 'screen', id: 'supply' });
@@ -481,6 +490,36 @@ function withPlan(s: P1State, m: Move, plan: Plan): Move {
 }
 const manual = (steps: Step[], acts: PropAct[] = [], extra: Partial<Plan> = {}): Plan => ({ hero: null, q: DELEG.q.lo, dept: null, acts, steps, ...extra });
 
+/**
+ * 束 Q（W3H の 4 回目・所見 W5Q3-11）：空いている持ち場（作る物の決まった作業台・人のいない開いたお店・調達係・運搬係）に、
+ * 待機中の人をまとめて置く 1 手。持ち場が 2 つ以上・待機中の人が 2 人以上のとき（1 人ずつ置く手より先）。
+ * 人は持ち場ごとに、その仕事に向いている順（freeRanked と同じ選び方。作業台は作れる人だけ）。どの町でも・都でも
+ */
+export function idleBatchMove(s: P1State): Move | null {
+  if (inTut(s)) return null;
+  const free = freeRanked(s, 'shop');
+  if (free.length < 2) return null;
+  const posts: { task: Task; target: number | string | null; x?: Sku }[] = [];
+  s.slots.forEach((sl, k) => {
+    if (sl.sku && sl.worker == null) posts.push({ task: 'craft', target: k, x: sl.sku });
+  });
+  for (const b of myShops(s)) if (b.left <= 0 && s.shops[b.uid] && s.shops[b.uid].staff == null) posts.push({ task: 'shop', target: b.uid });
+  if (myWorkshop(s) && !s.staff.some((x) => x.task === 'buy') && procMats(s).some(({ m }) => hasRoute(s, m))) posts.push({ task: 'buy', target: null });
+  const haulers = s.staff.filter((x) => x.task === 'transport').length;
+  for (let k = haulers; k < Math.ceil(myShops(s).filter((b) => b.left <= 0).length / 2); k++) posts.push({ task: 'transport', target: null });
+  if (posts.length < 2) return null;
+  const used = new Set<number>();
+  const steps: Step[] = [];
+  for (const p of posts) {
+    const h = freeRanked(s, p.task).find((st) => !used.has(st.hero) && (p.task !== 'craft' || [null, 'mats', 'full'].includes(craftCheck(s, p.x!, st.hero))));
+    if (!h) continue;
+    used.add(h.hero);
+    steps.push({ k: 'act', a: { k: 'assign', hero: h.hero, task: p.task, target: p.target } });
+  }
+  if (steps.length < 2) return null;
+  const n = steps.length;
+  return { ...withPlan(s, mk({ id: 'assign:batch', src: 'stall', stage: 'craft', why: t(`空いている持ち場が ${posts.length} か所あります`, `${posts.length} posts are open`), title: t(`待機中の ${n} 人を、空いている持ち場に置く`, `Put ${n} waiting staff on open posts`) }), manual(steps)), free: true };
+}
 /** その仕事に置ける手空きの人（適性の高い順） */
 function idleFor(s: P1State, task: Task, x?: Sku): number | null {
   const xs = idle(s)
@@ -1367,7 +1406,8 @@ function stallMoves(s: P1State, st: Stall | null, bal: () => GoodsBal[], sells: 
   // 手で決めた調達の量が、いま要る量より少ない：合わせ直す
   if (!out.some((m) => m.id === 'proc:match')) add(underMove(s, bal()));
   // 資金が少ない（手元がひと月の固定費の半分を切った）：先に、持ち場の無い人にバイトをしてもらう
-  if (cashLow(s) && !out.some((m) => m.id === 'cash') && lastReport(s)) {
+  // 束 Q（W3H の 3 回目）：手元がひと月の費用を切っていれば（前は半分）。着いたばかりの町で売上が立つ前に資金を使い切らないように
+  if ((cashLow(s) || s.money < monthFixed(s)) && !out.some((m) => m.id === 'cash') && lastReport(s)) {
     const m = cashMove(s, t(`資金が少なくなっています（手元 ${g(s.money)}・ひと月の給料と維持費 ${g(reserveOf(s) - 3000)}）`, `Funds are low (${g(s.money)} on hand; wages and upkeep ${g(reserveOf(s) - 3000)}/mo)`));
     if (m) out.unshift(m);
   }
@@ -1572,6 +1612,35 @@ export const planReset = () => {
   rev++;
 };
 
+/**
+ * 束 Q（W3H の 3 回目）：払うと手元が薄くなる（案内の並びの見方）。着いたばかりの町（その町での締めが 2 回済むまで）は売上がまだ立たないので、
+ * ひと月ではなく 2 か月ぶんの費用を残す。ほかは safepay.ts の payThin（推奨の札と同じ）
+ */
+const thinNow = (s: P1State, cost: number, monthly = 0) => payThin(s, cost, monthly) || (s.reports.length < 2 && cost > 0 && s.money - cost < 2 * monthFixed(s) + Math.max(0, monthly));
+/** 開いていて人のいるお店が 1 軒も無い：宣伝は出さない（売る所が無いので効かない） */
+const noOpenShop = (s: P1State) => !myShops(s).some((b) => b.left <= 0 && s.shops[b.uid] && (s.shops[b.uid].staff != null || s.shops[b.uid].part > 0));
+/** 流れがまるごと止まっている理由（人がいない・作る物が無い・棚が空）：差を縮める手より先に直す */
+const HARD_STOP: StallWhy[] = ['none', 'noworker', 'nomake', 'noclerk', 'empty'];
+/**
+ * 束 Q（W3H の 3 回目）：1 位が取れていない町（Uncommon から・先月の締めで 2 位以下・まだ制覇していない）で、販売がいちばん細い工程なら、
+ * 1 位との差を縮める販売の手を 1 つ（払えて・払っても手元が薄くならず・先月まで効かなかった手でない・見込みのいちばん大きい物。sells の並び）。
+ * なぜの 1 行は「1 位まで売上あと N%」
+ */
+function gapLead(s: P1State, bn: Stage, sells: () => Move[], stale: Set<string>, jam?: Move): Move[] {
+  if ((s.tier ?? 'C') === 'C' || s.cleared) return [];
+  const rep = lastReport(s);
+  if (!rep?.area || !(rep.rank > 1)) return [];
+  // 束 Q（W3H の 4 回目）：販売より細い工程があっても、その工程のいちばんの手の見込みが小さい（いま売れている数の 1 割未満）なら、差を縮める手を先に
+  if (bn !== 'sell' && jam && jam.units >= (rep.flow?.sold ?? 0) * 0.1) return [];
+  const me = rep.area.find((x) => x.me)?.sales ?? 0;
+  const top = Math.max(0, ...rep.area.filter((x) => !x.me).map((x) => x.sales));
+  if (top <= 0) return [];
+  const m = sells().find((x) => !x.block && !isStale(stale, x.id) && x.units > 0 && !thinNow(s, x.cost.money, x.cost.monthly) && x.cost.money <= s.money && x.cost.rp <= (s.rp ?? 0));
+  if (!m) return [];
+  const p = Math.max(1, Math.round(((top - me) / top) * 100));
+  return [{ ...m, why: t(`1 位まで売上あと ${p}%`, `${p}% behind #1 in sales`) }];
+}
+
 function decide(s: P1State): Move[] {
   if (inTut(s)) return [];
   const mine = s.buildings.filter((b) => b.owner === 'me');
@@ -1661,12 +1730,21 @@ function decide(s: P1State): Move[] {
   // 束 Q（W3G）：アンコモンの町から、主力が売れる見込みに作る数で追いつかない：作業台を足す手も止まりの 1 つ目の次に
   //（素材の注文・量の合わせ直しの止まりの手が毎月先に来て、作業台 2 台のまま 6 か月。ウメコタウン）
   const bmNow = bm && !bm.block ? [{ ...bm, src: 'stall' as const }] : [];
-  const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...digRoutine(s, goals), ...stalls.slice(0, 1), ...upNow, ...bmNow, ...stalls.slice(1), ...(fm ? [fm] : []), ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)].filter((m) => !firstDrops(fm).includes(m.id));
+  // 束 Q（W3H の 3 回目）：いま制覇を止めている物から並べる。1 位が取れていない（先月の締めで 2 位以下）町で、売る力がいちばん細い工程なら、
+  // 1 位との差を縮める販売の手（次のお店・宣伝・研修・新しい商品を棚に。払えて、見込みのいちばん大きい物）を、流れが止まっている手の次に。
+  // 細い工程の手（調達の合わせ直し・復刻品を棚に など）は、売る物が足りない（販売より細い工程がある）ときだけ先頭のまま（gapLead）
+  const gap = gapLead(s, bn, sells, stale, jams[0]);
+  const hard = st && HARD_STOP.includes(st.why) ? stalls.slice(0, 1) : [];
+  // 束 Q（W3H の 4 回目）：待機中の人をまとめて置く 1 手（1 人ずつ置く手より先。着いた町では「型で開業」の次＝型の手があればそれだけを出す）
+  const batch = idleBatchMove(s);
+  const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...(batch ? [batch] : []), ...digRoutine(s, goals), ...hard, ...gap, ...stalls.slice(0, 1), ...upNow, ...bmNow, ...stalls.slice(1), ...(fm ? [fm] : []), ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)].filter((m) => !firstDrops(fm).includes(m.id));
   const out: Move[] = [];
   const held: Move[] = [];
+  const noAds = noOpenShop(s);
   for (const m of pool) {
     if (out.some((y) => y.id === m.id) || held.some((y) => y.id === m.id)) continue;
-    if (stale.has(m.id) || (noShop && m.id === 'build:general_store')) {
+    if (noAds && m.id.startsWith('ad:')) continue;
+    if (isStale(stale, m.id) || (noShop && m.id === 'build:general_store')) {
       held.push(m);
       continue;
     }
@@ -1677,14 +1755,14 @@ function decide(s: P1State): Move[] {
     for (const k of (['craft', 'haul', 'buy'] as Stage[]).filter((x) => x !== bn)) {
       const w = whatIf(s, k).find((x) => x.ok && (x.move.kind !== 'person' || x.move.replace == null));
       const m = w ? fromIf(s, w, 'jam', t(`${STAGE_NM(k)}を太くします`, `Widen ${STAGE_NM(k)}`), bal) : null;
-      if (m && !out.some((y) => y.id === m.id) && !stale.has(m.id)) out.push(m);
+      if (m && !out.some((y) => y.id === m.id) && !isStale(stale, m.id)) out.push(m);
     }
     for (const m of held) if (!out.some((y) => y.id === m.id)) out.push(m);
     const k = s.flags.digMeet && s.flags.digMeet !== 'tap' && !s.digRun ? digSite(s) : null;
     if (k != null && s.dig && !out.some((y) => y.id === 'dig')) out.push(mk({ id: 'dig', src: 'rp', stage: 'goal', why: t('いま打てる手は、研究ポイントかお金が貯まると増えます', 'More moves open up as research points and funds grow'), title: t(`${wasteName(s.dig.sector, k)}を掘って、研究ポイントを貯める`, `Dig at the ${wasteName(s.dig.sector, k)} for research points`), go: { k: 'site', site: k }, free: true }));
   }
   // いま打てる手を先に（払えない手・人がいない手はうしろ。払うと手元がひと月の決まった費用を切る手は、その手前。束 Q・W3H：推奨の札と同じ決まり safepay.ts）
-  for (const m of out) if (!m.block && m.cost.money > 0 && payThin(s, m.cost.money, m.cost.monthly)) m.thin = true;
+  for (const m of out) if (!m.block && m.cost.money > 0 && thinNow(s, m.cost.money, m.cost.monthly)) m.thin = true;
   const rank = (m: Move) => (m.block ? 2 : m.thin ? 1 : 0);
   return out.map((m, k) => ({ m, k })).sort((a, b) => rank(a.m) - rank(b.m) || a.k - b.k).map((x) => x.m);
 }
