@@ -181,15 +181,6 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     ],
   },
   diplo: { notes: NOTE },
-  tax: {
-    notes: NOTE,
-    lists: [{ item: '.uxk-tx-page > .uxk-sec:not(.uxk-tx-head)', head: ':first-child', keep: 9 }],
-    calmText: (host) => {
-      const tip = host.querySelector('.uxk-tx-tip');
-      return tip ? txt(tip).split('。')[0] + t('。', '.') : null;
-    },
-  },
-  ranking: { notes: NOTE },
   pr: { notes: NOTE, lists: [{ item: '.uxb-news', keep: 2 }] },
   ads: {
     notes: NOTE,
@@ -197,7 +188,6 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     say: (_n, nm) => t(`いま効くのは「${nm}」です`, `${nm} works best now`),
     press: '.ux-key--main',
   },
-  missions: { notes: NOTE },
   flow: {
     lists: [
       { item: '.uxb-stage .uxp-list > .uxp-card', keep: 1 },
@@ -215,7 +205,6 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
       return h ? txt(h) : null;
     },
   },
-  inbox: { notes: NOTE, lists: [{ item: '.uxb-list > .uxb-inq, .uxb-list > .uxp-card', keep: 3 }] },
   sat: { notes: NOTE },
   notes: {
     notes: NOTE,

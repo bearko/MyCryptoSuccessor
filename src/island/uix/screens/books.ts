@@ -4,7 +4,7 @@
  * 束 R（R6a）：窓の階層に作り直した（docs/ISLAND_UIX.md「窓の階層」）。
  * - 1 段目（一覧）：四半期を送るキー・要点 1 つ（利益率）・行（売上高・費用・当期の利益・資産・経理の助言）。行は 絵・名前・数字 1 つ
  * - 2 段目（行を押す＝説明の窓）：売上高＝四半期ごとの縦の棒／費用＝中身の表（原価・販管費・投資・法人税）／当期の利益＝差し引きの表と四半期ごとの縦の棒／
- *   資産＝中身の表／助言＝経理からの文
+ *   資産＝中身の表／助言＝経理からの文。売上高・費用・資産の窓の弱いキー「明細」＝P/L・B/S の全部の行（長い説明の窓）
  * 器は今の札（open()。keep：四半期を替えても札は作り直さず、行を打ち直す）。
  */
 import { t } from '../../../i18n';
@@ -12,8 +12,8 @@ import { el } from '../dom';
 import { uxKey, uxLamp } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
-import { uxpBars, uxpNum, uxpPrint, uxpShort, type BarDef } from '../sparts';
-import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
+import { uxpBars, uxpNum, uxpPrint, uxpRow, uxpShort, type BarDef } from '../sparts';
+import { openInfo, uxHelp, uxInfo, uxRow, uxRows, type UxInfo } from '../win';
 import { K } from './k-deps';
 import { kIcon, noEmoji } from './k-icons';
 import './k-screens.css';
@@ -112,6 +112,16 @@ function render(ctx: Ctx, body: HTMLElement) {
       requestAnimationFrame(() => (g.scrollLeft = g.scrollWidth));
       return g;
     };
+    // 明細（長い説明の窓）：P/L・B/S の全部の行を 1 行 1 項目・数字は右寄せ。0 の内訳の行は出さない
+    const detail = (row: HTMLElement | null, title: string, lines: BookRow[]) => {
+      const w = uxInfo({ from: row, ico: 'sheet', title, long: true, cls: 'uxk-bk-detail' });
+      w.body.append(el('div.uxk-bk-rows', lines.filter((r) => r.cls !== 'is-sub' || Math.round(r.v) !== 0).map((r) => {
+        const x = uxpRow(r.k.replace(/^　/, ''), K.money(r.v), { tone: rowTone(r) });
+        x.classList.add('uxk-bk-row', r.cls);
+        return x;
+      })));
+    };
+    const plSide = { label: t('明細', 'Details'), onPick: (w: UxInfo) => detail(w.from, t('明細（P/L）', 'Details (P/L)'), v.pl) };
     const lab = (x: BooksView['trend'][number]) => (x.done ? `Q${x.q}` : t(`Q${x.q} 途中`, `Q${x.q}…`));
     const rows: HTMLElement[] = [];
     // 売上高 → 四半期ごとの売上高
@@ -122,7 +132,7 @@ function render(ctx: Ctx, body: HTMLElement) {
         value: money(sum.sales),
         attrs: { 'data-bk': 'sales' },
         onPick: (row) => {
-          const w = info(row, { ico: 'chart', title: t('売上高', 'Sales'), facts: [[t('売上高', 'Sales'), K.money(v.p.sales)], [t('売上総利益', 'Gross profit'), K.money(v.p.gross)]] });
+          const w = info(row, { ico: 'chart', title: t('売上高', 'Sales'), side: plSide, facts: [[t('売上高', 'Sales'), K.money(v.p.sales)], [t('売上総利益', 'Gross profit'), K.money(v.p.gross)]] });
           if (v.trend.length >= 2) w.body.append(graph(v.trend.map((x) => ({ label: lab(x), value: x.sales, kind: x.q === v.q ? 'main' : x.done ? '' : 'dash' })), v.trend.length, t('四半期ごとの売上高', 'Sales by quarter')));
         },
       }),
@@ -145,6 +155,7 @@ function render(ctx: Ctx, body: HTMLElement) {
           const w = info(row, {
             ico: 'receipt',
             title: t('費用', 'Costs'),
+            side: plSide,
             lines: top && v.p.l.sales > 0 ? [t(`いちばん重いのは${top.name.replace(/（.*?）/g, '')}（売上の ${Math.round(top.share * 100)}%）`, `Heaviest: ${top.name.replace(/ \(.*?\)/g, '')} (${Math.round(top.share * 100)}% of sales)`)] : [],
             facts,
           });
@@ -190,6 +201,7 @@ function render(ctx: Ctx, body: HTMLElement) {
           info(row, {
             ico: 'scales',
             title: t('資産', 'Assets'),
+            side: { label: t('明細', 'Details'), onPick: (w) => detail(w.from, t('明細（B/S）', 'Details (B/S)'), v.bs) },
             lines: [t('借入はまだ無い。', 'No loans yet.')],
             facts: [...v.parts.map((x) => [x.name, K.money(x.v)] as [string, string]), [t('資産の合計', 'Total assets'), K.money(assets)]],
           });
