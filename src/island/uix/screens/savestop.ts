@@ -14,8 +14,8 @@ import type { SaveStopKind } from '../../p1/savekeep';
 
 const TEXT: Record<SaveStopKind, () => [string, string]> = {
   newer: () => [
-    t('新しい版のセーブです', 'This save is from a newer version'),
-    t('このセーブは、いま開いているゲームより新しい版で保存されています。セーブはそのまま残してあります。ページを読み直すと、新しい版で続きから遊べます。', 'This save was made by a newer version of the game. It has been kept as is. Reload the page to continue with the newer version.'),
+    t('新しいバージョンのセーブです', 'This save is from a newer version'),
+    t('このセーブは、いま開いているゲームより新しいバージョンで保存されています。セーブはそのまま残してあります。ページを読み直すと、新しいバージョンで続きから遊べます。', 'This save was made by a newer version of the game. It has been kept as is. Reload the page to continue with the newer version.'),
   ],
   other: () => [
     t('別の画面で続きが遊ばれました', 'The game was played on another screen'),

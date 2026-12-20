@@ -13,8 +13,9 @@ import { DUNGEON, dungeonDepth, museumMarks, museumOpen, museumSlots, museumValu
 import { pickExt, pickHero } from './heroui';
 import { ackOf, benchToChange, craftable, directOrder, fieldPick, inTut, mainCands, ordersOf, shelfPicks, swapGain, weakShelf, type Order, type OrderBox } from './orders';
 import { stockMsg, stockPlan } from './moves';
-import { moveOfPlan } from './planmoves';
-import { openMove } from './scm';
+import { moveOfPlan, runMove } from './planmoves';
+import { moveGo, openMove } from './scm';
+import { popKeyOf, type PopKey } from './popkey';
 import { propsOpen } from './stage';
 import { uxb } from '../uix/screens/b-slots';
 import { execute, quality, type PropAct } from './deleg';
@@ -471,6 +472,37 @@ export function runOrderOf(ctx: Ctx, b: PBuilding, k: Order['k'], hooks: Pick<Ti
   return true;
 }
 
+/**
+ * 束 Q（W6T）：吹き出しの主のキー「いま要る手」（popkey.ts）。押すとその場で実行（お金・人を雇う手は確かめの 1 枚）。
+ * 実行したら知らせ 1 行と、吹き出しの描き直し。店員を雇う手は人材登用へ
+ */
+function runPopKey(ctx: Ctx, pk: PopKey, hooks: TileHooks) {
+  const m = pk.move;
+  if (!m.plan && m.go) {
+    hooks.close();
+    return moveGo(ctx, m.go);
+  }
+  if (pk.confirm) return openMove(ctx, m, () => hooks.redraw());
+  const r = runMove(ctx.s(), m);
+  if (!r.ok) {
+    ctx.sfx?.('error');
+    ctx.toast(t('いまは打てない手でした', 'That move is not possible now'));
+    return hooks.redraw();
+  }
+  ctx.sfx?.('tap');
+  ctx.toast(pk.done);
+  ctx.save();
+  ctx.refresh();
+  hooks.redraw();
+}
+/** 主のキー（いま要る手）。data-need：吹き出しの器（uix/screens/pop.ts）が「開く」と並べる目印 */
+function popKeyBtn(ctx: Ctx, pk: PopKey, hooks: TileHooks): HTMLButtonElement {
+  const bt = btn(pk.label, () => runPopKey(ctx, pk, hooks), 'is-on');
+  bt.dataset.need = pk.kind;
+  bt.dataset.why = pk.why;
+  return bt;
+}
+
 /** 吹き出しのいちばん上：担当のヒーローの顔・名前・肩書き・ひと言と、指示のボタン（見込みつき） */
 function orderBox(ctx: Ctx, b: PBuilding, hooks: TileHooks): HTMLElement | null {
   const s = ctx.s();
@@ -527,8 +559,15 @@ export function tileContent(ctx: Ctx, i: number, j: number, hooks: TileHooks): {
       body.append(h('p', '', DESC.wholesale));
       const trip = s.buyTrip;
       if (trip) body.append(h('p', 'isl-dim', t(`${heroName(trip.hero)}が買い付け中（あと ${trip.left} 日）。`, `${heroName(trip.hero)} is on a buying trip (${trip.left} days left).`)));
+      // 束 Q（W6T）：素材が切れそうなら、主のキー「◯◯を 1 ロット注文」と弱いキー「調達を開く」
+      const pk = popKeyOf(s, b);
+      if (pk) {
+        const row = h('div', 'isl-row isl-pop-acts');
+        row.append(popKeyBtn(ctx, pk, hooks), btn(t('調達を開く', 'Open buying'), () => openBuy(ctx)));
+        body.append(row);
+      }
       // 指示の箱があれば「調達を開く」はその中（同じボタンを 2 つ出さない）
-      if (!ob) {
+      else if (!ob) {
         const row = h('div', 'isl-row');
         row.append(btn(t('調達を開く', 'Open buying'), () => openBuy(ctx), 'is-on'));
         body.append(row);
@@ -561,7 +600,7 @@ function chiefPop(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElement 
       'p',
       '',
       presentRes(s)
-        ? t('この町の長が住む家。「お題」の遺物を全部掘り出し、この町の荒れ地で出土品を掘り重ねたら、ここで研究成果を発表しよう。発表はこのセクターの制覇の条件のひとつ。', 'Home of the town head. Dig up every target relic and dig this town’s finds again and again, then present your findings here. Presenting is one of the conditions to conquer this sector.')
+        ? t('この町の長が住む家。「お題」の遺物を全部掘り出し、この町の荒れ地の出土品も集めたら、ここで研究成果を発表しよう。発表はこのセクターの制覇の条件のひとつ。', 'Home of the town head. Dig up every target relic and dig this town’s finds again and again, then present your findings here. Presenting is one of the conditions to conquer this sector.')
         : t('この町の長が住む家。町の荒れ地から「お題」の遺物を全部掘り出したら、ここで研究成果を発表しよう。発表はこのセクターの制覇の条件のひとつで、Common の 2 つの町で発表すると Uncommon の調査依頼状がもらえる。', 'Home of the town head. Dig up every target relic from this town’s wastelands, then present your findings here. Presenting is one of the conditions to conquer this sector, and presenting in two Common towns earns the Uncommon survey request.'),
     ),
   );
@@ -850,14 +889,18 @@ function mine(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTML
   }
 
   const acts = h('div', 'isl-row isl-pop-acts');
-  if (kind === 'warehouse') acts.append(btn(t('調達を開く', 'Open buying'), () => openBuy(ctx), 'is-on'));
+  // 束 Q（W6T）：いま要る手があれば主のキーに。今の「開く」は横の弱いキーに残す（手引きのあいだは出さない：popKeyOf が null）
+  const pk = ctx.step?.() ? null : popKeyOf(s, b);
+  if (pk) acts.append(popKeyBtn(ctx, pk, hooks));
+  const on = pk ? '' : 'is-on';
+  if (kind === 'warehouse') acts.append(btn(t('調達を開く', 'Open buying'), () => openBuy(ctx), on));
   else if (kind === 'museum') acts.append(btn(t('🏛 展示を見る', '🏛 View exhibits'), () => hooks.museum?.(), `is-on ${museumOpen(s) && !(s.museum?.items ?? []).some((x) => x != null) ? 'is-guide' : ''}`));
   // 段 TRADE1b：物流拠点には「お店を開く」を出さない（拠点の中の画面は無い。輸入は上の「📦 輸入」）
   else if (kind !== 'depot') {
     // チュートリアル：建物の中の画面は、ここから開くと覚えてもらう
     const step = ctx.step?.();
     const guide = step === 'craft' && kind === 'workshop';
-    acts.append(btn(kind === 'workshop' ? (b.lv ? t(`${bName(b)}を開く`, `Open ${bName(b)}`) : t('工房を開く', 'Open workshop')) : t('お店を開く', 'Open shop'), () => (kind === 'workshop' ? openWorkshop(ctx) : openShop(ctx, b.uid)), guide ? 'is-on is-guide' : 'is-on'));
+    acts.append(btn(kind === 'workshop' ? (b.lv ? t(`${bName(b)}を開く`, `Open ${bName(b)}`) : t('工房を開く', 'Open workshop')) : t('お店を開く', 'Open shop'), () => (kind === 'workshop' ? openWorkshop(ctx) : openShop(ctx, b.uid)), guide ? 'is-on is-guide' : on));
   }
   const mv = btn(t(`移転 ${money(moveCost(b))}`, `Move ${money(moveCost(b))}`), () => hooks.move(b.uid), 'isl-pop-move');
   // 段 FACTORY1a：建て替えの途中は移転しない

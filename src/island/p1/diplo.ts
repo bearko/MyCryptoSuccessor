@@ -407,19 +407,19 @@ export function dipOptText(s: P1State, d: DipData, o: DipOpt): { icon: string; l
       return { icon: '🤝', label: t('交易の約束を結ぶ', 'Sign a trade pact'), sub: [t(`復刻品・骨董を毎月 ${tr.n} 個`, `${tr.n} revivals/antiques a month`), t(`1 個あたり +${Math.round(tr.bonus * 100)}%`, `+${Math.round(tr.bonus * 100)}% each`), t(`${tr.months} か月`, `${tr.months} months`), t(`見込み ${sg(o.ev)} G`, `Est. ${sg(o.ev)} G`)].join(sep) };
     }
     case 'host':
-      return { icon: '📜', label: t('まずは使者をもてなす', 'Host the envoy first'), sub: [g(o.cost), t(`仲 +${DIPLO.rel.host}`, `Relations +${DIPLO.rel.host}`), t('次の話で条件がよくなる', 'Better terms next time')].join(sep) };
+      return { icon: '📜', label: t('まずは使者をもてなす', 'Host the envoy first'), sub: [g(o.cost), t(`友好度 +${DIPLO.rel.host}`, `Relations +${DIPLO.rel.host}`), t('次の話で条件がよくなる', 'Better terms next time')].join(sep) };
     case 'accept': {
       const q = d.req!;
-      return { icon: '✅', label: t('引き受ける', 'Accept'), sub: [t(`品の代金 ${g(q.n * q.price)}`, `Goods ${g(q.n * q.price)}`), t(`お礼 ${g(q.reward)}`, `Thanks ${g(q.reward)}`), t(`研究 +${q.rp} RP`, `+${q.rp} RP`), t(`仲 +${DIPLO.rel.done}`, `Relations +${DIPLO.rel.done}`), t(`見込み ${sg(o.ev)} G`, `Est. ${sg(o.ev)} G`)].join(sep) };
+      return { icon: '✅', label: t('引き受ける', 'Accept'), sub: [t(`品の代金 ${g(q.n * q.price)}`, `Goods ${g(q.n * q.price)}`), t(`お礼 ${g(q.reward)}`, `Thanks ${g(q.reward)}`), t(`研究 +${q.rp} RP`, `+${q.rp} RP`), t(`友好度 +${DIPLO.rel.done}`, `Relations +${DIPLO.rel.done}`), t(`見込み ${sg(o.ev)} G`, `Est. ${sg(o.ev)} G`)].join(sep) };
     }
     case 'decline':
-      return { icon: '🙅', label: t('今回は断る', 'Decline this time'), sub: t(`仲 ${DIPLO.rel.decline}`, `Relations ${DIPLO.rel.decline}`) };
+      return { icon: '🙅', label: t('今回は断る', 'Decline this time'), sub: t(`友好度 ${DIPLO.rel.decline}`, `Relations ${DIPLO.rel.decline}`) };
   }
   void s;
 }
 /** 仲の良さの予告（Legendary・次の国） */
 export const relTeaser = (rel: number) =>
-  rel >= DIPLO.open ? t('仲が深まった。霧の向こうへの道が、いつか開く…', 'Close ties. Someday a road beyond the mist will open…') : t(`仲が ${DIPLO.open} を超えると、いつか霧の向こうへの道が開く…`, `Above ${DIPLO.open}, someday a road beyond the mist will open…`);
+  rel >= DIPLO.open ? t('仲が深まった。霧の向こうへの道が、いつか開く…', 'Close ties. Someday a road beyond the mist will open…') : t(`友好度が ${DIPLO.open} を超えると、いつか霧の向こうへの道が開く…`, `Above ${DIPLO.open}, someday a road beyond the mist will open…`);
 
 /**
  * 使者の名前と絵（束 Q・W4S。3 人の声を分ける：ルビー＝そろばんの先に立つていねい／ストロベリー＝おおらかな土の人「〜だでな」／
@@ -463,7 +463,7 @@ export function dipReportText(m: DipMonth): [string, string] {
   const xs: string[] = [];
   if (m.n) xs.push(t(`${m.n} 個を届けた（+${g(m.yen)}）`, `Sent ${m.n} (+${g(m.yen)})`));
   const pen = m.penalty ? g(m.penalty) : '';
-  if (m.short) xs.push(pen ? t(`${m.short} 個足りなかった（仲が下がった・−${pen}）`, `${m.short} short (relations down, −${pen})`) : t(`${m.short} 個足りなかった（仲が下がった）`, `${m.short} short (relations down)`));
+  if (m.short) xs.push(pen ? t(`${m.short} 個足りなかった（友好度が下がった・−${pen}）`, `${m.short} short (relations down, −${pen})`) : t(`${m.short} 個足りなかった（友好度が下がった）`, `${m.short} short (relations down)`));
   if (m.done) xs.push(t(`依頼 ${m.done} 件を達成`, `${m.done} request(s) done`));
   if (m.late) xs.push(t(`依頼 ${m.late} 件が期限切れ`, `${m.late} request(s) expired`));
   if (m.rest) xs.push(t('町を移った月なので、交易はお休み', 'Trade paused: you moved towns this month'));

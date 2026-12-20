@@ -172,8 +172,8 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
             [
               t(`出席は事業部長 ${heads} 人${secTxt}。動きのあった人に、来期の賭けを 1 つずつ聞く。`, `Attending: ${heads} division heads${secTxt}. Those with news each make one bet for next term.`),
               au
-                ? t(`社内監査：経理部長 ${B.heroNm(au.hero)}。盛りが ${Math.round(B.auditSee(au.star) * 100)}% 以上なら見抜く。`, `Audit: ${B.heroNm(au.hero)} catches padding over ${Math.round(B.auditSee(au.star) * 100)}%.`)
-                : t('経理に部長を置くと、盛った報告・甘い計画を見抜ける。', 'Put a head in Accounting to catch padded reports.'),
+                ? t(`社内監査：経理部長 ${B.heroNm(au.hero)}。水増しが ${Math.round(B.auditSee(au.star) * 100)}% 以上なら見抜く。`, `Audit: ${B.heroNm(au.hero)} catches padding over ${Math.round(B.auditSee(au.star) * 100)}%.`)
+                : t('経理に部長を置くと、水増しの報告・甘い計画を見抜ける。', 'Put a head in Accounting to catch padded reports.'),
             ],
             { root: m },
           ),

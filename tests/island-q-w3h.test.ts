@@ -140,7 +140,7 @@ describe('B：言い方とともに 1 つの決まり', () => {
     const mc = readFileSync(new URL('../src/island/uix/screens/moveconfirm.ts', import.meta.url), 'utf8');
     const sp = readFileSync(new URL('../src/island/p1/safepay.ts', import.meta.url), 'utf8');
     const pm = readFileSync(new URL('../src/island/p1/planmoves.ts', import.meta.url), 'utf8');
-    const q = "t('ひと月の費用を切ります', 'Below one month of costs')";
+    const q = "t('ひと月の費用を下回ります', 'Below one month of costs')";
     expect(mc).toContain(q);
     expect(sp).toContain(q);
     expect(mc).not.toContain('半分を切る');

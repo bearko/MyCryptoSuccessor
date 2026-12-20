@@ -1977,7 +1977,7 @@ function askCore(s: P1State, c: Card, k: number): SummaryCore['ask'] | null {
         if (ch.room) return t(`置き場所[[ +${ch.room} 個]]`, `storage [[+${ch.room}]]`);
         if (act.k === 'useup' || act.k === 'clear') return t(`倉庫を空けつつ、来月の利益[[ ${sgn(short)} G]]`, `freed storage and next month’s profit [[${sgn(short)} G]]`);
         if (act.k === 'order') return t('作業台の再稼働', 'the benches restarting');
-        if (act.k === 'staff') return t('店長が休む日の営業', 'the shop open on rest days');
+        if (act.k === 'staff') return t('休業日ゼロ', 'a shop with no closed days');
         return Math.abs(short) >= 0.5 ? gainTxt : t('流れの回復', 'a recovered flow');
     }
   })();
@@ -2318,7 +2318,7 @@ export function eventHead(s: P1State, c: Card): { title: string; tag: string } |
   if (c.src === 'event' && c.ev) return { title: `${evIcon(c.ev.kind)} ${evTitle(c.ev)}`, tag: isGood(c.ev.kind) ? t('できごと（よい知らせ）', 'Event (good news)') : t('できごと（困りごと）', 'Event (trouble)') };
   if (c.src === 'diplo' && c.dip) {
     const rel = relOf(s, c.dip.land);
-    return { title: dipTitle(c.dip), tag: t(`${landDef(c.dip.land).envoy}・仲 ${Math.round(rel)} / 100`, `${landDef(c.dip.land).envoy} · Relations ${Math.round(rel)} / 100`) };
+    return { title: dipTitle(c.dip), tag: t(`${landDef(c.dip.land).envoy}・友好度 ${Math.round(rel)} / 100`, `${landDef(c.dip.land).envoy} · Relations ${Math.round(rel)} / 100`) };
   }
   return null;
 }

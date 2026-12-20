@@ -530,8 +530,8 @@ export function askLine(it: BoardItem): string {
   if (it.kind === 'sector') return heroLine(it.hero, t(`投資の割合は ${pct(it.ask.cur)} のまま回せます`, `I can run it at ${pct(it.ask.cur)} reinvestment`));
   if (it.ask.up && it.lever?.k === 'budget') {
     const p = Math.round(((it.ask.amt - it.ask.cur) / Math.max(1, it.ask.cur)) * 100);
-    const core = t(`増額 +${p}%（月 ${g(it.ask.amt)}）の承認を。「${it.lever.nm}」を打ちます`, `please approve +${p}% (${g(it.ask.amt)}/mo) for “${it.lever.nm}”`);
-    return heroLine(it.hero, talkLen(core) <= TALK_MAX - 6 ? core : t(`増額 +${p}%（月 ${g(it.ask.amt)}）の承認を。止まった手を打ちます`, `please approve +${p}% (${g(it.ask.amt)}/mo) to run the stalled move`));
+    const core = t(`増額 +${p}%（月 ${g(it.ask.amt)}）の承認をお願いします。「${it.lever.nm}」を打ちます`, `please approve +${p}% (${g(it.ask.amt)}/mo) for “${it.lever.nm}”`);
+    return heroLine(it.hero, talkLen(core) <= TALK_MAX - 6 ? core : t(`増額 +${p}%（月 ${g(it.ask.amt)}）の承認をお願いします。止まった手を打ちます`, `please approve +${p}% (${g(it.ask.amt)}/mo) to run the stalled move`));
   }
   if (it.ask.up) return heroLine(it.hero, t(`月 ${g(it.ask.amt)} あれば、止まっている施策を動かせます`, `with ${g(it.ask.amt)} / mo I can unblock the stalled moves`));
   // 段 I2b：使わなかった予算は会社に残っている（繰り越さない）
@@ -549,8 +549,8 @@ export function budgetWhy(it: BoardItem, co: CoSlack | undefined): string {
   if (co.slack <= 0) return t(`全部門が予算を使い切ると、月の利益を超える（${sl}）`, `If every division spends its budget, it tops monthly profit (${sl})`);
   if (it.ask.up) {
     const ask = it.ask.amt - it.ask.cur;
-    if (it.rec.budget === 0) return t(`${sl}。増額 ${g(ask)} は${ofSlack(ask, co.slack)}で、利益の内に収まる`, `${sl}; the ${g(ask)} raise is ${ofSlack(ask, co.slack)}, within profit`);
-    if (it.audit?.ask) return t('監査が要求の盛りを指摘した。まず据え置きで', 'The audit flagged the request; keep it for now');
+    if (it.rec.budget === 0) return t(`${sl}。増額 ${g(ask)} は${ofSlack(ask, co.slack)}で、利益の範囲内に収まる`, `${sl}; the ${g(ask)} raise is ${ofSlack(ask, co.slack)}, within profit`);
+    if (it.audit?.ask) return t('監査が要求の水増しを指摘した。まず据え置きで', 'The audit flagged the request; keep it for now');
     return t(`前期の目標が未達か未確認。増額 ${g(ask)} は${ofSlack(ask, co.slack)}`, `Last target unmet or unknown; the ${g(ask)} raise is ${ofSlack(ask, co.slack)}`);
   }
   if ('acts' in it.was && it.was.used < it.was.amt * 0.5) return t(`予算は余っていて、増やしても使われない。${sl}、+${Math.round(BOARD.budget * 100)}% でも${ofSlack(up, co.slack)}`, `Budget isn’t the limit; more would go unused. ${sl}; +${Math.round(BOARD.budget * 100)}% is ${ofSlack(up, co.slack)}`);
@@ -560,7 +560,7 @@ export function budgetWhy(it: BoardItem, co: CoSlack | undefined): string {
 export function otherLine(it: BoardItem): string | null {
   const o = it.other;
   if (!o) return null;
-  if (o.k === 'rp') return heroLine(it.hero, t(`もう 1 件。研究「${o.nm}」に ${o.rp} RP の決裁を`, `one more: approve ${o.rp} RP for “${o.nm}”`));
+  if (o.k === 'rp') return heroLine(it.hero, t(`もう 1 件。研究「${o.nm}」に ${o.rp} RP の決裁をお願いします`, `one more: approve ${o.rp} RP for “${o.nm}”`));
   return heroLine(it.hero, t(`もう 1 件。空席の${DEPT[o.dept].name}部長に${heroNm(o.hero)}を推します`, `one more: I nominate ${heroNm(o.hero)} to head ${DEPT[o.dept].name}`));
 }
 /** 目標を上げられるか（来期の見込みが 0 なら、上乗せの選択肢は押せない） */
@@ -600,9 +600,9 @@ export function auditLines(it: BoardItem): string[] {
   const a = it.audit;
   if (!a) return [];
   const out: string[] = [];
-  if (a.report && it.prev) out.push(t(`盛った報告：前期の実績は報告 ${g(it.prev.claimed)} → 監査 ${g(it.prev.got)}（${it.prev.ok ? '目標には届いている' : '目標に届いていない'}）`, `Inflated report: last quarter ${g(it.prev.claimed)} reported → ${g(it.prev.got)} audited (${it.prev.ok ? 'target met' : 'target missed'})`));
-  if (a.plan) out.push(t(`甘い計画：来期の見込み ${g(it.plan.rep)} → 監査 ${g(it.plan.f)}（+${pct(it.pads.plan)} 盛っている）`, `Rosy plan: ${g(it.plan.rep)} projected → ${g(it.plan.f)} audited (+${pct(it.pads.plan)})`));
-  if (a.ask) out.push(t(`盛った要求：必要な予算は月 ${g(it.ask.amt / (1 + it.pads.ask))} ほど（+${pct(it.pads.ask)}）`, `Padded request: about ${g(it.ask.amt / (1 + it.pads.ask))} / mo is needed (+${pct(it.pads.ask)})`));
+  if (a.report && it.prev) out.push(t(`水増しの報告：前期の実績は報告 ${g(it.prev.claimed)} → 監査 ${g(it.prev.got)}（${it.prev.ok ? '目標には届いている' : '目標に届いていない'}）`, `Inflated report: last quarter ${g(it.prev.claimed)} reported → ${g(it.prev.got)} audited (${it.prev.ok ? 'target met' : 'target missed'})`));
+  if (a.plan) out.push(t(`甘い計画：来期の見込み ${g(it.plan.rep)} → 監査 ${g(it.plan.f)}（+${pct(it.pads.plan)} の水増し）`, `Rosy plan: ${g(it.plan.rep)} projected → ${g(it.plan.f)} audited (+${pct(it.pads.plan)})`));
+  if (a.ask) out.push(t(`水増しの要求：必要な予算は月 ${g(it.ask.amt / (1 + it.pads.ask))} ほど（+${pct(it.pads.ask)}）`, `Padded request: about ${g(it.ask.amt / (1 + it.pads.ask))} / mo is needed (+${pct(it.pads.ask)})`));
   return out;
 }
 /** 結果のまとめの数（画面）：承認・変えた・却下や減額 */
