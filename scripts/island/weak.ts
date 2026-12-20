@@ -17,7 +17,7 @@ import { managerApt, sectorDef } from '../../src/island/p1/company';
 import { moveFee, moveTo } from '../../src/island/p1/land';
 import { rankUpTier } from '../../src/island/p1/reset';
 import { cardInbox, chooseCard, fixAct } from '../../src/island/p1/card';
-import { execute, newDeleg, type PropAct } from '../../src/island/p1/deleg';
+import { execute, newDeleg, setHead, type PropAct } from '../../src/island/p1/deleg';
 import { lightOpt } from '../../src/island/p1/events';
 import { boardAuto, boardDue } from '../../src/island/p1/board';
 import { marksOf, tipPanels, type MapMark } from '../../src/island/p1/mapmarks';
@@ -377,6 +377,8 @@ export function fromPlan(s: P1State, m: Move): Guide {
     return g('fix', name, m.cost.money, 0, lot ? () => { if (typeof build(s, go.id, ...lot) === 'string') return 'place'; logMove(s, m); return null; } : null);
   }
   if (go?.k === 'present') return g('fix', name, 0, 0, () => (typeof present(s) === 'string' ? 'present' : null));
+  // 束 Q（W7F）：「◯◯を物流の部長にする」は任命の画面で「この人に任せる」を押すのと同じ
+  if (go?.k === 'head') return g('fix', name, 0, 0, () => { const e = setHead(s, go.dept, go.hero); if (e) return e; logMove(s, m); return null; });
   return g('fix', `${name}（画面を開くだけ）`, 0, 0, null);
 }
 /**

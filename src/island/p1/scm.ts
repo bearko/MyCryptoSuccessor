@@ -18,6 +18,7 @@ import { manualPlan, planOf } from './plan';
 import { MATS, SELF_RUN } from './data';
 import { LOT, unitPrice } from './model';
 import { heroName, money, skuName } from './ui';
+import { pickHead } from './delegui';
 import { uxb } from '../uix/screens/b-slots';
 
 export type Lamp = 'ok' | 'warn' | 'stop';
@@ -292,6 +293,9 @@ export function moveGo(ctx: Ctx, go: MoveGo) {
       return ctx.present?.();
     case 'build':
       return ctx.build?.(go.id, go.at);
+    // 束 Q（W7F）：部長の任命の画面（おすすめの人が選ばれた形。任命の決まり・初めてのときのマインちゃんの一言は今のまま）
+    case 'head':
+      return pickHead(ctx, go.dept, null);
   }
 }
 /**

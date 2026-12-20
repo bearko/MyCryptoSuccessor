@@ -62,3 +62,37 @@ describe('W5Q3-02 の残り：作る物を選ぶ一覧', () => {
     expect(css).toMatch(/\.uxc-ext-head \{[^}]*position: sticky;/);
   });
 });
+
+describe('W5Q4-05：部長の席が空いている月の行', () => {
+  const r1 = (): P1State => {
+    const raw = JSON.parse(readFileSync(new URL('./fixtures/save-w2c-r1mid.json', import.meta.url), 'utf8')) as Record<string, string>;
+    return deserializeP1(raw['mycryptoisland.p1.v2'])!;
+  };
+  it('席が空いていれば「◯◯を物流の部長にする」（任命の画面のおすすめと同じ人）。発表とまとめて置く手のすぐ次', async () => {
+    const { headMove } = await import('../src/island/p1/headmove');
+    const { headOf, pickBest, pickList, setHead } = await import('../src/island/p1/deleg');
+    const { planMoves } = await import('../src/island/p1/planmoves');
+    const s = r1();
+    for (const st of s.staff) delete st.heads;
+    const m = headMove(s)!;
+    expect(m).toBeTruthy();
+    const hero = pickBest(pickList(s, { kind: 'head', dept: 'logistics' }, null, false))!;
+    expect(m.go).toEqual({ k: 'head', dept: 'logistics', hero });
+    expect(m.title).toMatch(/^.+を物流の部長にする$/);
+    expect(m.why).toBe('部長がいると、提案と経営会議が始まります');
+    const ids = planMoves(s).map((x) => x.id);
+    expect(ids.indexOf('head:logistics')).toBeGreaterThan(-1);
+    expect(ids.indexOf('head:logistics')).toBeLessThanOrEqual(2);
+    // 置いたら、次の部門へ
+    expect(setHead(s, 'logistics', hero)).toBeNull();
+    expect(headOf(s, 'logistics')?.hero).toBe(hero);
+    expect(headMove(s)?.id).not.toBe('head:logistics');
+  });
+  it('Common・Uncommon（席が開く前）と手引きのあいだは出さない', async () => {
+    const { headMove } = await import('../src/island/p1/headmove');
+    expect(headMove(load('save-c3-clear.json'))).toBeNull();
+    const s = r1();
+    for (const st of s.staff) delete st.heads;
+    expect(headMove({ ...s, tut: 3 })).toBeNull();
+  });
+});
