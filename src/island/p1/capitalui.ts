@@ -25,6 +25,8 @@ import {
   type MoveId,
 } from './capital';
 import { headOf } from './deleg';
+import { planMoves, type Move } from './planmoves';
+import { STAGE_NAME } from './report';
 import { lineOf } from './voice';
 import { heroName } from './ui';
 import { policyCardEl } from './policycardsui';
@@ -33,7 +35,13 @@ import type { Ctx } from './screens';
 import { uxb } from '../uix/screens/b-slots';
 
 /** 束 Q（W5F・所見 W5Q2-06）：「社長の手」の行を押した先（本体 main.ts が入れる：p1/capgo.ts の capTaskGo） */
-export const CAP_GO: { task?: (d: DeptId) => void } = {};
+export const CAP_GO: { task?: (d: DeptId) => void; move?: (m: Move) => void } = {};
+/** 3 幕：先月の細い所（①〜④）・そこのいちばんの手の題・押した先 */
+export interface CapJam {
+  stage: string;
+  title: string | null;
+  go: (() => void) | null;
+}
 /** 都の課題 1 行 */
 export interface CapTaskRow {
   dept: DeptId;
@@ -91,6 +99,10 @@ export interface CapitalView {
     log: { move: string; card: string; fit: Fit | null; mine: number; champ: number; win: boolean; sales: number | null; cheer: number }[];
     /** いまの都の声援の倍率（1 ＝ なし。やり直すたびに増える） */
     cheer: number;
+    /** 2 敗でやり直すたびに増える声援（+0.3 ＝ +30%） */
+    cheerStep: number;
+    /** 束 Q（W5F・所見 W5Q2-07）：先月の自社の売上の細い所（①〜④）と、そこのいちばんの手（押すと確かめの 1 枚） */
+    jam: CapJam | null;
     won: boolean;
     tries: number;
   };
@@ -158,6 +170,8 @@ export function capitalView(ctx: Ctx, money: (n: number) => string, showShop: (u
           hand: handOf(s).map((id) => ({ id, name: POLICY_OF[id].name, fit: fitOf(d.move, id), rec: id === bestCard(s, d.move), on: id === d.card, el: () => policyCardEl(POLICY_OF[id]) })),
           log: d.log.map((x) => ({ move: MOVES[x.move as MoveId].name(), card: x.card ? POLICY_OF[x.card]?.name ?? x.card : t('出さなかった', 'None'), fit: x.fit, mine: x.mine, champ: x.champ, win: x.win, sales: x.sales ?? null, cheer: x.cheer ?? 1 })),
           cheer: cheerOf(c),
+          cheerStep: CAPITAL.duel.cheer,
+          jam: jamOf(s),
           won: !!c.won,
           tries: d.try,
         }
@@ -185,6 +199,14 @@ export function capitalView(ctx: Ctx, money: (n: number) => string, showShop: (u
       ctx.save();
     },
   };
+}
+/** 先月の自社の売上の細い所と、そこのいちばんの手（売上が頭打ちだと、カードを替えても数えは同じ：所見 W5Q2-07） */
+function jamOf(s: P1State): CapJam | null {
+  const r = s.reports[s.reports.length - 1];
+  const bn = r?.bottleneck;
+  if (!bn) return null;
+  const mv = planMoves(s, 3).find((m) => m.stage === bn) ?? null;
+  return { stage: STAGE_NAME[bn], title: mv?.title ?? null, go: mv && CAP_GO.move ? () => CAP_GO.move!(mv) : null };
 }
 const sectorRival = (id: string) => {
   const r = sectorDef('l1').profile.rivals?.find((x) => x.id === id);

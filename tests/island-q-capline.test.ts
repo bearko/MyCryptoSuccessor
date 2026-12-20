@@ -12,7 +12,7 @@ import { PREP_NUDGE, PREP_NUDGE_DAYS, placeStart, prepNudgeDue, setupSpot, setup
 import { nextStep } from '../src/island/p1/nextstep';
 import { planMoves } from '../src/island/p1/planmoves';
 import { allowedDirs, build, deserializeP1, newP1, openGate, serializeP1, step, tutSpot, type P1State, type PBuilding } from '../src/island/p1/model';
-import { capTaskGo } from '../src/island/p1/capgo';
+import { capTaskGo, idleStalls, placeIdle } from '../src/island/p1/capgo';
 
 function lot(s: P1State, id: string, skip = 0): [number, number, 'rd' | 'ld' | 'lu' | 'ru'] {
   let n = 0;
@@ -152,8 +152,8 @@ describe('W5Q2-06 都の 2 幕の行', () => {
   it('済んだ課題・部長がいる部門は飛ばす。社長の手が無ければ前の行（札）', () => {
     const s = act2();
     const c = s.capital!;
-    c.tasks.strategy = { done: s.day, by: 'self' };
-    expect(capTaskPick(s)).toBe('hr');
+    c.tasks.hr = { done: s.day, by: 'self' };
+    expect(capTaskPick(s)).not.toBe('hr');
     for (const d of FAST_TASKS) c.tasks[d] = { done: s.day, by: 'self' };
     expect(capTaskPick(s)).toBeNull();
     expect(nextStep(s)?.go?.k).not.toBe('capTask');
@@ -162,7 +162,23 @@ describe('W5Q2-06 都の 2 幕の行', () => {
     const seen: string[] = [];
     const h = { sub: (m: DeptId, k: string) => seen.push(`${m}:${k}`), build: (id: string) => seen.push(`build:${id}`), policy: () => seen.push('policy'), dig: () => seen.push('dig') };
     for (const d of FAST_TASKS) capTaskGo(d, h);
-    expect(seen).toEqual(['policy', 'hr:hire', 'build:general_store', 'build:warehouse', 'systems:invest', 'general:env', 'legal:contract', 'dig', 'marketing:ads', 'support:inbox', 'accounting:books']);
+    expect(seen).toEqual(['hr:hire', 'build:general_store', 'build:warehouse', 'systems:invest', 'general:env', 'legal:contract', 'policy', 'dig', 'marketing:ads', 'support:inbox', 'accounting:books']);
+  });
+});
+
+describe('都の止まっている所（通しの確かめで見つけた：手空き 10 人・都の売上 0 G）', () => {
+  it('手空きの人を、止まっている所へまとめて置く。行はそれを先に出す', () => {
+    const s = act2();
+    for (const st of s.staff) {
+      st.task = null;
+      st.target = null;
+    }
+    const n = idleStalls(s).length;
+    expect(n).toBeGreaterThan(0);
+    const line = nextStep(s)!;
+    expect(line.go?.k === 'capIdle' || line.go?.k === 'move').toBe(true);
+    expect(placeIdle(s).length).toBeGreaterThanOrEqual(n);
+    expect(idleStalls(s)).toHaveLength(0);
   });
 });
 

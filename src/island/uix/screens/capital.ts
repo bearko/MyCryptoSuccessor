@@ -92,7 +92,7 @@ function act2(v: CapitalView, d?: { drop: () => void }): HTMLElement[] {
   return out;
 }
 
-function act3(v: CapitalView): HTMLElement[] {
+function act3(v: CapitalView, dr?: { drop: () => void }): HTMLElement[] {
   const d = v.duel!;
   const out: HTMLElement[] = [bHead(t(`王者：${d.champ}`, `Champion: ${d.champ}`), { ico: 'target', right: el('b.uxb-cap-wl', t(`${d.wins} 勝 ${d.losses} 敗`, `${d.wins}W ${d.losses}L`)) })];
   if (d.won) {
@@ -124,7 +124,15 @@ function act3(v: CapitalView): HTMLElement[] {
   );
   out.push(el('p.uxb-dim', t(`カードを 1 枚出そう。相性が良いほど、今月の都の売上を大きく数える（効く ×${v.fitMul('good')}）。王者を上回れば 1 勝。`, `Play one card. A better match counts this month’s capital sales higher (Strong ×${v.fitMul('good')}). Beat the champion to win the month.`)));
   if (d.cheer > 1) out.push(el('p.uxb-cap-cheer', t(`都の声援 ×${d.cheer}（やり直すたびに、声援と援軍が増え、王者の手は弱まる）`, `Capital cheer ×${d.cheer} (each retry adds cheer and reinforcements, and tires the champion)`)));
-  if (last && !last.win) out.push(el('p.uxb-dim', t('足りないぶんは、都の売上を伸ばそう（地図の「次の一手」）。', 'For the rest, grow your capital sales — see “Next move” on the map.')));
+  // 束 Q（W5F・所見 W5Q2-07）：声援の決まりを先に 1 行で（負けても先がある）
+  else out.push(el('p.uxb-cap-cheer', t(`2 敗でやり直すと声援 +${Math.round(d.cheerStep * 100)}%`, `2 losses: retry with +${Math.round(d.cheerStep * 100)}% cheer`)));
+  if (last && !last.win) {
+    // 先月の売上の細い所と、そこのいちばんの手（売上が頭打ちだと、カードを替えても数えは同じ）。前は「地図の次の一手」と言うだけだった
+    if (d.jam) {
+      out.push(el('p.uxb-dim', t(`先月の細い所：${d.jam.stage}`, `Last month’s weak link: ${d.jam.stage}`)));
+      if (d.jam.title && d.jam.go) out.push(uxKey(d.jam.title, () => (dr?.drop(), d.jam!.go!()), { kind: 'weak', ico: 'next' }));
+    } else out.push(el('p.uxb-dim', t('足りないぶんは、都の売上を伸ばそう（地図の「次の一手」）。', 'For the rest, grow your capital sales — see “Next move” on the map.')));
+  }
   const grid = el('div.uxb-cap-hand');
   const pick = el('p.uxb-cap-pick');
   const setPick = (c: CapCard | null) => {
@@ -185,7 +193,7 @@ export function openCapitalUx(ctx: Ctx, v: CapitalView, mode: 'main' | 'report')
   if (v.cleared) host.append(el('p.uxb-cap-say', t('都を制覇した。ランドのまん中で、いちばんの名前になった。', 'The capital is yours — the first name at the heart of the land.')));
   else if (v.act === 1) host.append(...act1(v, d));
   else if (v.act === 2) host.append(...act2(v, d));
-  else if (v.duel) host.append(...act3(v), ...act2(v).slice(0, 2));
+  else if (v.duel) host.append(...act3(v, d), ...act2(v).slice(0, 2));
 }
 
 /** 都に着いたとき：短い揺れ → 「残ったもの＝全部」の札（失う物は無い） */

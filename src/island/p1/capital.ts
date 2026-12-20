@@ -21,7 +21,7 @@ import { allowedDirs, build, canBuild, doorOf, roadLines, roadPath, type P1State
 import { shopHeatAt } from './mapviz';
 import type { Dir } from '../sim';
 import { headOf, quality } from './deleg';
-import { corpOf, openPolicies } from './policy';
+import { corpOf, meetingsOn, openPolicies, slotsOf } from './policy';
 import { envItems } from './ga';
 
 /** 都のセクタの id */
@@ -324,22 +324,25 @@ export function capitalHeadMet(s: P1State, before: DeptId[]) {
 }
 /**
  * 束 Q（W5F・所見 W5Q2-06）：2 幕の行の題にする「社長の手」の順（いちばん早く済む物から）。
- * 方針を替える・雇う・建てる（工事中も数える）はその場で済む。設備・職場・契約は画面で 1 押し。掘る・ブランド・満足度・黒字の月は日がかかる
+ * 雇う・建てる（工事中も数える）は画面で 1〜2 押し。設備・職場・契約も画面で 1 押し。方針は、空いた枠があるか経営会議の前だけ替えられる（あとは年初の発表会）。
+ * 掘る・ブランド・満足度・黒字の月は日がかかる
  */
-export const FAST_TASKS: DeptId[] = ['strategy', 'hr', 'sales', 'logistics', 'systems', 'general', 'legal', 'rnd', 'marketing', 'support', 'accounting'];
+export const FAST_TASKS: DeptId[] = ['hr', 'sales', 'logistics', 'systems', 'general', 'legal', 'strategy', 'rnd', 'marketing', 'support', 'accounting'];
 /**
  * 2 幕の行が指す課題：まだ済んでいない・部長を置いていない（部長がいる部門は部長が解く）・部門が開いている・建てる課題は建てられる（お金のほかの理由で止まらない）。
  * 無ければ null。open：部門が開いているか（dept.ts の deptOpen を渡す。capital.ts を dept.ts に依らせない）
  */
 export function capTaskPick(s: P1State, open: (d: DeptId) => boolean = () => true): DeptId | null {
   const c = s.capital;
-  if (!c || !inCapital(s) || c.act !== 2) return null;
+  if (!c || !inCapital(s) || c.act !== 2 || tasksDone(c) >= CAPITAL.tasks) return null;
   for (const d of FAST_TASKS) {
     if (c.tasks[d]?.done != null || headOf(s, d) || !open(d)) continue;
     if (d === 'sales' || d === 'logistics') {
       const e = canBuild(s, d === 'sales' ? 'general_store' : 'warehouse');
       if (e && e !== 'money') continue;
     }
+    // 方針：経営会議が始まったあとは、空いた枠を埋めるときだけ替えられる（選んである方針は年初の発表会まで替えられない＝行き止まりにしない）
+    if (d === 'strategy' && meetingsOn(s) && corpOf(s).length >= slotsOf(s)) continue;
     return d;
   }
   return null;
