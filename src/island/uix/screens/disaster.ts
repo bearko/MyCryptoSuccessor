@@ -416,7 +416,7 @@ export function openDisasterUx(v: DisasterView) {
               el('ul', row('coin', '#ff5964', t('資金（徴収）', 'Funds (levy)'), `-${W.money(v.levy)}`), row('warn', '#ff5964', t(`建物（${v.towns.length} つの町）`, `Buildings (${v.towns.length} towns)`), t(`${total} 軒`, `${total}`))),
             ),
           ),
-          el('p.uxw-ds-say', t(`町は、手で直すか、ヒーローに任せて復興できます。${v.to.tierName} の町「${v.to.name}」は、支度金 ${W.money(v.grant)} から始めます。`, `Towns can be rebuilt by hand or left to a hero. ${v.to.name} (${v.to.tierName}) starts with the ${W.money(v.grant)} grant.`)),
+          el('p.uxw-ds-say', t(`町は手で直すか、ヒーローに任せて復興できます。${v.to.tierName} の町「${v.to.name}」は、支度金 ${W.money(v.grant)} から始めます。`, `Towns can be rebuilt by hand or left to a hero. ${v.to.name} (${v.to.tierName}) starts with the ${W.money(v.grant)} grant.`)),
           roads,
           go,
         );

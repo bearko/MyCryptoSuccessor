@@ -727,7 +727,7 @@ My Crypto Successor の UI・部品・動きを作り直すための決まりと
 
 ## 画面：人と管理（職人・採用・人事・ヒーロー・トロフィー・図鑑・法務・外交 ほか。段 UIX3h）
 
-コードは `src/island/uix/screens/`：`staff.ts`（ヒーローの配置・人材登用）・`hr.ts`（カリスマ度・経営者・給与と労務）・`hero.ts`（人事票・育成・昇格・教えの図鑑・組み合わせ図鑑）・`trophy.ts`（トロフィー・展示館）・`legal.ts`（法務）・`misc.ts`（外交・商品開発・M&A の説明・地図の表示・研究ポイントの入り方）、共通の道具 `h-kit.ts`・アイコン `h-icons.ts`・見た目 `h-screens.css`。class の接頭辞は `uxh-`。
+コードは `src/island/uix/screens/`：`staff.ts`（ヒーローの配置・人材登用）・`hr.ts`（カリスマ度・経営者・給与と労務）・`hero.ts`（人事票・育成・昇格・教えの図鑑・組み合わせ図鑑）・`trophy.ts`（トロフィー・展示館）・`legal.ts`（法務）・`misc.ts`（外交・商品開発・M&A の説明・地図の表示・研究ポイントの内訳）、共通の道具 `h-kit.ts`・アイコン `h-icons.ts`・見た目 `h-screens.css`。class の接頭辞は `uxh-`。
 
 - **差し込み**：口は `h-slots.ts`（`uxh`。型だけ。入れ物は `uix/hooks.ts` の `uxhSlots`）、本体の関数の束は `p1/uxh.ts`（`uxsDeps.h`。法務の関数は `legal` の下にまとめ、画面では `L` で使う）、中身を入れるのは `h-boot.ts`（`s-boot.ts` の `install()` から）。本体の入口は関数の頭の 1 行だけ（`openStaff`・`openHire`・`openCharisma`・`openPayroll`・`openGrowth`・`playPromotion`・`openLessons`・`lessonPopEl`・`openTrophies`・`trophyEl`・`openMuseum`・`openLegalMA`・`openContract`・`openPatents`・`openSuits`・`openDiplo`・`openDev`・`openMA`・`openMapSet`・`rpStackEl`・`studyEl`）。
 - **地図の表示**の項目と切り替え（`p1/mapsetui.ts`）は、`openMapSet` から呼ぶときに渡す：`p1/uxh.ts` がこのファイルを読むと、地図の表示の CSS が本体の CSS の中で前へ移り、本体の CSS の名前（ハッシュ）が変わるため。

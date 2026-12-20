@@ -314,7 +314,7 @@ export function openContractUx(ctx: Ctx, hooks: LegalHooks = {}) {
       const box = el(
         'section.uxh-sec.uxh-supply.isl-lg-supply',
         { 'data-focus': 'lg-supply' },
-        sect(t('仕入れの契約（卸問屋）', 'Supply contract (wholesaler)'), 'seal', { right: uxHelp(t('仕入れの契約', 'Supply contract'), [t('期間を決めて卸問屋と契約すると、Epic の町の素材が安くなる（長いほど安い）。途中でやめると違約金を訴えられる（上限あり）。', 'Sign with the wholesaler for a term and materials in Epic towns get cheaper (longer = cheaper). Quit early and they sue for a penalty (capped).')]) }),
+        sect(t('仕入れの契約（卸問屋）', 'Supply contract (wholesaler)'), 'seal', { right: uxHelp(t('仕入れの契約', 'Supply contract'), [t('期間を決めて卸問屋と契約すると、Epic の町の素材が安くなる（長いほど安い）。途中でやめると違約金で訴えられる（上限あり）。', 'Sign with the wholesaler for a term and materials in Epic towns get cheaper (longer = cheaper). Quit early and they sue for a penalty (capped).')]) }),
       );
       if (cur && s.day < cur.end) {
         const m = uxMeter(1 - (cur.end - s.day) / (cur.months * 30), 'good');
@@ -324,7 +324,7 @@ export function openContractUx(ctx: Ctx, hooks: LegalHooks = {}) {
           m.el,
           el(
             'div.uxh-keys',
-            uxKey(keyLabel('close', pen > 0 ? t(`途中でやめる（違約金 ${H.money(pen)} を訴えられる）`, `Quit early (sued for a ${H.money(pen)} penalty)`) : t('途中でやめる（違約金なし）', 'Quit early (no penalty)')), act(c, null, () => {
+            uxKey(keyLabel('close', pen > 0 ? t(`途中でやめる（違約金 ${H.money(pen)} で訴えられる）`, `Quit early (sued for a ${H.money(pen)} penalty)`) : t('途中でやめる（違約金なし）', 'Quit early (no penalty)')), act(c, null, () => {
               const v = LL.cancelSupply(s);
               c.toast(v ? t(`違約金 ${H.money(v)} で訴えられた`, `Contract ended. The wholesaler is suing for ${H.money(v)} (Disputes)`) : t('契約をやめた（違約金なし）', 'Contract ended (no penalty)'));
             }), { kind: pen > 0 ? 'danger' : '', ico: null, cls: 'uxh-sup-quit' }),
@@ -402,7 +402,7 @@ export function openPatentsUx(ctx: Ctx, hooks: LegalHooks = {}) {
       const nh = notHere(s);
       if (nh) out.push(nh);
       // 束 R（R9a）：頭の題と説明の段落はやめ、しくみは一覧の見出しの「？」の窓へ
-      const patHelp = uxHelp(t('特許', 'Patents'), [t(`出願料 ${H.money(LL.LEGAL.patent.fee)}・審査 ${LL.examDays(s)} 日。特許の間（${Math.round(LL.patentDays(s) / 30)} か月）は Epic の町の他社が真似しない。使用料で貸すと真似を許し、他社がその商品を売った額の ${pct(LL.LEGAL.patent.royalty)} が毎月入る。`, `Filing ${H.money(LL.LEGAL.patent.fee)}, exam ${LL.examDays(s)} days. While patented (${Math.round(LL.patentDays(s) / 30)} months) Epic-town rivals don’t copy it. License it and they may copy, paying you ${pct(LL.LEGAL.patent.royalty)} of their sales each month.`)]);
+      const patHelp = uxHelp(t('特許', 'Patents'), [t(`出願料 ${H.money(LL.LEGAL.patent.fee)}・審査 ${LL.examDays(s)} 日。特許の期間（${Math.round(LL.patentDays(s) / 30)} か月）は Epic の町の他社が真似しない。使用料で貸すと真似を許し、他社がその商品を売った額の ${pct(LL.LEGAL.patent.royalty)} が毎月入る。`, `Filing ${H.money(LL.LEGAL.patent.fee)}, exam ${LL.examDays(s)} days. While patented (${Math.round(LL.patentDays(s) / 30)} months) Epic-town rivals don’t copy it. License it and they may copy, paying you ${pct(LL.LEGAL.patent.royalty)} of their sales each month.`)]);
       // 並べている・先月売れた復刻品を先に（今と同じ並び）
       const shelved = new Set(Object.values(s.shops).flatMap((sh) => sh.shelves.filter((x): x is NonNullable<typeof x> => !!x).map((x) => x.split(':')[0])));
       const lastBy = s.reports[s.reports.length - 1]?.bySeries ?? {};

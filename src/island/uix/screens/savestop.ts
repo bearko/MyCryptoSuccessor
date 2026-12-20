@@ -19,7 +19,7 @@ const TEXT: Record<SaveStopKind, () => [string, string]> = {
   ],
   other: () => [
     t('別の画面で続きが遊ばれました', 'The game was played on another screen'),
-    t('同じゲームを別のタブかアプリで開いて、そちらで続きを遊んだようです。こちらの画面は、進んだ分を消さないように保存を止めました。読み直すと、いちばん進んだところから続けられます。', 'It looks like the game was continued in another tab or app. This screen stopped saving so that progress is not lost. Reload to continue from the latest point.'),
+    t('同じゲームを別のタブかアプリで開いて、そちらで続きを遊んだようです。こちらの画面は進んだ分を消さないように保存を止めました。読み直すと、いちばん進んだところから続けられます。', 'It looks like the game was continued in another tab or app. This screen stopped saving so that progress is not lost. Reload to continue from the latest point.'),
   ],
   error: () => [
     t('問題が起きました', 'Something went wrong'),

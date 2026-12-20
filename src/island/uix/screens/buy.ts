@@ -403,11 +403,11 @@ function build(ctx: Ctx) {
               uxKey(el('span.uxb-order-l', el('b', t('1 ロット取り寄せる', 'Import 1 lot')), num(`${B.fmt(p.unit * B.LOT)} G`)), () => order(m, 1, nb.id), { kind: why === 'cap' || why === 'storage' ? 'flat' : '', cls: 'uxb-order', strong: true, attrs: { 'data-ux-quiet': '', 'data-why': why ?? '' } }),
               picked || on
                 ? uxKey(
-                    el('span.uxb-src-l', uxLamp('good', on), el('b', on ? t(`調達係は${nb.name}で買う`, `Buyer buys in ${nb.name}`) : t(`調達係を${nb.name}で買わせる`, `Have the buyer buy in ${nb.name}`))),
+                    el('span.uxb-src-l', uxLamp('good', on), el('b', on ? t(`調達係は${nb.name}で買う`, `Buyer buys in ${nb.name}`) : t(`調達係に${nb.name}で買わせる`, `Have the buyer buy in ${nb.name}`))),
                     () => {
                       B.setSource(st, m, on ? null : nb.id);
                       uxSfx('toggle', { step: on ? 0 : 1 });
-                      ctx.toast(on ? t(`${B.MATS[m].name}は、この町の卸問屋で買います`, `${B.MATS[m].name} will be bought here`) : t(`${B.MATS[m].name}は${nb.name}から取り寄せ`, `The buyer will import ${B.MATS[m].name} from ${nb.name}`));
+                      ctx.toast(on ? t(`${B.MATS[m].name}はこの町の卸問屋で買います`, `${B.MATS[m].name} will be bought here`) : t(`${B.MATS[m].name}は${nb.name}から取り寄せ`, `The buyer will import ${B.MATS[m].name} from ${nb.name}`));
                       done(ctx);
                     },
                     { cls: 'uxb-src', attrs: { 'aria-pressed': String(on), 'data-ux-quiet': '' } },

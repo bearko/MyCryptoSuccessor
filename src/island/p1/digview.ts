@@ -439,10 +439,10 @@ export function dungeonNotes(s: P1State): { sector: string; name: string; here: 
  */
 export const RARE_RELIC_NOTE = (rareOpen = false, epicOpen = false) =>
   epicOpen
-    ? t('ダンジョンの Rare・Epic の遺物は研究 Lv3 で復刻品のレシピになり、Epic の町で骨董として高く売れる（Rare の町では売れない）。倉庫に貯めておいたぶんも、Epic の町でそのまま並べられる。Legendary の復刻は、Legendary の都が開いてから。', 'Dungeon Rare and Epic relics give revival recipes at research Lv3 and sell high as antiques in Epic towns (not in Rare towns). Ones you stored can go straight onto Epic-town shelves. Legendary revivals come once the Legendary capital opens.')
+    ? t('ダンジョンの Rare・Epic の遺物は研究 Lv3 で復刻品のレシピになり、Epic の町で骨董として高く売れる（Rare の町では売れない）。倉庫に貯めておいたぶんも、Epic の町でそのまま並べられる。Legendary の復刻は Legendary の都が開いてから。', 'Dungeon Rare and Epic relics give revival recipes at research Lv3 and sell high as antiques in Epic towns (not in Rare towns). Ones you stored can go straight onto Epic-town shelves. Legendary revivals come once the Legendary capital opens.')
     : rareOpen
-      ? t('ダンジョンの Rare の遺物も研究 Lv3 で復刻品のレシピになるが、Rare の町では売れない（Epic の町で骨董として売れる）。作って倉庫に貯めておけば、Epic の町でそのまま並べられる。Epic の復刻は、Epic の町に進出してから。', 'Dungeon Rare relics also give revival recipes at research Lv3, but they do not sell in Rare towns (they sell as antiques in Epic towns). Make and store them, and they go straight onto Epic-town shelves. Epic revivals come once you expand into an Epic town.')
-      : t('Rare の復刻は、Rare の町に進出してから。ダンジョンの Rare 以上は Rare の町では売れず、Epic の町で骨董として売れる。いまは遺物の展示館で飾ると価値が大きい。', 'Rare revivals come once you expand into a Rare town. Dungeon Rare-and-up relics do not sell in Rare towns; they sell as antiques in Epic towns. For now they are worth a lot in the relic museum.');
+      ? t('ダンジョンの Rare の遺物も研究 Lv3 で復刻品のレシピになるが、Rare の町では売れない（Epic の町で骨董として売れる）。作って倉庫に貯めておけば、Epic の町でそのまま並べられる。Epic の復刻は Epic の町に進出してから。', 'Dungeon Rare relics also give revival recipes at research Lv3, but they do not sell in Rare towns (they sell as antiques in Epic towns). Make and store them, and they go straight onto Epic-town shelves. Epic revivals come once you expand into an Epic town.')
+      : t('Rare の復刻は Rare の町に進出してから。ダンジョンの Rare 以上は Rare の町では売れず、Epic の町で骨董として売れる。いまは遺物の展示館で飾ると価値が大きい。', 'Rare revivals come once you expand into a Rare town. Dungeon Rare-and-up relics do not sell in Rare towns; they sell as antiques in Epic towns. For now they are worth a lot in the relic museum.');
 
 /** 研究ノートの 1 行（エクステ） */
 export interface NoteEntry {

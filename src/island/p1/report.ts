@@ -13,14 +13,14 @@ import { costParts, monthFall, salesParts } from './dash';
 export const STAGE_NAME: Record<Stage, string> = { buy: t('① 調達', '① Buy'), craft: t('② 製造', '② Craft'), haul: t('③ 物流', '③ Haul'), sell: t('④ 販売', '④ Sell') };
 /** 段ごとの直し方（ボトルネックのとき） */
 export const STAGE_HINT: Record<Stage, string> = {
-  buy: t('素材が足りていません。調達係を置くか、スキル「調達枠の拡大」「まとめ買い」で仕入れを増強しましょう。', 'Materials are short. Assign a buyer or widen buying with the Bigger quota / Bulk buying skills.'),
+  buy: t('素材が足りていません。調達係を置くか、スキル「調達枠の拡大」「まとめ買い」で仕入れを増やしましょう。', 'Materials are short. Assign a buyer or widen buying with the Bigger quota / Bulk buying skills.'),
   craft: t('作る数が足りていません。作業台を増やす（工房の設備投資）・段取りの改善（スキル）か、製造の得意なヒーローを置きましょう。', 'Crafting is the limit. Add a bench (workshop investment), Better jigs (skill), or put a better crafter on the bench.'),
   haul: t('運ぶ数が足りていません。荷車を増やす・小型トラック（工房の設備投資）、遠いお店には物流拠点を。', 'Hauling is the limit. More carts or a Small truck (workshop investment); a hub for far shops.'),
   sell: t('売れる数が頭打ち。棚やお店の数ではなく、別の商品・届く場所・集客力・認知で伸びます（サプライチェーンの販売の内訳へ）。', 'Sales are capped. They grow with another item, reaching new homes, stronger shops or awareness — not more shelves or shops (see the SCM sales breakdown).'),
 };
 /** スマホ用の短い版（2 行以内） */
 export const STAGE_HINT_SHORT: Record<Stage, string> = {
-  buy: t('素材が足りない。調達係やスキルで仕入れを増強。', 'Short of materials. Add a buyer or buying skills.'),
+  buy: t('素材が足りない。調達係やスキルで仕入れを増やす。', 'Short of materials. Add a buyer or buying skills.'),
   craft: t('作る数が足りない。作業台（設備投資）・スキル・職人を。', 'Crafting is short. Benches (investment), skills or a crafter.'),
   haul: t('運ぶ数が足りない。荷車（設備投資）・物流拠点を。', 'Hauling is short. Carts (investment) or a hub.'),
   sell: t('売れる数が頭打ち。別の商品・届く場所・集客力・認知で（販売の内訳へ）。', 'Sales capped: new item, reach, pull or awareness (breakdown).'),

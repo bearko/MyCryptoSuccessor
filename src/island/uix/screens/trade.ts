@@ -47,7 +47,7 @@ export function openTradeUx(ctx: Ctx, hooks: { areaView: () => void; panels: () 
         el('span.uxb-tr-k', t('自社のシェア', 'Your share')),
         num(pct(mine?.share ?? 0), 'uxb-tr-v'),
         d != null ? el(`span.uxb-gain${d >= 0 ? '' : '.is-wait'}`, bIcon(d >= 0 ? 'up' : 'down', { color: d >= 0 ? '#36e08b' : '#ffb81f', scale: 1 }), `${d >= 0 ? '+' : '−'}${Math.abs(Math.round(d * 10) / 10)}`) : null,
-        uxHelp(t('商圏の取り合い', 'Trade areas'), [t('町のお客さんを、店の近さと強さで取り合う。', 'Stores compete for the town’s customers by distance and pull.'), noEmoji(B.quitRule())]),
+        uxHelp(t('商圏の取り合い', 'Trade areas'), [t('町のお客さんを、店の近さと集客力で取り合う。', 'Stores compete for the town’s customers by distance and pull.'), noEmoji(B.quitRule())]),
       ),
     );
     // 地図で見るキー（会社ごとの取り分は、行を押して開く窓へ）
@@ -135,7 +135,7 @@ export function openTradeUx(ctx: Ctx, hooks: { areaView: () => void; panels: () 
             const w = info(r, {
               ico: 'flag',
               title: label,
-              lines: [sv ? t(`この店 ${pct(c.own)}・自社 +${pct(c.gain)}`, `This store ${pct(c.own)} · you +${pct(c.gain)}`) : t('シェアの予測は、立地調査（パネル）で見える。', 'Share forecast needs Site survey (panel).')],
+              lines: [sv ? t(`この店 ${pct(c.own)}・自社 +${pct(c.gain)}`, `This store ${pct(c.own)} · you +${pct(c.gain)}`) : t('シェアの予測は立地調査（パネル）で見える。', 'Share forecast needs Site survey (panel).')],
               facts: [[t('費用', 'Cost'), `${B.fmt(cost)} G`], [t('開店まで', 'Opens in'), t(`${B.RARE_AREA.vacant.days} 日`, `${B.RARE_AREA.vacant.days} d`)]],
               main: err && err !== 'money' ? undefined : { label: t('ここに入る', 'Move in'), kind: err ? undefined : 'main', onPick: (i) => moveIn(uid, i) },
             });
@@ -144,7 +144,7 @@ export function openTradeUx(ctx: Ctx, hooks: { areaView: () => void; panels: () 
             info(r, {
               ico: 'flag',
               title: label,
-              lines: [sv ? t(`この店 ${pct(c.own)}・自社 +${pct(c.gain)}`, `This store ${pct(c.own)} · you +${pct(c.gain)}`) : t('シェアの予測は、立地調査（パネル）で見える。', 'Share forecast needs Site survey (panel).')],
+              lines: [sv ? t(`この店 ${pct(c.own)}・自社 +${pct(c.gain)}`, `This store ${pct(c.own)} · you +${pct(c.gain)}`) : t('シェアの予測は立地調査（パネル）で見える。', 'Share forecast needs Site survey (panel).')],
               main: { label: t('ここに建てる', 'Build here'), ico: 'hammer', onPick: (i) => (i.drop(), ctx.build?.('general_store', [c.i, c.j])) },
             });
         },

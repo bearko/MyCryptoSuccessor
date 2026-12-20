@@ -61,7 +61,7 @@ export function openPolicyPickUx(ctx: Ctx, o: { mine?: boolean; then?: () => voi
   };
   const dr = uxpDrawer({
     root: ctx.root,
-    title: o.mine ? t('社長の価値観を聞かせて', 'Your values, please') : t('全社方針', 'Company policy'),
+    title: o.mine ? t('あなたの価値観を聞かせて', 'Your values, please') : t('全社方針', 'Company policy'),
     ico: 'flag',
     cls: 'isl-pol uxd-pol-dr',
     note: t('提案の推奨と並びが、この方針で変わる。', 'This shapes which proposals are recommended and how they’re ordered.'),

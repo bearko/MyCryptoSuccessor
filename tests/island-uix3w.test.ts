@@ -458,7 +458,7 @@ describe('災害と徴収の演出・「道が開いた」のお知らせ', () =
     expect(log).toEqual(['storm', 'sign', 'grant']);
   });
   it('まとめ：手放したもの・残ったものを数字の札で（責めない言い方）。主役は「〇〇へ」の主のキー 1 つ。名前の入力は「サインする」', () => {
-    for (const k of ['手放したもの', '残ったもの', '資金（徴収）', '研究ポイント', 'ヒーロー', '研究で開けたパネル', '運んだ骨董', '町は、手で直すか、ヒーローに任せて復興できます。']) expect(DS_SRC, k).toContain(k);
+    for (const k of ['手放したもの', '残ったもの', '資金（徴収）', '研究ポイント', 'ヒーロー', '研究で開けたパネル', '運んだ骨董', '町は手で直すか、ヒーローに任せて復興できます。']) expect(DS_SRC, k).toContain(k);
     expect(DS_SRC.match(/kind: 'main'/g)?.length).toBe(2);
     // 束 Q（W4S）：残ったものを先に（失うものから始めない）。通知の紙の「そのまま残ります」は、まとめの「残ったもの」に任せた
     expect(DS_SRC.indexOf("'section.uxw-ds-col.is-keep'")).toBeLessThan(DS_SRC.indexOf("'section.uxw-ds-col.is-lose'"));
