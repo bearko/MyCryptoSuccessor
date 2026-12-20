@@ -13,7 +13,7 @@ describe('W5Q4-02：町を制覇したあとの「◯◯に進出する」', () 
   it('行き先はその町を選んだランドマップ。題は町の名前だけ、依頼状の数は札の 1 行', () => {
     const s = load('save-c3-clear.json');
     expect(s.cleared).toBe(true);
-    const v = nextStep(s, () => []);
+    const v = nextStep(s, () => [])!;
     expect(v.title).toBe('キッチョムシティに進出する');
     expect(v.go).toEqual({ k: 'land', id: 'c4' });
     expect(v.items.some((x) => /^都の調査依頼状 \d+ \/ \d+$/.test(x.label))).toBe(true);
@@ -32,5 +32,22 @@ describe('W5Q4-02：町を制覇したあとの「◯◯に進出する」', () 
     expect(m).toBeTruthy();
     expect(m![1]).not.toMatch(/white-space:\s*nowrap/);
     expect(m![1]).not.toMatch(/max-width:\s*none/);
+  });
+});
+
+describe('W5Q4-01：工事中のお店の店員は、開いた日に付く', () => {
+  it('工事中で店員のいないお店があれば、人材登用は「◯◯が開いた日に店員に付きます」で、その人数を「置く」から引く', async () => {
+    const { clerkWait } = await import('../src/island/p1/clerkwait');
+    const s = load('save-c1-m4.json');
+    expect(clerkWait(s)).toBeNull();
+    const shop = s.buildings.find((b) => b.owner === 'me' && b.id === 'general_store')!;
+    s.buildings.push({ ...shop, uid: 999, i: shop.i + 3, left: 5 });
+    expect(clerkWait(s)).toBeNull(); // 待機中の人がいない
+    s.staff.push({ ...s.staff[s.staff.length - 1], hero: 1005, task: null, target: null, resting: false });
+    expect(clerkWait(s)).toEqual({ name: 'よろず屋 2', n: 1 });
+    // 手引きの 1 か月目は付かない（手引きが「置く」を教える）
+    expect(clerkWait({ ...s, tut: 3 })).toBeNull();
+    const src = readFileSync(new URL('../src/island/uix/screens/staff.ts', import.meta.url), 'utf8');
+    expect(src).toContain('const left = free - (wait?.n ?? 0);');
   });
 });
