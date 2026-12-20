@@ -242,13 +242,7 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
   },
   inbox: { notes: NOTE, lists: [{ item: '.uxb-list > .uxb-inq, .uxb-list > .uxp-card', keep: 3 }] },
   sat: { notes: NOTE },
-  notes: {
-    notes: NOTE,
-    lists: [
-      { item: '.isl-note-grid > .isl-note-card', keep: 2, row: false },
-    ],
-  },
-  dev: { notes: NOTE, lists: [{ item: '.uxp-card', keep: 4 }] },
+  // notes：束 R・R6b で決まりを外した（研究ノートは一覧の窓 → 説明の窓。手を打つ物の無い図鑑なので、答えの 1 行は出さない）
   // museum：束 R・R1 で決まりを外した（説明は「くわしく」と「？」の説明の窓へ。空いた枠は札そのもので分かる）
   // trophy：束 R・R1 で決まりを外した（手を打つ物が無い画面。記章は絵と名前の札で全部見せ、説明は「？」と説明の窓へ）
   settings: {},

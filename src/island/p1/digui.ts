@@ -26,7 +26,7 @@ import { polSync, tabletKnow } from './policy';
 import { FX_PAL, FX_RARITY, playFx } from '../fx/layer';
 import { open, refreshSheet, sheetOpen, type Ctx } from './screens';
 import { btn, extImage, h, heroIcon, matIcon, money, rich } from './ui';
-import { uxw, type UxwAct } from '../uix/screens/w-slots';
+import { uxw, type NoteItemView, type NotesView, type UxwAct } from '../uix/screens/w-slots';
 import { uxc } from '../uix/screens/c-slots';
 import { storyEmit, storyHooks, storySeen } from './story';
 
@@ -1173,6 +1173,8 @@ export function openNotes(ctx: Ctx, o: { fromDig?: DigHooks; sector?: string } =
       const tabs = noteTabs(s);
       if (!tabs.some((x) => x.id === noteTab)) noteTab = tabs[0]?.id ?? null;
       const tot = noteTotals(s);
+      // 束 R（R6b）：新しい画面（一覧の窓 → 説明の窓）。uix/screens/notes.ts
+      if (uxw.notes) return uxw.notes(body, notesView(ctx, s, tabs, tot, o));
       // 段 UI8c：見つけた割合はメーター（数と % と、そろえば ✔）
       const sum = h('div', 'isl-note-sum isl-note-meters');
       sum.append(
@@ -1275,6 +1277,60 @@ export function openNotes(ctx: Ctx, o: { fromDig?: DigHooks; sector?: string } =
   );
 }
 
+/** 束 R（R6b）：研究ノートの新しい画面に渡す中身（数える・押した先は今の画面と同じ） */
+function notesView(ctx: Ctx, s: ReturnType<Ctx['s']>, tabs: ReturnType<typeof noteTabs>, tot: ReturnType<typeof noteTotals>, o: { fromDig?: DigHooks }): NotesView {
+  const rareOpen = rareRelicsOpen(s);
+  const epicOpen = epicRelicsOpen(s);
+  const item = (e: ReturnType<typeof noteEntries>[number]): NoteItemView => ({
+    name: e.name,
+    known: e.n > 0,
+    topic: e.topic,
+    lv: e.lv,
+    n: e.n,
+    left: e.left,
+    capped: !!e.capped,
+    max: e.lv >= 5,
+    relic: e.n ? relicLine(e, rareOpen, epicOpen) : null,
+    series: e.n ? seriesTag(e.id, s.tier === 'E' ? 'E' : undefined) : null,
+    ico: (size) => extIcon(e.id, size),
+  });
+  const here = tabs.find((x) => x.id === noteTab);
+  const list = noteTab && noteTab !== DUNGEON_TAB ? noteEntries(s, noteTab) : [];
+  const qs = storySeen(s, 'c2-3')
+    ? [
+        { text: t('世界は、なぜ 9 つに分かれたのか', 'Why did the world split in nine?'), done: storySeen(s, 'c3-4') },
+        { text: t('なぜ、4 つしか見えないのか', 'Why can we see only four?'), done: storySeen(s, 'c4-5') },
+      ]
+    : [];
+  return {
+    ...tot,
+    questions: qs,
+    ayumi: storyHooks.ayumi && s.story?.seen.length ? () => storyHooks.ayumi?.() : null,
+    rpStack: () => rpStackEl(s),
+    study: () => studyEl(s, { done: () => (refreshSheet(), undefined), toast: ctx.toast, sfx: (k) => ctx.sfx?.(k) }),
+    tabs: tabs.map((x) => ({ id: x.id, name: x.name, here: x.here, visited: x.visited, on: x.id === noteTab, pick: () => ((noteTab = x.id), ctx.sfx?.('tap'), refreshSheet()) })),
+    dungeon:
+      noteTab === DUNGEON_TAB
+        ? {
+            note: RARE_RELIC_NOTE(rareOpen, epicOpen),
+            groups: dungeonNotes(s).map((d) => ({
+              title: d.best != null ? t(`${d.name}のダンジョン（最深 ${d.best} 層）`, `${d.name} dungeon (deepest ${d.best})`) : t(`${d.name}のダンジョン`, `${d.name} dungeon`),
+              ranks: d.ranks.map((r) => ({ label: RARITY_JA[TIER_RARITY[r.tier]], tier: r.tier, items: r.items.map(item) })),
+            })),
+          }
+        : null,
+    topics: list.filter((x) => x.topic).map(item),
+    finds: list.filter((x) => !x.topic).map(item),
+    tabletsHere: noteTab && noteTab !== DUNGEON_TAB
+      ? noteTablets(s, noteTab).map(({ tab, read }) => {
+          const kn = read ? tabletKnow(s, tab.id) : null;
+          return { title: tab.title, read, text: tab.text, know: kn?.know ?? null, knowLine: kn?.line ?? null, policy: kn ? kn.policy.name : null, policyOpen: !!kn?.open, ico: (size: number) => tabletIcon(size) };
+        })
+      : [],
+    back: here?.here && s.dig && o.fromDig && s.digRun ? () => closeNotes() : null,
+    far: tabs.some((x) => !x.visited),
+  };
+}
 /** 研究ノートを閉じる（発掘場から開いたときは、閉じると発掘場に戻る） */
 function closeNotes() {
   const x = document.querySelector<HTMLButtonElement>('.isl-sheet-head > .isl-btn:last-child');
