@@ -120,9 +120,9 @@ export interface FinCard extends Omit<HandCard, 'kind'> {
 }
 /** 見習いの流儀（教えが 3 枚に足りないときだけ手札に入る。英語も同じ重み） */
 export const CREW_WAY: Record<(typeof CREW)[number], { name: () => string; body: () => string }> = {
-  10001: { name: () => t('まず手を動かす', 'Hands first'), body: () => t('考えるより先に、手を動かすっす。答えは手が知ってるっす。', 'Move your hands before you overthink. Your hands know the answer.') },
+  10001: { name: () => t('まず手を動かす', 'Hands first'), body: () => t('考えるより先に、手を動かします。答えは手が知っています。', 'Move your hands before you overthink. Your hands know the answer.') },
   10002: { name: () => t('段取りが八分', 'Plan the order'), body: () => t('始める前に、順番を決めておく。段取りが八分と存じます。', 'Decide the order before you start. Good preparation is most of the work.') },
-  10003: { name: () => t('作り方は手が覚える', 'Hands remember'), body: () => t('流されても、作り方は手が覚えてるんだよなあ。', 'Even when it all washes away, your hands remember how to make it.') },
+  10003: { name: () => t('作り方は手が覚える', 'Hands remember'), body: () => t('流されても、作り方は手が覚えているんですよねえ。', 'Even when it all washes away, your hands remember how to make it.') },
 };
 /**
  * F3 の手札：受け継いだ教え（偉人の教え＝受け取った順 → 町の教え＝読んだ順。lessonHand）。
