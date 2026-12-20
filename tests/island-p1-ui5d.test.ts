@@ -204,9 +204,9 @@ describe('倉庫の提案のカード（UI5c の 8 割を作り直す）', () =>
     const c: Card = { ...d, id: 1, mk: 0, sector: 'c1', day: 0, pop: false } as Card;
     expect(choiceText(s, c, d.choices[0]).label).toBe('倉庫を建てよう');
     expect(choiceText(s, c, d.choices[0]).sub).toMatch(/置き場所 \+200/);
-    // 段 UI7e：セリフの結びは画面の推奨（shownRec）に合わせる（倉庫の手が推奨なら「倉庫を建てよう」、見合わなければ「このまま」）
+    // 段 UI7e：セリフの結びは画面の推奨（shownRec）に合わせる（倉庫の手が推奨なら「倉庫を建てましょう」、見合わなければ「このまま」）
     const r1 = c.choices[shownRec(s, c)].act;
-    expect(sayOf(s, c)).toMatch(r1.k === 'do' && storeAct(r1.a) ? /倉庫を建てよう/ : /このまま/);
+    expect(sayOf(s, c)).toMatch(r1.k === 'do' && storeAct(r1.a) ? /倉庫を建てましょう/ : /このまま/);
     // 倉庫があれば「倉庫を強化しよう（1/3 段目）」
     const w = buildNow(s, 'warehouse');
     fill(s, 0.9);
@@ -218,7 +218,7 @@ describe('倉庫の提案のカード（UI5c の 8 割を作り直す）', () =>
     expect(choiceText(s, c2, d2.choices[0]).label).toBe('倉庫を強化しよう（1/3 段目）');
     expect(choiceText(s, c2, d2.choices[0]).sub).toMatch(/維持費なし/);
     const r2 = c2.choices[shownRec(s, c2)].act;
-    expect(sayOf(s, c2)).toMatch(r2.k === 'do' && storeAct(r2.a) ? /倉庫を強化しよう/ : /このまま/);
+    expect(sayOf(s, c2)).toMatch(r2.k === 'do' && storeAct(r2.a) ? /倉庫を強化しましょう/ : /このまま/);
   });
 
   it('お金が足りないときは推奨をほかの手へ（倉庫の手は残す）。在庫品が無くても倉庫の手だけで出す', () => {
@@ -391,7 +391,7 @@ describe('部長からの頼み（段 I1）の額の書き分け', () => {
     for (const h of heroes.slice(0, 120)) {
       const c = { id: 1, src: 'budget', kind: 'budget:logistics', hero: h.id, q: 0.8, dept: 'logistics', mk: 0, sector: 'c1', day: 0, issue: { k: 'budget', ask: { why: 'over', pid: 9999, cost: 57692 } }, choices: [], pop: false } as unknown as Card;
       const say = sayOf(s, c);
-      expect(say).toMatch(/予算から\[\[ 57,692 G\]\]要る（直接の承認なら 60,000 G）/);
+      expect(say).toMatch(/予算から\[\[ 57,692 G\]\]要ります（直接の承認なら 60,000 G）/);
       expect(sayLength(s, c), say).toBeLessThanOrEqual(CARD.sayMax);
       if (n === 0) expect(choiceText(s, c, { act: { k: 'approve', pid: 9999 }, cost: 60000 }).sub).toMatch(/^直接の承認 60,000 G（予算の外）/);
       n++;

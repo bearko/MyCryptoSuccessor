@@ -468,7 +468,7 @@ export function takeEventLog(s: P1State): EvLog[] {
 interface EvText {
   icon: string;
   title: () => string;
-  /** 話し手のセリフ（マインちゃんは言い切り、ヒーローと町の長は口調の型が付く言い切りの形）。{k} 商品・{m} 素材・{n} 個数 */
+  /** 話し手のセリフ（full はマインちゃんの口調のまま。ほかは丁寧語の文で、ヒーロー・町の長は「社長、」か口調の型の言い出しが付き、マインちゃんの報告は「〜だよ！」に直る）。{k} 商品・{m} 素材・{n} 個数 */
   say: () => string;
   /** マインちゃんだけが話す（言い切りのセリフ）。無ければ、話し手の口調の型（ヒーロー・町の長）か、マインちゃんの「〜よ！」を付ける */
   full?: boolean;
@@ -486,13 +486,13 @@ export const EV_TEXT: Record<EvKind, EvText> = {
   festival: {
     icon: '🏮',
     title: () => t('町のお祭り', 'The town festival'),
-    say: () => t('今週は町のお祭りで、[[人出]]がぐっと増える', 'it is festival week, and [[crowds]] are coming'),
+    say: () => t('今週は町のお祭りで、[[人出]]がぐっと増えます', 'it is festival week, and [[crowds]] are coming'),
     opts: { stall: { icon: '🏮', label: () => t('屋台を出す', 'Set up a stall') }, ad: { icon: '📣', label: () => t('お祭りで宣伝する', 'Advertise at the festival') }, watch: { icon: '👀', label: () => t('いつもどおり', 'Business as usual') } },
   },
   tourists: {
     icon: '🧳',
     title: () => t('観光客の団体', 'A tour group'),
-    say: () => t('急に[[観光客の団体]]が来て、店の前があふれている', 'a [[tour group]] just showed up and the shop is packed'),
+    say: () => t('[[観光客の団体]]が来て、店の前があふれています', 'a [[tour group]] just showed up and the shop is packed'),
     opts: { call: { icon: '🙋', label: () => t('呼び込みをする', 'Call them in') }, price: { icon: '💹', label: () => t('観光客向けの値段にする', 'Tourist pricing') }, watch: { icon: '👀', label: () => t('いつもどおり', 'Business as usual') } },
   },
   trend: {
@@ -505,13 +505,13 @@ export const EV_TEXT: Record<EvKind, EvText> = {
   wholesale: {
     icon: '🏷',
     title: () => t('卸問屋の大安売り', 'Wholesaler clearance'),
-    say: () => t('卸問屋が[[素材の大安売り]]をしている。どう仕入れるか', 'the wholesaler is running a [[materials clearance]] — how do we buy'),
+    say: () => t('卸問屋が[[素材の大安売り]]をしています。どう仕入れましょう？', 'the wholesaler is running a [[materials clearance]] — how do we buy'),
     opts: { bulk: { icon: '📦', label: () => t('まとめて仕入れる', 'Buy in bulk') }, deal: { icon: '🧾', label: () => t('長い取引の約束をする', 'Sign a longer deal') }, watch: { icon: '👀', label: () => t('いつもどおり', 'Business as usual') } },
   },
   idea: {
     icon: '💡',
     title: () => t('ひらめき', 'A flash of insight'),
-    say: () => t('作業中に[[新しい手順]]をひらめいた。どう使うか', 'I had an idea for a [[new method]] at the bench — how shall we use it'),
+    say: () => t('作業中に[[新しい手順]]をひらめきました。どう使いましょう？', 'I had an idea for a [[new method]] at the bench — how shall we use it'),
     opts: { note: { icon: '📒', label: () => t('研究ノートにまとめる', 'Write it up for research') }, apply: { icon: '🔨', label: () => t('すぐ作業に活かす', 'Use it at the bench now') }, keep: { icon: '💭', label: () => t('覚えておく', 'Keep it in mind') } },
   },
   traveler: {
@@ -524,19 +524,19 @@ export const EV_TEXT: Record<EvKind, EvText> = {
   celebrity: {
     icon: '🌟',
     title: () => t('有名人の来店', 'A celebrity visit'),
-    say: () => t('お忍びで[[有名人]]が来店している', 'a [[celebrity]] has slipped into the shop'),
+    say: () => t('お忍びで[[有名人]]が来店しています', 'a [[celebrity]] has slipped into the shop'),
     opts: { photo: { icon: '📸', label: () => t('写真を飾って宣伝する', 'Frame the photo and promote it') }, quiet: { icon: '🤫', label: () => t('そっと見守る', 'Let them shop in peace') } },
   },
   bigorder: {
     icon: '📦',
     title: () => t('大口の注文', 'A big order'),
-    say: () => t('お客さんが[[{k}を {n} 個]]まとめて欲しがっている', 'a customer wants [[{n} × {k}]] in one order'),
+    say: () => t('お客様が[[{k}を {n} 個]]まとめて欲しいそうです', 'a customer wants [[{n} × {k}]] in one order'),
     opts: { all: { icon: '📦', label: () => t('全部受ける', 'Take the whole order') }, half: { icon: '✂', label: () => t('半分だけ受ける', 'Take half') }, no: { icon: '🙇', label: () => t('断る', 'Decline') } },
   },
   sponsor: {
     icon: '🎗',
     title: () => t('町の行事への協賛', 'Sponsoring a town event'),
-    say: () => t('今度の町の行事に、[[協賛]]してくれる店を探している', 'we are looking for shops to [[sponsor]] the next town event'),
+    say: () => t('今度の町の行事に、[[協賛]]してくれる店を探しています', 'we are looking for shops to [[sponsor]] the next town event'),
     opts: { sponsor: { icon: '🎗', label: () => t('協賛する', 'Sponsor it') }, name: { icon: '📛', label: () => t('名前だけ出す', 'Just lend our name') }, no: { icon: '🙇', label: () => t('今回は見送る', 'Pass this time') } },
   },
   rain: {
@@ -549,13 +549,13 @@ export const EV_TEXT: Record<EvKind, EvText> = {
   matrise: {
     icon: '📈',
     title: () => t('{m}の値上がり', '{m} prices are rising'),
-    say: () => t('[[{m}]]の値段が、3 週間ほど上がるらしい', '[[{m}]] will cost more for about three weeks'),
+    say: () => t('[[{m}]]の値段が、3 週間ほど上がるそうです', '[[{m}]] will cost more for about three weeks'),
     opts: { regular: { icon: '🤝', label: () => t('なじみの問屋に頼む', 'Ask our regular supplier') }, other: { icon: '🔁', label: () => t('別の問屋から仕入れる', 'Buy from another supplier') }, bear: { icon: '😣', label: () => t('我慢して買う', 'Pay up') } },
   },
   breakdown: {
     icon: '🔧',
     title: () => t('作業台の故障', 'A bench broke down'),
-    say: () => t('作業台の[[歯車が欠けて]]、このままでは作業が遅れる', 'a [[gear on the bench cracked]] and work will slow down'),
+    say: () => t('作業台の[[歯車]]が欠けました。このままでは作業が遅れます', 'a [[gear on the bench cracked]] and work will slow down'),
     opts: { fix: { icon: '🔧', label: () => t('すぐ修理を呼ぶ（ついでに点検）', 'Call a mechanic (with a tune-up)') }, self: { icon: '🩹', label: () => t('自分たちで直す', 'Fix it ourselves') }, limp: { icon: '😣', label: () => t('だましだまし使う', 'Limp along') } },
   },
   rumor: {
@@ -568,31 +568,31 @@ export const EV_TEXT: Record<EvKind, EvText> = {
   rivalsale: {
     icon: '🏷',
     title: () => t('よその店の大安売り', 'A rival’s big sale'),
-    say: () => t('よその店が[[大安売り]]を始めて、お客さんが流れている', 'a rival started a [[big sale]] and customers are drifting away'),
+    say: () => t('よその店が[[大安売り]]を始め、お客様が流れています', 'a rival started a [[big sale]] and customers are drifting away'),
     opts: { match: { icon: '🏷', label: () => t('こちらも少し値下げ', 'Trim our prices a little') }, pop: { icon: '⭐', label: () => t('品質を伝える POP を作る', 'Make signs about quality') }, watch: { icon: '👀', label: () => t('様子を見る', 'Wait and see') } },
   },
   scout: {
     icon: '📨',
     title: () => t('よその店からのスカウト', 'A rival is poaching'),
-    say: () => t('よその店から[[うちに来ないか]]と誘われている', 'another shop has asked me to [[come work for them]]'),
+    say: () => t('よその店から[[うちに来ないか]]と誘われています', 'another shop has asked me to [[come work for them]]'),
     opts: { talk: { icon: '☕', label: () => t('面談して引き留める', 'Talk them into staying') }, lend: { icon: '🎁', label: () => t('1 週間だけ応援に出す（謝礼）', 'Lend them for a week (for a fee)') }, ignore: { icon: '😶', label: () => t('何もしない', 'Do nothing') } },
   },
   complaint: {
     icon: '📢',
     title: () => t('近所からの苦情', 'A complaint from the neighbors'),
-    say: () => t('工房の[[音がうるさい]]と、近所から苦情が来ている', 'the neighbors say the workshop is [[too noisy]]'),
+    say: () => t('工房の[[音がうるさい]]と、近所から苦情が来ています', 'the neighbors say the workshop is [[too noisy]]'),
     opts: { apologize: { icon: '🙇', label: () => t('菓子折りを持って謝る', 'Apologize with a gift') }, hours: { icon: '🕘', label: () => t('作業の時間を短くする', 'Shorten work hours') }, ignore: { icon: '😶', label: () => t('気にしない', 'Ignore it') } },
   },
   defect: {
     icon: '🔍',
     title: () => t('{k}に小さな傷', 'Scratches on {k}'),
-    say: () => t('作った[[{k}]]に、小さな傷が見つかった', 'we found small [[scratches on {k}]]'),
+    say: () => t('作った[[{k}]]に、小さな傷が見つかりました', 'we found small [[scratches on {k}]]'),
     opts: { check: { icon: '🔍', label: () => t('全部点検して直す', 'Inspect and fix them all') }, discount: { icon: '💴', label: () => t('値引きして売る', 'Sell at a discount') }, ship: { icon: '😶', label: () => t('そのまま売る', 'Sell them as is') } },
   },
   roadwork: {
     icon: '🚧',
     title: () => t('店の前の道路工事', 'Roadwork out front'),
-    say: () => t('店の前で[[道路工事]]が始まって、お客さんが通りにくい', '[[roadwork]] out front is keeping customers away'),
+    say: () => t('店の前で[[道路工事]]が始まり、お客様が通りにくくなっています', '[[roadwork]] out front is keeping customers away'),
     opts: { sign: { icon: '🪧', label: () => t('迂回の看板とチラシ', 'Detour signs and flyers') }, sale: { icon: '🏷', label: () => t('工事中セール', 'A roadwork sale') }, watch: { icon: '👀', label: () => t('様子を見る', 'Wait and see') } },
   },
   tired: {

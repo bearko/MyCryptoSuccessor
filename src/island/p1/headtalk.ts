@@ -18,7 +18,7 @@ import { rareStaged } from './unlock';
 import { cardInbox, hireOffer, inTutorial, sayOf, type Card } from './card';
 import { moraleAvg, wantsToQuit } from './hr';
 import { say, toneOf, type Tone } from './persona';
-import { voiceOf } from './voice';
+import { CALL, voiceSay } from './voice';
 import { TALK_MAX, talkLen } from './mine';
 import type { P1State } from './model';
 
@@ -100,24 +100,23 @@ export const detailOf = (d: DeptId) => TALK_DEFS[d]?.detail ?? '';
 const GREET: Record<Tone, () => string> = {
   scholar: () => t('どのデータからご覧になりますか？', 'Which data shall we look at?'),
   warrior: () => t('何なりとお申し付けを！', 'Command me!'),
-  leader: () => t('用件を聞こう。', 'What do you need?'),
+  leader: () => t('ご用件を伺います。', 'What do you need?'),
   polite: () => t('ご用件を伺います。', 'How may I help?'),
-  cheer: () => t('なになに？ 何から話す？', 'What’s up? Where do we start?'),
+  cheer: () => t('何からお話ししましょう？', 'What’s up? Where do we start?'),
   merchant: () => t('さて、どのお話からいたしましょう？', 'So, which matter first?'),
-  easy: () => t('ふあ…今日は何の話にする？', 'Hmm… what shall we talk about?'),
-  quiet: () => t('…用件を。', '…Your business?'),
+  easy: () => t('今日は何のお話にしましょう？', 'Hmm… what shall we talk about?'),
+  quiet: () => t('…ご用件を。', '…Your business?'),
 };
-/** 社長の呼び方（史実の調査のあるヒーローはその人の呼び方） */
-const callOf = (hero: number) => voiceOf(hero)?.to ?? t('社長', 'Chief');
+/** 社長の呼び方（束 R：だれでも「社長」） */
+const callOf = (_hero: number) => CALL();
 /** 60 字に収まる最初の候補 */
 export function fit60(...xs: string[]): string {
   return xs.find((x) => talkLen(x) <= TALK_MAX) ?? xs[xs.length - 1];
 }
-/** 言い切りの文（「〜している」）を、そのヒーローの口ぶりで（声 → 社長の呼び方、無ければ口調の型） */
+/** 丁寧語の文（「〜しています」）を、そのヒーローの口ぶりで（声があれば「社長、」、無ければ口調の型の言い出し） */
 export function heroLine(hero: number, core: string): string {
-  const v = voiceOf(hero);
-  const a = v ? `${v.to}、${core}${t('。', '.')}` : say(toneOf(hero), core);
-  return fit60(a, v ? `${core}${t('。', '.')}` : say(toneOf(hero), core, { suf: false }), core);
+  const a = voiceSay(hero, core) ?? say(toneOf(hero), core);
+  return fit60(a, `${core}${t('。', '.')}`, core);
 }
 
 /** 部長がいないときのマインちゃんの一言（仕様のとおり） */
@@ -140,7 +139,7 @@ function hireLine(s: P1State, hero: number): string {
   const card = hireCard(s);
   if (card) return sayOf(s, card);
   const n = s.hirePool.length;
-  return heroLine(hero, n ? t(`候補は ${n} 人いますが、いまは急いで雇わなくても回っている`, `${n} candidates, but we can run fine without hiring now`) : t('いまは雇える候補がいない', 'there are no candidates right now'));
+  return heroLine(hero, n ? t(`候補は ${n} 人いますが、急いで雇わなくても回っています`, `${n} candidates, but we can run fine without hiring now`) : t('いまは雇える候補がいません', 'there are no candidates right now'));
 }
 /** 人事：組織のことのひと言（人数・士気・辞めたい人） */
 function orgLine(s: P1State, hero: number): string {
@@ -148,36 +147,36 @@ function orgLine(s: P1State, hero: number): string {
   const q = wantsToQuit(s).length;
   const idle = s.staff.filter((x) => x.task == null && !x.heads?.length).length;
   const core = q
-    ? t(`ヒーローは ${s.staff.length} 人、士気の平均は ${avg}。辞めたい人が ${q} 人いる`, `${s.staff.length} heroes, average morale ${avg}; ${q} want to quit`)
+    ? t(`ヒーローは ${s.staff.length} 人、士気の平均は ${avg}。辞めたい人が ${q} 人います`, `${s.staff.length} heroes, average morale ${avg}; ${q} want to quit`)
     : idle
-      ? t(`ヒーローは ${s.staff.length} 人、士気の平均は ${avg}。待機中が ${idle} 人いる`, `${s.staff.length} heroes, average morale ${avg}; ${idle} idle`)
-      : t(`ヒーローは ${s.staff.length} 人、士気の平均は ${avg}。みな持ち場で働いている`, `${s.staff.length} heroes, average morale ${avg}; all at their posts`);
+      ? t(`ヒーローは ${s.staff.length} 人、士気の平均は ${avg}。待機中が ${idle} 人います`, `${s.staff.length} heroes, average morale ${avg}; ${idle} idle`)
+      : t(`ヒーローは ${s.staff.length} 人、士気の平均は ${avg}。全員が持ち場にいます`, `${s.staff.length} heroes, average morale ${avg}; all at their posts`);
   return heroLine(hero, core);
 }
 /** 任せ方のひと言（部長が回している業務） */
 function delegLine(d: DeptId, hero: number): string {
-  return heroLine(hero, t(`${DEPT[d].name}の業務は、任されたとおり回している`, `I’m running ${DEPT[d].name} as you asked`));
+  return heroLine(hero, t(`${DEPT[d].name}の業務は、任されたとおり回しています`, `I’m running ${DEPT[d].name} as you asked`));
 }
 /** 確認したいこと 1 件のひと言（部長が話す。ほかのヒーローの話は「〇〇から相談が届いている」） */
 export function itemLine(s: P1State, d: DeptId, x: CheckItem): string {
   const H = headOf(s, d);
   if (x.k === 'card') {
     if (!H || x.c.hero == null || x.c.hero === H.hero) return sayOf(s, x.c);
-    return heroLine(H.hero, t(`${heroNm(x.c.hero)}から相談が届いている`, `${heroNm(x.c.hero)} has come to me with something`));
+    return heroLine(H.hero, t(`${heroNm(x.c.hero)}から相談が届いています`, `${heroNm(x.c.hero)} has come to me with something`));
   }
   const name = actName(s, x.p.act);
   const who = H?.hero ?? x.p.hero;
-  return fit60(heroLine(who, t(`「${name}」を進めたい。承認がほしい`, `I want to go ahead with “${name}”. I need your OK`)), heroLine(who, t('この提案を進めたい。承認がほしい', 'I want to go ahead with this. I need your OK')));
+  return fit60(heroLine(who, t(`「${name}」を進めたいので、ご承認をお願いします`, `I want to go ahead with “${name}”. I need your OK`)), heroLine(who, t('この提案を進めたいので、ご承認をお願いします', 'I want to go ahead with this. I need your OK')));
 }
 /** 確認したいことが片づいた */
 export function doneLine(s: P1State, d: DeptId): string {
   const H = headOf(s, d);
-  return H ? heroLine(H.hero, t('確認したいことは、これで全部片づいた', 'that’s everything I needed to confirm')) : t('確認したいことは、これで全部だよ。', 'That’s everything to confirm.');
+  return H ? heroLine(H.hero, t('確認したいことは、これで全部です', 'that’s everything I needed to confirm')) : t('確認したいことは、これで全部だよ。', 'That’s everything to confirm.');
 }
 /** 確認事項を「あとで」に回して、最後まで見た（残りの件数） */
 export function laterLine(s: P1State, d: DeptId, n: number): string {
   const H = headOf(s, d);
-  return H ? heroLine(H.hero, t(`残りの ${n} 件は、またあとで聞く`, `I’ll ask about the other ${n} later`)) : t(`残りの ${n} 件は、またあとでね。`, `The other ${n} can wait.`);
+  return H ? heroLine(H.hero, t(`残りの ${n} 件は、またあとで伺います`, `I’ll ask about the other ${n} later`)) : t(`残りの ${n} 件は、またあとでね。`, `The other ${n} can wait.`);
 }
 /** 話題のひと言 */
 export function topicLine(s: P1State, d: DeptId, topic: TopicId): string {

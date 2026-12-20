@@ -15,7 +15,6 @@ import { sectorDef } from './company';
 import { chiefOf } from './digmeet';
 import { crowned } from './land';
 import type { P1State } from './model';
-import { TONE_TEXT, toneOf } from './persona';
 import type { TrophyDef } from './trophy';
 import { heroIcon, heroName } from './ui';
 import { lineOf } from './voice';
@@ -82,8 +81,8 @@ export function hireLine(hero: number, salt: number): string {
   const x = lineOf(hero, 'greet', salt);
   // 英語の声（W5E）は字が多いので 56 字まで
   if (x && [...x].length <= (/[A-Za-z]/.test(x) ? 56 : 40)) return x;
-  const tone = TONE_TEXT[toneOf(hero)];
-  return tone.pre() + t('今日からよろしく！', 'glad to be on board!');
+  // 束 R：言い出し（「数字を見ますと、」など）はカードの課題の頭なので付けない。だれでも丁寧語のあいさつ
+  return t('社長、本日からよろしくお願いします！', 'Chief, glad to be on board!');
 }
 /**
  * 雇った：その月のはじめての採用なら、立ち絵（いまの 2 倍）と本人のひと言の札（3.2 秒・押せば閉じる・止めない）。

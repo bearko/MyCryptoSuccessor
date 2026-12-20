@@ -625,11 +625,11 @@ export function duoSay(x: DuoData): string {
   const others = x.heroes.slice(1).map(nm).join(t('・', ' and '));
   const place = { company: t('会社', 'company'), town: t('町', 'town'), team: t('部門', 'department'), boss: t('部門', 'department') }[d.cond];
   const core = {
-    ally: t(`[[${others}]]と同じ${place}になった。力を合わせてみたい`, `[[${others}]] and I are in the same ${place}. We want to join forces`),
-    kin: t(`[[${others}]]と同じ${place}になった。家族で手を組みたい`, `[[${others}]] and I are in the same ${place}. Family should work together`),
-    mentor: t(`[[${others}]]とまた一緒に働ける。教えを仕事に活かしたい`, `I get to work with [[${others}]] again. I want to put the lessons to use`),
-    rival: t(`[[${others}]]と同じ${place}になった。負けるわけにはいかない`, `[[${others}]] is in my ${place}. I cannot lose`),
-    tension: t(`[[${others}]]とは仕事の進め方が合わない。配置を考えてほしい`, `[[${others}]] and I work very differently. Please think about our placement`),
+    ally: t(`[[${others}]]と同じ${place}になりました。力を合わせてみたいです`, `[[${others}]] and I are in the same ${place}. We want to join forces`),
+    kin: t(`[[${others}]]と同じ${place}になりました。家族で手を組みたいです`, `[[${others}]] and I are in the same ${place}. Family should work together`),
+    mentor: t(`[[${others}]]とまた一緒に働けます。教えを仕事に活かしたいです`, `I get to work with [[${others}]] again. I want to put the lessons to use`),
+    rival: t(`[[${others}]]と同じ${place}になりました。負けるわけにはいきません`, `[[${others}]] is in my ${place}. I cannot lose`),
+    tension: t(`[[${others}]]とは仕事の進め方が合いません。配置をご検討ください`, `[[${others}]] and I work very differently. Please think about our placement`),
   }[d.kind];
   const who = x.heroes[0];
   return voiceSay(who, core) ?? heroSay(who, core);
