@@ -348,27 +348,46 @@ html.is-uxc #isl-ui .uxk-bk {
 html.is-uxc #isl-ui .uxk-bk .uxk-note {
   margin: 0;
 }
-/* 四半期のキーの列（多いときは横に送る） */
+/* 四半期を送る：前のキー・いまの四半期の名前・次のキー（束 R・R6a） */
 html.is-uxc #isl-ui .uxk-bk-chips {
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding: 2px 2px 6px;
-  scrollbar-width: thin;
+  align-items: center;
+  gap: 8px;
 }
 html.is-uxc #isl-ui .uxk-bk-q {
   flex: none;
 }
 html.is-uxc #isl-ui .uxk-bk-chip {
+  flex: 1;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
   white-space: nowrap;
+  font-weight: 700;
 }
-html.is-uxc #isl-ui .uxk-bk-q.is-on > .ux-cap {
-  background: var(--ux-paper);
-  color: var(--ux-ink);
-  transform: translate3d(0, 4px, 0);
+html.is-uxc #isl-ui .uxk-bk-chip > span:last-child:not(.ux-lamp) {
+  color: var(--ux-k5);
+  font-weight: 400;
+}
+/* 要点 1 つ（利益率）と「？」 */
+html.is-uxc #isl-ui .uxk-bk-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+html.is-uxc #isl-ui .uxk-bk-k {
+  color: var(--ux-k5);
+}
+html.is-uxc #isl-ui .uxk-bk-big {
+  font-size: var(--ux-n2);
+  color: var(--ux-good);
+}
+html.is-uxc #isl-ui .uxk-bk-big.is-bad {
+  color: var(--ux-bad);
+}
+html.is-uxc #isl-ui .uxk-bk-head > .ux-key {
+  margin-left: auto;
 }
 html.is-uxc #isl-ui .uxk-bk-sec {
   display: flex;

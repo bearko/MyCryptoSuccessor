@@ -113,7 +113,7 @@ export const SUB_DEFS = (): Record<DeptId, SubDef[]> => ({
   sales: [d('area', t('商圏の取り合い', 'Trade areas'), t('商圏', 'Areas'), t('取り分・他社の店・外交', 'Shares, rival stores, diplomacy'), ['area', 'diplo'])],
   accounting: [
     d('tax', t('税と節税', 'Tax & savings'), t('税と節税', 'Tax'), t('四半期の税・節税の見込み', 'Quarterly tax, savings plan'), ['tax']),
-    d('books', t('決算書', 'Statements'), t('決算書', 'Books'), t('P/L・B/S・コストと助言', 'P/L, B/S, costs, advice'), ['books']),
+    d('books', t('決算書', 'Statements'), t('決算書', 'Books'), t('売上・費用・利益', 'Sales, costs, profit'), ['books']),
   ],
   general: [d('env', t('疲れと職場の環境', 'Fatigue & workplace'), t('職場', 'Workplace'), t('疲れ・休ませる・設備', 'Fatigue, rest, facilities'), ['env'])],
   legal: [
@@ -126,7 +126,8 @@ export const SUB_DEFS = (): Record<DeptId, SubDef[]> => ({
     d('invest', t('設備投資', 'Investment'), t('設備', 'Upgrades'), t('建物ごとの設備', 'Per-building upgrades'), ['invest'], 'workshop'),
     // 段 UI6：トロフィー（実績）の一覧も設定の画面にまとめる（サブタブは増やさない）
     // 段 UI10：地図の表示（流れの線・困りごとの印・商圏）の切り替えも設定の画面にまとめる（地図の右下のボタンは外した）
-    d('settings', t('設定', 'Settings'), t('設定', 'Settings'), t('速さ・言語・音・地図の表示・セーブ・トロフィー', 'Speed, language, sound, map display, save, trophies'), ['settings', 'mapset', 'pace', 'save', 'trophy']),
+    // 束 R（R6a）：設定は行の一覧（地図の表示・速さ・セーブは、行を押して開く窓）。部分は 設定・トロフィー の 2 つ
+    d('settings', t('設定', 'Settings'), t('設定', 'Settings'), t('言語・音・地図・速さ・セーブ・トロフィー', 'Language, sound, map, speed, save, trophies'), ['settings', 'trophy']),
   ],
 });
 
