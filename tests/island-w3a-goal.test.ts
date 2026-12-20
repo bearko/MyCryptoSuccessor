@@ -75,7 +75,7 @@ describe('3 つの灯と次の一手', () => {
     expect(l.wait).toBe(true);
     expect(l.left).toBe(1);
     const nx = nextStep(s, () => []);
-    expect(nx?.title).toContain('あと お題 1 つ');
+    expect(nx?.title).toContain('お題 あと 1');
     expect(nx?.items.map((x) => x.st)).toEqual(['done', 'done', 'todo']);
     // 打てる手が無いときは、荒れ地へ寄る（前は企業ランキングを開いた）
     expect(nx?.go).toEqual({ k: 'meet' });
@@ -88,7 +88,7 @@ describe('3 つの灯と次の一手', () => {
     const shop = { id: 'build:general_store', src: 'jam', stage: 'sell', title: '次のお店を建てる', cost: { money: 3000, rp: 0, monthly: 0 } } as unknown as Move;
     // 月が進んでいるあいだ：「掘る」が行の題になる（押すと、その手）
     const a = nextStep(s, () => [shop, dig])!;
-    expect(a.title).toBe('西の荒れ地を掘る（あと お題 1 つ）');
+    expect(a.title).toBe('西の荒れ地を掘る・お題 あと 1');
     expect(a.go).toEqual({ k: 'move', move: dig });
     // 発表への手が無いのに、いちばん上の別の手を「荒れ地へ」の題で出さない（前は「あと お題 1 つ：荒れ地へ」を押すとお店を建てる 1 枚が開いた）
     const b = nextStep(s, () => [shop])!;
@@ -97,7 +97,7 @@ describe('3 つの灯と次の一手', () => {
     s.monthPause = true;
     const c = nextStep(s, () => [dig, shop])!;
     expect(c.title).toBe('次のお店を建てる');
-    expect(c.items.map((x) => x.label)).toContain('月が始まったら、荒れ地を掘る（今月の発掘）');
+    expect(c.items.map((x) => x.label)).toContain('月が始まったら荒れ地を掘る');
   });
   it('灯の行：1 位を守るの進み', () => {
     const s = load();

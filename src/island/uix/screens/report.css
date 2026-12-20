@@ -1146,6 +1146,7 @@ html.is-uxc .uxs-one .ux-rl {
   margin-bottom: 8px;
 }
 /* 説明の窓（下から・画面の半分まで）を開いているあいだ：選んだ行を窓の上まで送れるよう、紙の下に余白 */
+html.is-uxc .uxs-rp-deptp.is-info,
 html.is-uxc .uxs-one.is-info {
   padding-bottom: 52vh;
   padding-bottom: 52dvh;
@@ -1324,4 +1325,16 @@ html.is-uxc .uxs-one-sn {
 }
 html.is-uxc .uxs-rp-next.is-plan {
   min-width: 10em;
+}
+/* 各部の報告の窓：続きの文（復興・展示館）を 1 件ずつ */
+html.is-uxc .uxs-rp-more p {
+  margin: 0;
+  padding: 4px 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ux-k5);
+}
+/* SCM の枚：いちばんの案の名前の下に、見込みと費用を 1 行で */
+html.is-uxc .uxs-rp-hint > .ux-t-ink2 {
+  display: block;
 }

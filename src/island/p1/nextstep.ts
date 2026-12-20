@@ -100,8 +100,8 @@ export function goalItems(s: P1State): NextItem[] {
   const lp = lampsOf(s);
   if (lp) return lampItems(lp);
   const g = clearGoal(s);
-  const out: NextItem[] = [{ label: t(`エリア 1 位を ${TOP_STREAK} か月（いま ${Math.min(g.streak, TOP_STREAK)} / ${TOP_STREAK}）`, `#1 for ${TOP_STREAK} months (${Math.min(g.streak, TOP_STREAK)} / ${TOP_STREAK})`), st: g.top ? 'done' : 'todo' }];
-  if (g.all > 0) out.push({ label: g.present ? t('研究成果を発表した', 'Findings presented') : t(`発表の準備：お題 ${g.got} / ${g.all}`, `Findings: targets ${g.got} / ${g.all}`), st: g.present ? 'done' : g.got >= g.all ? 'booked' : 'todo' });
+  const out: NextItem[] = [{ label: t(`続けて 1 位 ${Math.min(g.streak, TOP_STREAK)}/${TOP_STREAK}`, `#1 streak ${Math.min(g.streak, TOP_STREAK)}/${TOP_STREAK}`), st: g.top ? 'done' : 'todo' }];
+  if (g.all > 0) out.push({ label: g.present ? t('研究成果を発表した', 'Findings presented') : t(`お題 ${g.got}/${g.all}`, `Targets ${g.got}/${g.all}`), st: g.present ? 'done' : g.got >= g.all ? 'booked' : 'todo' });
   return out;
 }
 
@@ -111,7 +111,7 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   if (learnOn(s)) {
     const part = learnPart(s);
     // 題は、いまの一歩（所見 W5Q1-07 の 4：雇ったあとも「買う人を雇う」のままで、押すと配置の画面が開いた）
-    const title = part === 'skill' ? t('買う人を雇う（まず「人材の募集」を研究）', 'Hire a buyer (first, research Recruiting)') : part === 'hire' ? t('買う人を雇う', 'Hire a buyer') : t('雇った人を ① 調達に置く', 'Assign your hire to ① Buy');
+    const title = part === 'skill' ? t('人材の募集を研究する', 'Research Recruiting') : part === 'hire' ? t('買う人を雇う', 'Hire a buyer') : t('雇った人を ① 調達に置く', 'Assign your hire to ① Buy');
     return { kind: 'learn', title, items: learnItems(s), go: { k: 'learn', part } };
   }
   if (s.money < 0) return { kind: 'rescue', title: t('資金を立て直す', 'Get funds back on track'), items: [{ label: t('資金がマイナスです', 'Funds are below zero'), st: 'todo' }], go: { k: 'rescue' } };
@@ -121,7 +121,7 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   // 地図のマインちゃんの一言だけが案内だったので、行だけに従う人は 26 か月たっても掘らなかった（研究ポイントも発表のお題も増えない）。行がそこへ連れていく
   const meet = s.flags.digMeet;
   const meetDig = !!s.dig && !s.digRun && (meet === 'tap' || meet === 'open');
-  if (meetDig && !s.monthPause) return { kind: 'goal', title: t('光っている荒れ地を掘る', 'Dig at the glowing wasteland'), items: [{ label: t('復興局の手紙：荒れ地を押して「⛏ 発掘する」（15 秒）', 'The Recovery Office letter: tap the wasteland, then “⛏ Dig” (15 s)'), st: 'todo' }], go: { k: 'meet' } };
+  if (meetDig && !s.monthPause) return { kind: 'goal', title: t('光っている荒れ地を掘る', 'Dig at the glowing wasteland'), items: [{ label: t('荒れ地を押して「⛏ 発掘する」', 'Tap the wasteland, then “⛏ Dig”'), st: 'todo' }], go: { k: 'meet' } };
   if (meet === 'skill') return { kind: 'goal', title: t('スキルツリーで研究パネルを開く', 'Open a research panel in the skill tree'), items: [{ label: t('掘って貯めた研究ポイントで、新しい力を開く', 'Spend the research points you dug up'), st: 'todo' }], go: { k: 'meet' } };
   const msAll = moves(s).filter((m) => m.id !== 'dig' || !s.digRun);
   // 計画中（月末ポーズ）は「掘る」を行に出さない：掘り始めると月が始まるので、計画の手が先（行の下に「月が始まったら掘る」と知らせる）。
@@ -162,9 +162,9 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   const lp = lampsOf(s);
   if (lp?.wait && lp.left > 0) {
     const gm = ms.find((m) => m.stage === 'goal');
-    if (gm) return { kind: 'goal', title: t(`${gm.title}（あと お題 ${lp.left} つ）`, `${gm.title} (${lp.left} targets left)`), items: lampItems(lp), go: { k: 'move', move: gm } };
+    if (gm) return { kind: 'goal', title: t(`${gm.title}・お題 あと ${lp.left}`, `${gm.title} · ${lp.left} targets left`), items: lampItems(lp), go: { k: 'move', move: gm } };
     // 打てる手が 1 つも無い：荒れ地へ寄る（吹き出しから掘る・許可を申請する）。計画の手があるときは、下のふつうの次の一手へ（行の下に「月が始まったら掘る」）
-    if (!ms.length) return { kind: 'goal', title: t(`あと お題 ${lp.left} つ：荒れ地へ`, `${lp.left} more targets: to the wasteland`), items: lampItems(lp), go: s.dig ? { k: 'meet' } : { k: 'ranking' } };
+    if (!ms.length) return { kind: 'goal', title: t(`荒れ地へ・お題 あと ${lp.left}`, `To the wasteland · ${lp.left} targets left`), items: lampItems(lp), go: s.dig ? { k: 'meet' } : { k: 'ranking' } };
   }
   // 束 Q（W3A）：余っている資金（3 か月ぶんの費用＋いちばん高い次の一手をこえた分）の行
   const spare = surplusOf(s, Math.max(0, ...ms.map((m) => m.cost.money)));
@@ -175,7 +175,7 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     // 束 Q（所見 W5Q1-04）：計画中は、月が始まったあとの「今月の発掘」を先に知らせる（掘り始めると月が始まるので、計画の手が先）
     const digSoon = !!s.monthPause && (meetDig || msAll.some((m) => m.id === 'dig') || digDue({ ...s, monthPause: false } as P1State));
     const list = [...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : []), ...items].slice(0, digSoon ? 2 : 3);
-    if (digSoon) list.push({ label: t('月が始まったら、荒れ地を掘る（今月の発掘）', 'Once the month starts: dig at a wasteland (this month’s dig)'), st: 'todo' });
+    if (digSoon) list.push({ label: t('月が始まったら荒れ地を掘る', 'Once the month starts, dig at a wasteland'), st: 'todo' });
     return { kind: 'move', title: top.title, items: list.concat(spareItem), go: { k: 'move', move: top } };
   }
   // 束 Q（所見 W5Q1-06）：打てる手が無く、最初の建物が工事中：「完成を待つ（あと N 日）」。時間が止まっていれば、押すと月が始まる
@@ -183,10 +183,10 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
   if (wait) {
     const nm = DEF[wait.id]?.name ?? wait.id;
     const days = Math.max(1, Math.ceil(wait.left));
-    return { kind: 'goal', title: t(`${nm}の完成を待つ（あと ${days} 日）`, `Waiting for the ${nm} (${days} days)`), items: s.monthPause ? [{ label: t('押すと時間が進み、工事が進みます', 'Press to let time run; construction continues'), st: 'todo' as NextState }] : [], go: s.monthPause ? { k: 'month' } : null, plain: true };
+    return { kind: 'goal', title: t(`${nm}の完成まで あと ${days} 日`, `${nm} done in ${days} days`), items: s.monthPause ? [{ label: t('時間を進める', 'Let time run'), st: 'todo' as NextState }] : [], go: s.monthPause ? { k: 'month' } : null, plain: true };
   }
   // 打てる手が無く、お金が余っている：行き先を選ぶ 1 枚へ（月末ポーズのあいだは次の月が先）
-  if (spare > 0 && !s.monthPause) return { kind: 'goal', title: t(`余っている資金 ${spare.toLocaleString('en-US')} G：行き先を選ぶ`, `Spare funds ${spare.toLocaleString('en-US')} G: choose where`), items: goalItems(s), go: { k: 'surplus' } };
+  if (spare > 0 && !s.monthPause) return { kind: 'goal', title: t(`余った資金 ${spare.toLocaleString('en-US')} G の行き先を選ぶ`, `Choose where spare ${spare.toLocaleString('en-US')} G goes`), items: goalItems(s), go: { k: 'surplus' } };
   const g = clearGoal(s);
   const items = goalItems(s);
   if (s.monthPause) return { kind: 'goal', title: t('次の月へ進む', 'Start the next month'), items, go: { k: 'month' } };

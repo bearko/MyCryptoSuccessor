@@ -576,7 +576,7 @@ export function openMonthReportUx(ctx: Ctx, r: Report, hooks: ReportHooks, then:
 }
 
 /** 見出しの行：墨の札の題と、右に種別（KPI ①・KGI…） */
-const title = (name: string, tag: string, extra?: Kid) => line(el('span.ux-rl-k', name), extra, el('span.uxs-rp-tag', tag));
+const title = (name: string, tag: string, extra?: Kid) => line(el('span.ux-rl-k', name), extra, tag ? el('span.uxs-rp-tag', tag) : null);
 
 // ---- 束 Q（W2C）：1 枚の報告（docs/ISLAND_UIX.md「画面：月次報告（1 枚）」）
 /** 数え上げの長さ：はじめの 2 か月は 1.9 秒、3 か月目から 0.8 秒（所見 R5-08。押せばすぐ） */
@@ -864,38 +864,32 @@ function flowChart(m: ReturnType<typeof D.monthSum>): HTMLElement {
 
 // ---- ① 売上（KPI ①）
 function pageSales(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | null, hooks: ReportHooks, bn: Stage): Page {
-  const d = D.ymOfMonth(r.month);
   const digits = Math.max(7, String(Math.round(Math.max(0, r.revenue))).length);
   const odo = new Odo({ digits, size: digits > 7 ? 'l' : 'xl', value: api.instant() ? r.revenue : 0, cls: 'ux-odo--paper' });
   const zero = r.revenue <= 0;
-  const rows: HTMLElement[] = [title(t(`${d.m}月の売上`, `Sales · M${d.m}`), t('KPI ①', 'KPI 1')), line(el('span.uxs-rp-total', odo.el, num('G', 'uxs-rp-g')))];
+  const rows: HTMLElement[] = [title(t('売上', 'Sales'), ''), line(el('span.uxs-rp-total', odo.el, num('G', 'uxs-rp-g')))];
   // 売上 0 の月：数え上げなし。マインちゃんの一言
   if (zero) rows.push(line(el('span.uxs-rp-say', uxTape(t('マインちゃん', 'Mine-chan')), el('span', D.ZERO_LINE()))));
   rows.push(el('div.ux-rl.uxs-rule'));
   if (prev) {
     const diff = r.revenue - prev.revenue;
-    rows.push(line(rcp(t('先月の売上', 'Last month'), D.money(prev.revenue))));
     rows.push(line(rcp([toneIcon(diff), t('先月比', 'vs last month')], D.signed(diff, D.money), tone(diff))));
   }
   rows.push(line(rcp([toneIcon(r.profit), t('利益', 'Profit')], D.signed(r.profit, D.money), tone(r.profit))));
   // 資金の変化（月初 → 月末）
   if (r.money) {
     const dm = r.money.end - r.money.start;
-    rows.push(line(rcp(t('資金の変化', 'Cash'), D.signed(dm, D.money), tone(dm)), el('span.uxs-rp-sub', num(`${D.fmt(r.money.start)} G`), inkIcon('next', 1), num(`${D.fmt(r.money.end)} G`))));
-  } else rows.push(line(rcp(t('資金の変化', 'Cash'), '—')));
+    rows.push(line(rcp(t('資金', 'Cash'), D.signed(dm, D.money), tone(dm))));
+  } else rows.push(line(rcp(t('資金', 'Cash'), '—')));
   // 束 Q（W1A）：下がった月の理由と、先月の一手（打ち手の層 p1/planmoves.ts の monthNote）
   const note = D.monthNote(s, r);
   // 先月とくらべた一言と、小さな縦の棒（先月・今月）
   if (prev) {
-    const diff = r.revenue - prev.revenue;
-    const pct = prev.revenue > 0 ? Math.round((Math.abs(diff) / prev.revenue) * 100) : null;
-    const say = Math.round(diff) === 0 ? t('先月と同じ売上でした。', 'Same sales as last month.') : diff > 0 ? (pct != null ? t(`先月より ${pct}% 増えました。`, `Up ${pct}% from last month.`) : t('先月より増えました。', 'Up from last month.')) : pct != null ? t(`先月より ${pct}% 減りました。`, `Down ${pct}% from last month.`) : t('先月より減りました。', 'Down from last month.');
-    rows.push(line(el(`span.uxs-rp-diff.${tone(diff)}`, el('b', say))));
     // 束 Q（W1A）：下がった月の理由 1 行と、そこへ行くキー（スマホでも送らずに見えるように、棒の上に置く）
     if (note.why) {
       const why = note.why;
       rows.push(line(el('span.uxs-rp-why', { 'data-note': 'why' }, inkIcon('warn', 1), el('b', why.text))));
-      rows.push(line(pkey(t('理由の所を見る', 'See where it stopped'), () => (D.closeSheet(), D.moveGo(ctx, why.go)), { ico: 'next', cls: 'uxs-rp-go uxs-rp-whygo' })));
+      rows.push(line(pkey(t('見に行く', 'Go there'), () => (D.closeSheet(), D.moveGo(ctx, why.go)), { ico: 'next', cls: 'uxs-rp-go uxs-rp-whygo' })));
     }
     const top = Math.max(1, r.revenue, prev.revenue);
     const bars = [
@@ -907,7 +901,7 @@ function pageSales(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report |
       return el('div.uxs-mini-col', man(b.v), el('div.uxs-mini-bar', fill), el('span', b.label));
     });
     rows.push(el('div.ux-rl.uxs-mini', { role: 'img', 'aria-label': t(`先月 ${D.money(prev.revenue)}・今月 ${D.money(r.revenue)}`, `Last ${D.money(prev.revenue)}, now ${D.money(r.revenue)}`) }, bars));
-  } else rows.push(line(el('span.uxs-rp-diff.is-even', el('b', t('はじめての月次報告です。', 'Your first monthly report.')))));
+  }
   // 束 Q（W1A）：先月の一手 → 結果
   if (note.last) rows.push(line(el(`span.uxs-rp-last.is-${note.last.tone}`, { 'data-note': 'last' }, el('span.uxs-chip-k', t('先月の一手', 'Last move')), el('span', note.last.text.replace(/^先月の一手|^Last month’s move /, '')))));
   // ブランド力の増減
@@ -921,8 +915,8 @@ function pageSales(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report |
       line(
         fold(el('span.uxs-fold-l', el('b', t('利益との差', 'Gap vs profit')), num(D.signed(cg.gap, D.money))), () => [
           ...cg.items.map((it) => rcp(D.FLOW_NAME[it.k](), D.signed(it.v, D.money), `is-s.${tone(it.v)}`)),
-          cg.rest ? rcp(t('ほか（法務・外交・本社の施策・計上の時期のずれ）', 'Other (legal, diplomacy, HQ moves, timing)'), D.signed(cg.rest, D.money), `is-s.${tone(cg.rest)}`) : null,
-          el('p.uxs-memo', t('利益＝売上 − その月の費用。資金にはこのほかの入出金も入る', 'Profit = sales − this month’s costs; cash also moves with the items above')),
+          cg.rest ? rcp(t('ほか', 'Other'), D.signed(cg.rest, D.money), `is-s.${tone(cg.rest)}`) : null,
+          el('p.uxs-memo', t('利益＝売上 − その月の費用', 'Profit = sales − this month’s costs')),
         ]),
       ),
     );
@@ -938,7 +932,7 @@ function pageSales(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report |
           xs.map((x) => {
             const ic = D.skuIcon(x.sku, 32);
             ic.classList.add('ux-ext');
-            return el('span.uxs-rp-imp', ic, t(`${D.skuName(x.sku)} ${x.n} 個`, `${x.n} ${D.skuName(x.sku)}`), el('span.ux-t-ink2', t(`（${D.sectorDef(x.from).name}から）`, ` (from ${D.sectorDef(x.from).name})`)));
+            return el('span.uxs-rp-imp', ic, t(`${D.skuName(x.sku)} ${x.n} 個`, `${x.n} ${D.skuName(x.sku)}`));
           }),
         ),
       ),
@@ -946,22 +940,15 @@ function pageSales(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report |
   // 段 TRADE1a：となり町から取り寄せた素材の関税（売上原価）と、いまの率
   const duty = r.costs.duty ?? 0;
   if (duty > 0) {
-    const goods = xs.reduce((a, x) => a + x.duty, 0);
-    const rates = D.tradeNeighbors(s).map((nb) => `${nb.name} ${D.dutyText(s, nb.id)}`);
-    rows.push(
-      line(
-        rcp([inkIcon('gate', 1), t('関税', 'Duty')], D.money(duty)),
-        goods > 0 || rates.length ? el('span.uxs-rp-sub.ux-t-ink2', [goods > 0 ? t(`素材 ${D.money(Math.max(0, duty - goods))}・商品 ${D.money(goods)}`, `materials ${D.money(Math.max(0, duty - goods))}, goods ${D.money(goods)}`) : '', rates.join(t('・', ', '))].filter(Boolean).join(t('／', ' / '))) : null,
-      ),
-    );
+    rows.push(line(rcp([inkIcon('gate', 1), t('関税', 'Duty')], D.money(duty))));
   }
   // 月次 PDCA（スキル）：来月の見込み
   if (r.forecast)
-    rows.push(line(el('span.uxs-rp-text', el('span.uxs-chip-k', t('月次 PDCA', 'Monthly PDCA')), t('来月の見込み：売上 ', 'Next month: sales '), num(D.money(r.forecast.sales)), t('・利益 ', ', profit '), num(D.signed(r.forecast.profit, D.money), tone(r.forecast.profit)))));
+    rows.push(line(rcp(t('来月の見込み', 'Next month'), D.money(r.forecast.sales))));
   // 内訳（折りたたみ）：商品ごとの割合・費用の内訳・売上から利益まで（どれも縦の棒）・他社の動き
-  rows.push(line(fold(el('b', t('売上の内訳（商品ごとの割合・費用・売上から利益まで）', 'Breakdown (sales mix, costs, sales to profit)')), () => breakdown(r))));
+  rows.push(line(fold(el('b', t('内訳', 'Breakdown')), () => breakdown(r))));
   // 導線：スキルツリー
-  rows.push(line(pkey(t('投資：スキルツリー', 'Invest: Skills'), () => hooks.openSkills(D.STAGE_BRANCH[bn]), { ico: 'star4', cls: 'uxs-rp-go' })));
+  rows.push(line(pkey(t('スキルツリー', 'Skills'), () => hooks.openSkills(D.STAGE_BRANCH[bn]), { ico: 'star4', cls: 'uxs-rp-go' })));
   const page = el('div.ux-rp-page.uxs-rp-page', rows);
 
   const run = () => {
@@ -1068,7 +1055,7 @@ function breakdown(r: Report): Kid[] {
       { cls: 'is-s', sel: 0, aria: t(`費用の合計 ${D.money(tot)}`, `Total costs ${D.money(tot)}`) },
     );
     c.growAll();
-    out.push(el('div.uxs-bd', el('b', t('費用の内訳', 'Costs')), el('span.ux-t-ink2', t(`合計 ${D.money(tot)}・いちばん大きいのは${cs[0].name}（${pct(cs[0].v, tot)}）`, `Total ${D.money(tot)} · largest: ${cs[0].name} (${pct(cs[0].v, tot)})`)), c.el, c.read, el('ol.uxs-bd-list', cs.map((x) => el('li', el('span', x.name), num(pct(x.v, tot)))))));
+    out.push(el('div.uxs-bd', el('b', t('費用の内訳', 'Costs')), el('span.ux-t-ink2', t(`合計 ${D.money(tot)}`, `Total ${D.money(tot)}`)), c.el, c.read, el('ol.uxs-bd-list', cs.map((x) => el('li', el('span', x.name), num(pct(x.v, tot)))))));
   }
   // 売上から利益まで：売上 → 費用（大きい順に引く）→ 利益。棒は、引く前の高さから引いたあとの高さまで
   const fall = D.monthFall(r);
@@ -1091,7 +1078,7 @@ function breakdown(r: Report): Kid[] {
     el(
       'div.uxs-bd',
       el('b', t('売上から利益まで', 'From sales to profit')),
-      el('span.ux-t-ink2', r.profit >= 0 ? t(`売上の ${Math.round((r.profit / Math.max(1, r.revenue)) * 100)}% が利益に残った`, `${Math.round((r.profit / Math.max(1, r.revenue)) * 100)}% of sales left as profit`) : t('費用が売上を上回った（赤字）', 'Costs exceeded sales (loss)')),
+      el('span.ux-t-ink2', r.profit >= 0 ? t(`利益は売上の ${Math.round((r.profit / Math.max(1, r.revenue)) * 100)}%`, `Profit: ${Math.round((r.profit / Math.max(1, r.revenue)) * 100)}% of sales`) : t('赤字', 'Loss')),
       el('div.uxs-tr.is-s', { role: 'img', 'aria-label': t(`売上 ${D.money(r.revenue)} から費用を引いて、利益 ${D.signed(r.profit, D.money)}`, `Sales ${D.money(r.revenue)} minus costs: profit ${D.signed(r.profit, D.money)}`) }, grid, el('div.uxs-tr-cols', cols.map((c) => c.el))),
       el('ol.uxs-bd-list', fall.map((x) => el('li', el('span', x.name), num(x.kind === 'start' || x.kind === 'total' ? (x.kind === 'total' ? D.signed(x.v, D.money) : D.money(x.v)) : D.signed(x.v, D.money))))),
     ),
@@ -1102,7 +1089,7 @@ function breakdown(r: Report): Kid[] {
     out.push(
       el(
         `p.uxs-memo${kind === 'out' ? '.is-good' : '.is-warn'}`,
-        kind === 'out' ? t(`${who}が「${what}」から撤退しました。`, `${who} pulled out of ${what}.`) : kind === 'copy' ? t(`${who}が「${what}」を真似しはじめました（独占が終わった）。`, `${who} started copying ${what} (the monopoly ended).`) : t(`${who}が「${what}」の販売を始めました。`, `${who} started selling ${what}.`),
+        kind === 'out' ? t(`${who}が「${what}」から撤退`, `${who} pulled out of ${what}`) : kind === 'copy' ? t(`${who}が「${what}」を真似しはじめた`, `${who} started copying ${what}`) : t(`${who}が「${what}」を売りはじめた`, `${who} started selling ${what}`),
       ),
     );
   }
@@ -1151,7 +1138,6 @@ function pageRank(api: PageApi, r: Report, prev: Report | null, hooks: ReportHoo
   const moveWord = mv === 'new' ? t('初登場', 'New entry') : mv === 'up' ? t(`${(prevRank ?? 0) - r.rank} ランクアップ！`, `Up ${(prevRank ?? 0) - r.rank}!`) : mv === 'down' ? t(`${r.rank - (prevRank ?? 0)} ランクダウン`, `Down ${r.rank - (prevRank ?? 0)}`) : t('キープ', 'Held');
   const badge = el(
     `div.uxs-rkb.is-${mv}`,
-    el('span', t('エリア順位', 'Area rank')),
     prevRank != null ? [win(prevRank), inkIcon('next', 2)] : null,
     win(r.rank, '.is-new'),
     el('span.uxs-rkb-move', mv === 'up' ? inkIcon('up', 1) : mv === 'down' ? inkIcon('down', 1) : null, moveWord),
@@ -1164,19 +1150,19 @@ function pageRank(api: PageApi, r: Report, prev: Report | null, hooks: ReportHoo
   const goalText = conquered
     ? t(`制覇！ ${D.TOP_STREAK} か月続けて 1 位${r.goal ? '＋研究成果の発表' : ''}`, `Conquered! #1 for ${D.TOP_STREAK} months${r.goal ? ' + findings' : ''}`)
     : waiting
-      ? t('1 位を守っている（制覇まで：研究成果の発表）', 'Holding #1 (to conquer: present findings)')
+      ? t('あとは研究成果の発表', 'Now present your findings')
       : r.goal
         ? noEmoji(D.clearCondText(streak, r.goal)[0])
         : streak > 0
-          ? t(`ゴール：${D.TOP_STREAK} か月続けて 1 位（いま ${streak} / ${D.TOP_STREAK}）`, `Goal: #1 for ${D.TOP_STREAK} months in a row (${streak} / ${D.TOP_STREAK})`)
-          : t(`ゴール：${D.TOP_STREAK} か月続けて 1 位`, `Goal: #1 for ${D.TOP_STREAK} months in a row`);
-  const kids: HTMLElement[] = [title(t('企業ランキング', 'Company ranking'), t('KGI（エリア）', 'KGI (area)')), el('div.ux-rl', list), el('div.ux-rl', badge)];
+          ? t(`続けて 1 位 ${streak}/${D.TOP_STREAK}`, `#1 streak ${streak}/${D.TOP_STREAK}`)
+          : t(`${D.TOP_STREAK} か月続けて 1 位で制覇`, `#1 for ${D.TOP_STREAK} months to conquer`);
+  const kids: HTMLElement[] = [title(t('順位', 'Rank'), ''), el('div.ux-rl', list), el('div.ux-rl', badge)];
   kids.push(line(el(`span.uxs-rp-goal${conquered ? '.is-done' : waiting ? '.is-wait' : ''}`, conquered || waiting ? sIcon('crown', { scale: 1 }) : inkIcon('flag', 1), el('b', goalText))));
   // 次の順位までの差・2 位との差
-  if (meK > 0) kids.push(line(rcp(t(`${meK} 位まで あと`, `To reach #${meK}`), D.money(Math.max(0, r.area[meK - 1].sales - mySales))), el('span.uxs-rp-sub', t(`次の順位は ${meK} 位の${r.area[meK - 1].name}`, `Next up: #${meK} ${r.area[meK - 1].name}`))));
-  else if (meK === 0 && r.area.length > 1) kids.push(line(rcp([inkIcon('up', 1), t('2 位との差', 'Ahead of #2')], `+${D.money(Math.max(0, mySales - r.area[1].sales))}`, 'is-good'), el('span.uxs-rp-sub', t(`2 位は${r.area[1].name}`, `#2 is ${r.area[1].name}`))));
+  if (meK > 0) kids.push(line(rcp(t(`${meK} 位まで あと`, `To reach #${meK}`), D.money(Math.max(0, r.area[meK - 1].sales - mySales)))));
+  else if (meK === 0 && r.area.length > 1) kids.push(line(rcp([inkIcon('up', 1), t('2 位との差', 'Ahead of #2')], `+${D.money(Math.max(0, mySales - r.area[1].sales))}`, 'is-good')));
   // 1 回目の 1 位：制覇までの一言
-  if (streak > 0 && !conquered) {
+  if (streak > 0 && !conquered && !waiting) {
     const g = r.goal;
     const say =
       waiting && g
@@ -1189,21 +1175,20 @@ function pageRank(api: PageApi, r: Report, prev: Report | null, hooks: ReportHoo
             : t('来月も守って、お題もそろえよう！', 'Hold on and find the targets!')
           : t('来月も守り切れたら[[制覇]]だよ！', 'Hold on next month and the sector is [[yours]]!');
     kids.push(line(el('span.uxs-rp-text', rich(say))));
-  } else if (meK === 0 && r.area.length > 1 && !conquered) kids.push(line(el('span.uxs-rp-text', t('守り切ろう！', 'Hold on!'))));
+  }
   // 他社の巻き返し（Uncommon）：1 位を取った月の締めで、2 位の会社が翌月からセール
-  if (r.comeback) kids.push(line(el('span.uxs-rp-text.is-warn', el('span.uxs-chip-k.is-bad', t('巻き返し', 'Comeback')), rich(t(`[[${r.comeback.by}]]がセールで巻き返してきた！（${r.comeback.months} か月）`, `[[${r.comeback.by}]] is fighting back with a sale! (${r.comeback.months} mo)`)))));
+  if (r.comeback) kids.push(line(el('span.uxs-rp-text.is-warn', el('span.uxs-chip-k.is-bad', t('巻き返し', 'Comeback')), rich(t(`[[${r.comeback.by}]]がセールで反撃`, `[[${r.comeback.by}]] is fighting back with a sale`)))));
   // 商圏の取り合い（Rare の町 ②）：自社の取り分（先月から）・撤退した他社の店・空き店舗に入った他社
   if (r.trade) {
     const tr = r.trade;
     const p1 = (v: number) => `${Math.round(v * 1000) / 10}%`;
-    const extra = [tr.quit.length ? t(`撤退 ${tr.quit.length} 軒`, `${tr.quit.length} closed`) : '', tr.refill.length ? t(`他社が空き店舗に ${tr.refill.length} 軒`, `${tr.refill.length} vacancies refilled`) : '', tr.gone.length ? t(`町から撤退 ${tr.gone.length} 社`, `${tr.gone.length} left town`) : '', tr.back?.length ? t(`町に戻った他社 ${tr.back.length} 社`, `${tr.back.length} came back`) : ''].filter(Boolean).join(t('・', ' · '));
     kids.push(
       line(
-        el('span.uxs-rp-act', el('span.uxs-rp-text', inkIcon('share', 1), el('b', t('商圏の取り分', 'Trade-area share')), tr.prev != null ? [num(p1(tr.prev)), inkIcon('next', 1)] : null, num(p1(tr.share)), extra ? el('span.ux-t-ink2', t(`（${extra}）`, ` (${extra})`)) : null), hooks.openTrade ? pkey(t('営業', 'Sales'), () => hooks.openTrade?.()) : null),
+        el('span.uxs-rp-act', el('span.uxs-rp-text', inkIcon('share', 1), el('b', t('商圏の取り分', 'Trade-area share')), tr.prev != null ? [num(p1(tr.prev)), inkIcon('next', 1)] : null, num(p1(tr.share))), hooks.openTrade ? pkey(t('営業', 'Sales'), () => hooks.openTrade?.()) : null),
       ),
     );
   }
-  kids.push(line(pkey(t('目標確認：企業ランキング', 'Goal: Ranking'), () => hooks.openRanking(), { ico: 'crown', cls: 'uxs-rp-go' })));
+  kids.push(line(pkey(t('ランキング', 'Ranking'), () => hooks.openRanking(), { ico: 'crown', cls: 'uxs-rp-go' })));
   const page = el(`div.ux-rp-page.uxs-rp-page${r.rank === 1 ? '.is-top' : ''}`, kids);
 
   const run = () => {
@@ -1364,7 +1349,7 @@ function pageTrend(api: PageApi, s: P1State, r: Report, upto: Report[], idx: num
   const span = vals.length - 1 - vals.findIndex((v) => v > 0);
   const times = firstV > 0 ? r.revenue / firstV : 0;
   const kids: HTMLElement[] = [
-    title(t('月次売上の推移', 'Monthly trend'), t('KPI ②', 'KPI 2'), el('span.uxs-tr-unit', t('単位：G', 'Unit: G'))),
+    title(t('推移', 'Trend'), ''),
     el('div.ux-rl.uxs-seg', { role: 'group', 'aria-label': t('見るグラフ', 'Chart') }, Object.values(viewKeys)),
     holder,
     readLine,
@@ -1372,7 +1357,6 @@ function pageTrend(api: PageApi, s: P1State, r: Report, upto: Report[], idx: num
     el('div.ux-rl.uxs-seg', { role: 'group', 'aria-label': t('期間', 'Range') }, rangeKeys.map(([, b]) => b)),
   ];
   if (times >= 2 && span >= 1 && up >= 1) kids.push(line(el('span.uxs-rp-diff.is-good', inkIcon('up', 1), el('b', t(`${span} か月で ${times >= 10 ? Math.round(times) : Math.round(times * 10) / 10} 倍`, `${times >= 10 ? Math.round(times) : Math.round(times * 10) / 10}× in ${span} months`)))));
-  if (up >= 2) kids.push(line(el('span', t(`${up + 1} か月つづけて伸びています。`, `Up ${up + 1} months in a row.`))));
   const page = el('div.ux-rp-page.uxs-rp-page', kids);
 
   const run = () => {
@@ -1460,8 +1444,7 @@ function scmPlan(ctx: Ctx, s: P1State, r: Report, hooks: ReportHooks, bn: Stage)
   // 止まりのときも、理由の文だけで終わらせず、直す手のキーを出す。押すと確かめの 1 枚（費用のかからない手は 1 押し）
   const mv = !prop && !D.propsOpen(s) && isLatest(s, r) ? D.planMoves(s).find((m) => m.id !== 'dig' || m.src === 'goal') : undefined;
   if (mv) {
-    const head = mv.stage === 'goal' ? t('制覇まで、あと 1 つ', 'One step from conquest') : t(`[[${D.STAGE_NAME[bn]}]]が課題あり`, `[[${D.STAGE_NAME[bn]}]] needs attention`);
-    hint.append(rich(t(`${head}。${mv.why}。いちばんの案は[[${mv.title}]]（${D.moveSub(s, mv)}）。`, `${head}. ${mv.why}. Best plan: [[${mv.title}]] (${D.moveSub(s, mv)}).`)));
+    hint.append(rich(t(`いちばんの案：[[${mv.title}]]`, `Best plan: [[${mv.title}]]`)), el('span.ux-t-ink2', D.moveSub(s, mv)));
     best = { label: t('自分で改善する', 'Fix it yourself'), fn: () => (D.closeSheet(), D.openMove(ctx, mv)) };
   } else if (r.stall) {
     const why = D.stallSay(r.stall.stage, r.stall.why);
@@ -1472,7 +1455,7 @@ function scmPlan(ctx: Ctx, s: P1State, r: Report, hooks: ReportHooks, bn: Stage)
     const top = sm ? undefined : bn !== 'sell' || D.myShops(s).length ? D.whatIf(s, bn).find((w) => w.ok) : undefined;
     const up = sm ? D.sellBigUp(ctx, s, sm) : top ? D.moveUp(ctx, s, top) : null;
     if (up && (top || sm)) {
-      hint.append(rich(t(`[[${D.STAGE_NAME[bn]}]]が課題あり。いちばんの改善案は[[${up.label}]]（${up.sub}）。`, `[[${D.STAGE_NAME[bn]}]] needs attention. Best fix: [[${up.label}]] (${up.sub}).`)));
+      hint.append(rich(t(`いちばんの案：[[${up.label}]]`, `Best fix: [[${up.label}]]`)), el('span.ux-t-ink2', up.sub));
       // 段 L0：Rare より前は担当者からの提案ではなく、自分で打つ改善（押すとその手・その画面へ）
       if (!prop)
         best = {
@@ -1503,19 +1486,19 @@ function pageScm(api: PageApi, ctx: Ctx, s: P1State, r: Report, hooks: ReportHoo
     if (i) flow.append(el('span.uxs-flow-arrow', inkIcon('next', 1)));
     const fill = el('i');
     fill.style.setProperty('--h', `${Math.max(6, Math.round((vals[k] / max) * 100))}%`);
-    flow.append(el(`div.uxs-flow-col${k === bn ? '.is-bn' : ''}`, inkIcon(STAGE_ICO[k], 2), el('div.uxs-flow-bar', fill), num(String(vals[k]), 'uxs-flow-n'), el('span.uxs-flow-name', D.STAGE_NAME[k]), k === bn ? el('span.uxs-chip-k.is-bad', t('課題あり', 'Issue')) : null));
+    flow.append(el(`div.uxs-flow-col${k === bn ? '.is-bn' : ''}`, inkIcon(STAGE_ICO[k], 2), el('div.uxs-flow-bar', fill), num(String(vals[k]), 'uxs-flow-n'), el('span.uxs-flow-name', stageShort(k)), k === bn ? el('span.uxs-chip-k.is-bad', t('課題あり', 'Issue')) : null));
   });
   // 課題ありの段と、いちばんの改善案（今の月次報告と同じ決まり。1 枚目の「流れ」の説明の窓と同じ物）
   const sb = scmPlan(ctx, s, r, hooks, bn);
   const hint = sb.hint;
   const best = sb.best;
   const prop = sb.prop;
-  const kids: HTMLElement[] = [title(t('サプライチェーン', 'Supply chain'), t('KPI ③（SCM）', 'KPI 3 (SCM)')), el('div.ux-rl', flow), line(hint)];
+  const kids: HTMLElement[] = [title(t('流れ', 'Flow'), ''), el('div.ux-rl', flow), line(hint)];
   if (best) {
     const b = best;
     kids.push(line(pkey(b.label, b.fn, { ico: prop ? 'doc' : 'next', kind: 'ink', cls: 'uxs-rp-go uxs-rp-best' })));
   }
-  kids.push(line(pkey(t('分析：サプライチェーンの画面', 'Analyze: supply chain'), () => hooks.openSupply(), { ico: 'truck', cls: 'uxs-rp-go' })));
+  kids.push(line(pkey(t('サプライチェーン', 'Supply chain'), () => hooks.openSupply(), { ico: 'truck', cls: 'uxs-rp-go' })));
   const page = el('div.ux-rp-page.uxs-rp-page', kids);
   const run = () => {
     if (api.instant()) {
@@ -1588,29 +1571,43 @@ function deptLines(s: P1State, r: Report, hooks: ReportHooks): DeptLine[] {
   if (r.dip) out.push({ ico: 'globe', label: t('交易', 'Trade'), text: D.dipReportText(r.dip)[0], go: hooks.openDiplo ? [t('外交', 'Diplomacy'), () => hooks.openDiplo?.()] : undefined, warn: !!(r.dip.short || r.dip.late) });
   return out;
 }
-function deptRow(x: DeptLine): HTMLElement {
-  return line(
-    el(
-      `span.uxs-rp-dept${x.warn ? '.is-warn' : ''}`,
-      el('span.uxs-rp-act', el('span.uxs-rp-dept-k', inkIcon(x.ico, 1), el('b', x.label), x.warn ? el('span.uxs-chip-k.is-bad', t('要確認', 'Check')) : null), x.go ? pkey(x.go[0], x.go[1]) : null),
-      el('span', noEmoji(x.text)),
-      // 続きの文（復興・展示館）は、全角の空きで区切られているので、1 件ずつ行を分ける
-      x.more ? x.more.split('　').map((m) => noEmoji(m)).filter(Boolean).map((m) => el('span.ux-t-ink2', m)) : null,
-    ),
-  );
-}
+/**
+ * 束 R（R2）：各部の報告は、行の一覧（絵・部の名前・注意の印）と説明の窓（その部の報告の文と、行き先のキー）。
+ * 続きの文（復興・展示館）は、全角の空きで区切られているので、1 件ずつ分けて窓の表に
+ */
 function pageDept(api: PageApi, lines: DeptLine[]): Page {
-  const page = el('div.ux-rp-page.uxs-rp-page', title(t('各部からの報告', 'From the departments'), t(`${lines.length} 件`, `${lines.length}`)), lines.map(deptRow));
+  let page: HTMLElement | null = null;
+  const rows = lines.map((x) =>
+    uxRow({
+      ico: inkIcon(x.ico, 2),
+      name: x.label,
+      lamp: x.warn ? { ico: 'warn' } : null,
+      cls: 'uxs-rp-drow',
+      onPick: (row) => {
+        page?.classList.add('is-info');
+        const more = x.more ? x.more.split('　').map((m) => noEmoji(m)).filter(Boolean) : [];
+        const info = uxInfo({
+          from: row,
+          title: x.label,
+          lines: [noEmoji(x.text)],
+          main: x.go ? { label: x.go[0], ico: 'next', onPick: (i) => (i.drop(), x.go![1]()) } : undefined,
+          onClose: () => page?.classList.remove('is-info'),
+        });
+        if (more.length) info.body.append(el('div.uxs-rp-more', more.slice(0, 5).map((m) => el('p', m))));
+      },
+    }),
+  );
+  const pg = (page = el('div.ux-rp-page.uxs-rp-page.uxs-rp-deptp', title(t('各部の報告', 'From the departments'), ''), el('div.ux-rl', uxRows(rows, { cls: 'is-paper' }))));
   const run = () => {
-    printLines(api, page, 0, 130, 0, () => api.skip(null));
+    printLines(api, pg, 0, 130, 0, () => api.skip(null));
     if (!api.instant())
       api.skip(() => {
         api.clear();
-        showAll(page);
+        showAll(pg);
         api.skip(null);
       });
   };
-  return { el: page, run };
+  return { el: pg, run };
 }
 
 // ---------------------------------------------------------------- 発掘作業のまとめ報告（同じ紙テープの 1 ページ）
