@@ -3524,6 +3524,14 @@ function nextGo(g: NextGo | null) {
   }
   if (g.k === 'surplus') return void surplusOpen();
   if (g.k === 'capTask') return capTaskOpen(g.dept);
+  if (g.k === 'challenge') {
+    // 束 Q（W3H の 5 回目）：王者に挑む（次の締めから 3 幕）
+    if (s.capital) s.capital.go = true;
+    toast(t('次の締めから、王者との 3 か月', 'The champion showdown starts at the next close'));
+    save();
+    renderAll();
+    return;
+  }
   if (g.k === 'capIdle') {
     const did = placeIdle(s);
     toast(did.length ? did.join(t(' ／ ', ' / ')) : t('いまは打てない手でした', 'That move is not possible now'));

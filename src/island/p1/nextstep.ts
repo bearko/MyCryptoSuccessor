@@ -15,9 +15,9 @@ import { clearGoal, gateToll, has, letterProgress, myShops, recipeOf, type P1Sta
 import { sectorDef, sectorState } from './company';
 import { letterLocked } from './land';
 import { digDue, idleBatchMove, planMoves, type Move } from './planmoves';
-import { CAPITAL_ID, TASK_OF, capTaskPick, capitalLine, duelLast, tasksDone } from './capital';
+import { CAPITAL_ID, TASK_OF, capDue, capReady, capTaskPick, capitalLine, duelLast, tasksDone } from './capital';
 import { deptOpen } from './dept';
-import { idleStalls } from './capgo';
+import { capPrepMove, idleStalls } from './capgo';
 import { lampItems, lampsOf } from './goallamps';
 import { surplusOf } from './surplus';
 
@@ -47,7 +47,9 @@ export type NextGo =
   /** 束 Q（W5F・所見 W5Q2-06）：都の 2 幕の「社長の手」の画面（人事の登用・建築・方針…）。main.ts の capTaskOpen */
   | { k: 'capTask'; dept: DeptId }
   /** 束 Q（W5F）：都の止まっている所へ、手空きの人をまとめて置く（p1/capgo.ts の placeIdle） */
-  | { k: 'capIdle' };
+  | { k: 'capIdle' }
+  /** 束 Q（W3H の 5 回目）：都の 3 幕へ（王者に挑む。次の締めから） */
+  | { k: 'challenge' };
 export interface NextStep {
   kind: 'learn' | 'rescue' | 'move' | 'goal';
   title: string;
@@ -182,10 +184,20 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
       const n = `${tasksDone(c)} / ${CAPITAL.tasks}`;
       return { kind: 'goal', title: t(`${T.what()}（信用 ${n}）`, `${T.what()} (trust ${n})`), items: [{ label: T.how(), st: 'todo' }, { label: cap.text, st: 'todo' }], go: { k: 'capTask', dept: pick } };
     }
-    // 2 幕の信用がそろった（次の締めから 3 幕）：3 幕は都の売上の勝負なので、売上を伸ばすいちばんの手
-    if (c?.act === 2 && tasksDone(c) >= CAPITAL.tasks && ms.length) {
-      const top = ms[0];
-      return { kind: 'move', title: top.title, items: [{ label: cap.text, st: 'done' }, ...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : [])], go: { k: 'move', move: top } };
+    // 2 幕の信用がそろった：3 幕は都の売上の勝負。束 Q（W3H の 5 回目）：都の売上が王者の 85% に届くまでは、工程を太くする手が先頭
+    //（「王者に挑む」は 2 番目。都の画面の 3 幕の入口でも押せる）。届いた・打てる手が無いなら「王者に挑む」が先頭（押すと次の締めから 3 幕）
+    if (c?.act === 2 && tasksDone(c) >= CAPITAL.tasks) {
+      // 束 Q（W3H の 5 回目の直し）：割合は 3 幕の王者（手を打って売上が上がる）に対して。待ちの上限に来たら「王者に挑む」が先頭（押さなくても次の締めで始まる）
+      const due = !c.go && capDue(c);
+      const prep = due ? null : capPrepMove(s);
+      const pct = Math.round(capReady(s) * 100);
+      const dare: NextItem = { label: c.go ? t('次の締めから王者との 3 か月', 'Champion showdown from the next close') : t(`王者に挑む（王者の売上の ${pct}%）`, `Challenge the champion (${pct}% of their sales)`), st: c.go ? 'booked' : 'todo' };
+      if (prep) return { kind: 'move', title: prep.title, items: [{ label: prep.why, st: 'todo' }, dare], go: { k: 'move', move: prep } };
+      if (!c.go) return { kind: 'goal', title: t(`王者に挑む（王者の売上の ${pct}%）`, `Challenge the champion (${pct}% of their sales)`), items: [due ? { label: t('押さなくても、次の締めで始まる', 'Starts at the next close anyway'), st: 'todo' } : { label: cap.text, st: 'done' }], go: { k: 'challenge' } };
+      if (ms.length) {
+        const top = ms[0];
+        return { kind: 'move', title: top.title, items: [dare, ...(top.why ? [{ label: top.why, st: 'todo' as NextState }] : [])], go: { k: 'move', move: top } };
+      }
     }
     const items: NextItem[] = [{ label: cap.text, st: cap.act >= 4 ? ('done' as NextState) : ('todo' as NextState) }, ...gap, ...ms.slice(0, 2).map((m) => ({ label: m.title, st: 'todo' as NextState }))].slice(0, 3);
     const title = duel && !duel.card ? t('都の総力戦：今月のカードを出す', 'Capital showdown: play this month’s card') : t(`都の総力戦：${cap.title}`, `Capital showdown: ${cap.title}`);

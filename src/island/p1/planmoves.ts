@@ -50,6 +50,7 @@ import {
   lvOf,
   market,
   freeRanked,
+  stageCaps,
   myShops,
   needFor,
   myWorkshop,
@@ -146,6 +147,8 @@ export interface Move {
   alts?: Move[];
   /** 先に出す（作りすぎて工房にたまっている商品の、売る棚を増やす手。見込みの数より先に効く） */
   pri?: boolean;
+  /** 束 Q（W3H の 5 回目）：束の手（同じ工程の手を、その場で何回か続けて打つ。capgo.ts の都の準備）。plan の代わり */
+  run?: (s: P1State) => PlanRes;
   /** 束 Q（W3A）：前の町の型で開業（置き場所 2 つと主力。runMove が template.ts の tplStart で打つ。画面は型で開業の札で選び直せる） */
   tpl?: TplPick;
 }
@@ -948,7 +951,7 @@ function useUpMove(s: P1State, why: string, bal: GoodsBal[]): Move | null {
   }
   return null;
 }
-function storeMove(s: P1State, src: Move['src'], why: string): Move | null {
+export function storeMove(s: P1State, src: Move['src'], why: string): Move | null {
   const fx = storeFix(s);
   if (!fx) return null;
   if (fx.k === 'build') {
@@ -1616,9 +1619,36 @@ export const planReset = () => {
  * 束 Q（W3H の 3 回目）：払うと手元が薄くなる（案内の並びの見方）。着いたばかりの町（その町での締めが 2 回済むまで）は売上がまだ立たないので、
  * ひと月ではなく 2 か月ぶんの費用を残す。ほかは safepay.ts の payThin（推奨の札と同じ）
  */
-const thinNow = (s: P1State, cost: number, monthly = 0) => payThin(s, cost, monthly) || (s.reports.length < 2 && cost > 0 && s.money - cost < 2 * monthFixed(s) + Math.max(0, monthly));
+export const thinNow = (s: P1State, cost: number, monthly = 0) => payThin(s, cost, monthly) || (s.reports.length < 2 && cost > 0 && s.money - cost < 2 * monthFixed(s) + Math.max(0, monthly));
 /** 開いていて人のいるお店が 1 軒も無い：宣伝は出さない（売る所が無いので効かない） */
 const noOpenShop = (s: P1State) => !myShops(s).some((b) => b.left <= 0 && s.shops[b.uid] && (s.shops[b.uid].staff != null || s.shops[b.uid].part > 0));
+/**
+ * 束 Q（W3H の 5 回目）：工程を太くするいちばんの手（都の準備）。処理量のいちばん小さい工程から（同じなら 作る力 → 調達 → 物流 → 売り場）。
+ * その場で打てて、払っても手元が薄くならない手だけ。無ければ次に細い工程
+ */
+export function widenMove(s: P1State, why: string, first?: Stage[], only?: (w: StageIf) => boolean): Move | null {
+  const caps = stageCaps(s);
+  const byCap = (['craft', 'buy', 'haul', 'sell'] as Stage[]).map((k, i) => ({ k, i })).sort((a, b) => caps[a.k].perMonth - caps[b.k].perMonth || a.i - b.i).map((x) => x.k);
+  // only：その種類の手だけ（first の段だけを見る。束 Q・W3H の 5 回目の直し：都の準備で、詰まりに合う手だけを選ぶ）
+  const order = only ? (first ?? []) : [...new Set([...(first ?? []), ...byCap])];
+  const bal = () => goodsBalance(s);
+  const ok = (m: Move | null): m is Move => !!m && runnable(m) && m.cost.money <= s.money && m.cost.rp <= (s.rp ?? 0) && !thinNow(s, m.cost.money, m.cost.monthly);
+  for (const st of order) {
+    if (st === 'sell') {
+      const m = sellMoves(s)
+        .filter((x) => x.net > 0 && x.units > unitsX(0.5))
+        .map((x) => fromSell(s, x, 'jam', why))
+        .find(ok);
+      if (m) return m;
+      continue;
+    }
+    for (const w of whatIf(s, st).filter((x) => x.ok && (!only || only(x)))) {
+      const m = fromIf(s, w, 'jam', why, bal);
+      if (ok(m)) return m;
+    }
+  }
+  return null;
+}
 /** 流れがまるごと止まっている理由（人がいない・作る物が無い・棚が空）：差を縮める手より先に直す */
 const HARD_STOP: StallWhy[] = ['none', 'noworker', 'nomake', 'noclerk', 'empty'];
 /**
@@ -1912,6 +1942,12 @@ export function costText(m: Pick<Move, 'cost'>): string {
 
 /** 実行する（その場で打てる手だけ。plan.ts の applyPlan）。did：実際に起きたことの文。打てたら記録する */
 export function runMove(s: P1State, m: Move): PlanRes {
+  if (m.run) {
+    const r = m.run(s);
+    if (r.ok) logMove(s, m);
+    planReset();
+    return r;
+  }
   if (m.tpl) {
     const r = tplRun(s, m.tpl);
     planReset();
@@ -1937,7 +1973,7 @@ export function runMove(s: P1State, m: Move): PlanRes {
   return r;
 }
 /** その手を、その場で実行できるか（plan か、調達の量を替える手） */
-export const runnable = (m: Move) => (!!m.plan || !!m.proc || !!m.tpl) && !m.block;
+export const runnable = (m: Move) => (!!m.plan || !!m.proc || !!m.tpl || !!m.run) && !m.block;
 /**
  * 作る物を替えたあと：調達の月の量を手で決めている（「売れる数に合わせる」を使っている）なら、新しい品ぞろえで決め直す
  * （素材が「先月と同じ」のまま 1 か月遅れないように。自動のままなら何もしない：自動は作業台に合わせて量が替わる）

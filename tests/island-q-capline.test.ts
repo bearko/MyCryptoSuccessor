@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAPITAL, type DeptId } from '../src/island/p1/data';
 import { moveTo } from '../src/island/p1/land';
-import { FAST_TASKS, capTaskPick, capitalDay, capitalMonth, playCard, bestCard } from '../src/island/p1/capital';
+import { CAP_HOLD, FAST_TASKS, MOVES, capDue, capRatio, moveAt, capTaskPick, capitalDay, capitalMonth, playCard, bestCard } from '../src/island/p1/capital';
 import { PREP_NUDGE, PREP_NUDGE_DAYS, placeStart, prepNudgeDue, setupSpot, setupSpotDue } from '../src/island/p1/setupspot';
 import { nextStep } from '../src/island/p1/nextstep';
 import { idleBatchMove, planMoves } from '../src/island/p1/planmoves';
@@ -198,5 +198,45 @@ describe('W5Q2-07 都の 3 幕の行', () => {
     if (idleBatchMove(s)) expect(n.go?.k === 'move' && n.go.move.id).toBe('assign:batch');
     else if (ms.some((m) => m.stage === 'sell')) expect(n.go?.k === 'move' && n.go.move.stage).toBe('sell');
     else expect(n.go?.k).toBe('move');
+  });
+});
+
+describe('束 Q（W3H の 5 回目）都の 3 幕は王者の 85% に届いてから（押せば、届く前でも）', () => {
+  it('信用がそろっても、届いていなければ 2 幕のまま。行は準備の手か「王者に挑む」。押すと次の締めから 3 幕。押さなくても 4 か月（準備の手の無い月が 2 回続けばそれより前）で始まる', () => {
+    const s = act2();
+    const c = s.capital!;
+    for (const d of FAST_TASKS) c.tasks[d] = { done: s.day, by: 'self' };
+    const low = { revenue: 1, area: [{ me: false, name: 'x', sales: 100 }] } as never;
+    capitalMonth(s, low);
+    expect(c.act).toBe(2);
+    const n = nextStep(s)!;
+    expect(n.go?.k === 'challenge' || (n.go?.k === 'move' && n.items.some((x) => /王者に挑む/.test(x.label)))).toBe(true);
+    // 届いた月は始まる（3 幕の王者＝いまの王者 ×(1 + 最初の手の強さ) に対して 85%。90% ではまだ、120% なら届く）
+    const s2 = act2();
+    for (const d of FAST_TASKS) s2.capital!.tasks[d] = { done: s2.day, by: 'self' };
+    const pow = MOVES[moveAt(s2.seed, 0, 1)].pow;
+    expect(capRatio({ revenue: 90, area: [{ me: false, name: 'x', sales: 100 }] } as never, s2.seed)).toBeCloseTo(0.9 / (1 + pow));
+    capitalMonth(s2, { revenue: 120, area: [{ me: false, name: 'x', sales: 100 }] } as never);
+    expect(s2.capital!.act).toBe(3);
+    // 押した
+    c.go = true;
+    capitalMonth(s, low);
+    expect(c.act).toBe(3);
+    // 押さずに待つ：CAP_HOLD か月（準備の手の無い月が CAP_DRY 回続けばそれより前）で行の先頭が「王者に挑む」、その次の締めで始まる
+    const s3 = act2();
+    const c3 = s3.capital!;
+    for (const d of FAST_TASKS) c3.tasks[d] = { done: s3.day, by: 'self' };
+    let k = 0;
+    while (!capDue(c3) && k < 10) {
+      capitalMonth(s3, low);
+      k++;
+    }
+    expect(k).toBeLessThanOrEqual(CAP_HOLD);
+    expect(c3.act).toBe(2);
+    const n3 = nextStep(s3)!;
+    expect(n3.go?.k).toBe('challenge');
+    expect(n3.items.some((x) => /次の締めで始まる/.test(x.label))).toBe(true);
+    capitalMonth(s3, low);
+    expect(c3.act).toBe(3);
   });
 });
