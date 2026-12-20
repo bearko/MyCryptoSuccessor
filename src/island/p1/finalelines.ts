@@ -168,12 +168,12 @@ export const HAND_LINES: Record<number, Lines> = {
     f5: () => t('次の遠征は社長が先頭です。僕は、ついていきます。', 'You lead the next expedition. I’ll follow.'),
   },
   5018: {
-    f3: () => t('基準を一つにする。その術、今は社長のものです。', 'Unify the standard. That art is yours now.'),
+    f3: () => t('基準を一つにする。その術、いまは社長のものです。', 'Unify the standard. That art is yours now.'),
     f4: () => t('承知しました。例外は認めません、私の印を押します。', 'Good. My seal. No exceptions — approved.'),
     f5: () => t('千年続く仕組みは、社長がお作りください。私は見届けます。', 'You build the system that lasts a thousand years. I’ll watch.'),
   },
   5019: {
-    f3: () => t('今こそ機です。社長は、もう機を見逃しません。', 'Now is the moment. You no longer miss your moment.'),
+    f3: () => t('いまこそ機です。社長は、もう機を見逃しません。', 'Now is the moment. You no longer miss your moment.'),
     f4: () => t('承知しました！ それがしの判、ただちに押します。', 'Understood! I seal it at once.'),
     f5: () => t('兄上……いえ、社長。次の道は、社長がお拓きください。', 'Brother… no — Chief. You open the next road.'),
   },

@@ -166,7 +166,7 @@ function deleg(c: HtCall): HTMLElement[] {
       face(v.hero, 64, { breathe: true }),
       el('span.uxt-headcard-b', el('span.uxt-name', b(v.name), dStars(v.star, null)), el('span.uxt-tags', el(`span.uxt-q.is-${v.q >= 0.85 ? 'good' : 'amber'}`, v.qText), el('span.uxt-lvt.ux-num', `Lv ${v.level}`))),
     ),
-    uxpRow(t('部門の効き目', 'Department effect'), `${fx >= 0 ? '+' : ''}${fx.toFixed(1)}%`, { tone: fx > 0 ? 'good' : '' }),
+    uxpRow(t('部門の効果', 'Department effect'), `${fx >= 0 ? '+' : ''}${fx.toFixed(1)}%`, { tone: fx > 0 ? 'good' : '' }),
     ...duties(v.duties),
   ].filter(Boolean) as HTMLElement[];
 }

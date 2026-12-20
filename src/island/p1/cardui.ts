@@ -46,11 +46,11 @@ export interface CardHooks {
 export const cardNav: { open?: (to: 'tax' | 'ads') => void; done?: () => void } = {};
 
 const ERR: Record<string, () => string> = {
-  money: () => t('資金が足りません（受け箱に残しました）', 'Not enough funds (kept in the inbox)'),
-  rp: () => t('研究ポイントが足りません（受け箱に残しました）', 'Not enough RP (kept in the inbox)'),
+  money: () => t('資金が足りません（受信箱に残しました）', 'Not enough funds (kept in the inbox)'),
+  rp: () => t('研究ポイントが足りません（受信箱に残しました）', 'Not enough RP (kept in the inbox)'),
   stock: () => t('在庫がありません', 'No stock'),
   cool: () => t('まだ打てません', 'Not available yet'),
-  gone: () => t('もう打てない手でした（受け箱から消しました）', 'That move is no longer possible (removed)'),
+  gone: () => t('もう打てない手でした（受信箱から消しました）', 'That move is no longer possible (removed)'),
 };
 
 /** 段 P2：いま選んだ選択肢（閉じるときの承認／却下の反応） */
@@ -79,7 +79,7 @@ export function cardChoose(ctx: Ctx, s: P1State, c: Card, k: number, isRec: bool
         approve: (pp) => approveCard(s, c.id, pp),
         done: (w) => {
           // 段 UI9b：「今後の判断を委任」がオンなら、承認したあと同じ種類の手は次からこの担当に任せる
-          if (w === 'ok' && delegOn() && trustOn(s, c)) ctx.toast(t(`🤝 ${heroName(c.hero!)}に、同じ種類の手を任せました（受け箱からいつでも戻せます）`, `🤝 Trusted ${heroName(c.hero!)} with this kind of move (undo any time from the inbox)`));
+          if (w === 'ok' && delegOn() && trustOn(s, c)) ctx.toast(t(`🤝 ${heroName(c.hero!)}に、同じ種類の判断を任せました（受信箱からいつでも戻せます）`, `🤝 Trusted ${heroName(c.hero!)} with this kind of move (undo any time from the inbox)`));
           // 段 P2：提案書を承認したら、承認の反応（史実の調査のあるヒーロー）
           if (w === 'ok' && PROPOSAL_SRC.includes(c.src)) sayToast(ctx.toast, c.hero, 'approved', c.id);
           if (w === 'ok' || w === 'later' || w === 'gone') quiet();
@@ -119,7 +119,7 @@ export function cardApprove(ctx: Ctx, s: P1State, c: Card, k: number, isRec: boo
     if (r.err === 'gone') close(null, label);
     return;
   }
-  if (delegOn() && trustOn(s, c)) ctx.toast(t(`🤝 ${heroName(c.hero!)}に、同じ種類の手を任せました（受け箱からいつでも戻せます）`, `🤝 Trusted ${heroName(c.hero!)} with this kind of move (undo any time from the inbox)`));
+  if (delegOn() && trustOn(s, c)) ctx.toast(t(`🤝 ${heroName(c.hero!)}に、同じ種類の判断を任せました（受信箱からいつでも戻せます）`, `🤝 Trusted ${heroName(c.hero!)} with this kind of move (undo any time from the inbox)`));
   if (PROPOSAL_SRC.includes(c.src)) sayToast(ctx.toast, c.hero, 'approved', c.id);
   picked = c.choices[k];
   close({ ok: true, did: r.did.join(t('・', ' · ')) }, label);

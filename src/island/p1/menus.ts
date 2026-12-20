@@ -84,9 +84,9 @@ export const SUB_DEFS = (): Record<DeptId, SubDef[]> => ({
   strategy: [
     d('tree', t('スキルツリー', 'Skill tree'), t('スキルツリー', 'Skill tree'), t('全社の方針・パネル', 'Company policy, panels'), ['tree'], 'tree'),
     d('build', t('建築', 'Build'), t('建築', 'Build'), t('工房・お店・倉庫', 'Workshop, shops, storage'), ['build']),
-    d('land', t('ランドマップ', 'Land map'), t('ランド', 'Land'), t('関所の先のセクタ', 'Sectors beyond the gate'), ['land'], 'land'),
+    d('land', t('ランドマップ', 'Land map'), t('ランド', 'Land'), t('関所の先のセクター', 'Sectors beyond the gate'), ['land'], 'land'),
     d('books', t('決算書', 'Statements'), t('決算書', 'Books'), t('四半期の P/L・B/S', 'Quarterly P/L, B/S'), ['books']),
-    d('props', t('受け箱', 'Inbox'), t('受け箱', 'Inbox'), t('提案・報告・問い合わせ', 'Proposals, reports, inquiries'), ['props', 'inbox']),
+    d('props', t('受信箱', 'Inbox'), t('受信箱', 'Inbox'), t('提案・報告・問い合わせ', 'Proposals, reports, inquiries'), ['props', 'inbox']),
     // 段 I1：予算と部門（Rare から。営業の部門が開くのも Rare なので、営業が開いていなければ出さない：subDefs）
     d('budget', t('予算と部門', 'Budgets'), t('予算', 'Budget'), t('部門の予算・従業員・施策', 'Dept budgets, staff, moves'), ['budget'], 'budget'),
   ],
@@ -103,14 +103,14 @@ export const SUB_DEFS = (): Record<DeptId, SubDef[]> => ({
     d('museum', t('遺物の展示館', 'Relic museum'), t('展示館', 'Museum'), t('展示と来館', 'Exhibits, visitors'), ['museum'], 'museum'),
   ],
   marketing: [
-    d('ads', t('宣伝広報', 'Advertising'), t('宣伝', 'Ads'), t('売り場を強くする・見込み', 'Boost shops, expected gain'), ['ads'], 'workshop'),
+    d('ads', t('宣伝広報', 'Advertising'), t('宣伝', 'Ads'), t('集客力を上げる・見込み', 'Boost shops, expected gain'), ['ads'], 'workshop'),
     d('missions', t('依頼', 'Requests'), t('依頼', 'Requests'), t('受ける・報酬', 'Accept, rewards'), ['missions']),
     d('data', t('市場調査', 'Market research'), t('市場調査', 'Market'), t('売れ筋・ニーズ・先読み', 'Demand, sellers, outlook'), ['data', 'outlook']),
     d('ranking', t('企業ランキング', 'Ranking'), t('企業ランキング', 'Ranking'), t('順位・広報・企業の格', 'Rank, PR, standing'), ['ranking', 'pr']),
   ],
   support: [d('inbox', t('問い合わせ', 'Inquiries'), t('問い合わせ', 'Inquiries'), t('返事・顧客満足度', 'Replies, satisfaction'), ['inbox', 'sat'])],
   // 段 UI4：外交（Epic）は商圏の取り合いの画面にまとめる（サブタブは増やさない）
-  sales: [d('area', t('商圏の取り合い', 'Trade areas'), t('商圏', 'Areas'), t('取り分・他社の店・外交', 'Shares, rival stores, diplomacy'), ['area', 'diplo'])],
+  sales: [d('area', t('商圏の取り合い', 'Trade areas'), t('商圏', 'Areas'), t('シェア・他社の店・外交', 'Shares, rival stores, diplomacy'), ['area', 'diplo'])],
   accounting: [
     d('tax', t('税と節税', 'Tax & savings'), t('税と節税', 'Tax'), t('四半期の税・節税の見込み', 'Quarterly tax, savings plan'), ['tax']),
     d('books', t('決算書', 'Statements'), t('決算書', 'Books'), t('売上・費用・利益', 'Sales, costs, profit'), ['books']),

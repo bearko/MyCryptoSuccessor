@@ -419,7 +419,7 @@ export const fieldSkip = (_s: P1State, _spotId: number) => undefined;
 /** 印の名前（Rare からは「社長の現場視察」） */
 export const spotName = (s: P1State, k: FieldKind) => (isVisit(s) ? t(`現場視察：${FIELD_LOOK[k].name()}`, `Site visit: ${FIELD_LOOK[k].name()}`) : FIELD_LOOK[k].name());
 /** 手引きの月の 1 行 */
-export const teachLine = () => t('✋ 建物の上の「現場の印」を押すと、2〜3 秒の手伝いでお店が少し良くなるよ。やらなくても損はしないよ。', '✋ Tap a site mark above a building for a 2–3 second hands-on boost. Skipping it costs nothing.');
+export const teachLine = () => t('✋ 建物の上の「現場の印」を押すと、2〜3 秒の手伝いでお店が少しよくなるよ。やらなくても損はしないよ。', '✋ Tap a site mark above a building for a 2–3 second hands-on boost. Skipping it costs nothing.');
 /** 結果の 1 行（窓の最後） */
 export function resultLine(r: FieldResult): string {
   const fx = r.fx ? t(`・${fxWord(r.fx.k)} +${Math.round(Math.abs(r.fx.k === 'haul' ? 1 / r.fx.mul - 1 : r.fx.mul - 1) * 100)}%（${r.fx.days} 日）`, ` · ${fxWord(r.fx.k)} +${Math.round(Math.abs(r.fx.k === 'haul' ? 1 / r.fx.mul - 1 : r.fx.mul - 1) * 100)}% (${r.fx.days}d)`) : '';

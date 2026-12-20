@@ -342,7 +342,7 @@ export function extCard(s: P1State, x: Sku, o: { worker?: number | null; on?: bo
 /** 新商品の認知の小さな棒（「認知 30%」）。並べて日がたつ・宣伝すると育つ */
 export function knownBar(v: number): HTMLElement {
   const e = h('div', `isl-known ${v < 0.6 ? 'is-low' : ''}`);
-  e.title = t('お客さんがこの商品を知っている割合。並べて日がたつ・宣伝すると育ち、売れる数に掛かります', 'How well customers know this item. Grows while it is on shelves and faster with ads; it scales sales');
+  e.title = t('お客さんがこの商品を知っている割合。並べて日がたつ・宣伝すると伸び、売れる数に掛かります', 'How well customers know this item. Grows while it is on shelves and faster with ads; it scales sales');
   e.append(h('small', '', t(`認知 ${Math.round(v * 100)}%`, `Known ${Math.round(v * 100)}%`)), bar(v, v < 0.6 ? '#ffd27a' : 'var(--isl-good)'));
   return e;
 }

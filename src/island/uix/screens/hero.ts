@@ -603,7 +603,7 @@ export function dexPanel(s: P1State): HTMLElement {
           el('b.uxh-it', hIcon(DUO_ICO[d.kind] ?? 'pair', lite), el('span', d.name())),
           el('span', `${H.kindName(d.kind)}${sep}${H.condName(d.cond)}${H.fxText(d.kind) ? `${sep}${H.fxText(d.kind)}` : ''}`),
           el('span.uxh-dim', d.note()),
-          rec?.off ? el('span.is-good', t('いつもの効き目は止めてある', 'Usual effect turned off')) : rec?.until != null && rec.until > s.day ? el('span.is-good', t(`期限つきの効き目：あと ${rec.until - s.day} 日`, `Timed effect: ${rec.until - s.day} days left`)) : null,
+          rec?.off ? el('span.is-good', t('いつもの効果は止めてある', 'Usual effect turned off')) : rec?.until != null && rec.until > s.day ? el('span.is-good', t(`期限つきの効果：あと ${rec.until - s.day} 日`, `Timed effect: ${rec.until - s.day} days left`)) : null,
         ),
       ),
     );

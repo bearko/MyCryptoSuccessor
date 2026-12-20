@@ -131,7 +131,7 @@ export function installPop(host: UxmHost) {
   const anchor = el('div.uxm-pop-anchor', bubbleBox, under);
   const gaps = el('div.uxm-pop-gaps', { hidden: true });
   const actions = el('div.uxm-pop-actions.ux-pop-actions', gaps, acts);
-  const dataHead = el('div.uxm-pop-datahead', uxTape(t('くわしく', 'Details')), uxKey(el('span.ux-vh', t('もどる', 'Back')), () => setData(false), { ico: 'close', cls: 'uxm-pop-datax', attrs: { 'aria-label': t('くわしくを閉じる', 'Close details'), 'data-ux-quiet': '' } }));
+  const dataHead = el('div.uxm-pop-datahead', uxTape(t('くわしく', 'Details')), uxKey(el('span.ux-vh', t('戻る', 'Back')), () => setData(false), { ico: 'close', cls: 'uxm-pop-datax', attrs: { 'aria-label': t('くわしくを閉じる', 'Close details'), 'data-ux-quiet': '' } }));
   const data = el('div.uxm-pop-data.ux-plate', { hidden: true }, el('div.ux-screws'), dataHead, body);
   const stage = el('div.uxm-pop-stage.ux-pop.ux-root', anchor, data, actions);
   pop.append(stage);

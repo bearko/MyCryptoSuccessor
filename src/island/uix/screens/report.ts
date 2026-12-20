@@ -475,7 +475,7 @@ function openPaper(ctx: Ctx, o: PaperOpts): void {
           lamps.forEach((l, i) => l.classList.toggle('is-on', i <= k));
           pageNo.textContent = `${k + 1}/${n}`;
           const b = nextKey.querySelector('b');
-          if (b) b.textContent = k === 0 && o.firstMain ? o.firstMain : o.firstMain ? t('もどる', 'Back') : k === n - 1 ? (o.last ?? t('地図へもどる', 'Back to map')) : t('つぎへ', 'Next');
+          if (b) b.textContent = k === 0 && o.firstMain ? o.firstMain : o.firstMain ? t('戻る', 'Back') : k === n - 1 ? (o.last ?? t('地図へ戻る', 'Back to map')) : t('つぎへ', 'Next');
           backKey.hidden = k === 0 || !!o.firstMain;
           nextKey.classList.toggle('is-plan', k === 0 && !!o.firstMain);
           const old = cur;
@@ -1203,7 +1203,7 @@ function pageRank(api: PageApi, r: Report, prev: Report | null, hooks: ReportHoo
     const p1 = (v: number) => `${Math.round(v * 1000) / 10}%`;
     kids.push(
       line(
-        el('span.uxs-rp-act', el('span.uxs-rp-text', inkIcon('share', 1), el('b', t('商圏の取り分', 'Trade-area share')), tr.prev != null ? [num(p1(tr.prev)), inkIcon('next', 1)] : null, num(p1(tr.share))), hooks.openTrade ? pkey(t('営業', 'Sales'), () => hooks.openTrade?.()) : null),
+        el('span.uxs-rp-act', el('span.uxs-rp-text', inkIcon('share', 1), el('b', t('商圏シェア', 'Trade-area share')), tr.prev != null ? [num(p1(tr.prev)), inkIcon('next', 1)] : null, num(p1(tr.share))), hooks.openTrade ? pkey(t('営業', 'Sales'), () => hooks.openTrade?.()) : null),
       ),
     );
   }

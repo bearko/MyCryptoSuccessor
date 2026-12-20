@@ -188,7 +188,7 @@ export function plRows(l: Ledger): BookRow[] {
   add(t('営業外の収入', 'Other income'), p.nonop, 'is-head');
   add(t('　他店でバイト', '  Part-time work'), l.side, 'is-sub');
   add(t('　依頼の報酬', '  Request rewards'), l.other, 'is-sub');
-  add(t('　他セクタからの利益', '  From managed sectors'), l.managed, 'is-sub');
+  add(t('　他セクターからの利益', '  From managed sectors'), l.managed, 'is-sub');
   if (l.museum) add(t('　展示館の入館料', '  Museum admissions'), l.museum, 'is-sub');
   add(t('投資・特別な支出', 'Investment & special'), -p.special, 'is-head');
   add(t('　建物・スキル・設備', '  Buildings, skills, upgrades'), -l.build, 'is-sub');
@@ -207,7 +207,7 @@ export function bsRows(b: Balance): BookRow[] {
     { k: t('　現金', '  Cash'), v: b.cash, cls: 'is-sub' },
     { k: t('　在庫（素材・商品）', '  Inventory'), v: b.stock, cls: 'is-sub' },
     { k: t('　建物', '  Buildings'), v: b.buildings, cls: 'is-sub' },
-    { k: t('　他セクタへの投資', '  Invested in sectors'), v: b.invest, cls: 'is-sub' },
+    { k: t('　他セクターへの投資', '  Invested in sectors'), v: b.invest, cls: 'is-sub' },
     { k: t('負債（借入金）', 'Liabilities (loans)'), v: 0, cls: 'is-head' },
     { k: t('純資産', 'Equity'), v: assets, cls: 'is-head' },
     { k: t('　資本金', '  Capital'), v: CAPITAL, cls: 'is-sub' },

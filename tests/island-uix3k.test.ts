@@ -308,7 +308,7 @@ describe('設備投資', () => {
     // 束 Q（W1C）：いまの販売の見込みは全部のお店で 1 回だけ数えて渡す（base0）
     for (const k of ["b.owner === 'me' && P1B[b.id]?.kind !== 'food'", 'shopInvestOrder(s, b, base0)', "kind === 'shop' && b.left <= 0 && s.shops[b.uid] && !tut", 'INVESTS.filter((v) => v.kind === kind)', 'investCost(b, x.id)', 'invLv(b, x.id)']) expect(UXK, k).toContain(k);
     expect(IV).toContain("attrs: { 'data-invest': it0.id }");
-    expect(IV).toContain("t('建物ごとに設備を良くします。地図で自社の建物をタップしても投資できます。'");
+    expect(IV).toContain("t('建物ごとに設備をよくします。地図で自社の建物をタップしても投資できます。'");
     expect(IV).toContain("t('まだ建物がありません。', 'No buildings yet.')");
     expect(IV).toContain('t(`工事中 あと ${b.left} 日`');
     // 設備の絵は、どれも描ける名前
@@ -351,10 +351,10 @@ describe('決算書', () => {
   it('P/L・B/S の行は今の表（段 UIX5a で外した plTable・bsTable）と同じ名前・同じ並び', () => {
     const l = { ...emptyLedger(), sales: 1000, mats: 200, wages: 100, museum: 5, levy: 30, grant: 10, tax: 20 };
     // 段 UIX5a まで p1/landui.ts の plTable が出していた行（同じ並び）
-    const PL = ['売上高', '売上原価（素材）', '売上総利益', '販売費・一般管理費', '　給料', '　アルバイト', '　維持費', '　宣伝', '営業利益', '営業外の収入', '　他店でバイト', '　依頼の報酬', '　他セクタからの利益', '　展示館の入館料', '投資・特別な支出', '　建物・スキル・設備', '　通行料・出店許可申請', '　特別損失：復興の徴収', '　特別利益：復興の支度金', '法人税', '当期の利益'];
+    const PL = ['売上高', '売上原価（素材）', '売上総利益', '販売費・一般管理費', '　給料', '　アルバイト', '　維持費', '　宣伝', '営業利益', '営業外の収入', '　他店でバイト', '　依頼の報酬', '　他セクターからの利益', '　展示館の入館料', '投資・特別な支出', '　建物・スキル・設備', '　通行料・出店許可申請', '　特別損失：復興の徴収', '　特別利益：復興の支度金', '法人税', '当期の利益'];
     expect(plRows(l).map((r) => r.k)).toEqual(PL);
     expect(plRows(l).at(-1)).toMatchObject({ cls: 'is-total' });
-    const BS = ['資産', '　現金', '　在庫（素材・商品）', '　建物', '　他セクタへの投資', '負債（借入金）', '純資産', '　資本金', '　利益剰余金'];
+    const BS = ['資産', '　現金', '　在庫（素材・商品）', '　建物', '　他セクターへの投資', '負債（借入金）', '純資産', '　資本金', '　利益剰余金'];
     expect(bsRows({ cash: 1, stock: 2, buildings: 3, invest: 4 } as never).map((r) => r.k)).toEqual(BS);
   });
   it('中身は今の画面と同じ計算（四半期の一覧・いまの四半期の途中・うしろの 8 つ・コストの大きい順 7 つ・法人税・助言は前の四半期と比べる）', () => {

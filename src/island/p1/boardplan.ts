@@ -348,14 +348,14 @@ export function causeChips(c: Cause): string[] {
     case 'lock':
       return [
         t(`足りないパネル：${c.pre.length ? c.pre.join('・') : c.nm}`, `Missing panel: ${c.pre.length ? c.pre.join(', ') : c.nm}`),
-        ...(c.units >= BOARD.lever.minUnits ? [t(`効き目 ${STAGE_JA[c.stage]()} 月 +${n1(c.units)} 個`, `+${n1(c.units)}/mo ${STAGE_JA[c.stage]()}`)] : []),
-        ...(c.save ? [t(`効き目 税・経費 月 −${g(c.save)}`, `Tax & costs −${g(c.save)}/mo`)] : []),
+        ...(c.units >= BOARD.lever.minUnits ? [t(`効果 ${STAGE_JA[c.stage]()} 月 +${n1(c.units)} 個`, `+${n1(c.units)}/mo ${STAGE_JA[c.stage]()}`)] : []),
+        ...(c.save ? [t(`効果 税・経費 月 −${g(c.save)}`, `Tax & costs −${g(c.save)}/mo`)] : []),
       ];
     case 'busy':
       return [t(`流している宣伝 ${c.n} / ${c.of}`, `Ads running ${c.n}/${c.of}`)];
     case 'need':
-      if (c.best) return [t(`いちばん良い手『${c.best.nm}』月 −${g(c.best.save)}`, `Best move “${c.best.nm}” −${g(c.best.save)}/mo`), t(`元が取れるまで ${c.best.pay} か月`, `Pays back in ${c.best.pay} months`)];
-      return [t(`いまのボトルネック：${STAGE_JA[c.stage]()}`, `Bottleneck: ${STAGE_JA[c.stage]()}`), t('この部門の手の効き目 0', 'No effect from this division')];
+      if (c.best) return [t(`いちばんよい手『${c.best.nm}』月 −${g(c.best.save)}`, `Best move “${c.best.nm}” −${g(c.best.save)}/mo`), t(`元が取れるまで ${c.best.pay} か月`, `Pays back in ${c.best.pay} months`)];
+      return [t(`いまのボトルネック：${STAGE_JA[c.stage]()}`, `Bottleneck: ${STAGE_JA[c.stage]()}`), t('この部門の手の効果 0', 'No effect from this division')];
     case 'town':
       return [c.why === 'dig' ? t('申請できる荒れ地 0', 'No site to permit') : c.why === 'legal' ? t('法務は Epic の町から', 'Legal opens in Epic towns') : c.why === 'site' ? t('伸びる出店の区画 0', 'No good site') : t('お店 0 軒', 'No shops')];
   }

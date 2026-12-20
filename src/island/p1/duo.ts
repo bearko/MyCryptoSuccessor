@@ -674,7 +674,7 @@ export function duoOptSub(x: DuoData, o: DuoOpt): string {
       xs.push(t(`速さ ×${O.compete.speed}・疲れ ×${O.compete.drain}（${O.compete.days} 日）`, `Speed ×${O.compete.speed} · fatigue ×${O.compete.drain} (${O.compete.days}d)`));
       break;
     case 'apart':
-      xs.push(t(`いつもの効き目（${fxText(d.kind)}）を止める・士気 +${O.apart.morale}`, `Stops the usual effect (${fxText(d.kind)}) · morale +${O.apart.morale}`));
+      xs.push(t(`いつもの効果（${fxText(d.kind)}）を止める・士気 +${O.apart.morale}`, `Stops the usual effect (${fxText(d.kind)}) · morale +${O.apart.morale}`));
       break;
     case 'talk':
       xs.push(t(`わだかまりが解ける（士気 −${Math.abs(F.morale)} が止まる）・士気 +${O.talk.morale}`, `Clears the air (no more morale −${Math.abs(F.morale)}) · morale +${O.talk.morale}`));
@@ -683,7 +683,7 @@ export function duoOptSub(x: DuoData, o: DuoOpt): string {
       xs.push(t(`速さ ×${O.push.speed}（${O.push.days} 日）・士気 ${sgn(O.push.morale)}`, `Speed ×${O.push.speed} (${O.push.days}d) · morale ${sgn(O.push.morale)}`));
       break;
     case 'keep':
-      xs.push(fxText(d.kind) ? t(`いつもの効き目のまま（${fxText(d.kind)}）`, `Usual effect stays (${fxText(d.kind)})`) : t('何も起きない', 'Nothing happens'));
+      xs.push(fxText(d.kind) ? t(`いつもの効果のまま（${fxText(d.kind)}）`, `Usual effect stays (${fxText(d.kind)})`) : t('何も起きない', 'Nothing happens'));
       break;
   }
   xs.push(t(`見込み ${sgn(o.ev)} G`, `Est. ${sgn(o.ev)} G`));

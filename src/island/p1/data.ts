@@ -529,7 +529,7 @@ export interface SectorDef {
 
 const rv = (id: string, name: string, sells: Partial<Record<string, number>>, base: number, store: string, margin: number): RivalDef => ({ id, name, sells, base, store, margin });
 /** 3 枚目（最初の一手）：工房から */
-const FIRST_WS = t('まずは[[工房]]を建て直そう。建物はセクタごとだよ。', 'First, rebuild your [[workshop]]. Buildings belong to each sector.');
+const FIRST_WS = t('まずは[[工房]]を建て直そう。建物はセクターごとだよ。', 'First, rebuild your [[workshop]]. Buildings belong to each sector.');
 /** Uncommon の 3 枚目：魔法の釜がまだのとき */
 const FIRST_POT = t('まずは[[工房]]から。スキルツリーの[[魔法の釜]]で[[商品開発]]ができるよ。', 'Start with the [[workshop]]. The [[Magic pot]] in the skill tree unlocks [[product development]].');
 
@@ -548,7 +548,7 @@ export const LEGAL_INTRO = () => [
 /** 営業の部門の紹介（Rare の町に初めて進出して、営業の部門が開いたとき。main.ts の会話） */
 export const SALES_INTRO = () => [
   t('新しい部門：[[営業]]！ 他社の店から[[お客さんを奪う]]のが仕事だよ。画面で店ごとの[[商圏]]が見えるの。', 'New department: [[Sales]]! It [[wins customers]] from rivals. Its screen shows each store’s [[trade area]].'),
-  t(`取り分が開店時の ${Math.round(RARE_AREA.quitAt * 10)} 割を切って ${RARE_AREA.quitMonths} か月続くと、他社の店は撤退して[[空き店舗]]に。安く・すぐ出店できるよ！`, `A rival under ${Math.round(RARE_AREA.quitAt * 100)}% of its opening share for ${RARE_AREA.quitMonths} months closes, leaving a cheap [[vacant store]]!`),
+  t(`シェアが開店時の ${Math.round(RARE_AREA.quitAt * 10)} 割を切って ${RARE_AREA.quitMonths} か月続くと、他社の店は撤退して[[空き店舗]]に。安く・すぐ出店できるよ！`, `A rival under ${Math.round(RARE_AREA.quitAt * 100)}% of its opening share for ${RARE_AREA.quitMonths} months closes, leaving a cheap [[vacant store]]!`),
 ];
 
 /** 経理・総務の紹介（Uncommon の町に初めて進出して、2 つの部門が開いたとき。main.ts の会話。段 F） */
@@ -1325,10 +1325,10 @@ export const FX_LIN: FxKind[] = ['lot', 'brand'];
 export const FX_DOWN: FxKind[] = ['craftDays', 'haulDays', 'matPrice', 'buyDays', 'stamina', 'wage', 'upkeep', 'rally'];
 /** fx の種類の表示名 */
 export const FX_LABEL: Record<FxKind, string> = {
-  pull: t('すべてのお店の売り場の強さ', 'All shops’ pull'),
+  pull: t('すべてのお店の集客力', 'All shops’ pull'),
   price: t('すべての商品の値段', 'All prices'),
   demand: t('エリアの需要', 'Area demand'),
-  known: t('新商品の認知の育ち', 'New items get known'),
+  known: t('新商品の認知の伸び', 'New items get known'),
   craftDays: t('クラフトの日数', 'Crafting days'),
   lot: t('基礎の商品のロット', 'Basic goods per lot'),
   haulDays: t('運ぶ日数', 'Hauling days'),
@@ -1342,11 +1342,11 @@ export const FX_LABEL: Record<FxKind, string> = {
   apt: t('全員の適性', 'Everyone’s aptitude'),
   wage: t('給料', 'Wages'),
   upkeep: t('建物の維持費', 'Building upkeep'),
-  ads: t('宣伝の効き目', 'Ad strength'),
+  ads: t('宣伝の効果', 'Ad strength'),
   brand: t('ブランド力（月に）', 'Brand (a month)'),
-  rally: t('他社の反撃の効き目', 'Rival counterattacks'),
-  manager: t('マネージャーのセクタの売上', 'Managed sectors’ sales'),
-  flow: t('全段の「ひと月に流せる数」', 'Every stage’s monthly flow'),
+  rally: t('他社の反撃の効果', 'Rival counterattacks'),
+  manager: t('マネージャーのセクターの売上', 'Managed sectors’ sales'),
+  flow: t('全工程の処理量', 'Every stage’s monthly flow'),
   'dig.sec': t('1 回の発掘作業', 'Each dig run'),
   'dig.power': t('1 打の強さ', 'Strike power'),
   'dig.crit': t('会心（2 倍）の確率', 'Critical (×2) chance'),
@@ -1424,22 +1424,22 @@ export const TRAIN = { cut: 0.4, per: 250 };
  */
 export const SKILLS: Skill[] = [
   // ---------------------------------------------------------------- ④ 販売
-  { id: 'host', branch: 'shop', name: t('接客の研修', 'Customer service training'), note: t('すべてのお店の売り場の強さ +15%', 'All shops’ pull +15%'), cost: 4000 },
+  { id: 'host', branch: 'shop', name: t('接客の研修', 'Customer service training'), note: t('すべてのお店の集客力 +15%', 'All shops’ pull +15%'), cost: 4000 },
   { id: 'display', branch: 'shop', name: t('品出しの名人', 'Shelving pros'), note: t('棚に並べる速さ +50%', 'Shelving speed +50%'), cost: 3500 },
-  { id: 'vmd', branch: 'shop', name: t('売り場の見せ方（VMD）', 'Visual merchandising'), note: t('棚が 2 つ以上あるお店の売り場の強さ +10%', 'Pull +10% at shops with 2+ shelves'), cost: 5000, requires: ['host'] },
-  { id: 'pop', branch: 'shop', name: t('手書き POP', 'Handwritten POP cards'), note: t('新商品の認知の育ち +50%', 'New items get known 50% faster'), cost: 3000, requires: ['display'] },
-  { id: 'golden', branch: 'shop', name: t('ゴールデンゾーンの棚割', 'Golden-zone planogram'), note: t('各お店の 1 番目の棚（主力商品）の売り場の強さ +12%', 'Pull +12% for each shop’s first shelf (main product)'), cost: 6000, requires: ['vmd'] },
+  { id: 'vmd', branch: 'shop', name: t('売り場の見せ方（VMD）', 'Visual merchandising'), note: t('棚が 2 つ以上あるお店の集客力 +10%', 'Pull +10% at shops with 2+ shelves'), cost: 5000, requires: ['host'] },
+  { id: 'pop', branch: 'shop', name: t('手書き POP', 'Handwritten POP cards'), note: t('新商品の認知の伸び +50%', 'New items get known 50% faster'), cost: 3000, requires: ['display'] },
+  { id: 'golden', branch: 'shop', name: t('ゴールデンゾーンの棚割', 'Golden-zone planogram'), note: t('各お店の 1 番目の棚（主力商品）の集客力 +12%', 'Pull +12% for each shop’s first shelf (main product)'), cost: 6000, requires: ['vmd'] },
   { id: 'set', branch: 'shop', name: t('セット販売', 'Bundle sales'), note: t('2 種類以上並べているお店の商品の値段 +5%', 'Prices +5% at shops stocking 2+ kinds'), cost: 7000, requires: ['golden'] },
-  { id: 'point', branch: 'shop', name: t('ポイントカード', 'Loyalty cards'), note: t('他社の反撃が半分（売り場の強さ ×1.25 → ×1.12）', 'Rival counterattacks halved (pull ×1.25 → ×1.12)'), cost: 8000, requires: ['pop'] },
+  { id: 'point', branch: 'shop', name: t('ポイントカード', 'Loyalty cards'), note: t('他社の反撃が半分（集客力 ×1.25 → ×1.12）', 'Rival counterattacks halved (pull ×1.25 → ×1.12)'), cost: 8000, requires: ['pop'] },
   { id: 'hours', branch: 'shop', name: t('営業時間の延長', 'Longer opening hours'), note: t(`並べる数 +${unitsX(2)}／日・店員の消耗 +20%`, `Shelve +${unitsX(2)} a day per shop; clerks tire 20% faster`), cost: 4500, requires: ['display'] },
-  { id: 'shop2', branch: 'shop', name: t('輸入品店', 'Import store'), note: t('棚 2 の輸入品店を建てられる（売り場の強さ ×1.15）', 'Unlocks the import store (2 shelves, pull ×1.15)'), cost: 6000, requires: ['host'] },
-  { id: 'shop3', branch: 'shop', name: t('ブティック', 'Boutique'), note: t('ブティックを建てられる（棚 2・売り場 ×1.35）', 'Unlocks the boutique (2 shelves, pull ×1.35)'), cost: 14000, requires: ['shop2'] },
-  { id: 'b_sign', branch: 'shop', name: t('ブランドの看板', 'Brand signboards'), note: t('すべてのお店の売り場の強さ +25%', 'All shops’ pull +25%'), cost: 12000, requires: ['host'], brand: 30, tier: 'U', emblem: 1 },
+  { id: 'shop2', branch: 'shop', name: t('輸入品店', 'Import store'), note: t('棚 2 の輸入品店を建てられる（集客力 ×1.15）', 'Unlocks the import store (2 shelves, pull ×1.15)'), cost: 6000, requires: ['host'] },
+  { id: 'shop3', branch: 'shop', name: t('ブティック', 'Boutique'), note: t('ブティックを建てられる（棚 2・集客力 ×1.35）', 'Unlocks the boutique (2 shelves, pull ×1.35)'), cost: 14000, requires: ['shop2'] },
+  { id: 'b_sign', branch: 'shop', name: t('ブランドの看板', 'Brand signboards'), note: t('すべてのお店の集客力 +25%', 'All shops’ pull +25%'), cost: 12000, requires: ['host'], brand: 30, tier: 'U', emblem: 1 },
   { id: 'order', branch: 'shop', name: t('客注・取り寄せ', 'Special orders'), note: t('自社のお店に来るお客さん +10%（エリアの需要 +10%）', 'Customers at your shops +10% (area demand +10%)'), cost: 15000, requires: ['set'], tier: 'U' },
-  { id: 'fair', branch: 'shop', name: t('季節の催事', 'Seasonal fairs'), note: t('宣伝の費用 −30%・効き目 +10%', 'Ads cost 30% less and work 10% better'), cost: 12000, requires: ['point'], tier: 'U' },
+  { id: 'fair', branch: 'shop', name: t('季節の催事', 'Seasonal fairs'), note: t('宣伝の費用 −30%・効果 +10%', 'Ads cost 30% less and work 10% better'), cost: 12000, requires: ['point'], tier: 'U' },
   { id: 'b_premium', branch: 'shop', name: t('プレミアム価格', 'Premium pricing'), note: t('すべての商品の値段 +15%', 'All prices +15%'), cost: 30000, requires: ['shop3', 'b_sign'], brand: 80, tier: 'R' },
-  { id: 'concierge', branch: 'shop', name: t('接客の匠', 'Master hosts'), note: t('すべてのお店の売り場の強さ +20%', 'All shops’ pull +20%'), cost: 40000, requires: ['b_sign'], tier: 'R', emblem: 3 },
-  { id: 'd_shop', branch: 'shop', name: t('名物店主', 'Famous shopkeeper'), note: t('お店の画面で選んだ 1 軒の売り場の強さ +40%', 'Pull +40% at one shop you pick in the shop screen'), cost: 0, big: true },
+  { id: 'concierge', branch: 'shop', name: t('接客の匠', 'Master hosts'), note: t('すべてのお店の集客力 +20%', 'All shops’ pull +20%'), cost: 40000, requires: ['b_sign'], tier: 'R', emblem: 3 },
+  { id: 'd_shop', branch: 'shop', name: t('名物店主', 'Famous shopkeeper'), note: t('お店の画面で選んだ 1 軒の集客力 +40%', 'Pull +40% at one shop you pick in the shop screen'), cost: 0, big: true },
   // ---------------------------------------------------------------- ② 製造
   { id: 'jig', branch: 'craft', name: t('段取りの改善', 'Better setups'), note: t('クラフトの日数 −20%', 'Crafting −20% days'), cost: 4000 },
   { id: 'pot', branch: 'craft', name: t('魔法の釜', 'Magic pot'), note: t('「商品開発」でアンコモンを開発できる', 'Develop Uncommons in Product development'), cost: 10000 },
@@ -1493,11 +1493,11 @@ export const SKILLS: Skill[] = [
   { id: 'shift', branch: 'people', name: t('シフト制の導入', 'Shift system'), note: t('働くときのスタミナの消耗 −20%', 'Stamina drain while working −20%'), cost: 5000, requires: ['lounge'] },
   { id: 'slots', branch: 'people', name: t('採用枠の拡大', 'More openings'), note: t('雇える候補 3 → 4 人', 'Hiring candidates 3 → 4'), cost: 7000, requires: ['hire'] },
   { id: 'ojt', branch: 'people', name: t('OJT', 'On-the-job training'), note: t('担当に効く能力が月に +1（上限 100）', 'The stat each job uses +1 a month (max 100)'), cost: 6000, requires: ['manual'] },
-  { id: 'incentive', branch: 'people', name: t('インセンティブ', 'Incentives'), note: t('売り場の強さ +5%・給料 +10%', 'Pull +5%; wages +10%'), cost: 5000, requires: ['manual'] },
+  { id: 'incentive', branch: 'people', name: t('インセンティブ', 'Incentives'), note: t('集客力 +5%・給料 +10%', 'Pull +5%; wages +10%'), cost: 5000, requires: ['manual'] },
   { id: 'welfare', branch: 'people', name: t('福利厚生', 'Benefits'), note: t('休むと戻るスタミナ +50%・給料 +5%', 'Rest recovers 50% more stamina; wages +5%'), cost: 6000, requires: ['shift'] },
   { id: 'b_scout', branch: 'people', name: t('憧れの職場', 'Dream employer'), note: t('雇える候補が 5 人に（アンコモンも来る）', 'Recruiting shows 5 candidates (Uncommons too)'), cost: 12000, requires: ['slots'], brand: 60, tier: 'U' },
   { id: 'training', branch: 'people', name: t('社内研修', 'In-house training'), note: t('技の修行の日数 −30%', 'Craft-skill training −30% days'), cost: 12000, requires: ['ojt'], tier: 'U', emblem: 1 },
-  { id: 'mgr', branch: 'people', name: t('マネージャー研修', 'Manager training'), note: t('セクタマネージャーの売上の倍率 +0.1', 'Sector managers’ sales rate +0.1'), cost: 15000, requires: ['incentive'], tier: 'U' },
+  { id: 'mgr', branch: 'people', name: t('マネージャー研修', 'Manager training'), note: t('セクターマネージャーの売上の倍率 +0.1', 'Sector managers’ sales rate +0.1'), cost: 15000, requires: ['incentive'], tier: 'U' },
   { id: 'headhunt', branch: 'people', name: t('ヘッドハンティング', 'Headhunting'), note: t('雇える候補にレアのヒーローが 1 人来る', 'One Rare hero joins the hiring candidates'), cost: 40000, requires: ['b_scout'], tier: 'R', emblem: 3 },
   { id: 'd_people', branch: 'people', name: t('カリスマ採用', 'Star recruiter'), note: t('雇うときの能力 +20%（PHY・INT・AGI。上限 100）', 'New hires’ stats +20% (PHY/INT/AGI, max 100)'), cost: 0, big: true },
   // ---------------------------------------------------------------- 経営
@@ -1505,24 +1505,24 @@ export const SKILLS: Skill[] = [
   { id: 'pace2', branch: 'ops', name: t('業務の自動化', 'Automated operations'), note: t('進行速度 2 倍を選べる', 'Game speed 2× becomes available'), cost: 12000, requires: ['pace1'] },
   { id: 'budget', branch: 'ops', name: t('予算管理', 'Budgeting'), note: t('建物の維持費 −10%', 'Building upkeep −10%'), cost: 4000 },
   { id: 'pdca', branch: 'ops', name: t('月次 PDCA', 'Monthly PDCA'), note: t('月次報告に来月の見込み（売上・利益）が出る', 'Monthly reports show next month’s forecast (sales, profit)'), cost: 5000, requires: ['budget'] },
-  { id: 'b_ads', branch: 'ops', name: t('ブランド広告', 'Brand advertising'), note: t('宣伝の効き目 ×1.5・ブランド力が月に +2', 'Ads 1.5× as strong; brand +2 a month'), cost: 10000, requires: ['pace1'], brand: 40, tier: 'U' },
+  { id: 'b_ads', branch: 'ops', name: t('ブランド広告', 'Brand advertising'), note: t('宣伝の効果 ×1.5・ブランド力が月に +2', 'Ads 1.5× as strong; brand +2 a month'), cost: 10000, requires: ['pace1'], brand: 40, tier: 'U' },
   { id: 'pr', branch: 'ops', name: t('広報室', 'PR office'), note: t('ブランド力が月に +1', 'Brand +1 a month'), cost: 12000, requires: ['pdca'], tier: 'U', emblem: 1 },
-  { id: 'holding', branch: 'ops', name: t('持株会社', 'Holding company'), note: t('マネージャーのセクタの利益 +10%', 'Managed sectors’ profit +10%'), cost: 40000, requires: ['pr'], tier: 'R', emblem: 3 },
-  { id: 'd_ops', branch: 'ops', name: t('ブランド戦略室', 'Brand strategy office'), note: t('ブランド力の効き目 ×2（売り場の強さ 最大 +30% → +60%）', 'Brand effect ×2 (pull bonus cap +30% → +60%)'), cost: 0, big: true },
+  { id: 'holding', branch: 'ops', name: t('持株会社', 'Holding company'), note: t('マネージャーのセクターの利益 +10%', 'Managed sectors’ profit +10%'), cost: 40000, requires: ['pr'], tier: 'R', emblem: 3 },
+  { id: 'd_ops', branch: 'ops', name: t('ブランド戦略室', 'Brand strategy office'), note: t('ブランド力の効果 ×2（集客力 最大 +30% → +60%）', 'Brand effect ×2 (pull bonus cap +30% → +60%)'), cost: 0, big: true },
   // ---------------------------------------------------------------- システム
-  { id: 'pos', branch: 'sys', name: t('POS レジ', 'POS registers'), note: t('市場データに「きのう売れた数」・売り場の強さ +3%', 'Market data shows yesterday’s sales per item; pull +3%'), cost: 5000 },
+  { id: 'pos', branch: 'sys', name: t('POS レジ', 'POS registers'), note: t('市場データに「きのう売れた数」・集客力 +3%', 'Market data shows yesterday’s sales per item; pull +3%'), cost: 5000 },
   { id: 'auto_order', branch: 'sys', name: t('自動発注（EDI）', 'Auto-ordering (EDI)'), note: t('調達係の買い付けが毎日届く（往復なし）・注文の納期 −50%', 'Buyer purchases arrive daily (no round trip); order lead time −50%'), cost: 8000, requires: ['pos'] },
   { id: 'inventory', branch: 'sys', name: t('在庫管理システム', 'Inventory system'), note: t(`お店の裏 +${unitsX(10)}・工房の物置 +20`, `Backrooms +${unitsX(10)}; workshop stockroom +20`), cost: 6000, requires: ['pos'] },
   // 段 L0：序盤の手を減らす仕組み（リーダー・部長の代わりに、自分で取って回す。数字は L0_AUTO の 1 か所）
   { id: 'auto_proc', branch: 'sys', name: t('調達の自動化', 'Auto-procurement'), note: t('素材を作業台に合わせて自動で注文する', 'Orders materials to match the benches automatically'), cost: 6000, requires: ['auto_order'] },
   { id: 'auto_lineup', branch: 'sys', name: t('製造計画の自動化', 'Auto-production plan'), note: t('作るものを売れ筋に合わせて自動で切り替える', 'Switches benches to what sells automatically'), cost: 6000, requires: ['inventory'] },
   { id: 'auto_rest', branch: 'sys', name: t('勤務シフトの自動化', 'Auto-shift cover'), note: t('休んだ人の持ち場に、待機中の人を自動で入れる', 'Puts a free hero in for anyone resting, automatically'), cost: 6000, requires: ['auto_lineup'] },
-  { id: 'erp', branch: 'sys', name: t('ERP', 'ERP'), note: t('全段の「ひと月に流せる数」+5%（調達・製造・物流・販売）', 'Every stage’s monthly flow +5% (buy, craft, haul, sell)'), cost: 20000, requires: ['auto_order', 'inventory'], tier: 'U', emblem: 1 },
+  { id: 'erp', branch: 'sys', name: t('ERP', 'ERP'), note: t('全工程の処理量 +5%（調達・製造・物流・販売）', 'Every stage’s monthly flow +5% (buy, craft, haul, sell)'), cost: 20000, requires: ['auto_order', 'inventory'], tier: 'U', emblem: 1 },
   { id: 'dyn', branch: 'sys', name: t('ダイナミックプライシング', 'Dynamic pricing'), note: t('需要が供給より多い商品（扱う他社が 1 社以下）の値段 +8%', 'Prices +8% where demand beats supply (1 rival or fewer)'), cost: 18000, requires: ['pos'], tier: 'U' },
-  { id: 'flow', branch: 'sys', name: t('人流解析', 'Foot-traffic analytics'), note: t('客の多い区画が光る・売り場の強さ +5%', 'Busiest blocks glow when placing; pull +5%'), cost: 15000, requires: ['inventory'], tier: 'U' },
+  { id: 'flow', branch: 'sys', name: t('人流解析', 'Foot-traffic analytics'), note: t('客の多い区画が光る・集客力 +5%', 'Busiest blocks glow when placing; pull +5%'), cost: 15000, requires: ['inventory'], tier: 'U' },
   { id: 'forecast', branch: 'sys', name: t('需要予測 AI', 'Demand-forecast AI'), note: t('新商品の認知が 30% → 50% から始まる', 'New items start 50% known instead of 30%'), cost: 40000, requires: ['erp'], tier: 'R', emblem: 3 },
   { id: 'ec', branch: 'sys', name: t('EC サイト', 'Online store'), note: t('遠いお客さんも買う（自社のお店の届き方が最低 25%）', 'Far customers buy too (your shops reach at least 25%)'), cost: 45000, requires: ['dyn'], tier: 'R' },
-  { id: 'd_sys', branch: 'sys', name: t('基幹システム刷新', 'Core system overhaul'), note: t('全段の「ひと月に流せる数」+10%（調達・製造・物流・販売）', 'Every stage’s monthly flow +10% (buy, craft, haul, sell)'), cost: 0, big: true },
+  { id: 'd_sys', branch: 'sys', name: t('基幹システム刷新', 'Core system overhaul'), note: t('全工程の処理量 +10%（調達・製造・物流・販売）', 'Every stage’s monthly flow +10% (buy, craft, haul, sell)'), cost: 0, big: true },
   // ---------------------------------------------------------------- 技（作れる商品を増やす。docs/ISLAND_PHASE1.md「商品と技」）
   { id: 't_wood', branch: 'tech', name: t('木工の技', 'Woodworking'), note: t('椅子を作れる', 'Lets you make Chairs'), cost: 4000, train: 8 },
   { id: 't_paper', branch: 'tech', name: t('紙工の技', 'Papercraft'), note: t('傘・ペンを作れる', 'Lets you make Parasols and Quills'), cost: 5000, train: 10 },
@@ -1531,7 +1531,7 @@ export const SKILLS: Skill[] = [
   { id: 't_clay', branch: 'tech', name: t('陶芸の技', 'Pottery'), note: t('モアイ・日本人形を作れる', 'Lets you make Moai and Japanese Dolls'), cost: 5000, train: 10 },
   { id: 't_textile', branch: 'tech', name: t('織物の技', 'Weaving'), note: t('リボン・ハットを作れる', 'Lets you make Ribbons and Hats'), cost: 6000, train: 12 },
   { id: 't_jewel', branch: 'tech', name: t('宝飾の技', 'Jewelcraft'), note: t('オルゴールを作れる', 'Lets you make Music Boxes'), cost: 12000, train: 20, requires: ['t_metal'] },
-  { id: 't_master', branch: 'tech', name: t('匠の技', 'Master craft'), note: t('技の要る商品の売り場の強さ +15%', 'Pull +15% for goods that need a craft skill'), cost: 15000, anyOf: { ids: ['t_wood', 't_paper', 't_metal', 't_glass', 't_clay', 't_textile', 't_jewel'], n: 3 } },
+  { id: 't_master', branch: 'tech', name: t('匠の技', 'Master craft'), note: t('技の要る商品の集客力 +15%', 'Pull +15% for goods that need a craft skill'), cost: 15000, anyOf: { ids: ['t_wood', 't_paper', 't_metal', 't_glass', 't_clay', 't_textile', 't_jewel'], n: 3 } },
   { id: 't_rare', branch: 'tech', name: t('レアの技', 'Rare craft'), note: t('レアの商品を作れる（準備中）', 'Lets you make Rare goods (coming soon)'), cost: 50000, requires: ['t_master'], tier: 'U', emblem: 1, soon: true },
 ];
 
@@ -1552,20 +1552,20 @@ const STAM_ = FX_LABEL.stamina;
 const LEVELS: Record<string, Partial<Skill>> = {
   host: { show: [up_(PULL_, 0.15)] },
   display: { show: [up_(t('棚に並べる速さ', 'Shelving speed'), 0.5)] },
-  vmd: { show: [up_(t('棚 2 つ以上のお店の売り場の強さ', 'Pull at shops with 2+ shelves'), 0.1)] },
+  vmd: { show: [up_(t('棚 2 つ以上のお店の集客力', 'Pull at shops with 2+ shelves'), 0.1)] },
   pop: { show: [up_(FX_LABEL.known, 0.5)] },
-  golden: { show: [up_(t('1 番目の棚の売り場の強さ', 'Pull of each first shelf'), 0.12)] },
+  golden: { show: [up_(t('1 番目の棚の集客力', 'Pull of each first shelf'), 0.12)] },
   set: { show: [up_(t('2 種類以上並べたお店の値段', 'Prices at shops with 2+ kinds'), 0.05)] },
   point: { show: [dn_(FX_LABEL.rally, 0.5)] },
   hours: { show: [nm_(t('棚に並べる数（1 日・お店ごと）', 'Shelved a day per shop'), unitsX(2))] },
-  shop2: { max: 3, upShow: [up_(t('輸入品店の売り場の強さ', 'Import stores’ pull'), 0.1)] },
-  shop3: { max: 3, upShow: [up_(t('ブティックの売り場の強さ', 'Boutiques’ pull'), 0.1)] },
+  shop2: { max: 3, upShow: [up_(t('輸入品店の集客力', 'Import stores’ pull'), 0.1)] },
+  shop3: { max: 3, upShow: [up_(t('ブティックの集客力', 'Boutiques’ pull'), 0.1)] },
   b_sign: { show: [up_(PULL_, 0.25)] },
   order: { show: [up_(FX_LABEL.demand, 0.1)] },
   fair: { show: [dn_(t('宣伝の費用', 'Ad costs'), 0.3), up_(FX_LABEL.ads, 0.1)] },
   b_premium: { show: [up_(FX_LABEL.price, 0.15)] },
   concierge: { show: [up_(PULL_, 0.2)] },
-  d_shop: { show: [up_(t('選んだ 1 軒の売り場の強さ', 'Chosen shop’s pull'), 0.4)] },
+  d_shop: { show: [up_(t('選んだ 1 軒の集客力', 'Chosen shop’s pull'), 0.4)] },
   jig: { show: [dn_(CRAFT_, 0.2)] },
   pot: { max: 3, upShow: [dn_(t('商品開発の日数', 'Development days'), 0.2)] },
   five_s: { show: [dn_(CRAFT_, 0.05), dn_(t('職人のスタミナの消耗', 'Crafter stamina drain'), 0.1)] },
@@ -1622,8 +1622,8 @@ const LEVELS: Record<string, Partial<Skill>> = {
   pdca: { max: 2, up: [{ kind: 'flow', v: 0.02 }] },
   b_ads: { show: [up_(FX_LABEL.ads, 0.5), nm_(FX_LABEL.brand, 2)] },
   pr: { max: 3, show: [nm_(FX_LABEL.brand, 1, true)] },
-  holding: { show: [up_(t('マネージャーのセクタの利益', 'Managed sectors’ profit'), 0.1)] },
-  d_ops: { show: [up_(t('ブランド力の効き目', 'Brand effect'), 1)] },
+  holding: { show: [up_(t('マネージャーのセクターの利益', 'Managed sectors’ profit'), 0.1)] },
+  d_ops: { show: [up_(t('ブランド力の効果', 'Brand effect'), 1)] },
   pos: { show: [up_(PULL_, 0.03)] },
   auto_order: { max: 2, up: [{ kind: 'procCap', v: 0.1 }] },
   inventory: { show: [nm_(t('お店の裏', 'Backroom'), unitsX(10)), nm_(t('工房の物置', 'Stockroom'), 20)] },
@@ -1633,7 +1633,7 @@ const LEVELS: Record<string, Partial<Skill>> = {
   forecast: { show: [up_(t('新商品の認知のはじめ（30% に足す）', 'Starting awareness (added to 30%)'), 0.2)] },
   ec: { show: [up_(t('遠いお客さんへの届き方（最低）', 'Minimum reach to far customers'), 0.25)] },
   d_sys: { show: [up_(FX_LABEL.flow, 0.1)] },
-  t_master: { show: [up_(t('技の商品の売り場の強さ', 'Pull for craft-skill goods'), 0.15)] },
+  t_master: { show: [up_(t('技の商品の集客力', 'Pull for craft-skill goods'), 0.15)] },
   t_rare: { max: 1 },
 };
 // 技：Lv2 から、その技の商品のロット +1（最大 3。段 SALES1 で 1 段 +unitsX(1) 個）
@@ -2263,12 +2263,12 @@ export const DONATE: Skill = {
  * 研究パネル 2 枚（立地調査・ドミナント出店）・お金パネル 4 枚（SALES_MONEY。Lv1〜5）
  */
 export const SALES_SKILLS: Skill[] = [
-  { id: 'sa_survey', branch: 'sales', tier: 'R', name: t('立地調査', 'Site survey'), note: t('出店の候補地に、取れる取り分の予測が出る', 'Shows the predicted share at candidate sites'), cost: 0 },
-  { id: 'sa_local', branch: 'sales', tier: 'R', name: t('地域密着', 'Local roots'), note: t('Rare の町の自社の店の引き +10%', 'Your shops’ pull in Rare towns +10%'), cost: 60000, requires: ['sa_survey'], show: [{ label: t('自社の店の引き', 'Your store pull'), v: 0.1, unit: '%' }] },
+  { id: 'sa_survey', branch: 'sales', tier: 'R', name: t('立地調査', 'Site survey'), note: t('出店の候補地に、シェアの予測が出る', 'Shows the predicted share at candidate sites'), cost: 0 },
+  { id: 'sa_local', branch: 'sales', tier: 'R', name: t('地域密着', 'Local roots'), note: t('Rare の町の自社の店の集客力 +10%', 'Your shops’ pull in Rare towns +10%'), cost: 60000, requires: ['sa_survey'], show: [{ label: t('自社の店の集客力', 'Your store pull'), v: 0.1, unit: '%' }] },
   { id: 'sa_dominant', branch: 'sales', tier: 'R', name: t('ドミナント出店', 'Dominant clustering'), note: t(`自社の店どうしで商圏を取り合わない（ふだんは ${Math.round(SALES1.overlap * 100)}%）`, `Your shops stop competing for overlapping areas (normally ${Math.round(SALES1.overlap * 100)}%)`), cost: 0, requires: ['sa_survey'] },
   { id: 'sa_road', branch: 'sales', tier: 'R', name: t('ロードサイド', 'Roadside stores'), note: t('Rare の町の自社のお店の商圏（お客さんが来る距離）+15%', 'Your shops’ trade-area reach in Rare towns +15%'), cost: 90000, requires: ['sa_local'], show: [{ label: t('商圏の距離', 'Reach'), v: 0.15, unit: '%' }] },
   { id: 'sa_nego', branch: 'sales', tier: 'R', name: t('撤退の交渉', 'Exit negotiations'), note: t('撤退した店の跡（空き店舗）に自社が入る費用 −20%', 'Moving into a vacant store costs 20% less'), cost: 80000, requires: ['sa_dominant'], show: [{ label: t('空き店舗に入る費用', 'Vacant-store cost'), v: 0.2, unit: '%', down: true }] },
-  { id: 'sa_edge', branch: 'sales', tier: 'R', name: t('差別化の売り場', 'Differentiated floors'), note: t('Rare の町の他社の店の引き −6%', 'Rival stores’ pull in Rare towns −6%'), cost: 130000, requires: ['sa_road'], show: [{ label: t('他社の店の引き', 'Rival store pull'), v: 0.06, unit: '%', down: true }] },
+  { id: 'sa_edge', branch: 'sales', tier: 'R', name: t('差別化の売り場', 'Differentiated floors'), note: t('Rare の町の他社の店の集客力 −6%', 'Rival stores’ pull in Rare towns −6%'), cost: 130000, requires: ['sa_road'], show: [{ label: t('他社の店の集客力', 'Rival store pull'), v: 0.06, unit: '%', down: true }] },
 ];
 /** 営業のお金パネル（Lv1〜5） */
 export const SALES_MONEY = ['sa_local', 'sa_road', 'sa_nego', 'sa_edge'];
@@ -2338,8 +2338,8 @@ export const CS_MONEY = ['cs_center'];
 export const MKT_SKILLS: Skill[] = [
   { id: 'mk_research', branch: 'shop', tier: 'U', name: t('市場調査の部署', 'Research desk'), note: t('市場の見通しが 1 → 2 か月先まで・他社の売れ筋が見える', 'Market outlook 1 → 2 months ahead; shows rivals’ best-sellers'), cost: 0 },
   { id: 'mk_forecast', branch: 'shop', tier: 'U', name: t('需要の読み', 'Demand modeling'), note: t('見通しが 3 か月先まで・他社が真似する時期が見える', 'Market outlook 3 months ahead; forecasts when rivals will copy your goods'), cost: 0, requires: ['mk_research'] },
-  { id: 'mk_press', branch: 'shop', tier: 'U', name: t('プレスリリース', 'Press releases'), note: t('良いニュースのブランド力 +30%（Lv ごとに +25%）', 'Brand gained from good-news releases +30% (+25% per Lv)'), cost: 18000, requires: ['mk_research'], show: [{ label: t('良いニュースのブランド力', 'Brand from good news'), v: 0.3, unit: '%' }] },
-  { id: 'mk_crisis', branch: 'shop', tier: 'U', name: t('危機管理の手引き', 'Crisis manual'), note: t('火消しの効き目 ×1.5・お詫びの告知の費用 −50%', 'Damage control ×1.5; apology notices cost 50% less'), cost: 0, requires: ['mk_press'] },
+  { id: 'mk_press', branch: 'shop', tier: 'U', name: t('プレスリリース', 'Press releases'), note: t('よいニュースのブランド力 +30%（Lv ごとに +25%）', 'Brand gained from good-news releases +30% (+25% per Lv)'), cost: 18000, requires: ['mk_research'], show: [{ label: t('よいニュースのブランド力', 'Brand from good news'), v: 0.3, unit: '%' }] },
+  { id: 'mk_crisis', branch: 'shop', tier: 'U', name: t('危機管理の手引き', 'Crisis manual'), note: t('火消しの効果 ×1.5・お詫びの告知の費用 −50%', 'Damage control ×1.5; apology notices cost 50% less'), cost: 0, requires: ['mk_press'] },
   { id: 'mk_ci', branch: 'shop', tier: 'U', name: t('コーポレートアイデンティティ', 'Corporate identity'), note: t('企業の格を決めるブランド力 +10%（Lv ごとに +25%）', 'Brand counted for your company standing +10% (+25% per Lv)'), cost: 30000, requires: ['mk_press'], show: [{ label: t('格のブランド力', 'Brand for standing'), v: 0.1, unit: '%' }] },
 ];
 /** マーケの段 G のお金パネル（Lv1〜5） */
@@ -2758,7 +2758,7 @@ export const DUTIES: DutyDef[] = [
   { id: 'rest', dept: 'hr', icon: '😴', name: t('休ませる（交代）', 'Rest & cover'), note: t('休む人の持ち場を、待機中の人で埋める。', 'Covers resting heroes’ posts with free heroes.'), miss: t('止まった', 'Stopped') },
   { id: 'dig', dept: 'rnd', icon: '⛏', name: t('荒れ地の採掘', 'Wasteland digging'), note: t('掘らない日に、許可のある荒れ地を少しずつ掘る。', 'Digs permitted wastelands a little on idle days.'), miss: t('掘った', 'Dug') },
   { id: 'ads', dept: 'marketing', icon: '📣', name: t('宣伝の出し直し', 'Ad renewals'), note: t('切れた宣伝を、費用より効くなら出し直す。', 'Re-runs expired ads when they pay off.'), miss: t('切れていた', 'Lapsed') },
-  { id: 'vacant', dept: 'sales', icon: '🏚', name: t('空き店舗に入る', 'Take vacancies'), note: t('他社が抜けた空き店舗に、取り分が伸びるなら入る。', 'Moves into vacated rival stores when it grows your share.'), miss: t('空いたまま', 'Left empty') },
+  { id: 'vacant', dept: 'sales', icon: '🏚', name: t('空き店舗に入る', 'Take vacancies'), note: t('他社が抜けた空き店舗に、シェアが伸びるなら入る。', 'Moves into vacated rival stores when it grows your share.'), miss: t('空いたまま', 'Left empty') },
   // 段 G：カスタマーサポート
   { id: 'reply', dept: 'support', icon: '🎧', name: t('問い合わせの返事', 'Answering inquiries'), note: t('問い合わせに、合う返事を選んで返す。', 'Answers inquiries with the reply that fits.'), miss: t('期限切れ', 'Expired') },
   // 段 H2：法務（Epic の町）
@@ -2889,11 +2889,11 @@ const W7 = POLICY.w;
  */
 export const POLICIES: PolicyDef[] = [
   // ---- 全社方針：はじめから（段 UI7c の 7 つの価値観）
-  { id: 'balance', kind: 'corp', dept: 'strategy', icon: '⚖', name: t('バランス', 'Balanced'), note: t('バランスト・スコアカード：お金・お客様・仕事の流れ・人の育ちの 4 つを、ほどよく見る', 'Balanced scorecard: weigh money, customers, workflow and growth evenly'), fx: [{ k: 'upkeep', v: 0.03 }], w: W7.balance, themes: [], open: { k: 'start' } },
+  { id: 'balance', kind: 'corp', dept: 'strategy', icon: '⚖', name: t('バランス', 'Balanced'), note: t('バランスト・スコアカード：お金・お客様・仕事の流れ・人材育成の 4 つを、ほどよく見る', 'Balanced scorecard: weigh money, customers, workflow and growth evenly'), fx: [{ k: 'upkeep', v: 0.03 }], w: W7.balance, themes: [], open: { k: 'start' } },
   { id: 'profit', kind: 'corp', dept: 'accounting', icon: '💰', name: t('利益重視', 'Profit first'), note: t('コスト・リーダーシップ：むだな費用を削り、お金になる提案だけを通す', 'Cost leadership: cut waste and approve what makes money'), fx: [{ k: 'matPrice', v: 0.045 }], w: W7.profit, themes: ['cost', 'store'], open: { k: 'start' } },
   { id: 'growth', kind: 'corp', dept: 'strategy', icon: '📈', name: t('成長重視（長期）', 'Growth (long term)'), note: t('成長戦略：目先が赤字でも、1 年で取り戻せる投資を先に打つ', 'Growth strategy: invest now if it pays back within a year'), fx: [{ k: 'demand', v: 0.03 }], w: W7.growth, themes: ['sell', 'people'], open: { k: 'start' } },
   { id: 'brand', kind: 'corp', dept: 'marketing', icon: '★', name: t('ブランド重視', 'Brand first'), note: t('ブランド・エクイティ：名前そのものを会社の財産として育てる', 'Brand equity: grow the name itself as a company asset'), fx: [{ k: 'brand', v: 1.5 }], w: W7.brand, themes: ['brand'], open: { k: 'start' } },
-  { id: 'people', kind: 'corp', dept: 'hr', icon: '😊', name: t('人を大事に（士気）', 'People first (morale)'), note: t('人的資本経営：働く人を費用でなく資本とみて、士気と育ちに投資する', 'Human-capital management: treat staff as capital, invest in morale and growth'), fx: [{ k: 'morale', v: 3 }], w: W7.people, themes: ['morale', 'workplace'], open: { k: 'start' } },
+  { id: 'people', kind: 'corp', dept: 'hr', icon: '😊', name: t('人を大事に（士気）', 'People first (morale)'), note: t('人的資本経営：働く人を費用でなく資本とみて、士気と育成に投資する', 'Human-capital management: treat staff as capital, invest in morale and growth'), fx: [{ k: 'morale', v: 3 }], w: W7.people, themes: ['morale', 'workplace'], open: { k: 'start' } },
   { id: 'customer', kind: 'corp', dept: 'support', icon: '🤝', name: t('お客様第一（満足度）', 'Customers first'), note: t('顧客満足経営：お客様の満足を、いちばんの物差しにする', 'Customer-satisfaction management: make satisfaction the main yardstick'), fx: [{ k: 'pull', v: 0.0225 }], w: W7.customer, themes: ['sat', 'sell'], open: { k: 'start' } },
   { id: 'research', kind: 'corp', dept: 'rnd', icon: '🔬', name: t('研究重視', 'Research first'), note: t('研究開発型経営：研究に投じて、他社にない技で勝つ', 'R&D-led management: invest in research to win with unique skills'), fx: [{ k: 'rp', v: 0.09 }], w: W7.research, themes: ['rp'], open: { k: 'start' } },
   // ---- 全社方針：Common の石板
@@ -2911,7 +2911,7 @@ export const POLICIES: PolicyDef[] = [
   { id: 'blueOcean', kind: 'dept', dept: 'marketing', icon: '🌊', name: t('ブルー・オーシャン戦略', 'Blue ocean strategy'), note: t('他社と奪い合う市場を避け、まだ競う相手のいない市場をつくる', 'Skip the crowded market and create one with no rivals yet'), fx: [{ k: 'rally', v: 0.12 }], w: wOf('brand'), themes: ['brand', 'sell'], open: { k: 'tablet', ids: ['tab_u1a', 'tab_u1b'] } },
   // ---- 事業別：物流
   { id: 'tqm', kind: 'dept', dept: 'logistics', icon: '🔧', name: t('TQM（総合的品質管理）', 'TQM'), note: t('全員で品質を見張り、小さな直しを毎日つみ重ねる', 'Everyone guards quality and stacks small fixes every day'), fx: [{ k: 'craftDays', v: 0.045 }], w: wOf('short', 0.8), themes: ['flow'], open: { k: 'panel', id: 'pol_lg' } },
-  { id: 'jit', kind: 'dept', dept: 'logistics', icon: '⏱', name: t('ジャスト・イン・タイム', 'Just in time'), note: t('要るものを、要る時に、要るだけ。待ち時間と置き場所のむだを消す', 'What’s needed, when needed, as much as needed — no waiting, no piles'), fx: [{ k: 'buyDays', v: 0.06 }], w: wOf('short', 0.8), themes: ['store', 'flow'], open: { k: 'tablet', ids: ['tab_c2'] } },
+  { id: 'jit', kind: 'dept', dept: 'logistics', icon: '⏱', name: t('ジャスト・イン・タイム', 'Just in time'), note: t('要るものを、要るときに、要るだけ。待ち時間と置き場所のむだを消す', 'What’s needed, when needed, as much as needed — no waiting, no piles'), fx: [{ k: 'buyDays', v: 0.06 }], w: wOf('short', 0.8), themes: ['store', 'flow'], open: { k: 'tablet', ids: ['tab_c2'] } },
   { id: 'lean', kind: 'dept', dept: 'logistics', icon: '📉', name: t('リーン生産', 'Lean production'), note: t('運ぶ・待つ・積み直すを「むだ」として数え、1 つずつ消す', 'Count hauling, waiting and re-stacking as waste and remove it one by one'), fx: [{ k: 'haulDays', v: 0.06 }], w: wOf('short', 0.8), themes: ['flow', 'store'], open: { k: 'tablet', ids: ['tab_u2a', 'tab_u2b'] } },
   // ---- 事業別：システム
   { id: 'agile', kind: 'dept', dept: 'systems', icon: '🔁', name: t('アジャイル開発', 'Agile development'), note: t('小さく作って、すぐ使ってもらい、短い周期で直していく', 'Build small, ship fast, improve in short cycles'), fx: [{ k: 'flow', v: 0.0225 }], w: wOf('long', 1), themes: ['flow'], open: { k: 'panel', id: 'pol_sy' } },
@@ -2932,9 +2932,9 @@ export const POLICIES: PolicyDef[] = [
   { id: 'serviceProfit', kind: 'dept', dept: 'support', icon: '🔗', name: t('サービス・プロフィット・チェーン', 'Service-profit chain'), note: t('働く人が満ちれば、お客様が満ち、売上が続く。そのつながりを育てる', 'Happy staff make happy customers, and lasting sales — grow that chain'), fx: [{ k: 'pull', v: 0.015 }], w: wOf('sat'), themes: ['sat', 'morale'], open: { k: 'tablet', ids: ['tab_r2a', 'tab_r2b'] } },
   // ---- 事業別：経理
   { id: 'zeroBased', kind: 'dept', dept: 'accounting', icon: '0️⃣', name: t('ゼロベース予算', 'Zero-based budgeting'), note: t('去年の額を引き継がず、毎年ゼロから要る費用だけを積む', 'Don’t roll last year over — rebuild every cost from zero each year'), fx: [{ k: 'upkeep', v: 0.06 }], w: wOf('short', 0.8), themes: ['cost'], open: { k: 'panel', id: 'pol_ac' } },
-  { id: 'abc', kind: 'dept', dept: 'accounting', icon: '🧮', name: t('活動基準原価計算（ABC）', 'Activity-based costing'), note: t('仕事ごとの手間を数え、本当に高くついている所を見つける', 'Count the effort of each activity to find what truly costs the most'), fx: [{ k: 'matPrice', v: 0.03 }], w: wOf('short', 0.8), themes: ['cost'], open: { k: 'tablet', ids: ['tab_e3a', 'tab_e3b'] } },
+  { id: 'abc', kind: 'dept', dept: 'accounting', icon: '🧮', name: t('活動基準原価計算（ABC）', 'Activity-based costing'), note: t('仕事ごとの手間を数え、本当に高くついているところを見つける', 'Count the effort of each activity to find what truly costs the most'), fx: [{ k: 'matPrice', v: 0.03 }], w: wOf('short', 0.8), themes: ['cost'], open: { k: 'tablet', ids: ['tab_e3a', 'tab_e3b'] } },
   // ---- 事業別：営業
-  { id: 'solution', kind: 'dept', dept: 'sales', icon: '🧩', name: t('ソリューション営業', 'Solution selling'), note: t('品を売る前に、お客さんの困りごとを聞き、解き方として売る', 'Hear the customer’s problem first, then sell the answer to it'), fx: [{ k: 'price', v: 0.015 }], w: wOf('long', 1), themes: ['sell'], open: { k: 'tablet', ids: ['tab_r1a', 'tab_r1b'] } },
+  { id: 'solution', kind: 'dept', dept: 'sales', icon: '🧩', name: t('ソリューション営業', 'Solution selling'), note: t('品を売る前に、お客さんの困りごとを聞き、解決策として売る', 'Hear the customer’s problem first, then sell the answer to it'), fx: [{ k: 'price', v: 0.015 }], w: wOf('long', 1), themes: ['sell'], open: { k: 'tablet', ids: ['tab_r1a', 'tab_r1b'] } },
   { id: 'insideSales', kind: 'dept', dept: 'sales', icon: '📡', name: t('インサイド・セールス', 'Inside sales'), note: t('会いに行けない遠くのお客さんと、離れたまま話して注文を取る', 'Win orders from faraway customers without visiting them'), fx: [{ k: 'manager', v: 0.06 }], w: wOf('long', 1), themes: ['sell'], open: { k: 'panel', id: 'pol_sa' }, sector: true },
   // ---- 事業別：法務
   { id: 'compliance', kind: 'dept', dept: 'legal', icon: '🛡', name: t('コンプライアンス経営', 'Compliance management'), note: t('決まりを守ることを強みにし、信頼される会社になる', 'Make following the rules a strength and earn trust'), fx: [{ k: 'brand', v: 1.5 }], w: wOf('brand'), themes: ['legal'], open: { k: 'panel', id: 'pol_le' } },
@@ -2980,7 +2980,7 @@ export const POL_SIDES: Record<string, { side: PolSide[]; when: string }> = {
   ambidex: { side: [mo('rnd', 2), mo('strategy', 2), sfx('labor', -0.04)], when: t('いまの商売が回り、次の柱も探したいとき', 'When today’s business runs and you want the next pillar') },
   succession: { side: [mo('hr', 3), mo('strategy', 1), sfx('labor', -0.03)], when: t('任せてきた人たちに、次の席を渡す準備をしたいとき', 'When you want to ready the people you trusted for the next seat') },
   // ---- 事業別：マーケティング
-  stp: { side: [mo('marketing', 3), ev('trend', 0.4), less('store')], when: t('宣伝にお金をかけていて、効き目を上げたいとき', 'When you spend on ads and want them to hit harder') },
+  stp: { side: [mo('marketing', 3), ev('trend', 0.4), less('store')], when: t('宣伝にお金をかけていて、効果を上げたいとき', 'When you spend on ads and want them to hit harder') },
   blueOcean: { side: [mo('marketing', 2), ev('rivalsale', -0.5), sfx('known', -0.03)], when: t('他社の反撃が強く、1 位を守るのがつらいとき', 'When rivals hit back hard and holding #1 is tough') },
   // ---- 事業別：物流
   tqm: { side: [mo('logistics', 2), ev('defect', -0.6), less('sell')], when: t('作る数が増え、品質のむらが気になるとき', 'When output grows and quality gets uneven') },
@@ -3292,7 +3292,7 @@ export interface Invest {
  */
 export const INVESTS: Invest[] = [
   { id: 'shelves', kind: 'shop', name: t('棚を増やす', 'More shelves'), note: t('棚 +1（1 段ごと）', 'Shelves +1 per level'), cost: [3000, 9000] },
-  { id: 'sign', kind: 'shop', name: t('看板を出す', 'Signboard'), note: t('売り場の強さ +10%（1 段ごと）', 'Pull +10% per level'), cost: [2000, 4000, 8000] },
+  { id: 'sign', kind: 'shop', name: t('看板を出す', 'Signboard'), note: t('集客力 +10%（1 段ごと）', 'Pull +10% per level'), cost: [2000, 4000, 8000] },
   { id: 'staffroom', kind: 'shop', name: t('アルバイトの控室', 'Part-timer room'), note: t('アルバイトの上限 +2', '2 more part-timers'), cost: [2500] },
   { id: 'fixtures', kind: 'shop', name: t('陳列の什器', 'Display fixtures'), note: t('棚に並べる速さ +30%（1 段ごと）', 'Shelving speed +30% per level'), cost: [2500, 5000] },
   { id: 'backroom', kind: 'shop', name: t('裏の倉庫を広げる', 'Bigger backroom'), note: t(`裏に置ける数 +${unitsX(20)}（1 段ごと）`, `Backroom +${unitsX(20)} per level`), cost: [1500, 3000, 4000] },
@@ -3779,7 +3779,7 @@ export const TABLETS: Tablet[] = [
   { id: 'tab_c5', sector: 'c5', title: t('職人の祭り', 'The crafters’ festival'), text: t('年に一度、職人たちは作った品を持ち寄り、祭りで見せ合った。いちばんの品を作った者が、町の長になった。', 'Once a year, crafters showed their work at a festival. Whoever made the finest piece became head of the town.') },
   { id: 'tab_c6', sector: 'c6', title: t('森と畑の村', 'Village of woods and fields'), text: t('森の木を切り、畑を耕し、町の職人に材料を届けた。この村が、町の暮らしを支えていた。', 'They felled trees, tilled fields and brought materials to the town’s crafters. This village kept the town going.') },
   { id: 'tab_c7', sector: 'c7', title: t('はじまりの国', 'The Land of Beginnings'), text: t('職人たちは紙に技を書き残し、弟子へと伝えた。「はじまりの国」の名は、ここで技がはじまったことから。', 'Crafters wrote their skills on paper and passed them to apprentices. The “Land of Beginnings” is named for where the crafts began.') },
-  { id: 'tab_c8', sector: 'c8', title: t('町の外へ', 'Beyond the town'), text: t('職人の町はやがて大きくなり、店どうしの競い合いが始まった。粘土の人形は町の外へも売られたが、ある時から、町は静かに荒れていった。', 'The crafters’ town grew, and shops began to compete. Clay dolls were sold far beyond its walls — until, one day, the town quietly fell to ruin.') },
+  { id: 'tab_c8', sector: 'c8', title: t('町の外へ', 'Beyond the town'), text: t('職人の町はやがて大きくなり、店どうしの競い合いが始まった。粘土の人形は町の外へも売られたが、あるときから、町は静かに荒れていった。', 'The crafters’ town grew, and shops began to compete. Clay dolls were sold far beyond its walls — until, one day, the town quietly fell to ruin.') },
   { id: 'tab_u1a', sector: 'u1', title: t('どこへでも行ける港', 'A harbor to anywhere'), text: t('この港から、Lime の船はどこへでも行けた。海の向こうの国々と品物を交わし、港はいつも荷であふれていた。', 'From this harbor, Lime’s ships could go anywhere. They traded with lands across the sea, and the docks overflowed with cargo.') },
   { id: 'tab_u1b', sector: 'u1', title: t('古い海図', 'An old sea chart'), text: t('古い海図には、9 つの土地が 1 本の航路で結ばれている。いまの地図には、その航路が無い。', 'An old chart links nine lands with a single route. Today’s maps show no such route.') },
   { id: 'tab_u2a', sector: 'u2', title: t('山からの鉄', 'Iron from the mountains'), text: t('鍛冶の町の鉄は、遠いグラファイトの山から運ばれてきた。Lime と山の国は、交易の道でつながっていた。', 'The smiths’ iron came from the far Graphite mountains. Lime and the mountain land were joined by a trade road.') },
@@ -3817,7 +3817,7 @@ export const TABLET: Record<string, Tablet> = Object.fromEntries(TABLETS.map((x)
  */
 export const TABLET_KNOW: Record<string, string> = {
   tab_c1: t('町の長は、道具の選び方を職人に任せた。任された者ほど、よく考えて速く動いた。', 'The town head let crafters choose their own tools. Those trusted thought harder and moved faster.'),
-  tab_c2: t('舟が着く日に合わせてガラスを吹けば、割れずに済み、倉も空いた。要るものを、要る時に、要るだけ。', 'Blow glass for the day the boat comes: nothing breaks, the store stays clear. Only what’s needed, when needed.'),
+  tab_c2: t('舟が着く日に合わせてガラスを吹けば、割れずに済み、倉も空いた。要るものを、要るときに、要るだけ。', 'Blow glass for the day the boat comes: nothing breaks, the store stays clear. Only what’s needed, when needed.'),
   tab_c3: t('鍛冶場は、すべての道具を打つのをやめた。いちばん良い鍬に火を集めると、遠くの村からも買いに来た。', 'The forge stopped making every tool. When it put its fire into the finest hoe, far villages came to buy.'),
   tab_c4: t('市場の入り口には「隣の暮らしを良くするために作る」と書いてあった。迷ったときは、皆でこの言葉に戻った。', 'Over the market gate: “We make things to better our neighbors’ lives.” In doubt, everyone came back to it.'),
   tab_c5: t('祭りの前に、職人は大きな目標を 1 つと、確かめられる成果を 3 つ書いて壁に貼った。季節ごとに見直した。', 'Before the festival, each crafter posted one bold goal and three checkable results, reviewed each season.'),
@@ -3981,14 +3981,14 @@ export interface Ad {
  * 値段は「その段に合う月商の 3〜5% ／ 月」になる所に置いた（段を 1 つ飛ばして買うと 10〜20%＝攻めの投資）
  */
 export const ADS: Ad[] = [
-  { id: 'flyer', name: t('チラシ配り', 'Flyers'), note: t('10 日間、自社のお店の売り場の強さ +15%', 'Your shops’ pull +15% for 10 days'), cost: 1500, days: 10, boost: 0.15 },
-  { id: 'poster', name: t('駅のポスター', 'Station posters'), note: t('30 日間、自社のお店の売り場の強さ +20%', 'Your shops’ pull +20% for 30 days'), cost: 5000, days: 30, boost: 0.2 },
-  { id: 'event', name: t('店頭イベント', 'In-store event'), note: t('5 日間、自社のお店の売り場の強さ +50%', 'Your shops’ pull +50% for 5 days'), cost: 4000, days: 5, boost: 0.5 },
-  { id: 'signage', icon: '🪧', name: t('駅のサイネージ', 'Station signage'), note: t('30 日間、同じ町の全店の売り場の強さ +15%', 'All shops in this town +15% pull for 30 days'), cost: 15000, days: 30, boost: 0.15, scope: 'town', need: { shops: 2 } },
-  { id: 'vision', icon: '🪧', name: t('街頭の大型ビジョン', 'Street video wall'), note: t('14 日間、同じ町の全店の売り場の強さ +25%・ブランド力 +5（期間の終わりに）', 'All shops in this town +25% pull for 14 days; brand +5 when it ends'), cost: 50000, days: 14, boost: 0.25, scope: 'town', brand: 5, need: { shops: 3 } },
-  { id: 'local_tv', icon: '📺', name: t('地域のテレビ・ラジオ', 'Regional TV & radio'), note: t('30 日間、同じランドの全店の売り場の強さ +20%・ブランド力 +15（期間の終わりに）', 'All shops in this land +20% pull for 30 days; brand +15 when it ends'), cost: 80000, days: 30, boost: 0.2, scope: 'land', brand: 15, need: { rev: 5_000_000 } },
-  { id: 'billboard', icon: '🪧', name: t('一等地のビルボード', 'Prime-site billboard'), note: t('14 日間、全店の売り場の強さ +30%・ブランド力 +30（期間の終わりに）', 'All shops +30% pull for 14 days; brand +30 when it ends'), cost: 300000, days: 14, boost: 0.3, scope: 'all', brand: 30, need: { towns: 2, rev: 10_000_000, or: true } },
-  { id: 'nat_tv', icon: '📺', name: t('全国のテレビ CM', 'National TV ads'), note: t('30 日間、全店の売り場の強さ +40%・ブランド力 +50（期間の終わりに。恒久）', 'All shops +40% pull for 30 days; brand +50 when it ends (lasting)'), cost: 1_000_000, days: 30, boost: 0.4, scope: 'all', brand: 50, need: { rev: 30_000_000 } },
+  { id: 'flyer', name: t('チラシ配り', 'Flyers'), note: t('10 日間、自社のお店の集客力 +15%', 'Your shops’ pull +15% for 10 days'), cost: 1500, days: 10, boost: 0.15 },
+  { id: 'poster', name: t('駅のポスター', 'Station posters'), note: t('30 日間、自社のお店の集客力 +20%', 'Your shops’ pull +20% for 30 days'), cost: 5000, days: 30, boost: 0.2 },
+  { id: 'event', name: t('店頭イベント', 'In-store event'), note: t('5 日間、自社のお店の集客力 +50%', 'Your shops’ pull +50% for 5 days'), cost: 4000, days: 5, boost: 0.5 },
+  { id: 'signage', icon: '🪧', name: t('駅のサイネージ', 'Station signage'), note: t('30 日間、同じ町の全店の集客力 +15%', 'All shops in this town +15% pull for 30 days'), cost: 15000, days: 30, boost: 0.15, scope: 'town', need: { shops: 2 } },
+  { id: 'vision', icon: '🪧', name: t('街頭の大型ビジョン', 'Street video wall'), note: t('14 日間、同じ町の全店の集客力 +25%・ブランド力 +5（期間の終わりに）', 'All shops in this town +25% pull for 14 days; brand +5 when it ends'), cost: 50000, days: 14, boost: 0.25, scope: 'town', brand: 5, need: { shops: 3 } },
+  { id: 'local_tv', icon: '📺', name: t('地域のテレビ・ラジオ', 'Regional TV & radio'), note: t('30 日間、同じランドの全店の集客力 +20%・ブランド力 +15（期間の終わりに）', 'All shops in this land +20% pull for 30 days; brand +15 when it ends'), cost: 80000, days: 30, boost: 0.2, scope: 'land', brand: 15, need: { rev: 5_000_000 } },
+  { id: 'billboard', icon: '🪧', name: t('一等地のビルボード', 'Prime-site billboard'), note: t('14 日間、全店の集客力 +30%・ブランド力 +30（期間の終わりに）', 'All shops +30% pull for 14 days; brand +30 when it ends'), cost: 300000, days: 14, boost: 0.3, scope: 'all', brand: 30, need: { towns: 2, rev: 10_000_000, or: true } },
+  { id: 'nat_tv', icon: '📺', name: t('全国のテレビ CM', 'National TV ads'), note: t('30 日間、全店の集客力 +40%・ブランド力 +50（期間の終わりに。恒久）', 'All shops +40% pull for 30 days; brand +50 when it ends (lasting)'), cost: 1_000_000, days: 30, boost: 0.4, scope: 'all', brand: 50, need: { rev: 30_000_000 } },
 ];
 /**
  * 宣伝の重ね掛けと範囲の数字（段 M1。ここ 1 か所）。
@@ -4184,11 +4184,11 @@ export const PROMO_ITEM: Record<PromoItem, { name: string; note: string }> = {
 export const PASSIVES: Record<PassiveKind, { dept: DeptId; v: number; name: string; note: (pct: number) => string; tasks?: Task[] }> = {
   craft: { dept: 'logistics', v: 0.05, tasks: ['craft', 'train'], name: t('職人の勘', 'Maker’s instinct'), note: (p) => t(`製造の速さ +${p}%（作業台・修行のとき）`, `Crafting speed +${p}% (at a bench or training)`) },
   haul: { dept: 'logistics', v: 0.05, tasks: ['transport', 'buy'], name: t('段取り上手', 'Good planner'), note: (p) => t(`運搬・調達の速さ +${p}%（運搬係・調達係のとき）`, `Hauling and buying speed +${p}% (as hauler or buyer)`) },
-  sell: { dept: 'marketing', v: 0.04, tasks: ['shop', 'side'], name: t('看板の笑顔', 'Shop’s smile'), note: (p) => t(`担当のお店の売り場の強さ・品出し +${p}%（店員のとき）`, `Pull and shelving at their shop +${p}% (as clerk)`) },
+  sell: { dept: 'marketing', v: 0.04, tasks: ['shop', 'side'], name: t('看板の笑顔', 'Shop’s smile'), note: (p) => t(`担当のお店の集客力・品出し +${p}%（店員のとき）`, `Pull and shelving at their shop +${p}% (as clerk)`) },
   scout: { dept: 'marketing', v: 0.06, tasks: ['explore', 'intel'], name: t('聞き込み', 'Legwork'), note: (p) => t(`開拓・調査の速さ +${p}%`, `Scouting and research speed +${p}%`) },
   dig: { dept: 'rnd', v: 0.06, tasks: ['dig'], name: t('掘り当て', 'Lucky strike'), note: (p) => t(`発掘隊の掘る速さ +${p}%（発掘隊のとき）`, `Dig crew speed +${p}% (on the dig crew)`) },
   mentor: { dept: 'hr', v: 0.05, name: t('面倒見', 'Mentor'), note: (p) => t(`この人が働いた日、仲間の経験値 +${p}%（合わせて +${Math.round(HERO_GROWTH.xp.mentorMax * 100)}% まで）`, `Teammates gain +${p}% XP on days this hero works (up to +${Math.round(HERO_GROWTH.xp.mentorMax * 100)}% in all)`) },
-  manage: { dept: 'strategy', v: 0.04, name: t('采配', 'Command'), note: (p) => t(`セクタマネージャーのとき、そのセクタの売上 +${p}%`, `Sector sales +${p}% as sector manager`) },
+  manage: { dept: 'strategy', v: 0.04, name: t('采配', 'Command'), note: (p) => t(`セクターマネージャーのとき、そのセクターの売上 +${p}%`, `Sector sales +${p}% as sector manager`) },
   system: { dept: 'systems', v: 0.06, name: t('手順の自動化', 'Automated routine'), note: (p) => t(`働くときのスタミナの消耗 −${p}%`, `Stamina drain while working −${p}%`) },
 };
 /** 陣営 → パッシブ（ヒーローごとの並びの 2 つ目。1 つ目はいちばん向いている仕事） */
@@ -4404,7 +4404,7 @@ export const GRADE_NAME = () => [t('無名', 'Unknown'), t('地元の店', 'Loca
 /** カスタマーサポートの紹介（Uncommon の町に初めて進出したあと。main.ts の会話。経理・総務の紹介のあと） */
 export const CS_INTRO = () => [
   t('新しい部門：[[カスタマーサポート]]！ 月の締めに、お客さんから[[問い合わせ]]が届くよ。', 'New department: [[Customer Support]]! Customers send [[inquiries]] at each monthly close.'),
-  t('合う返事で[[顧客満足度]]が上がる。放っておくと[[炎上]]することも。受け箱を見てみよう！', 'Fitting replies raise [[satisfaction]]. Ignore them and a [[backlash]] may follow. Check the inbox!'),
+  t('合う返事で[[顧客満足度]]が上がる。放っておくと[[炎上]]することも。受信箱を見てみよう！', 'Fitting replies raise [[satisfaction]]. Ignore them and a [[backlash]] may follow. Check the inbox!'),
 ];
 /** カスタマーサポート・マーケの奥義（理解度 15・25・40。効き目は段 I。表示だけ） */
 export const CS_MASTERY = () => [
@@ -4415,7 +4415,7 @@ export const CS_MASTERY = () => [
 export const MKT_MASTERY = () => [
   t('奥義 1：企業の格が 1 段上に見える（準備中）', 'Mastery 1: your standing looks one rank higher (coming soon)'),
   t('奥義 2：炎上が起きにくい（準備中）', 'Mastery 2: backlashes are rarer (coming soon)'),
-  t('奥義 3：宣伝の効き目が切れない（準備中）', 'Mastery 3: ads never wear off (coming soon)'),
+  t('奥義 3：宣伝の効果が切れない（準備中）', 'Mastery 3: ads never wear off (coming soon)'),
 ];
 /** 掛け合わせの予告（効き目は段 I。表示だけ） */
 export const CROSS_MKT_CS = () => t('マーケ × カスタマーサポート：炎上の被害 半分・リピーター +15%（両方の理解度 10・準備中）', 'Marketing × Customer Support: half the backlash damage, regulars +15% (opens at understanding 10 in both; coming soon)');

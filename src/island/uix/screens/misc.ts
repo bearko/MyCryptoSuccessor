@@ -106,7 +106,7 @@ export function openDevUx(ctx: Ctx) {
       const pot = H.has(s, 'pot');
       const done = H.PRODUCTS.filter((p) => s.dev.includes(p.key)).length;
       const help = uxHelp(t('商品開発', 'Product development'), [
-        t(`アンコモンは値段 ${H.UNCOMMON.price} 倍・売り場の強さ ${H.UNCOMMON.pull} 倍。`, `Uncommons: ${H.UNCOMMON.price}× price, ${H.UNCOMMON.pull}× pull.`),
+        t(`アンコモンは値段 ${H.UNCOMMON.price} 倍・集客力 ${H.UNCOMMON.pull} 倍。`, `Uncommons: ${H.UNCOMMON.price}× price, ${H.UNCOMMON.pull}× pull.`),
         t(`開発は 1 つずつ、${H.DEV.days} 日かかる。`, `One at a time, ${H.DEV.days} days each.`),
         t(`作るには製造の適性 ${H.UNCOMMON.minCraft} 以上の職人が要る。`, `Crafting needs aptitude ${H.UNCOMMON.minCraft}+.`),
       ]);
@@ -185,7 +185,7 @@ export function openMAUx(ctx: Ctx) {
       const items: [string, string, string][] = [
         [t('買収（M&A）', 'Acquisition (M&A)'), t('打診 → 調査 → 値段の交渉と条項 → 成立。相手の店と売れ筋を手に入れる（Epic の町）', 'Approach → diligence → price & clauses → signed. Take over the rival’s stores and best-sellers (Epic towns)'), 'office'],
         [t('業務提携', 'Alliance'), t('他社と組んで、素材や商品を融通しあう（準備中）', 'Team up with a rival to share materials and goods (coming soon)'), 'share'],
-        [t('妨害工作', 'Sabotage'), t('他社の売り場を一時的に弱くする（準備中）', 'Weaken a rival store for a while (coming soon)'), 'bomb'],
+        [t('妨害工作', 'Sabotage'), t('他社の集客力を一時的に下げる（準備中）', 'Weaken a rival store for a while (coming soon)'), 'bomb'],
       ];
       page.replaceChildren(
         el('p.uxh-note', t('他社の買収（M&A）は、Epic の町に進出すると開く法務の部門が受け持ちます。他社のお店をタップして「調査」しておくと、相手のことがよく分かります。', 'Acquiring rivals (M&A) is handled by the Legal department, which opens when you enter an Epic town. Research rival stores (tap them on the map) to learn about them.')),
