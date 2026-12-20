@@ -87,6 +87,7 @@ import {
   type Stall,
   type StallWhy,
   benchCount,
+  fullUse,
   upCheck,
 } from './model';
 import { applyPlan, planCost, planOf, shopNm, type Plan, type PlanRes, type Step } from './plan';
@@ -899,6 +900,9 @@ export function factoryMove(s: P1State, src: Move['src'], why?: string): Move | 
   if (rs.length < 2 || !rs.every((r) => !!r.flow && r.flow.made < r.flow.sold)) return null;
   if (thinNow(s, up.cost)) return null;
   const plus = FACTORY.bench[up.lv] - FACTORY.bench[up.lv - 1];
+  // 束 Q（W3H の 7 回目）：増える作業台のぶん、素材が月に何個多く要るか（いまの作業台 1 台あたりの月の量 × 増える台）
+  const use = Object.values(fullUse(s)).reduce((a, n) => a + (n ?? 0), 0);
+  const more = Math.round((use / Math.max(1, s.slots.length)) * plus);
   const nm = up.lv === 2 ? t('大工場', 'a big factory') : t('町工場', 'a town factory');
   const mv = mk({
     id: `factory:${up.lv}`,
@@ -907,7 +911,7 @@ export function factoryMove(s: P1State, src: Move['src'], why?: string): Move | 
     why: why ?? t('作業台が全部うまっていて、作る数が売れる数に足りません', 'Every bench is busy and you make fewer than you sell'),
     title: t(`工房を${nm}に建て替える（作業台 +${plus}）`, `Rebuild the workshop into ${nm} (+${plus} bench${plus > 1 ? 'es' : ''})`),
     cost: { money: up.cost, rp: 0, monthly: 0 },
-    trade: [t(`工事は ${up.days} 日。そのあいだも工房は動きます`, `Works take ${up.days} days; the workshop keeps running meanwhile`), t('置く場所は地図で自分で決めます（その場で広げる置き方から）', 'You pick the spot on the map (growing in place comes first)')],
+    trade: [t(`工事は ${up.days} 日。そのあいだも工房は動きます`, `Works take ${up.days} days; the workshop keeps running meanwhile`), ...(more > 0 ? [t(`素材は月 ${more.toLocaleString('en-US')} 個多く要ります（調達係・倉庫も）`, `Needs ${more.toLocaleString('en-US')} more materials a month (buyers and storage too)`)] : []), t('置く場所は地図で自分で決めます（その場で広げる置き方から）', 'You pick the spot on the map (growing in place comes first)')],
     go: { k: 'rebuild' },
   });
   if (s.money < up.cost) mv.block = t(`資金があと ${g(up.cost - s.money)} 足りません`, `${g(up.cost - s.money)} short`);
