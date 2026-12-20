@@ -4,7 +4,9 @@
  * 担当のヒーローが枠の上に立ち（枠破り・整数倍）、1 字ずつ喋る（声は人ごと）。セリフの長さで枠が伸び縮みする。ボタンはキー。
  *
  * 中身は今の吹き出し（p1/tile.ts の tileContent）をそのまま使う：
- * - 担当のひと言・いまの様子・建物の説明 → セリフ（押すと次へ）
+ * - 束 R（R3）：吹き出しに出すのは 名前・数字 1 つ（tile.ts が .isl-pop-stat.is-key を付けた物）・キー 2 つまで。
+ *   セリフは 1 つだけ：要の数字（無ければ建物の説明の 1 文目）。担当がいれば、その人が枠の上に立って言う
+ * - 担当のひと言・いまの様子・建物の説明 → 「くわしく」の板の頭（説明の窓の段）
  * - 下のボタン（開く・移転・撤去・建てる・発掘 ほか）→ キー（スマホは下に固定・PC は吹き出しのすぐ下）
  * - 担当への指示・数字・設備投資 ほか → 「くわしく」の板（暗い計器の板。今の並びのまま、今の要素のまま）
  * 今の要素を作り直さずに入れ替えるだけなので、押す先・チュートリアルの目印（is-guide・is-hot）はそのまま効く。
@@ -24,10 +26,22 @@ export const POP_W = 366;
 /** 広い画面（吹き出しのすぐ下にキー・横に「くわしく」の板） */
 export const isWide = (W: number) => W >= 700;
 
-/** セリフの並び：担当のひと言 → いまの様子 → 建物の説明。何も無ければ建物の名前 */
-export function popLines(o: { greet?: string; status?: string; desc: string[]; title: string }): string[] {
-  const out = [o.greet, o.status, ...o.desc].map((x) => (x ?? '').trim()).filter(Boolean);
-  return out.length ? out : [o.title];
+/** 文の 1 文目（「。」まで。無ければ全部） */
+export const firstSentence = (text: string) => {
+  const s = text.trim();
+  const m = /^.*?(?:[。！？]|[.!?](?=\s|$))/u.exec(s);
+  return (m ? m[0] : s).trim();
+};
+/**
+ * セリフ（1 つだけ）：担当のひと言 → 要の数字（「名前 値」）→ 建物の説明の 1 文目 → 建物の名前。
+ * いまの様子と説明の残りは「くわしく」の板へ（束 R・R3：吹き出しは 名前・数字 1 つ・キー 2 つまで）
+ */
+export function popLines(o: { greet?: string; key?: { k: string; v: string } | null; desc: string[]; title: string }): string[] {
+  const greet = (o.greet ?? '').trim();
+  if (greet) return [greet];
+  if (o.key && o.key.v.trim()) return [`${o.key.k} ${o.key.v}`.trim()];
+  const d = o.desc.map((x) => x.trim()).find(Boolean);
+  return [d ? firstSentence(d) : o.title];
 }
 
 /** 寄ったときの倍率：1 マスの建物は等倍（ドットがにじまない）。大きい建物はスマホで画面に入る倍率。いまより引かない */
@@ -166,12 +180,15 @@ export function installPop(host: UxmHost) {
     const head = root?.querySelector<HTMLElement>('.isl-orders-head');
     const who = head ? whoOf(head) : null;
     head?.remove();
-    // 建物の説明（色の付いていない段落）は、セリフへ
+    // 建物の説明（色の付いていない段落）：板の頭に残す（セリフには 1 文目だけを使うことがある）
     const desc: string[] = [];
-    for (const p of root ? [...root.querySelectorAll<HTMLElement>(':scope > p:not([class])')] : []) {
-      desc.push(p.textContent ?? '');
-      p.remove();
-    }
+    for (const p of root ? [...root.querySelectorAll<HTMLElement>(':scope > p:not([class])')] : []) desc.push(p.textContent ?? '');
+    // 担当のひと言といまの様子（担当の欄の字）は、板の頭へ
+    if (root && who?.status) root.prepend(el('p.uxm-pop-status', who.status));
+    if (root && who?.greet) root.prepend(el('p.uxm-pop-status.is-say', t(`「${who.greet}」`, `“${who.greet}”`)));
+    // 要の数字（tile.ts が .is-key を付けた 1 つ）
+    const ks = root?.querySelector<HTMLElement>('.isl-pop-stat.is-key');
+    const key = ks ? { k: ks.querySelector('small')?.textContent?.trim() ?? '', v: ks.querySelector('b')?.textContent?.trim() ?? '' } : null;
     // 足りないときの理由（今の赤・橙の小さな字）は、下のキーのすぐ上へ（責めない言い方と目盛りで）
     const notes: { text: string; need: number | null }[] = [];
     for (const n of root ? [...root.querySelectorAll<HTMLElement>(':scope > small')] : []) {
@@ -181,17 +198,18 @@ export function installPop(host: UxmHost) {
       notes.push({ text, need });
       n.remove();
     }
-    // 移転のお金が足りない（今はキーが平らになるだけ）：あといくらかを添える
-    if (b && b.owner === 'me' && !b.up && b.left <= 0 && s.money < host.api.moveCost(b)) {
+    // 移転のお金が足りない（今はキーが平らになるだけ）：移転のキーが吹き出しの下にあるときだけ、あといくらかを添える
+    // （束 R・R3：ふつうは移転のキーは「くわしく」の中なので添えない）
+    if (b && b.owner === 'me' && !b.up && b.left <= 0 && s.money < host.api.moveCost(b) && !root?.querySelector('.isl-pop-drop .isl-pop-move')) {
       const need = Math.ceil(host.api.moveCost(b) - s.money);
-      notes.push({ text: t(`移転まで あと ${fmtN(need)} G。売上がたまれば届きます`, `Moving: ${fmtN(need)} G short. Sales will get you there`), need });
+      notes.push({ text: t(`移転まで あと ${fmtN(need)} G`, `Moving: ${fmtN(need)} G short`), need });
     }
     const orders = root?.querySelectorAll('.isl-order').length ?? 0;
     const rec = !!root?.querySelector('.isl-order.is-rec');
     // いますぐ押してほしい所（光っている枠・確かめの枠・直すボタン）が「くわしく」の中にあるか
     const hot = !!root?.querySelector('.is-hot, .is-guide, .isl-pop-confirm, .isl-pop-act');
     const rest = !!root && root.childElementCount > 0;
-    return { who, notes, face: who?.face ?? null, lines: popLines({ greet: who?.greet, status: who?.status, desc, title }), orders, rec, hot, rest };
+    return { who, notes, face: who?.face ?? null, key, lines: popLines({ key, desc, title }), orders, rec, hot, rest };
   }
 
   /** 中身を作り直した（p1/main.ts の renderPop から）。同じ建物・同じセリフなら、喋りなおさない */
@@ -234,7 +252,7 @@ export function installPop(host: UxmHost) {
     }
     // 「くわしく」の札：指示の数・推奨のランプ
     more.hidden = !m.rest;
-    moreTxt.textContent = m.orders ? t(`指示 ${m.orders}・くわしく`, `Orders ${m.orders} · Details`) : t('くわしく', 'Details');
+    moreTxt.textContent = t('くわしく', 'Details');
     lamp.style.display = m.rec ? '' : 'none';
     // 開いたとき：広い画面は開く。いますぐ押してほしい所が中にあれば、せまい画面でも開く
     const w = isWide(host.size().W);

@@ -115,3 +115,17 @@ html.is-uxc .uxb-mv-title {
   color: var(--ux-paper);
   line-height: 1.5;
 }
+
+/* 束 R（R3）：変わることの 4 行目から先は「ほか N 件」の 1 行に */
+html.is-uxc .uxb-mv-row.is-more {
+  background: none;
+  box-shadow: none;
+  color: var(--ux-k5);
+}
+html.is-uxc .uxb-mv-row.is-more .uxb-mv-row-t {
+  color: var(--ux-k5);
+}
+/* ほかの手の札は「ほかの手」の行を押すと開く */
+html.is-uxc .uxb-mv-list[hidden] {
+  display: none;
+}

@@ -67,6 +67,15 @@ html.is-uxc #isl-ui.uxm-on .uxm-pop-bubble .ux-pop-foot {
   height: auto;
   min-height: 22px;
 }
+/* 束 R（R3）：「くわしく」の板の頭：担当のひと言・いまの様子 */
+html.is-uxc #isl-ui.uxm-on .uxm-pop-status {
+  margin: 0 0 8px;
+  color: var(--ux-k5);
+  line-height: 1.5;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-pop-status.is-say {
+  color: var(--ux-paper);
+}
 /* 吹き出しを出しているあいだ、ミッションの札は横へよける（建物と吹き出しに重ねない） */
 html.is-uxc #isl-ui.uxm-on .isl-missions {
   transition: transform 200ms steps(5, end);
