@@ -232,3 +232,17 @@ html.is-uxc .uxb-shade {
   filter: brightness(0);
   opacity: 0.6;
 }
+
+/* 宣伝広報（束 R・R6a）：要点（宣伝の効き目）と「？」 */
+html.is-uxc #isl-ui .uxb-ads-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+html.is-uxc #isl-ui .uxb-ads-top > .ux-key {
+  margin-left: auto;
+}
+html.is-uxc #isl-ui .uxb-ad .uxp-stamp {
+  margin-left: 6px;
+}

@@ -4,9 +4,10 @@
  */
 import { t } from '../../../i18n';
 import { el } from '../dom';
-import { rollNumber, uxKey, uxLamp, uxMeter, uxTape } from '../parts';
+import { rollNumber, uxKey, uxMeter, uxTape } from '../parts';
 import { uxSfx } from '../sound';
 import { uxpBars, uxpCard, uxpGap, uxpPrice, uxpRow, uxpSeg, uxpStamp, uxpStat } from '../sparts';
+import { uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { B } from './b-deps';
 import { bDim, bIcon } from './b-icons';
 import { bEmpty, bHead, dim, done, facePic, key, matPic, noEmoji, num, payFx, put, rankTag, sheet, skuPic, stampLater, state } from './b-kit';
@@ -246,6 +247,10 @@ export function openSalesUx(ctx: Ctx) {
 
 // ---------------------------------------------------------------- 宣伝広報
 
+/**
+ * 束 R（R6a）：1 段目＝要点（宣伝の効き目）と「？」・行（絵・宣伝の名前・残りの日か費用・実施中の印）。いちばん効く宣伝だけ行に「実施する」。
+ * 新しい商品の認知は 1 行（押すと商品ごとの目盛り）。2 段目（行を押す）＝範囲・日数・効き目・見込み・主のキー「実施する」
+ */
 export function openAdsUx(ctx: Ctx) {
   const stamps = new Map<string, ReturnType<typeof uxpStamp>>();
   sheet(ctx, t('宣伝広報', 'Advertising'), null, 'uxb-ads', (host, s) => {
@@ -254,57 +259,64 @@ export function openAdsUx(ctx: Ctx) {
     const boost = uxpStat(t('宣伝の効き目', 'Ad boost'), Math.round(now * 100), { key: 'b.ads.boost', unit: '%', digits: 3, tone: now > 0 ? 'good' : 'dim', ico: 'horn', plus: true });
     put(
       host,
-      el('div.uxp-stats', boost.el, el('div.uxb-ads-say', local !== 1 ? state('good', t(`このセクタでは宣伝の効き目 ×${local}（${B.sectorDef(s.sector ?? 'c1').name}）`, `Ads are ×${local} as strong in this sector (${B.sectorDef(s.sector ?? 'c1').name})`)) : null, el('span', now > 0 ? t(`いま自社のお店の売り場の強さが +${Math.round(now * 100)}% です。`, `Your shops have +${Math.round(now * 100)}% pull right now.`) : t('宣伝すると、しばらくの間、自社のすべてのお店が売れやすくなります。種類の違う宣伝は重ねられます。', 'Ads make all your shops sell better for a while. Different ads stack.')))),
-      el('p.uxb-dim', t(`重ね掛けは合計 +${Math.round(B.AD_TIER.cap * 100)}% まで（上の段は 2 本目から半分）。いまの会社：この町のお店 ${B.myShops(s).length} 軒・お店のある町 ${B.townsWithShops(s)}・月商 ${B.money(B.companyRevenue(s))}。`, `Stacking caps at +${Math.round(B.AD_TIER.cap * 100)}% (upper tiers halve from the second). Now: ${B.myShops(s).length} shops here, shops in ${B.townsWithShops(s)} towns, monthly sales ${B.money(B.companyRevenue(s))}.`)),
+      el(
+        'div.uxb-ads-top',
+        boost.el,
+        uxHelp(t('宣伝広報', 'Advertising'), [
+          t('宣伝すると、しばらく自社の全店が売れやすくなる。種類の違う宣伝は重ねられる。', 'Ads make all your shops sell better for a while. Different ads stack.'),
+          t(`重ね掛けは合計 +${Math.round(B.AD_TIER.cap * 100)}% まで（上の段は 2 本目から半分）。`, `Stacking caps at +${Math.round(B.AD_TIER.cap * 100)}% (upper tiers halve from the second).`),
+          ...(local !== 1 ? [t(`このセクタでは宣伝の効き目 ×${local}（${B.sectorDef(s.sector ?? 'c1').name}）。`, `Ads are ×${local} as strong in this sector (${B.sectorDef(s.sector ?? 'c1').name}).`)] : []),
+          t(`いまの会社：この町のお店 ${B.myShops(s).length} 軒・お店のある町 ${B.townsWithShops(s)}・月商 ${B.money(B.companyRevenue(s))}。`, `Now: ${B.myShops(s).length} shops here, shops in ${B.townsWithShops(s)} towns, monthly sales ${B.money(B.companyRevenue(s))}.`),
+        ]),
+      ),
     );
+    const rows: HTMLElement[] = [];
     // 新商品の認知：並べている商品のうち、まだ知られていないもの（宣伝で早く育つ）
     const fresh = B.market(s).filter((r) => r.mine && r.known < 1);
-    if (fresh.length) {
-      put(
-        host,
-        bHead(t('新しい商品の認知', 'How well new items are known'), { ico: 'eye' }),
-        dim(t(`並べている日に +${Math.round(B.AWARE_GOODS.perDay * 100)}%、宣伝が効いている日はさらに +${Math.round(B.AWARE_GOODS.ad * 100)}%。知られていないうちは売れる数が減ります。`, `+${Math.round(B.AWARE_GOODS.perDay * 100)}% a day on shelves, +${Math.round(B.AWARE_GOODS.ad * 100)}% more while an ad runs. Less-known items sell fewer.`)),
-        el(
-          'div.uxb-list',
-          fresh.map((r) => {
-            const m = uxMeter(r.known, 'cyan');
-            return el('div.uxb-field.is-row.has-pic', skuPic(B.sku(r.p.key, 'C'), 32), el('span.uxb-field-k', r.p.name), m.el, el('span.uxb-field-v', num(`${Math.round(r.known * 100)}%`)));
-          }),
-        ),
+    if (fresh.length)
+      rows.push(
+        uxRow({
+          ico: bIcon('eye', { scale: 2 }),
+          name: t('新しい商品の認知', 'New items known'),
+          value: t(`${fresh.length} 品`, `${fresh.length}`),
+          attrs: { 'data-ads': 'fresh' },
+          onPick: (row) => {
+            const w = uxInfo({
+              from: row,
+              cls: 'is-tall',
+              ico: 'eye',
+              title: t('新しい商品の認知', 'How well new items are known'),
+              lines: [t(`並べた日に +${Math.round(B.AWARE_GOODS.perDay * 100)}%、宣伝中はさらに +${Math.round(B.AWARE_GOODS.ad * 100)}%。`, `+${Math.round(B.AWARE_GOODS.perDay * 100)}% a day on shelves, +${Math.round(B.AWARE_GOODS.ad * 100)}% more with an ad.`), t('知られていないうちは売れる数が減る。', 'Less-known items sell fewer.')],
+            });
+            w.body.append(
+              el(
+                'div.uxb-list',
+                fresh.slice(0, 5).map((r) => {
+                  const m = uxMeter(r.known, 'cyan');
+                  return el('div.uxb-field.is-row.has-pic', skuPic(B.sku(r.p.key, 'C'), 32), el('span.uxb-field-k', r.p.name), m.el, el('span.uxb-field-v', num(`${Math.round(r.known * 100)}%`)));
+                }),
+              ),
+            );
+          },
+        }),
       );
-    }
-    host.append(bHead(t('宣伝を出す', 'Run an ad'), { ico: 'horn' }));
     // いちばん見込みの大きい（元が取れる）宣伝のキーだけ、主役
     const open = B.ADS.filter((a) => !B.adLock(s, a.id) && (s.ads[a.id] ?? 0) <= 0 && s.money >= B.adCost(s, a.id) && B.myShops(s).length > 0);
     const best = open.map((a) => ({ a, g: B.adGain(s, a.id) })).filter((x) => x.g > 0).sort((p, q) => q.g - p.g)[0]?.a.id;
+    // まだ使えない宣伝は 1 行にまとめる（押すと、名前と解禁の条件）
+    const locked = B.ADS.filter((a) => B.adLock(s, a.id));
     for (const a of B.ADS) {
       const lock = B.adLock(s, a.id);
+      if (lock) continue;
       const left = s.ads[a.id] ?? 0;
       const cost = B.adCost(s, a.id);
       const scope = a.scope === 'all' ? t('全店', 'All shops') : a.scope === 'land' ? t('同じランドの全店', 'All shops in this land') : t('同じ町の全店', 'All shops in this town');
       const stamp = uxpStamp(t('実施中', 'Running'), { kind: 'amber', ico: 'horn' });
       stamps.set(a.id, stamp);
-      if (left > 0) stamp.show();
-      const gap = uxpGap(s.money, cost);
-      if (lock || left > 0) gap.el.hidden = true;
-      const foot: (HTMLElement | null)[] = [];
-      if (lock) foot.push(el('span.uxb-dim', bDim('lock'), t(`解禁：${noEmoji(lock)}`, `Unlocks: ${noEmoji(lock)}`)), uxpPrice(cost));
-      else if (left > 0) {
-        const m = uxMeter(left / a.days);
-        foot.push(el('div.uxb-field.is-row', el('span.uxb-field-k', t('実施中', 'Running')), m.el, el('span.uxb-field-v', t('あと ', ''), num(left), t(' 日', ' d left'))));
-      } else {
-        if (B.myShops(s).length) {
-          const g = B.adGain(s, a.id);
-          const where = B.adWide(a) ? t('会社の全店で', 'across all shops') : t('この町で', 'here');
-          foot.push(el(`span.uxb-gain${g > 0 ? '' : '.is-wait'}`, bIcon(g > 0 ? 'up' : 'hour', { color: g > 0 ? '#36e08b' : '#ffb81f', scale: 1 }), g > 0 ? t(`見込み：+${B.money(g)}（${where}元が取れる）`, `Expected: +${B.money(g)} (pays off ${where})`) : t(`見込み：−${B.money(-g)}（${where}はまだ元が取れない）`, `Expected: −${B.money(-g)} (won’t pay off ${where} yet)`)));
-          const be = B.adBreakeven(s, a.id);
-          if (be) foot.push(el('span.uxb-dim', be.need == null ? t('いまは売上が伸びない（重ね掛けの上限か、棚の頭打ち）ので元が取れない', 'No lift right now (stacking cap or shelves maxed), so it can’t pay off') : be.need <= 0 ? t(`任せている町の伸びだけで元が取れる（この町の月商の見込み ${B.money(be.now)}）`, `Delegated towns alone pay for it (sales here now ${B.money(be.now)}/mo)`) : t(`元が取れる月商の目安 ${B.money(be.need)}〜（いまの見込み ${B.money(be.now)}）`, `Pays off from about ${B.money(be.need)}/mo in sales (now ${B.money(be.now)})`)));
-        }
-        foot.push(uxpPrice(cost), gap.el);
-      }
+      let row!: HTMLElement;
       const run = () => {
         const cur = ctx.s();
-        if (cur.money < cost) return gap.nudge();
+        if (cur.money < cost) return (uxSfx('deny'), ctx.toast(t(`あと ${B.money(cost - cur.money)} 足りない`, `${B.money(cost - cur.money)} short`)));
         const err = B.runAd(cur, a.id);
         if (err) {
           uxSfx('deny');
@@ -320,20 +332,50 @@ export function openAdsUx(ctx: Ctx) {
           stamps.get(a.id)?.hit(card);
         });
       };
-      host.append(
-        uxpCard({
-          pic: el('span.uxb-inv-pic', bIcon(B.adWide(a) ? 'globe' : 'horn', { scale: 3, color: '#97a1cf', hi: '#f4ecd4', lo: '#3a4266' }), uxLamp('', left > 0, left > 0)),
-          name: a.name,
-          tags: [B.adUpper(a) ? uxTape(t('上の段', 'Upper tier'), 'dark') : null, stamp.el],
-          desc: el('span', [`${scope}`, t(`${a.days} 日 +${Math.round(a.boost * 100)}%`, `${a.days} d, +${Math.round(a.boost * 100)}%`), a.brand ? t(`ブランド力 +${a.brand}（期間の終わりに）`, `Brand +${a.brand} (when it ends)`) : ''].filter(Boolean).join(t('・', ' · '))),
-          foot,
-          right: lock || left > 0 ? null : uxKey(t('実施する', 'Run'), run, { kind: best === a.id ? 'main' : '', cls: 'uxb-buykey', strong: true, attrs: { 'data-ux-quiet': '' } }),
-          off: !!lock,
-          cls: `uxb-ad${B.adUpper(a) ? ' is-upper' : ''}${lock ? ' is-locked' : ''}`,
-          attrs: { 'data-ad': a.id },
+      const lines: string[] = [];
+      const facts: [string, string][] = [
+        [t('範囲', 'Scope'), scope],
+        [t('期間・効き目', 'Days · boost'), t(`${a.days} 日 +${Math.round(a.boost * 100)}%`, `${a.days} d, +${Math.round(a.boost * 100)}%`)],
+      ];
+      if (a.brand) facts.push([t('ブランド力（終わりに）', 'Brand (at the end)'), `+${a.brand}`]);
+      facts.push([t('費用', 'Cost'), `${B.fmt(cost)} G`]);
+      if (lock) lines.push(t(`解禁：${noEmoji(lock)}`, `Unlocks: ${noEmoji(lock)}`));
+      else if (left > 0) lines.push(t(`実施中。あと ${left} 日。`, `Running. ${left} days left.`));
+      else if (B.myShops(s).length) {
+        const g = B.adGain(s, a.id);
+        const where = B.adWide(a) ? t('全店で', 'across all shops') : t('この町で', 'here');
+        lines.push(g > 0 ? t(`見込み +${B.money(g)}。${where}元が取れる。`, `Expected +${B.money(g)}; pays off ${where}.`) : t(`見込み −${B.money(-g)}。${where}はまだ元が取れない。`, `Expected −${B.money(-g)}; won’t pay off ${where} yet.`));
+        const be = B.adBreakeven(s, a.id);
+        if (be) facts.push([t('元が取れる月商', 'Breakeven sales'), be.need == null ? t('いまは売上が伸びない', '—') : be.need <= 0 ? t('任せている町で足りる', 'Delegated towns cover it') : t(`元が取れる月商の目安 ${B.money(be.need)}〜`, `${B.money(be.need)}+/mo`)]);
+      }
+      row = uxRow({
+        ico: bIcon(B.adWide(a) ? 'globe' : 'horn', { scale: 2, color: '#97a1cf', hi: '#f4ecd4', lo: '#3a4266' }),
+        name: el('span', a.name, stamp.el),
+        value: left > 0 ? t(`あと ${left} 日`, `${left} d`) : null,
+        lamp: lock ? { ico: 'lock' } : left > 0 ? { kind: 'good', on: true, blink: true } : null,
+        dim: !!lock,
+        key: best === a.id ? uxKey(t('実施する', 'Run'), run, { kind: 'main', cls: 'uxb-buykey', strong: true, attrs: { 'data-ux-quiet': '' } }) : null,
+        cls: `uxb-ad${B.adUpper(a) ? ' is-upper' : ''}${lock ? ' is-locked' : ''}`,
+        attrs: { 'data-ad': a.id },
+        onPick: (r) => {
+          const w = uxInfo({ from: r, cls: 'is-tall', ico: 'horn', title: a.name, lines, facts, main: lock || left > 0 ? undefined : { label: t('実施する', 'Run'), kind: s.money >= cost ? 'main' : undefined, onPick: (i) => (i.drop(), run()) } });
+          if (!lock && left <= 0 && s.money < cost) w.body.append(uxpGap(s.money, cost).el);
+        },
+      });
+      rows.push(row);
+    }
+    if (locked.length)
+      rows.push(
+        uxRow({
+          ico: bIcon('lock', { scale: 2, color: '#97a1cf' }),
+          name: t('まだ使えない宣伝', 'Locked ads'),
+          value: locked.length,
+          dim: true,
+          attrs: { 'data-ads': 'locked' },
+          onPick: (row) => uxInfo({ from: row, cls: 'is-tall', ico: 'lock', title: t('まだ使えない宣伝', 'Locked ads'), long: true, lines: locked.slice(0, 5).map((a) => t(`${a.name}：${noEmoji(B.adLock(s, a.id) ?? '')}`, `${a.name}: ${noEmoji(B.adLock(s, a.id) ?? '')}`)) }),
         }),
       );
-    }
+    put(host, uxRows(rows));
   });
 }
 
