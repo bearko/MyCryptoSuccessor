@@ -101,24 +101,6 @@ export function openPolicyPickUx(ctx: Ctx, o: { mine?: boolean; then?: () => voi
 }
 
 // ---------------------------------------------------------------- 受け箱の上の札
-/** 経営企画の「受け箱」の上の 1 枚：いまの全社方針・事業別の方針の数と「方針を見る」 */
-export function policyCardUx(ctx: Ctx): HTMLElement {
-  const P = Q.polKit;
-  const s = ctx.s();
-  const corp = P.corpOf(s).map((id) => P.POLICY_OF[id]);
-  const n = P.slotsOf(s);
-  const free = corp.length < n && P.openPolicies(s, 'corp').length > corp.length;
-  const gift = P.slotPending(s) > 0;
-  const lamps = el('span.uxd-pol-slots', { role: 'img', 'aria-label': t(`全社方針 ${corp.length} / ${n} 枠`, `Company ${corp.length} / ${n}`) }, Array.from({ length: n }, (_, i) => uxLamp('good', i < corp.length)), el('span.ux-num', `${corp.length}/${n}`));
-  const go = uxKey(t('方針を見る', 'Policies'), () => Q.polOpenView(ctx), { kind: gift ? 'main' : '', cls: `uxd-pol-go isl-pol-change${gift ? ' is-glow' : ''}`, ico: 'flag' });
-  return el(
-    'div.uxd-polbox.ux-root',
-    uxpHead(t('経営方針', 'Management policy'), { kind: 'amber', ico: 'flag', right: lamps }),
-    el('div.uxd-polbox-row', el('div.uxd-polbox-cur', ...corp.map((p) => el('span.uxd-polbox-p', polIco(p), el('b', dText(p.name))))), go),
-    el('p.uxd-polbox-n', t(`事業別 ${P.presDepts(s).filter((d) => P.deptPolicyOf(s, d)).length} 部門・選べる方針 ${P.openPolicies(s).length} / ${P.POLICIES.length}`, `${P.presDepts(s).filter((d) => P.deptPolicyOf(s, d)).length} division policies · ${P.openPolicies(s).length} / ${P.POLICIES.length} unlocked`)),
-    gift ? el('p.uxd-polbox-gift', uxLamp('', true, true), kIcon('gift', { ...LITE, color: '#ffb81f' }), t('全社方針の枠 +1 が受け取れます', 'A free +1 policy slot is ready')) : free ? el('p.uxd-polbox-free', uxLamp('cyan', true), t('空いた枠があります', 'A slot is free')) : null,
-  );
-}
 
 // ---------------------------------------------------------------- 方針の画面
 const TIER_EN: Record<string, string> = { C: 'Common', U: 'Uncommon', R: 'Rare', E: 'Epic', L: 'Legendary' };
@@ -246,7 +228,8 @@ export function policyViewBody(ctx: Ctx, body: HTMLElement) {
     const pick = () => Q.polOpenDept(ctx, d);
     const row = uxRow({
       ico: p ? polIco(p) : 'flag',
-      name: el('span.uxd-pv-dn', dDept(d), el('span', p ? dText(p.name) : t('方針なし', 'None'))),
+      // 束 R（R9a）：行の名前は部門だけ（方針の名前は絵と、行を押した説明の窓の題で。字を減らす）
+      name: el('span.uxd-pv-dn', dDept(d)),
       value: p ? fxNum(p) : null,
       dim: !p,
       cls: 'uxd-pv-dept isl-pv-dept',

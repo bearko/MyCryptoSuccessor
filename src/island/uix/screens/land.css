@@ -203,28 +203,6 @@ html.is-uxc .uxw-ln-top {
   flex-wrap: wrap;
   gap: 6px 10px;
 }
-html.is-uxc .uxw-ln-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-}
-html.is-uxc .uxw-ln-leg {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--ux-paper);
-}
-html.is-uxc .uxw-ln-leg > i {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  background: var(--ux-k3);
-  box-shadow: inset 0 0 0 2px var(--ux-k0);
-}
-html.is-uxc .uxw-ln-leg.is-here > i { background: var(--ux-amber); }
-html.is-uxc .uxw-ln-leg.is-open > i { box-shadow: inset 0 0 0 2px var(--ux-cyan); }
-html.is-uxc .uxw-ln-leg.is-locked > i { background: var(--ux-dz50), var(--ux-k3); }
 
 /* 航路図：暗い画面に点の格子・島の形・道 */
 html.is-uxc .uxw-ln-chart {
@@ -467,58 +445,11 @@ html.is-uxc .uxw-ln-pin {
 @keyframes uxw-pin {
   50% { transform: translate3d(0, -4px, 0); }
 }
-
-/* 下の帯（選んだセクタ）：札の下に貼りつく */
-html.is-uxc .uxw-ln-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 4;
-  margin: 0 -2px;
-  filter: drop-shadow(0 -4px 0 rgba(4, 6, 14, 0.5));
-}
-html.is-uxc .uxw-ln-barin {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 56px;
-  padding: 4px 6px;
-  background: var(--ux-k2);
-  box-shadow: inset 0 0 0 2px var(--ux-k0), inset 0 4px 0 0 var(--ux-k4);
-}
-html.is-uxc .uxw-ln-bar.is-flap .uxw-ln-barin { animation: uxw-flap 180ms steps(4, end) both; }
-@keyframes uxw-flap {
-  0% { transform: scaleY(0.1); }
-  100% { transform: scaleY(1); }
-}
-html.is-uxc .uxw-ln-barid {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-}
-html.is-uxc .uxw-ln-barid b {
-  font-weight: 400;
-  color: var(--ux-white);
-  text-shadow: 1px 0 0 currentColor;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-html.is-uxc .uxw-ln-barid span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ux-k5);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-html.is-uxc .uxw-ln-bar .ux-key { flex: none; }
 html.is-uxc .uxw-ln-slot { scroll-margin-top: 4px; }
 html.is-uxc .uxw-ln-slot.is-flap > * { animation: ux-key-in 220ms steps(5, end) both; }
 
 /* 見分け方の横の「？」 */
 html.is-uxc .uxw-ln-top { flex-wrap: nowrap; }
-html.is-uxc .uxw-ln-top > .uxw-ln-legend { flex: 1; min-width: 0; }
 html.is-uxc .uxw-ln-help { margin-left: auto; flex: none; }
 /* 説明の窓の中のセクター長・復興の箱（窓の見出しと同じ見出しは隠す） */
 
@@ -779,3 +710,37 @@ html.is-uxc .uxw-vbar-name > span {
   text-overflow: ellipsis;
 }
 html.is-uxc .uxw-vbar-name > .ux-ico { flex: none; }
+
+/* 束 R（R9a）：行けない町（錠・準備中・雲）の名前は、選んだときだけ出す（字を減らす。札の絵と「？」で分かる） */
+html.is-uxc .uxw-ln-node:not(.is-can):not(.is-here):not(.is-mine):not(.is-sel) .uxw-ln-name {
+  display: none;
+}
+
+/* 束 R（R9a）：置くモードの場所の見込み（数字 1 つ・印 1 つ・「？」） */
+html.is-uxc #isl-ui .uxw-site .isl-site-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html.is-uxc #isl-ui .uxw-site .isl-site-head > b {
+  margin-left: auto;
+}
+html.is-uxc #isl-ui .uxw-site-l {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+html.is-uxc #isl-ui .uxw-site-l > b {
+  margin-left: auto;
+  font-weight: 700;
+}
+html.is-uxc #isl-ui .uxw-site-l.is-good > b { color: var(--ux-good); }
+html.is-uxc #isl-ui .uxw-site-l.is-warn > b { color: var(--ux-amber); }
+html.is-uxc #isl-ui .uxw-site-l.is-bad > b { color: #ff8a90; }
+/* 置く建物の下の札は地図を押せるまま（今の決まり）。「？」だけは押せる */
+html.is-uxc #isl-ui .uxw-site-help {
+  pointer-events: auto;
+}

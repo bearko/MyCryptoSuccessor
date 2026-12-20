@@ -1,6 +1,6 @@
 /**
  * 経営方針の画面（決まりは policy.ts。DOM はここ）。
- * - 段 UI7c：openPolicyPick（マインちゃんが 1 回だけ聞く。全社方針の 1 つ目）・policyCard（経営企画の「受け箱」の上の札）。
+ * - 段 UI7c：openPolicyPick（マインちゃんが 1 回だけ聞く。全社方針の 1 つ目）。
  * - 段 K：openPolicyView（方針の画面：いまの全社方針と事業別の方針・効き目の数字（基本 × 部門のレベル × 部長の能力）・開放の一覧）・
  *   openCorpPick（全社方針を枠の数まで選ぶ）・openDeptPick（事業別の方針）・
  *   経営方針発表会（段 I2 の年初の会議）：BOARD_SCENES に「社長が全社方針を発表 → 部長のいない部門の方針」、BOARD_ITEM_LINES に「部長の事業別の方針の発表」を足す。
@@ -39,10 +39,6 @@ export function openPolicyPick(ctx: Ctx, o: { mine?: boolean; then?: () => void 
   return uxd.policyPick!(ctx, o);
 }
 
-/** 経営企画の「受け箱」の上の 1 枚：いまの全社方針・事業別の方針の数と「方針を見る」 */
-export function policyCard(ctx: Ctx): HTMLElement {
-  return uxd.policyCard!(ctx);
-}
 
 // ---------------------------------------------------------------- 段 K：方針の画面
 

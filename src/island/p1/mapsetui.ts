@@ -8,11 +8,9 @@ import { t } from '../../i18n';
 import { MARK_KIND, MARK_LEGEND } from './mapmarks';
 import { MAPVIZ_COLOR } from './mapviz';
 import type { P1State } from './model';
-import { type Ctx } from './screens';
 import { propsOpen } from './stage';
 import { h } from './ui';
 import './mapset.css';
-import { uxh } from '../uix/screens/h-slots';
 
 export type MapSetKey = 'flow' | 'marks' | 'area' | 'field';
 
@@ -102,9 +100,3 @@ export const MAPSET_ITEMS: Item[] = [
   },
 ];
 
-/** 設定の画面の「🗺 地図の表示」（まとめた設定の画面の 1 節） */
-export function openMapSet(ctx: Ctx, changed: () => void) {
-  // 段 UIX3h：新しい画面（uix/screens/misc.ts）
-  // 項目と切り替えは、ここから渡す（新しい画面の束を本体の束へつなぐ p1/uxh.ts がこのファイルを読むと、地図の表示の CSS の並びが変わるため）
-  return uxh.mapSet!(ctx, changed, { MAPSET_ITEMS, mapSetLocked, mapSetOn, toggleMapSet });
-}

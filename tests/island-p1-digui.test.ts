@@ -126,7 +126,7 @@ describe('上の 1 行と、打てない理由', () => {
     expect(digBlock(s)).toBeNull();
     endRun(s);
     expect(digBlock(s)).toBe('no-run');
-    expect(digErrText('no-run')).toContain('もう一度');
+    expect(digErrText('no-run')).toContain('また掘れる');
     const r = newP1(1, 'C', 'c1');
     r.dig!.sites[0].permit = true;
     startRun(r, 0);

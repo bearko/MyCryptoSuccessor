@@ -26,7 +26,7 @@ import { LESSON_TYPES } from '../src/island/p1/lesson';
 import { H_ART as _HA } from '../src/island/uix/screens/h-icons';
 
 const src = (f: string) => readFileSync(new URL(`../src/island/${f}`, import.meta.url), 'utf8');
-export const H_FILES = ['h-boot.ts', 'h-deps.ts', 'h-slots.ts', 'h-kit.ts', 'h-icons.ts', 'staff.ts', 'hr.ts', 'hero.ts', 'trophy.ts', 'legal.ts', 'misc.ts', 'misc-types.ts'];
+export const H_FILES = ['h-boot.ts', 'h-deps.ts', 'h-slots.ts', 'h-kit.ts', 'h-icons.ts', 'staff.ts', 'hr.ts', 'hero.ts', 'trophy.ts', 'legal.ts', 'misc.ts'];
 export const H_CSS = ['h-screens.css'];
 const noComment = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const SCREENS = src('p1/screens.ts');
@@ -72,10 +72,11 @@ describe('切り替え：入のときだけ新しい画面に分かれる（切�
     only(src('p1/diploui.ts'), 'export function openDiplo(ctx: Ctx)', 'uxh.diplo!(ctx)');
     only(SCREENS, 'export function openDev(ctx: Ctx)', 'uxh.dev!(ctx)');
     only(SCREENS, 'export function openMA(ctx: Ctx)', 'uxh.ma!(ctx)');
-    expect(src('p1/mapsetui.ts')).toContain('  return uxh.mapSet!(ctx, changed, { MAPSET_ITEMS, mapSetLocked, mapSetOn, toggleMapSet });\n}');
+    // 束 R（R9a）：地図の表示の前の画面（openMapSet → uxh.mapSet）は呼ばれなくなったので消した（設定の画面の「地図」の行が同じ切り替え）
+    expect(src('p1/mapsetui.ts')).not.toContain('uxh.mapSet');
     only(src('p1/r2ui.ts'), 'export function rpStackEl(s: P1State): HTMLElement', 'uxh.rpStack!(s)');
     only(src('p1/r2ui.ts'), 'export function studyEl(s: P1State, o: { done: () => void; toast: (m: string) => void; sfx?: (k: \'error\' | \'levelup\') => void }): HTMLElement', 'uxh.study!(s, o)');
-    for (const k of ['staff', 'hire', 'charisma', 'payroll', 'growth', 'promotion', 'lessons', 'lessonPop', 'trophies', 'trophyPop', 'museum', 'legalMA', 'contract', 'patents', 'suits', 'diplo', 'dev', 'ma', 'mapSet', 'rpStack', 'study']) expect(boot, k).toMatch(new RegExp(`uxh\\.${k} = \\w+;`));
+    for (const k of ['staff', 'hire', 'charisma', 'payroll', 'growth', 'promotion', 'lessons', 'lessonPop', 'trophies', 'trophyPop', 'museum', 'legalMA', 'contract', 'patents', 'suits', 'diplo', 'dev', 'ma', 'rpStack', 'study']) expect(boot, k).toMatch(new RegExp(`uxh\\.${k} = \\w+;`));
   });
   it('新しい画面の束は、本体のモジュールを自分では読まない（型だけ）。関数は p1/uxh.ts から渡す', () => {
     for (const f of H_FILES) {
@@ -359,10 +360,7 @@ describe('外交・商品開発・M&A（法務の前）・地図の表示・研�
     expect(MI).toContain('H.retestRp(s)');
     expect(MI).toContain('H.museumRp(s)');
   });
-  it('出す中身が今の画面とそろう：外交（仲・交易・依頼・使者）・開発（済み・開発中・開発する・止まる理由）・地図の表示（3 項目・見本・スイッチ・いつ）・研究の施策', () => {
-    for (const x of ['H.tierEntered(ctx.s(), \'E\')', 'H.relTeaser(L.rel)', 'D.trades.find((x) => x.land === L.id)', 'D.reqs.filter((x) => x.land === L.id)', "H.cardInbox(s).filter((x) => x.src === 'diplo')", 'H.showCard(c, x,', 's.dev.includes(p.key)', 's.lab?.key === p.key', 'H.develop(s, p.key)', "H.has(s, 'pot')", 'api.MAPSET_ITEMS', 'api.toggleMapSet(ctx.s(), key)', 'api.mapSetLocked(s, key)', 'H.MARK_LEGEND', 'H.studyByHead(s)', 'H.runStudy(s, k)', 'H.studyDone(s, k)']) expect(MI, x).toContain(x);
-    // 今の目印：地図の表示の札（data-key・role=switch）
-    expect(MI).toContain("el('div.uxh-ms.isl-mapset-item', { 'data-key': key })");
-    expect(MI).toContain("role: 'switch', 'aria-checked': String(on)");
+  it('出す中身が今の画面とそろう：外交（仲・交易・依頼・使者）・開発（済み・開発中・開発する・止まる理由）・研究の施策', () => {
+    for (const x of ['H.tierEntered(ctx.s(), \'E\')', 'H.relTeaser(L.rel)', 'D.trades.find((x) => x.land === L.id)', 'D.reqs.filter((x) => x.land === L.id)', "H.cardInbox(s).filter((x) => x.src === 'diplo')", 'H.showCard(c, x,', 's.dev.includes(p.key)', 's.lab?.key === p.key', 'H.develop(s, p.key)', "H.has(s, 'pot')", 'H.studyByHead(s)', 'H.runStudy(s, k)', 'H.studyDone(s, k)']) expect(MI, x).toContain(x);
   });
 });

@@ -346,10 +346,10 @@ function itemOpts(ctx: Ctx, s: P1State, item: CheckItem, opt: OptFn) {
       const e = approve(s, p.id);
       if (e === 'money' || e === 'rp') {
         ctx.sfx?.('error');
-        ctx.toast(e === 'money' ? t(`資金不足：あと ${money(Math.max(0, p.cost - s.money))}（保留にしました）`, `Not enough funds: ${money(Math.max(0, p.cost - s.money))} short (held)`) : t('研究ポイント不足（保留にしました）', 'Not enough RP (held)'));
+        ctx.toast(e === 'money' ? t(`資金不足で保留（あと ${money(Math.max(0, p.cost - s.money))}）`, `Not enough funds: ${money(Math.max(0, p.cost - s.money))} short (held)`) : t('研究ポイント不足（保留にしました）', 'Not enough RP (held)'));
         return next();
       }
-      if (e) ctx.toast(t('もう打てない手でした（受信箱から消しました）', 'That move is no longer possible (removed)'));
+      if (e) ctx.toast(t('もう打てない手でした', 'That move is no longer possible (removed)'));
       else {
         ctx.sfx?.('levelup');
         ctx.toast(t(`✔ 承認：${actName(s, p.act)}`, `✔ Approved: ${actName(s, p.act)}`));
@@ -384,8 +384,8 @@ function itemOpts(ctx: Ctx, s: P1State, item: CheckItem, opt: OptFn) {
 }
 
 const CARD_ERR: Record<string, () => string> = {
-  money: () => t('資金が足りません（受信箱に残しました）', 'Not enough funds (kept in the inbox)'),
-  rp: () => t('研究ポイントが足りません（受信箱に残しました）', 'Not enough RP (kept in the inbox)'),
+  money: () => t('資金不足（受信箱に残した）', 'Not enough funds (kept in the inbox)'),
+  rp: () => t('研究ポイント不足（受信箱に残した）', 'Not enough RP (kept in the inbox)'),
   stock: () => t('在庫がありません', 'No stock'),
   cool: () => t('まだ打てません', 'Not available yet'),
 };
@@ -415,7 +415,7 @@ export function decideCard(ctx: Ctx, card: Card, k: number) {
   const res = chooseCard(s, card.id, k);
   if (!res.ok) {
     ctx.sfx?.('error');
-    ctx.toast(CARD_ERR[res.err ?? '']?.() ?? t('もう打てない手でした（受信箱から消しました）', 'That move is no longer possible (removed)'));
+    ctx.toast(CARD_ERR[res.err ?? '']?.() ?? t('もう打てない手でした', 'That move is no longer possible (removed)'));
   } else {
     ctx.sfx?.('levelup');
     ctx.toast(res.did ? `✔ ${res.did}` : t(`✔ ${choiceText(s, card, ch).label}`, `✔ ${choiceText(s, card, ch).label}`));

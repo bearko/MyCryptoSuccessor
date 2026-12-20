@@ -103,7 +103,8 @@ describe('本体の入口は、差し込み口へ渡すだけ（もう通らな�
       }
     }
     // 段 UIX5a で片付けた入口（関数の頭の 1 行の分かれ道）の数。ほかに設定（openSettings → openSettingsUx）と、塊の形の 5 か所（建築の札・発表・地図の窓・発掘の報告・スキルツリー）
-    expect(n).toBeGreaterThanOrEqual(73);
+    // 束 R（R9a）：呼ばれなくなった入口 5 つ（受け箱の上の札 3・方針の札 1・地図の表示の前の画面 1）を消した
+    expect(n).toBeGreaterThanOrEqual(70);
   });
   it('前の「差し込み口が空なら今の画面」の分かれ道（if (ux<x>.<名前>) return …）は残っていない', () => {
     for (const f of P1_FILES) expect(read(f), f).not.toMatch(/if \(ux[a-z]\.\w+\) return ux[a-z]\.\w+\(/);

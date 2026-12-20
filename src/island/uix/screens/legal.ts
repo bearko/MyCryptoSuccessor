@@ -17,6 +17,7 @@ import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
 import { uxpCard, uxpGap, uxpPaper, uxpRow, uxpSeg, uxpStamp } from '../sparts';
 import { H } from './h-deps';
+import { uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { enter, hIcon, ink, keepOpen, keyLabel, lite, liveDraw, sect, tape, hEmpty } from './h-kit';
 import type { Ctx } from '../../p1/screens';
 import type { Clauses, Deal, OfferLevel, Supply } from '../../p1/legal';
@@ -89,7 +90,8 @@ function footer(hooks: LegalHooks, here: LegalKey): HTMLElement {
 /** 奥義と掛け合わせ（予告）：錠の札（今の masteryCard と同じ中身） */
 function mastery(lines: string[], cross?: string): HTMLElement {
   const all = cross ? [...lines, cross] : lines;
-  return el('section.uxh-sec.uxh-soon', sect(t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), 'lock', { kind: 'dark' }), el('div.uxh-soon-list', all.map((x) => el('p.uxh-soon-x', hIcon('lock', { ...lite, color: '#4a5486' }), el('span', x)))));
+  // 束 R（R9a）：予告の一覧は「？」の窓へ（見出しだけ残す）
+  return el('section.uxh-sec.uxh-soon', sect(t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), 'lock', { kind: 'dark', right: uxHelp(t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), all) }));
 }
 /** 条項のキー（入り切り：ランプと「入」「切」。色だけにしない） */
 function clauseKey(name: string, note: string, on: boolean, fn: () => void): HTMLButtonElement {
@@ -134,41 +136,47 @@ export function openLegalMAUx(ctx: Ctx, hooks: LegalHooks = {}, focusRid?: strin
       const LL = L();
       const M = s.area?.ma;
       const out: HTMLElement[] = [];
-      out.push(
-        el(
-          'section.uxh-sec',
-          sect(t('伸びしろのある他社を見抜いて、買い取る', 'Spot a rival with upside, and buy it'), 'office'),
-          el('p.uxh-note', t(`打診 → 調査 → 値段の交渉と条項 → 成立。成立すると、次の月の締めで相手の店が自社の店になり（建物・棚・売れ筋）、相手のエクステ以外の売上を引き継ぎます。町の 1 位は売らない。買えるのは町の他社の半分（${LL.maMax(s)} 社）まで。`, `Approach → diligence → price & clauses → signed. At the next close the rival’s stores become yours (buildings, shelves, best-sellers) and you keep its non-extension sales. The town’s #1 won’t sell; you can buy up to half the rivals (${LL.maMax(s)}).`)),
-        ),
-      );
+      // 束 R（R9a）：頭の題（伸びしろのある他社を見抜いて、買い取る）と説明の段落はやめ、しくみは「町の他社」の「？」の窓へ
+      const maHelp = uxHelp(t('M&A', 'M&A'), [t(`打診 → 調査 → 値段の交渉と条項 → 成立。成立すると、次の月の締めで相手の店が自社の店になり（建物・棚・売れ筋）、相手のエクステ以外の売上を引き継ぎます。町の 1 位は売らない。買えるのは町の他社の半分（${LL.maMax(s)} 社）まで。`, `Approach → diligence → price & clauses → signed. At the next close the rival’s stores become yours (buildings, shelves, best-sellers) and you keep its non-extension sales. The town’s #1 won’t sell; you can buy up to half the rivals (${LL.maMax(s)}).`)]);
       const d = LL.dealOf(s);
       if (d) out.push(dealCard(c, s, d));
       // 町の他社
       const top = LL.topRival(s);
       const rows = s.rivals.map((r) => ({ r, sales: LL.rivalSales(s, r) })).sort((a, b) => b.sales - a.sales);
-      const list = el('div.uxp-list.isl-ma-list', { 'data-focus': 'ma-list' });
+      // 束 R（R9a）：町の他社は行（店の絵・名前・月の売上・印）。目安の値段・打診できない理由・［打診する］は、行を押した説明の窓へ
+      const rowsEl: HTMLElement[] = [];
       for (const { r, sales } of rows) {
         const lock = LL.maLock(s, r.id);
-        const tags: Kid[] = [];
-        if (r.id === top) tags.push(tape(t('町の 1 位', '#1 in town'), 'dark'));
-        if (r.gone && M?.bought.some((y) => y.rid === r.id)) tags.push(tape(t('買収済み', 'Acquired'), 'good'));
-        const card = uxpCard({
-          pic: hIcon('shop', { ...lite, scale: 3 }),
-          name: el('span.uxh-name', el('b', rname(r.id)), tags),
-          desc: r.gone ? '—' : t(`月 ${H.money(sales)}・${LL.storesOf(s, r.id).length} 軒`, `${H.money(sales)}/mo · ${LL.storesOf(s, r.id).length}`),
-          foot: [r.gone ? null : el('span.uxh-dim', t(`目安 ${H.money(LL.guidePrice(s, r.id))}`, `guide ${H.money(LL.guidePrice(s, r.id))}`)), lock ? el(`span${lock === 'top' ? '.uxh-warn' : '.uxh-dim'}`, LL.MA_LOCK_TEXT[lock]()) : null],
-          right: lock
-            ? null
-            : uxKey(keyLabel('mail', t('打診する', 'Approach')), act(c, `ma:${r.id}`, () => {
-                const e = LL.startDeal(s, r.id);
-                if (typeof e !== 'string') c.toast(t(`${rname(r.id)}に買収を打診した（返事は ${LL.LEGAL.ma.replyDays} 日後）`, `Approached ${rname(r.id)} (reply in ${LL.LEGAL.ma.replyDays} days)`));
-              }), { ico: null, cls: 'uxh-ma-go' }),
-          cls: `uxh-ma-row isl-ma-row${focusRid === r.id ? ' is-hot' : ''}`,
-          attrs: { 'data-rival': r.id },
+        const bought = !!(r.gone && M?.bought.some((y) => y.rid === r.id));
+        const go = act(c, `ma:${r.id}`, () => {
+          const e = LL.startDeal(s, r.id);
+          if (typeof e !== 'string') c.toast(t(`${rname(r.id)}に打診（${LL.LEGAL.ma.replyDays} 日後に返事）`, `Approached ${rname(r.id)} (reply in ${LL.LEGAL.ma.replyDays} d)`));
         });
-        list.append(card);
+        rowsEl.push(
+          uxRow({
+            ico: hIcon('shop', { ...lite, scale: 2 }),
+            name: rname(r.id),
+            value: r.gone ? null : H.money(sales),
+            lamp: bought ? { kind: 'good', on: true, text: t('買収済み', 'Acquired') } : r.id === top ? { kind: 'bad', on: true, text: t('1 位', '#1') } : lock ? { ico: 'lock' } : null,
+            dim: !!lock && !bought,
+            cls: `uxh-ma-r${focusRid === r.id ? ' is-hot' : ''}`,
+            attrs: { 'data-rival': r.id },
+            onPick: (row) =>
+              uxInfo({
+                from: row,
+                ico: 'shop',
+                title: rname(r.id),
+                lines: lock ? [LL.MA_LOCK_TEXT[lock]()] : [],
+                facts: r.gone ? [] : [[t('月の売上', 'Monthly sales'), H.money(sales)], [t('店の数', 'Stores'), t(`${LL.storesOf(s, r.id).length} 軒`, `${LL.storesOf(s, r.id).length}`)], [t('目安の値段', 'Guide price'), H.money(LL.guidePrice(s, r.id))]],
+                main: lock || r.gone ? undefined : { label: t('打診する', 'Approach'), ico: 'mail', onPick: (info) => (info.drop(), go()) },
+                long: true,
+              }),
+          }),
+        );
       }
-      out.push(el('section.uxh-sec', sect(t('町の他社', 'Rivals in town'), 'shop', { kind: 'dark' }), list.childElementCount ? list : hEmpty(t('町に他社がいません。', 'No rivals in town.'), { ico: 'shop' })));
+      const list = uxRows(rowsEl, { cls: 'isl-ma-list' });
+      const listBox = el('div.uxh-ma-box', { 'data-focus': 'ma-list' }, list);
+      out.push(el('section.uxh-sec', sect(t('町の他社', 'Rivals in town'), 'shop', { kind: 'dark', right: maHelp }), list.childElementCount ? listBox : hEmpty(t('町に他社がいません。', 'No rivals in town.'), { ico: 'shop' })));
       if (M?.bought.length)
         out.push(
           el(
@@ -179,7 +187,7 @@ export function openLegalMAUx(ctx: Ctx, hooks: LegalHooks = {}, focusRid?: strin
         );
       root.replaceChildren(el('div.uxh-page', out, footer(hooks, 'ma')));
       if (anim && !isCalm()) enter([...list.children] as HTMLElement[]);
-      const hot = list.querySelector<HTMLElement>('.is-hot');
+      const hot = list.querySelector<HTMLElement>('.uxh-ma-r.is-hot');
       if (anim && hot) requestAnimationFrame(() => hot.scrollIntoView({ block: 'center' }));
     });
   });
@@ -253,7 +261,7 @@ function dealCard(ctx: Ctx, s: P1State, d: Deal): HTMLElement {
       cl.append(
         clauseKey(CLAUSE_NAME[k](), CLAUSE_NOTE[k](), on, () => {
           if (!on && LL.clauseCount(c) >= slots) {
-            ctx.toast(t(`通せる条項は ${slots} つまで（法務の理解度 ${LL.LEGAL.clauses.at}・契約の雛形で増える）`, `Up to ${slots} clauses (more at understanding ${LL.LEGAL.clauses.at} or with Contract templates)`));
+            ctx.toast(t(`通せる条項は ${slots} つまで`, `Up to ${slots} clauses (more at understanding ${LL.LEGAL.clauses.at} or with Contract templates)`));
             return;
           }
           c[k] = !on;
@@ -275,7 +283,7 @@ function dealCard(ctx: Ctx, s: P1State, d: Deal): HTMLElement {
       const key = uxKey(keyLabel('mail', t('提示する', 'Offer')), () => {
         if (lock === 'money') return gap.nudge();
         const e = LL.sendOffer(s, d.id, lv, c);
-        if (e == null) ctx.toast(t(`${rname(d.rid)}に提示した（返事は ${LL.LEGAL.ma.negoDays} 日後）`, `Offer sent to ${rname(d.rid)} (answer in ${LL.LEGAL.ma.negoDays} days)`));
+        if (e == null) ctx.toast(t(`${rname(d.rid)}に提示（${LL.LEGAL.ma.negoDays} 日後に返事）`, `Offer sent to ${rname(d.rid)} (answer in ${LL.LEGAL.ma.negoDays} days)`));
         justDid = 'offer';
         H.after(ctx);
       }, { kind: lv === 'mid' && !lock ? 'main' : '', ico: null, disabled: lock === 'wait' || (!!lock && lock !== 'money'), cls: 'uxh-offer-go' });
@@ -306,8 +314,7 @@ export function openContractUx(ctx: Ctx, hooks: LegalHooks = {}) {
       const box = el(
         'section.uxh-sec.uxh-supply.isl-lg-supply',
         { 'data-focus': 'lg-supply' },
-        sect(t('仕入れの契約（卸問屋）', 'Supply contract (wholesaler)'), 'seal'),
-        el('p.uxh-note', t('期間を決めて卸問屋と契約すると、Epic の町の素材が安くなる（長いほど安い）。途中でやめると違約金を訴えられる（上限あり）。', 'Sign with the wholesaler for a term and materials in Epic towns get cheaper (longer = cheaper). Quit early and they sue for a penalty (capped).')),
+        sect(t('仕入れの契約（卸問屋）', 'Supply contract (wholesaler)'), 'seal', { right: uxHelp(t('仕入れの契約', 'Supply contract'), [t('期間を決めて卸問屋と契約すると、Epic の町の素材が安くなる（長いほど安い）。途中でやめると違約金を訴えられる（上限あり）。', 'Sign with the wholesaler for a term and materials in Epic towns get cheaper (longer = cheaper). Quit early and they sue for a penalty (capped).')]) }),
       );
       if (cur && s.day < cur.end) {
         const m = uxMeter(1 - (cur.end - s.day) / (cur.months * 30), 'good');
@@ -319,7 +326,7 @@ export function openContractUx(ctx: Ctx, hooks: LegalHooks = {}) {
             'div.uxh-keys',
             uxKey(keyLabel('close', pen > 0 ? t(`途中でやめる（違約金 ${H.money(pen)} を訴えられる）`, `Quit early (sued for a ${H.money(pen)} penalty)`) : t('途中でやめる（違約金なし）', 'Quit early (no penalty)')), act(c, null, () => {
               const v = LL.cancelSupply(s);
-              c.toast(v ? t(`契約をやめた。卸問屋が違約金 ${H.money(v)} を訴えてきた（争いの画面）`, `Contract ended. The wholesaler is suing for ${H.money(v)} (Disputes)`) : t('契約をやめた（違約金なし）', 'Contract ended (no penalty)'));
+              c.toast(v ? t(`違約金 ${H.money(v)} で訴えられた`, `Contract ended. The wholesaler is suing for ${H.money(v)} (Disputes)`) : t('契約をやめた（違約金なし）', 'Contract ended (no penalty)'));
             }), { kind: pen > 0 ? 'danger' : '', ico: null, cls: 'uxh-sup-quit' }),
           ),
         );
@@ -359,17 +366,22 @@ export function openContractUx(ctx: Ctx, hooks: LegalHooks = {}) {
         box.append(cl);
         const lock = LL.supplyLock(s, supplyPick.months, supplyPick.c);
         const main = uxKey(keyLabel('seal', t(`${supplyPick.months} か月の契約を結ぶ（素材 −${pct(LL.cutOf(supplyPick.months, supplyPick.c.excl))}）`, `Sign for ${supplyPick.months} months (materials −${pct(LL.cutOf(supplyPick.months, supplyPick.c.excl))})`), true), act(c, 'sign', () => {
-          if (LL.signSupply(s, supplyPick.months, supplyPick.c) == null) c.toast(t('仕入れの契約を結んだ。Epic の町の素材が安くなった', 'Supply contract signed. Materials in Epic towns are cheaper'));
+          if (LL.signSupply(s, supplyPick.months, supplyPick.c) == null) c.toast(t('仕入れの契約を結んだ（素材が安くなる）', 'Supply contract signed. Materials in Epic towns are cheaper'));
         }), { kind: 'main', ico: null, disabled: !!lock, cls: 'uxh-sup-sign' });
         box.append(el('div.uxh-keys', main));
       }
       out.push(box);
+      // 束 R（R9a）：M&A の条項のしくみは「？」の窓へ（見出しと通せる数だけ残す）
       out.push(
         el(
           'section.uxh-sec',
-          sect(t('M&A の契約の条項', 'M&A clauses'), 'office', { kind: 'dark' }),
-          el('p.uxh-note', t(`通せる条項：いま ${LL.clauseSlots(s)} つ（はじめ ${LL.LEGAL.clauses.base}・法務の理解度 ${LL.LEGAL.clauses.at} で +1・契約の雛形で +1）`, `Clauses you can push: ${LL.clauseSlots(s)} now (start ${LL.LEGAL.clauses.base}; +1 at understanding ${LL.LEGAL.clauses.at}; +1 with Contract templates)`)),
-          uxpPaper({ plain: true }, (['staff', 'noCompete', 'split'] as (keyof Clauses)[]).map((k) => el('p', el('b', CLAUSE_NAME[k]()), t(`：${CLAUSE_NOTE[k]()}`, `: ${CLAUSE_NOTE[k]()}`)))),
+          sect(t('M&A の契約の条項', 'M&A clauses'), 'office', {
+            kind: 'dark',
+            right: uxHelp(t('M&A の契約の条項', 'M&A clauses'), [
+              t(`通せる条項：いま ${LL.clauseSlots(s)} つ（はじめ ${LL.LEGAL.clauses.base}・法務の理解度 ${LL.LEGAL.clauses.at} で +1・契約の雛形で +1）`, `Clauses you can push: ${LL.clauseSlots(s)} now (start ${LL.LEGAL.clauses.base}; +1 at understanding ${LL.LEGAL.clauses.at}; +1 with Contract templates)`),
+              ...(['staff', 'noCompete', 'split'] as (keyof Clauses)[]).map((k) => t(`${CLAUSE_NAME[k]()}：${CLAUSE_NOTE[k]()}`, `${CLAUSE_NAME[k]()}: ${CLAUSE_NOTE[k]()}`)),
+            ]),
+          }),
         ),
       );
       out.push(mastery([], LL.CROSS_SALES_LEGAL()));
@@ -389,58 +401,87 @@ export function openPatentsUx(ctx: Ctx, hooks: LegalHooks = {}) {
       const out: HTMLElement[] = [];
       const nh = notHere(s);
       if (nh) out.push(nh);
-      out.push(
-        el(
-          'section.uxh-sec',
-          sect(t('復刻品を特許で守る', 'Protect revivals with patents'), 'shield'),
-          el('p.uxh-note', t(`出願料 ${H.money(LL.LEGAL.patent.fee)}・審査 ${LL.examDays(s)} 日。特許の間（${Math.round(LL.patentDays(s) / 30)} か月）は Epic の町の他社が真似しない。使用料で貸すと真似を許し、他社がその商品を売った額の ${pct(LL.LEGAL.patent.royalty)} が毎月入る。`, `Filing ${H.money(LL.LEGAL.patent.fee)}, exam ${LL.examDays(s)} days. While patented (${Math.round(LL.patentDays(s) / 30)} months) Epic-town rivals don’t copy it. License it and they may copy, paying you ${pct(LL.LEGAL.patent.royalty)} of their sales each month.`)),
-        ),
-      );
+      // 束 R（R9a）：頭の題と説明の段落はやめ、しくみは一覧の見出しの「？」の窓へ
+      const patHelp = uxHelp(t('特許', 'Patents'), [t(`出願料 ${H.money(LL.LEGAL.patent.fee)}・審査 ${LL.examDays(s)} 日。特許の間（${Math.round(LL.patentDays(s) / 30)} か月）は Epic の町の他社が真似しない。使用料で貸すと真似を許し、他社がその商品を売った額の ${pct(LL.LEGAL.patent.royalty)} が毎月入る。`, `Filing ${H.money(LL.LEGAL.patent.fee)}, exam ${LL.examDays(s)} days. While patented (${Math.round(LL.patentDays(s) / 30)} months) Epic-town rivals don’t copy it. License it and they may copy, paying you ${pct(LL.LEGAL.patent.royalty)} of their sales each month.`)]);
       // 並べている・先月売れた復刻品を先に（今と同じ並び）
       const shelved = new Set(Object.values(s.shops).flatMap((sh) => sh.shelves.filter((x): x is NonNullable<typeof x> => !!x).map((x) => x.split(':')[0])));
       const lastBy = s.reports[s.reports.length - 1]?.bySeries ?? {};
       const score = (k: string) => (LL.patentOf(s, k) ? 2e12 : 0) + (shelved.has(k) ? 1e12 : 0) + (lastBy[k] ?? 0);
       const keys = LL.patentable(s).sort((a, b) => score(b) - score(a));
-      const list = el('div.uxp-list.uxh-patents.isl-lg-patents', { 'data-focus': 'lg-patents' });
+      // 束 R（R9a）：復刻品は行（盾の絵・名前・状態の印・行のキー 1 つ＝出願／更新）。貸す・訴える・止めた真似の数は、行を押した説明の窓へ
+      const rowsEl: HTMLElement[] = [];
       let firstFile = true;
       for (const k of keys) {
         const p = LL.patentOf(s, k);
         const lock = LL.patentLock(s, k);
-        const tags: Kid[] = shelved.has(k) ? [tape(t('並べている', 'On shelves'), 'good')] : [];
-        let state: HTMLElement;
-        const right: Kid[] = [];
+        const live = !!p && p.grant != null && s.day < p.until;
+        const file = act(c, `pat:${k}`, () => {
+          if (LL.filePatent(s, k) == null) c.toast(p ? t(`『${pname(k)}』の特許を更新`, `Renewed ${pname(k)}`) : t(`『${pname(k)}』を出願（審査 ${LL.examDays(s)} 日）`, `Filed ${pname(k)} (${LL.examDays(s)} d)`));
+        });
+        let lamp: { kind: '' | 'good' | 'bad' | 'cyan'; on: boolean; text: string } | null;
+        let key: HTMLElement | null = null;
+        let state: string;
         if (!p) {
-          state = tape(t('未出願', 'Not filed'), 'dark');
-          right.push(
-            uxKey(keyLabel('doc', t(`出願する（${H.money(LL.LEGAL.patent.fee)}）`, `File (${H.money(LL.LEGAL.patent.fee)})`), !lock && firstFile), act(c, `pat:${k}`, () => {
-              if (LL.filePatent(s, k) == null) c.toast(t(`『${pname(k)}』を出願した（審査 ${LL.examDays(s)} 日）`, `Filed ${pname(k)} (exam ${LL.examDays(s)} days)`));
-            }), { kind: !lock && firstFile ? 'main' : '', ico: null, disabled: !!lock, cls: 'uxh-pat-file' }),
-          );
+          // 未出願はふつうの形（印なし）。行のキーは、いちばん先に出願できる 1 行だけ
+          lamp = null;
+          state = t('まだ出願していない。', 'Not filed yet.');
+          if (!lock && firstFile) key = uxKey(t('出願', 'File'), file, { kind: 'main', ico: null, cls: 'uxh-pat-file' });
           if (!lock) firstFile = false;
-        } else if (p.grant == null) state = tape(t(`審査中・あと ${Math.max(0, p.until - s.day)} 日`, `Under exam · ${Math.max(0, p.until - s.day)} days`), 'amber');
-        else if (s.day < p.until) {
-          state = tape(t(`特許・あと ${Math.ceil((p.until - s.day) / 30)} か月`, `Patented · ${Math.ceil((p.until - s.day) / 30)} mo`), 'good');
-          right.push(uxKey(keyLabel('share', p.license ? t('貸すのをやめる', 'Stop licensing') : t(`使用料で貸す（${pct(LL.LEGAL.patent.royalty)}）`, `License (${pct(LL.LEGAL.patent.royalty)})`)), act(c, null, () => LL.setLicense(s, k, !p.license)), { kind: 'weak', ico: null }));
-          for (const rid of LL.infringers(s, k))
-            right.push(
-              uxKey(keyLabel('scales', t(`${rname(rid)}を訴える（特許の侵害）`, `Sue ${rname(rid)} (infringement)`)), act(c, `pat:${k}`, () => {
-                if (LL.sueInfringer(s, k, rid) == null) c.toast(t(`${rname(rid)}を訴えた（${LL.LEGAL.suit.months} か月の裁判）`, `Sued ${rname(rid)} (${LL.LEGAL.suit.months}-month trial)`));
-              }), { kind: 'danger', ico: null }),
-            );
+        } else if (p.grant == null) {
+          lamp = { kind: 'cyan', on: true, text: t(`審査 ${Math.max(0, p.until - s.day)} 日`, `Exam ${Math.max(0, p.until - s.day)}d`) };
+          state = t('審査中。', 'Under exam.');
+        } else if (live) {
+          lamp = { kind: 'good', on: true, text: t(`特許 ${Math.ceil((p.until - s.day) / 30)} か月`, `${Math.ceil((p.until - s.day) / 30)} mo`) };
+          state = p.license ? t('使用料で貸している。', 'Licensed out.') : t('Epic の町の他社は真似しない。', 'Epic rivals won’t copy it.');
         } else {
-          state = tape(t('切れている', 'Expired'), '');
-          right.push(
-            uxKey(keyLabel('cycle', t(`更新する（${H.money(LL.LEGAL.patent.renew)}）`, `Renew (${H.money(LL.LEGAL.patent.renew)})`)), act(c, `pat:${k}`, () => {
-              if (LL.filePatent(s, k) == null) c.toast(t(`『${pname(k)}』の特許を更新した`, `Renewed the patent on ${pname(k)}`));
-            }), { ico: null, disabled: !!lock }),
-          );
+          lamp = { kind: 'bad', on: true, text: t('切れた', 'Expired') };
+          state = t('特許が切れている。', 'The patent has expired.');
+          key = uxKey(t('更新', 'Renew'), file, { ico: null, disabled: !!lock });
         }
-        const desc = p && p.grant != null && s.day < p.until ? t(`${p.license ? '貸している・' : ''}止めた真似 ${p.stopped}`, `${p.license ? 'licensed · ' : ''}copies stopped ${p.stopped}`) : null;
-        const card = uxpCard({ pic: hIcon('shield', { ...lite, scale: 3, color: p && p.grant != null && s.day < p.until ? '#36e08b' : '#97a1cf' }), name: el('span.uxh-name', el('b', pname(k)), tags), desc: el('span.uxh-pat-state', state, desc ? el('span.uxh-dim', desc) : null), right: right.length ? el('span.uxh-keys.is-col', right) : null, cls: 'uxh-pat isl-ma-row', attrs: { 'data-sku': k } });
-        stampIf(`pat:${k}`, card, t('受付', 'Filed'));
-        list.append(card);
+        const rid = live ? LL.infringers(s, k)[0] : undefined;
+        const row = uxRow({
+          ico: hIcon('shield', { ...lite, scale: 2, color: live ? '#36e08b' : '#97a1cf' }),
+          name: pname(k),
+          lamp,
+          key,
+          cls: 'uxh-pat-r',
+          attrs: { 'data-sku': k },
+          onPick: (r) =>
+            uxInfo({
+              from: r,
+              ico: 'shield',
+              title: pname(k),
+              lines: [state, ...(shelved.has(k) ? [t('いま棚に並べている。', 'On shelves now.')] : [])],
+              facts: [
+                ...(p ? [] : [[t('出願料', 'Filing'), H.money(LL.LEGAL.patent.fee)] as [string, string]]),
+                ...(live ? [[t('止めた真似', 'Copies stopped'), String(p!.stopped)] as [string, string], [t('使用料', 'Royalty'), pct(LL.LEGAL.patent.royalty)] as [string, string]] : []),
+                ...(p && !live && p.grant != null ? [[t('更新料', 'Renewal'), H.money(LL.LEGAL.patent.renew)] as [string, string]] : []),
+              ],
+              main: live
+                ? { label: p!.license ? t('貸すのをやめる', 'Stop licensing') : t('使用料で貸す', 'License'), ico: 'share', onPick: (w) => (w.drop(), act(c, null, () => p && LL.setLicense(s, k, !p.license))()) }
+                : (!p || p.grant != null) && !lock
+                  ? { label: p ? t('更新する', 'Renew') : t('出願する', 'File'), ico: 'doc', onPick: (w) => (w.drop(), file()) }
+                  : undefined,
+              side: rid
+                ? {
+                    label: t(`${rname(rid)}を訴える`, `Sue ${rname(rid)}`),
+                    onPick: (w) => (
+                      w.drop(),
+                      act(c, `pat:${k}`, () => {
+                        if (LL.sueInfringer(s, k, rid) == null) c.toast(t(`${rname(rid)}を訴えた`, `Sued ${rname(rid)}`));
+                      })()
+                    ),
+                  }
+                : undefined,
+              long: true,
+            }),
+        });
+        stampIf(`pat:${k}`, row, t('受付', 'Filed'));
+        rowsEl.push(row);
       }
-      out.push(el('section.uxh-sec', sect(t('特許にできる復刻品', 'Revivals you can patent'), 'list', { kind: 'dark' }), keys.length ? list : hEmpty(t('特許にできる復刻品はまだ無い（Rare・Epic の復刻品のレシピが開いたら）。', 'No revivals to patent yet (once Rare or Epic revival recipes open).'), { ico: 'shield' })));
+      const list = uxRows(rowsEl, { cls: 'uxh-patents isl-lg-patents' });
+      const listBox = el('div.uxh-pat-box', { 'data-focus': 'lg-patents' }, list);
+      out.push(el('section.uxh-sec', sect(t('特許にできる復刻品', 'Revivals you can patent'), 'shield', { kind: 'dark', right: patHelp }), keys.length ? listBox : hEmpty(t('特許にできる復刻品はまだ無い（Rare・Epic の復刻品のレシピが開いたら）。', 'No revivals to patent yet (once Rare or Epic revival recipes open).'), { ico: 'shield' })));
       out.push(mastery([], LL.CROSS_RND_LEGAL()));
       root.replaceChildren(el('div.uxh-page', out, footer(hooks, 'patent')));
       if (anim && !isCalm()) enter([...list.children] as HTMLElement[]);
@@ -460,8 +501,7 @@ export function openSuitsUx(ctx: Ctx, hooks: LegalHooks = {}) {
       out.push(
         el(
           'section.uxh-sec',
-          sect(t('争い（訴えと裁判）', 'Disputes (suits and trials)'), 'scales'),
-          el('p.uxh-note', t(`訴えは実際に起きたことからだけ（契約をやめた・調べずに買った・特許で真似を止めた・特許を侵された）。裁判は ${LL.LEGAL.suit.months} か月の勝負で、毎月少しずつ進む。和解すれば早く終わる（額の半分）。負けても払うのはお金だけ（${H.money(LL.LEGAL.suit.maxPay)} まで）。`, `Suits only come from real events (quitting a contract, buying unchecked, blocking copies with a patent, infringement). A trial runs ${LL.LEGAL.suit.months} months, advancing each month. Settling ends it fast (half the claim). Losing only costs money (up to ${H.money(LL.LEGAL.suit.maxPay)}).`)),
+          sect(t('争い（訴えと裁判）', 'Disputes (suits and trials)'), 'scales', { right: uxHelp(t('争い', 'Disputes'), [t(`訴えは実際に起きたことからだけ（契約をやめた・調べずに買った・特許で真似を止めた・特許を侵された）。裁判は ${LL.LEGAL.suit.months} か月の勝負で、毎月少しずつ進む。和解すれば早く終わる（額の半分）。負けても払うのはお金だけ（${H.money(LL.LEGAL.suit.maxPay)} まで）。`, `Suits only come from real events (quitting a contract, buying unchecked, blocking copies with a patent, infringement). A trial runs ${LL.LEGAL.suit.months} months, advancing each month. Settling ends it fast (half the claim). Losing only costs money (up to ${H.money(LL.LEGAL.suit.maxPay)}).`), t(`法務の理解度 ${LL.legalLv(s)}（パネルと、契約・特許・M&A・裁判の経験。経験は ${LL.LEGAL.xp.max} まで）`, `Legal understanding ${LL.legalLv(s)} (panels plus experience from contracts, patents, M&A and trials; experience up to ${LL.LEGAL.xp.max})`)]) }),
         ),
       );
       const open0 = LL.suitsOpen(s);
@@ -474,8 +514,7 @@ export function openSuitsUx(ctx: Ctx, hooks: LegalHooks = {}) {
           `div.uxh-suit.isl-lg-suit.is-${x.side}`,
           el('div.uxh-suit-h', hIcon('scales', { ...lite, scale: 2 }), el('span.uxh-suit-n', el('b', L().SUIT_NAME[x.kind]()), el('span.uxh-dim', x.side === 'def' ? t(`${LL.byName(x.by)}から・請求 ${H.money(x.claim)}`, `From ${LL.byName(x.by)} · claim ${H.money(x.claim)}`) : t(`${LL.byName(x.by)}へ・賠償 ${H.money(x.claim)}`, `Against ${LL.byName(x.by)} · damages ${H.money(x.claim)}`))), tape(x.side === 'def' ? t('訴えられた', 'Defending') : t('訴えた', 'Suing'), x.side === 'def' ? '' : 'amber')),
           el('div.uxh-suit-p', el('span.uxh-dim', t(`進み ${x.months - x.left} / ${x.months} か月`, `${x.months - x.left} / ${x.months} months`)), prog.el),
-          odds(t('勝ちの見込み', 'Win odds'), ch, 0.6, 0.4),
-          el('p.uxh-dim', t(`内訳：はじめ ${pct(p.base)}・理解度 +${pct(p.lv)}・顧問弁護士 +${pct(p.counsel)}・証拠 +${pct(p.evidence)}・企業の格 +${pct(p.grade)}・担当の INT +${pct(p.hero)}`, `Base ${pct(p.base)}, understanding +${pct(p.lv)}, counsel +${pct(p.counsel)}, evidence +${pct(p.evidence)}, standing +${pct(p.grade)}, lead’s INT +${pct(p.hero)}`)),
+          el('div.uxh-odds-row', odds(t('勝ちの見込み', 'Win odds'), ch, 0.6, 0.4), uxHelp(t('勝ちの見込み', 'Win odds'), [t(`内訳：はじめ ${pct(p.base)}・理解度 +${pct(p.lv)}・顧問弁護士 +${pct(p.counsel)}・証拠 +${pct(p.evidence)}・企業の格 +${pct(p.grade)}・担当の INT +${pct(p.hero)}`, `Base ${pct(p.base)}, understanding +${pct(p.lv)}, counsel +${pct(p.counsel)}, evidence +${pct(p.evidence)}, standing +${pct(p.grade)}, lead’s INT +${pct(p.hero)}`)])),
           el(
             'div.uxh-keys',
             uxKey(keyLabel('share', x.side === 'def' ? t(`和解する（${H.money(LL.settleAmt(x))} 払う）`, `Settle (pay ${H.money(LL.settleAmt(x))})`) : t(`和解する（${H.money(LL.settleAmt(x))} 受け取る）`, `Settle (receive ${H.money(LL.settleAmt(x))})`)), act(c, 'settle', () => {
@@ -493,7 +532,6 @@ export function openSuitsUx(ctx: Ctx, hooks: LegalHooks = {}) {
         for (const x of done) hist.append(uxpRow(t(`${L().SUIT_NAME[x.kind]()}（${LL.byName(x.by)}）`, `${L().SUIT_NAME[x.kind]()} (${LL.byName(x.by)})`), st[x.status], { tone: x.status === 'won' ? 'good' : x.status === 'lost' ? 'bad' : '', note: [x.paid ? t(`払った ${H.money(x.paid)}`, `paid ${H.money(x.paid)}`) : '', x.got ? t(`受け取った ${H.money(x.got)}`, `received ${H.money(x.got)}`) : ''].filter(Boolean).join(t('・', ', ')) || undefined }));
         out.push(el('section.uxh-sec', sect(t('これまでの裁判', 'Past trials'), 'folder', { kind: 'dark' }), hist));
       }
-      out.push(el('p.uxh-note', t(`法務の理解度 ${LL.legalLv(s)}（パネルと、契約・特許・M&A・裁判の経験。経験は ${LL.LEGAL.xp.max} まで）`, `Legal understanding ${LL.legalLv(s)} (panels plus experience from contracts, patents, M&A and trials; experience up to ${LL.LEGAL.xp.max})`)));
       out.push(mastery(LL.LEGAL_MASTERY()));
       root.replaceChildren(el('div.uxh-page', out, footer(hooks, 'suit')));
       if (anim && !isCalm()) enter([...list.children] as HTMLElement[]);

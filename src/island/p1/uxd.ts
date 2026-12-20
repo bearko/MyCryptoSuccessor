@@ -66,7 +66,7 @@ import { START_IDS, askLine as plAskLine, baseFxText, canSetCorp, canSetDept, cl
 const PL = { START_IDS, askLine: plAskLine, baseFxText, canSetCorp, canSetDept, claimSlot, corpOf, deptPolicyOf, fxLine, fxName, fxVal, isOpen, meetingsOn, openPolicies, openText, polFxOf, policyName, presDepts, recDept, setCorp, setDept, setPolicy, slotLocked, slotNextTier, slotPending, slotsOf };
 import { POLICIES, POLICY_OF } from './data';
 import { sideText } from './policycards';
-import { openCorpPick, openDeptPick, openPolicyView, policyCard, powerLines } from './policyui';
+import { openCorpPick, openDeptPick, openPolicyView, powerLines } from './policyui';
 import { done as delegDone, openDeleg, openProps, pickFor, pickHead, pickNote, propSee, sectorLines } from './delegui';
 import { actName, autoDuty, bandText, dutyLine, headLeft, hold, leaderLeft, leaderOf, othersCount, pickBest, pickList, propEst, propWhy, qText, qualityParts, reject, resultText, roleOf as dlRoleOf, roleText, runnerOf, sectorHeadOk, setHead, setLeader } from './deleg';
 const DL = { actName, autoDuty, bandText, dutyLine, headLeft, headOf, hold, leaderLeft, leaderOf, othersCount, pickBest, pickList, propEst, propWhy, qText, qualityParts, reject, resultText, roleOf: dlRoleOf, roleText, runnerOf, sectorHeadOk, setHead, setLeader };
@@ -77,7 +77,6 @@ import { jobLabel } from './heroui';
 import { fitTag, sayToast } from './p2ui';
 import { isLocked, rankLocked, rankLockText, stageName } from './stage';
 import { sectorDef } from './company';
-import { cardInboxCard, goneBox } from './cardui';
 import { fxLevel } from '../fx/layer';
 
 /** 小さい一行の適性（話し手の持ち場の仕事）：今の画面と同じ */
@@ -272,7 +271,7 @@ export function cardTrustPick(s: P1State, c: Card, close: (res: ChooseRes | null
 }
 
 // ---------------------------------------------------------------- 受け箱・取り下げ・会社の課題
-/** 受け箱（経営企画 → 部長の提案）の上の「ヒーローからの提案・報告」：今の画面（cardInboxCard）と同じ中身 */
+/** 受け箱（経営企画 → 部長の提案）の「ヒーローからの提案・報告」 */
 export function inboxView(ctx: Ctx) {
   const s = ctx.s();
   withdrawStale(s);
@@ -289,7 +288,7 @@ export function inboxView(ctx: Ctx) {
     name: trustName(key),
     undo: () => {
       untrust(s, key);
-      ctx.toast(t('任せるのをやめました。次からカードで聞きます', 'No longer trusted. They will ask you again'));
+      ctx.toast(t('任せるのをやめました', 'No longer trusted. They will ask you again'));
       after(ctx);
     },
   }));
@@ -337,6 +336,10 @@ export function propDecide(s: P1State, plan: Plan, M: PropModel) {
     rec: B.rec,
     why: B.why,
     storeName: s.storeName || '',
+    // 束 R（R9a）：1 枚目の結論（課題 1 行・提案 1 行・来月の利益）
+    issue: B.issue ? issueName(B.issue.key) : null,
+    what: M.what,
+    dProfit: B.dProfit,
   };
 }
 
@@ -351,7 +354,7 @@ export const boardKit = {
 export const polKit = { ...PL, POLICIES, POLICY_OF, sideText };
 
 // ---------------------------------------------------------------- 任せる（決まりと文は deleg.ts。押した先は今の画面と同じ関数）
-export const delegKit = { ...DL, DELEG, L0, DUTY, DEPT_DUTIES, deptAptName, deptLevel, policySort, pickNote, done: delegDone, propSee, sectorLines, pickHead, pickFor, jobLabel, fitTag, sayToast, isLocked, rankLocked, rankLockText, stageName, sectorDef, policyCard, goneBox, cardInboxCard, cardInbox, withdrawStale };
+export const delegKit = { ...DL, DELEG, L0, DUTY, DEPT_DUTIES, deptAptName, deptLevel, policySort, pickNote, done: delegDone, propSee, sectorLines, pickHead, pickFor, jobLabel, fitTag, sayToast, isLocked, rankLocked, rankLockText, stageName, sectorDef, cardInbox, withdrawStale };
 
 export const uxdDeps = {
   cardView,

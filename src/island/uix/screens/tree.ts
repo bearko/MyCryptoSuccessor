@@ -942,7 +942,7 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
   const shortText = (s: P1State, k: Skill) =>
     K.isResearch(k) ? t(`あと ${fmt(K.rpCost(k) - (s.rp ?? 0))} RP。発掘で貯まります`, `${fmt(K.rpCost(k) - (s.rp ?? 0))} RP to go. Digging earns RP`) : t(`あと ${K.money(k.cost - s.money)}。売上がたまれば届きます`, `${K.money(k.cost - s.money)} to go. Sales will get you there`);
   const capNote = (s: P1State, rpBefore: number) => {
-    if ((s.rp ?? 0) > rpBefore) later(900, () => ctx.toast(t(`研究 Lv の上限が上がった！ 止まっていたエクステの研究が進んだ（研究ポイント +${(s.rp ?? 0) - rpBefore}）`, `Research cap raised! Held-back finds levelled up (RP +${(s.rp ?? 0) - rpBefore})`)));
+    if ((s.rp ?? 0) > rpBefore) later(900, () => ctx.toast(t(`研究 Lv の上限が上がった！ +${(s.rp ?? 0) - rpBefore} RP`, `Research cap raised! Held-back finds levelled up (RP +${(s.rp ?? 0) - rpBefore})`)));
   };
   /** 開けた・上げた手応え：数字が回って減る → パネルに電気が入る → つながる先が順に点く */
   function powerOn(id: string, pay: { rp: number; money: number }, word: string) {
@@ -1022,7 +1022,7 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
             K.after(ctx);
             return;
           }
-          ctx.toast(t(`${K.heroName(hero)}が「${k.name}」の修行を始めました（${s.training?.total ?? 0} 日）`, `${K.heroName(hero)} started training in ${k.name} (${s.training?.total ?? 0} days)`));
+          ctx.toast(t(`${K.heroName(hero)}が${k.name}の修行へ（${s.training?.total ?? 0} 日）`, `${K.heroName(hero)} started training in ${k.name} (${s.training?.total ?? 0} days)`));
           powerOn(k.id, { rp: Math.max(0, rpB - (s.rp ?? 0)), money: Math.max(0, mB - s.money) }, t('修行開始', 'Training'));
         },
       });
@@ -1042,8 +1042,8 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     if (e) return deny(k, t('いまは開けられません', 'Can’t unlock this now'));
     // 研究の目利き：上限で止まっていたエクステの研究 Lv が上がり、RP が入ることがある
     const paidRp = K.isResearch(k) ? K.rpCost(k) : 0;
-    if ((s.rp ?? 0) > rpB - paidRp) later(900, () => ctx.toast(t(`研究 Lv の上限が上がった！ 止まっていたエクステの研究が進んだ（研究ポイント +${(s.rp ?? 0) - (rpB - paidRp)}）`, `Research cap raised! Held-back finds levelled up (RP +${(s.rp ?? 0) - (rpB - paidRp)})`)));
-    ctx.toast(K.isResearch(k) ? t(`研究ポイント ${K.rpCost(k)} で「${k.name}」を開放しました`, `Unlocked ${k.name} with ${K.rpCost(k)} RP`) : t(`「${k.name}」を開放しました`, `Unlocked: ${k.name}`));
+    if ((s.rp ?? 0) > rpB - paidRp) later(900, () => ctx.toast(t(`研究 Lv の上限が上がった！ +${(s.rp ?? 0) - (rpB - paidRp)} RP`, `Research cap raised! Held-back finds levelled up (RP +${(s.rp ?? 0) - (rpB - paidRp)})`)));
+    ctx.toast(K.isResearch(k) ? t(`「${k.name}」を開放（${K.rpCost(k)} RP）`, `Unlocked ${k.name} with ${K.rpCost(k)} RP`) : t(`「${k.name}」を開放しました`, `Unlocked: ${k.name}`));
     powerOn(k.id, { rp: paidRp, money: Math.max(0, mB - s.money) }, K.isResearch(k) ? t('研究済', 'Researched') : t('開放済', 'Unlocked'));
   }
   /** レベルを上げる（くわしい板のキー・取得済みのパネルの 2 度押し）。チュートリアル中は上げない */
@@ -1059,7 +1059,7 @@ function build(ctx: Ctx, body: HTMLElement, key: string, liftFirst: boolean, arr
     if (e === 'rp') return deny(k, t(`あと ${fmt(cost - (s.rp ?? 0))} RP。発掘で貯まります`, `${fmt(cost - (s.rp ?? 0))} RP to go. Digging earns RP`));
     if (e === 'max') return deny(k, t('最大レベルです', 'Already at max level'));
     if (e) return deny(k, t('いまは上げられません', 'Can’t level up now'));
-    ctx.toast(t(`「${k.name}」を Lv ${K.lvOf(s, k.id)} に上げました`, `${k.name} is now Lv ${K.lvOf(s, k.id)}`));
+    ctx.toast(t(`「${k.name}」を Lv ${K.lvOf(s, k.id)} に`, `${k.name} is now Lv ${K.lvOf(s, k.id)}`));
     if (byRp) capNote(s, rpB - cost);
     powerOn(k.id, { rp: byRp ? cost : 0, money: Math.max(0, mB - s.money) }, `Lv ${K.lvOf(s, k.id)}`);
   }

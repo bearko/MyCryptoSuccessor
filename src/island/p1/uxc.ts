@@ -6,7 +6,7 @@ import { heroById } from '../../game/catalog';
 import { assetUrl } from '../../render/images';
 import { TASKS, aptitude } from './data';
 import { crestEl } from './diploui';
-import { TASK_NAME, aptShow, canRelease, extCard, jobLabel, lotsFromStock, makeView, pickHooks, pickKind, pickable, profitPerDay, rankOf, releaseHero, swapOn } from './heroui';
+import { TASK_NAME, aptShow, canRelease, extCard, extView, jobLabel, lotsFromStock, makeView, pickHooks, pickKind, pickable, profitPerDay, rankOf, releaseHero, swapOn } from './heroui';
 import { craftCheck, releaseForSwap, restDaysLeft, staffOf, swapStops } from './model';
 import { gradeChip } from './p2ui';
 import { fromStock, rankUp, rankable, sellFilter, sellNo, upPrice } from './stock';
@@ -29,6 +29,7 @@ export const uxcDeps = {
   aptShow,
   canRelease,
   extCard,
+  extView,
   jobLabel,
   lotsFromStock,
   makeView,

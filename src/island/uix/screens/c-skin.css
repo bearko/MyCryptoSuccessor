@@ -991,3 +991,8 @@ html.is-uxc #isl-ui .isl-note-meters .isl-cv-bullet {
 html.is-uxc #isl-ui .isl-sys-list > .isl-btn.is-danger {
   margin-top: 24px;
 }
+
+/* 束 R（R9a）：置くモードの下の帯（名前・値段・建てる・やめる）が出ているあいだ、右上の「選択中：〜／戻る」は出さない（同じことのくり返し） */
+html.is-uxc #isl-ui.is-placing .isl-selbox {
+  display: none;
+}

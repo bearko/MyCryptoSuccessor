@@ -46,7 +46,7 @@ describe('段 N1：ニュースのテロップ', () => {
       expect(line, k).toMatch(/\bnews\(/);
     }
     // 画面に残す：辞めたい・辞めた・炎上・エンブレム・災害のあとの支援金が尽きた・押したことへの返事
-    for (const k of ['が辞めたいそうです', 'が会社を辞めました', '🔥 炎上！', 'エンブレムを獲得', '：支援金が尽きた`', '申請料が足りません']) {
+    for (const k of ['が退職を希望（あと', 'が会社を辞めました', '🔥 炎上！', 'エンブレムを獲得', '：支援金が尽きた`', '申請料が足りません']) {
       const line = src.split('\n').find((l) => l.includes(k) && !l.trim().startsWith('//'));
       expect(line, k).toBeDefined();
       expect(line, k).toMatch(/\btoast\(/);

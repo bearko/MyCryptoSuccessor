@@ -16,6 +16,7 @@ import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
 import { uxpCard, uxpDrawer, uxpEmpty, uxpFace, uxpNum, uxpSeg, uxpSelect, uxpStamp, type UxpDrawer } from '../sparts';
 import { C } from './c-deps';
+import { uxInfo, uxRow } from '../win';
 import { mIcon } from './micons';
 import './picker.css';
 import type { Sku } from '../../p1/data';
@@ -303,7 +304,6 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
   let tab: 'all' | 'stock' = craft?.tab ?? 'all';
   const locked = (x: Sku) => Number(C.craftCheck(s, x, null) === 'tech');
   const off = (x: Sku) => Number(!!o.blocked?.(x));
-  const defNote = t('素材 → 商品のつながりと、いまの素材で何ロット作れるか、1 日あたりの粗利を見比べて、押して選び、下のキーで決めます。', 'Compare materials → product, lots your stock makes and gross profit per day. Tap to pick, then confirm below.');
   const side =
     o.allowNone && o.current
       ? uxKey(t('並べない', 'Clear'), () => {
@@ -311,9 +311,8 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
           o.onPick(null);
         }, { kind: 'weak', cls: 'uxc-pick-none' })
       : null;
-  const d = uxpDrawer({ root, title: o.title.replace(/^\P{L}+\s*/u, ''), note: craft ? (o.note ?? undefined) : (o.note ?? defNote), ico: 'hammer', cls: 'uxc-pick uxc-pick-ext', side, decide: { label: t('決める', 'Confirm'), onDecide: () => decide() } });
-  const grid = el('div.uxs-cmp-grid.uxc-ext-grid');
-  const lead = el('p.uxc-pick-lead.ux-t-dim');
+  const d = uxpDrawer({ root, title: o.title.replace(/^\P{L}+\s*/u, ''), note: undefined, ico: 'hammer', cls: 'uxc-pick uxc-pick-ext', side, decide: { label: t('決める', 'Confirm'), onDecide: () => decide() } });
+  const grid = el('div.uxv-rows.uxc-ext-grid', { role: 'list' });
   /** 選んでいる物と、決めたときにすること */
   let sel: { x: Sku; card: HTMLElement; go: () => void } | null = null;
   const cards = new Map<Sku, HTMLElement>();
@@ -346,17 +345,37 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
     if (!cur) return;
     decideAndClose(d, cur.card, cur.go);
   }
-  /** 今のカード（extCard）を、押して選ぶ形で作る */
-  function add(x: Sku, opt: { badge?: string; best?: boolean; go: () => void; label?: string; extra?: (card: HTMLElement) => void; wrap?: boolean }): HTMLElement {
+  /**
+   * 束 R（R9a・所見 W5Q3-02）：一覧の 1 行（絵・名前・見込利益／月・印 1 つ）。押すと選んで、説明の窓（数字の表と主のキー「これを作る」）。
+   * 押す回数は前と同じ 2 回（行 → 窓の主のキー。下の「決める」でもよい）
+   */
+  function add(x: Sku, opt: { badge?: string; best?: boolean; go: () => void; label?: string; value?: string; lines?: string[]; no?: string | null; rank?: { label: string; on: () => void } | null }): HTMLElement {
     const blocked = !!o.blocked?.(x);
-    const card = C.extCard(s, x, {
-      worker: o.worker,
-      on: x === o.current,
-      best: !opt.badge && !!opt.best,
-      badge: opt.badge,
-      making: o.making?.includes(x),
-      off: blocked,
-      onTap: () => {
+    const v = C.extView(s, x, o.worker ?? null);
+    const g = o.gain?.(x);
+    const lamp = blocked || opt.no
+      ? { kind: 'bad' as const, on: true, text: t('売れない', 'No sale') }
+      : o.making?.includes(x)
+        ? { kind: 'cyan' as const, on: true, text: t('製造中', 'Making') }
+        : opt.badge || opt.best
+          ? { kind: 'good' as const, on: true, text: t('おすすめ', 'Best') }
+          : x === o.current
+            ? { kind: 'cyan' as const, on: true, text: t('いま', 'Now') }
+            : v.locked
+              ? { ico: 'lock', text: t('技', 'Skill') }
+              : v.noMats
+                ? { kind: '' as const, on: false, text: t('素材なし', 'No mats') }
+                : null;
+    const lines = [...(opt.badge && opt.badge !== t('おすすめ', 'Best') ? [opt.badge] : []), ...(opt.no ? [opt.no] : []), ...v.notes, ...(opt.lines ?? [])].slice(0, 2);
+    const row = uxRow({
+      ico: C.skuIcon(x, 32),
+      name: C.skuName(x),
+      value: opt.value ?? C.money(v.profit),
+      lamp,
+      dim: blocked,
+      cls: `uxc-ext-row${opt.best || opt.badge ? ' is-best' : ''}`,
+      attrs: { 'data-sku': x, 'data-ux-quiet': '', ...(opt.best || opt.badge ? { 'data-best': '' } : {}) },
+      onPick: (r) => {
         // この町で売れない商品（棚）：灰色で、押すと止める（引き出しは閉じない・選ばない）
         if (blocked) {
           uxSfx('deny');
@@ -364,17 +383,23 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
           return;
         }
         setSel(x, opt.go, true, opt.label);
+        const label = opt.label ?? (x === o.current ? t('このままにする', 'Keep') : craft ? t('これを作る', 'Make this') : t('これに決める', 'Confirm'));
+        uxInfo({
+          from: r,
+          ico: C.skuIcon(x, 48),
+          title: C.skuName(x),
+          lines: g ? [...lines.slice(0, 1), g] : lines,
+          facts: v.facts,
+          main: { label, onPick: (info) => (info.drop(), decide()) },
+          side: opt.rank ? { label: opt.rank.label, onPick: (info) => (info.drop(), opt.rank!.on()) } : undefined,
+          onClose: () => sel?.x === x && r.classList.add('is-sel'),
+          long: true,
+          cls: 'is-tall',
+        });
       },
     });
-    card.classList.add('uxc-ext-card');
-    card.dataset.sku = x;
-    card.setAttribute('aria-pressed', 'false');
-    card.setAttribute('data-ux-quiet', '');
-    const g = o.gain?.(x);
-    if (g) card.querySelector('.isl-ext-r')?.prepend(el('div.isl-ext-gain', g));
-    opt.extra?.(card);
-    cards.set(x, card);
-    return card;
+    cards.set(x, row);
+    return row;
   }
 
   // ---- 棚に並べる物・1 つを選ぶだけの引き出し
@@ -404,29 +429,27 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
     cards.clear();
     const cur = o.current ? s.slots.find((y) => y.sku === o.current) : undefined;
     const backTo = cur?.back !== undefined ? cur.back : o.current;
-    lead.textContent =
-      tab === 'stock'
-        ? t(`手持ちの素材で作れるだけ作ります（素材は買い足さない）。${backTo ? `作り終えたら${C.skuName(backTo)}に戻ります。` : ''}`, `Makes as many as your stock allows (no new materials).${backTo ? ` Then back to ${C.skuName(backTo)}.` : ''}`)
-        : t('素材 → 商品のつながりと、いまの素材で何ロット作れるか、1 日あたりの粗利を見比べて選びましょう。', 'Compare materials → product, how many lots your stock makes, and gross profit per day.');
+    // 束 R（R9a）：頭の説明の 1 文（使い方）はやめた（行と窓の数字で分かる）
     const els: HTMLElement[] = [];
-    const wrapOf = (x: Sku, card: HTMLElement): HTMLElement => {
+    // 束 R（R9a）：売れない理由とランクアップは、行を押した説明の窓へ（1 文と弱いキー）
+    const extras = (x: Sku) => {
       const no = C.sellNo(s, x);
-      if (no) card.querySelector('.isl-ext-l')?.append(el('div.isl-ext-no', uxIcon('close', { scale: 1, color: '#ff5964' }), no));
-      const wrap = el('div.uxc-ext-wrap', card);
-      // ランクアップ（Common → Uncommon）：そのまま進めるキー（できない理由は 1 行で）
       const ru = C.rankable(s, x) ? C.rankUp(s, x, o.worker ?? null) : null;
-      if (ru) {
-        const go = uxKey(ru.next === 'make' ? t(`ランクアップ（${C.skuName(ru.to)}を作る）`, `Rank up (make ${C.skuName(ru.to)})`) : t('ランクアップ', 'Rank up'), () => {
-          if (ru.next === 'make') {
-            d.drop();
-            o.onPick(ru.to);
-            return;
+      const rank = ru
+        ? {
+            label: ru.next === 'make' ? t('ランクアップ', 'Rank up') : t('ランクアップ', 'Rank up'),
+            on: () => {
+              if (ru.next === 'make') {
+                d.drop();
+                o.onPick(ru.to);
+                return;
+              }
+              c.rank(x, () => d.drop());
+            },
           }
-          c.rank(x, () => d.drop());
-        }, { ico: 'up', cls: 'uxc-rankup-key' });
-        wrap.append(el(`div.uxc-rankup${ru.why ? '.is-why' : ''}`, go, el('span.uxc-rankup-note', ru.why ?? (ru.next === 'dev' ? t(`開発 ${C.money(ru.cost)}・${ru.days} 日で ${C.money(C.upPrice(x))} の品に`, `Develop ${C.money(ru.cost)}, ${ru.days} d → a ${C.money(C.upPrice(x))} item`) : t(`${C.money(C.upPrice(x))} の品`, `a ${C.money(C.upPrice(x))} item`)))));
-      }
-      return wrap;
+        : null;
+      const rl = ru ? (ru.why ?? (ru.next === 'dev' ? t(`開発 ${C.money(ru.cost)}・${ru.days} 日で上の品に`, `Develop ${C.money(ru.cost)}, ${ru.days} d → upgrade`) : t(`${C.skuName(ru.to)}を作れる`, `Can make ${C.skuName(ru.to)}`))) : null;
+      return { no, rank, lines: rl ? [rl] : [] };
     };
     let pre: { x: Sku; go: () => void; label?: string } | null = null;
     if (tab === 'stock') {
@@ -435,18 +458,18 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
       for (const p of xs) {
         const go = () => c.stock(p.x);
         const label = t('いまの素材で作る', 'Make from stock');
+        const ex = extras(p.x);
         const card = add(p.x, {
           badge: p.rec ? t('いまの素材でのおすすめ', 'Best from stock') : undefined,
           go,
           label,
-          extra: (cd) => {
-            const g = el('div.isl-ext-gain.is-stock', el('b', t(`いまの素材で ${p.units} 個`, `${p.units} from stock`)));
-            if (!p.no) g.append(el('small', t(`この町で月 ${Math.round(p.sell)} 個売れる見込み`, `~${Math.round(p.sell)}/mo sell here`)));
-            if (p.spareRate >= 0.5) g.append(el('span.isl-tag.is-good.isl-ext-spare', t('余った素材を使う', 'Uses spare materials')));
-            cd.querySelector('.isl-ext-r')?.prepend(g);
-          },
+          // 束 R（R9a）：行の数字は「いまの素材で作れる数」。売れる見込み・余った素材は説明の窓の 1 文
+          value: t(`${p.units} 個`, `${p.units}`),
+          no: ex.no,
+          rank: ex.rank,
+          lines: [backTo ? t(`作り終えたら${C.skuName(backTo)}に戻る`, `Then back to ${C.skuName(backTo)}`) : '', p.spareRate >= 0.5 ? t('余った素材を使う', 'Uses spare materials') : '', ...ex.lines].filter(Boolean),
         });
-        els.push(wrapOf(p.x, card));
+        els.push(card);
         if (p.rec && !pre) pre = { x: p.x, go, label };
       }
     } else {
@@ -454,10 +477,11 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
       const list = extOrder(items, { off: (x) => Number(!!C.sellNo(s, x)), locked, profit: (x) => C.profitPerDay(s, x), first: o.badge?.x });
       const best = list.find((x) => !C.sellNo(s, x) && C.lotsFromStock(s, x) > 0 && !C.craftCheck(s, x, o.worker ?? null)) ?? null;
       const hidden = o.items.length - items.length;
-      if (hidden > 0) els.push(el('p.uxc-make-hidden.ux-t-dim', t(`この町で売れない ${hidden} 品を隠しています（「いまのセクターで売れるもの」を切ると出ます）`, `${hidden} item(s) that won’t sell here are hidden (turn the filter off to show)`)));
+      if (hidden > 0) els.push(el('p.uxc-make-hidden.ux-t-dim', t(`この町で売れない ${hidden} 品は隠している`, `${hidden} unsellable item(s) hidden`)));
       for (const x of list) {
         const go = () => o.onPick(x);
-        els.push(wrapOf(x, add(x, { badge: o.badge?.x === x ? o.badge.text : undefined, best: x === best, go })));
+        const ex = extras(x);
+        els.push(add(x, { badge: o.badge?.x === x ? o.badge.text : undefined, best: x === best, go, no: ex.no, rank: ex.rank, lines: ex.lines }));
       }
       const p0 = [o.current, o.badge?.x, best].find((x): x is Sku => !!x && cards.has(x));
       if (p0) pre = { x: p0, go: () => o.onPick(p0) };
@@ -495,7 +519,7 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
         renderCraft(craft, false);
       },
     });
-    d.body.append(el('div.uxc-make-bar', seg.el, el('label.uxc-make-filter', el('span', t('いまのセクターで売れるもの', 'Sells in this sector')), filter.el)), lead, grid);
+    d.body.append(el('div.uxc-make-bar', seg.el, el('label.uxc-make-filter', el('span', t('いまのセクターで売れるもの', 'Sells in this sector')), filter.el)), grid);
     renderCraft(craft, true);
   } else {
     d.body.append(grid);

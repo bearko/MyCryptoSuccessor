@@ -263,48 +263,38 @@ function render(ctx: Ctx, body: HTMLElement) {
     chart.append(b);
   });
 
-  // ---- 見分け方（絵と言葉）
-  const legend = el(
-    'div.uxw-ln-legend',
-    { 'aria-label': t('札の見分け方', 'Legend') },
-    (['here', 'mine', 'open', 'locked'] as SectorState[]).map((st) => {
-      const lk = nodeLook(st);
-      return el(`span.uxw-ln-leg.is-${st}`, el('i', lk.ico ? ico(lk.ico, st === 'here' ? '#1a1c2e' : st === 'mine' ? '#36e08b' : lk.can ? '#5fe4ff' : '#97a1cf') : null), el('span', st === 'locked' ? t('まだ', 'Locked') : lk.word));
-    }),
-  );
   // 束 R：説明の文は「？」の窓へ
-  const help = uxHelp(t('ランドマップ', 'Land map'), [t('いまいるランドの全体図。', 'The whole land.'), t('ほかの町に出店すると、いまの町はセクター長が運営し、利益の一部が本社に入る。', 'When you open in another town, a sector head runs this one and sends part of the profit to HQ.')]);
+  // 束 R（R9a）：見分け方の列も「？」の窓へ（札の絵だけで分かる。字は窓で 1 回だけ）
+  const help = uxHelp(t('ランドマップ', 'Land map'), [
+    t('いまいるランドの全体図。', 'The whole land.'),
+    t('黄の札＝いまここ、旗＝出店済み、三角＝行ける、錠＝まだ。行けない町の名前は、札を押すと出る。', 'Amber = you are here, flag = opened, triangle = can go, lock = locked. Tap a locked town to see its name.'),
+    t('ほかの町に出店すると、いまの町はセクター長が運営し、利益の一部が本社に入る。', 'When you open in another town, a sector head runs this one and sends part of the profit to HQ.'),
+  ]);
 
   // ---- 下の帯（選んだセクタ）と、くわしい札
-  const bar = el('div.uxw-ln-bar');
   const slot = el('div.uxw-ln-slot');
   const paint = (flap: boolean) => {
     const id = sel!;
     for (const [k, n] of nodes) n.classList.toggle('is-sel', k === id);
-    const d = W.sectorDef(id);
-    const st = W.sectorState(land, id);
-    const look = nodeLook(st, W.letterLocked(s, id));
-    const more = uxKey(t('くわしく', 'Details'), () => slot.scrollIntoView({ block: 'start', behavior: isCalm() ? 'auto' : 'smooth' }), { ico: 'down' });
-    const lamp = look.lamp != null ? uxLamp(look.lamp, true, look.can) : null;
-    bar.replaceChildren(el('div.uxw-ln-barin', tierPlate(d), el('div.uxw-ln-barid', el('b', st === 'cloud' ? '???' : d.name), el('span', lamp, st === 'cloud' ? look.word : W.stateText(s, d, st))), more));
+    // 束 R（R9a）：下に貼りつく帯（くわしい札の頭と同じ名前のくり返し）はやめた。札を押すと、くわしい札まで送る
     slot.replaceChildren(detail(ctx, s, id));
     if (flap) {
-      bar.classList.remove('is-flap');
       slot.classList.remove('is-flap');
-      void bar.offsetWidth;
-      bar.classList.add('is-flap');
+      void slot.offsetWidth;
       slot.classList.add('is-flap');
     }
   };
   const pick = (id: string) => {
-    if (id === sel) return slot.scrollIntoView({ block: 'nearest', behavior: isCalm() ? 'auto' : 'smooth' });
+    const go = () => slot.scrollIntoView({ block: 'nearest', behavior: isCalm() ? 'auto' : 'smooth' });
+    if (id === sel) return go();
     sel = id;
     openInfo()?.drop();
     uxSfx('flap');
     paint(true);
+    requestAnimationFrame(go);
   };
   paint(false);
-  body.append(el('div.uxw-ln-top', legend, el('span.uxw-ln-help', help)), chart, bar, slot);
+  body.append(el('div.uxw-ln-top', el('span.uxw-ln-help', help)), chart, slot);
   // 開いたとき：いまいる町が見える所まで送る（下の帯に隠れない）
   if (!again) requestAnimationFrame(() => nodes.get(land.cur)?.querySelector('.uxw-ln-key')?.scrollIntoView({ block: 'center' }));
 
