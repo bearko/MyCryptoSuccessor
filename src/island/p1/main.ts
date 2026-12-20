@@ -3512,7 +3512,7 @@ function nextGo(g: NextGo | null) {
   if (g.k === 'capital') return openCapital(ctx, money, ctx.showShop!);
   if (g.k === 'ayumi') return openAyumi();
   if (g.k === 'gate') return showGate();
-  if (g.k === 'land') return goSub('strategy', 'land');
+  if (g.k === 'land') return (g.id && uxw.landPick?.(g.id), goSub('strategy', 'land'));
   if (g.k === 'meet') {
     // 発掘との出会いの途中：掘ったあとの段はスキルツリー、その前は光っている荒れ地へ寄って吹き出し（「⛏ 発掘する」）を開く
     if (s.flags.digMeet === 'skill') return openSkills(ctx);

@@ -8,7 +8,7 @@ import { openCheerUx, openLetterUx } from './conquer';
 import { digUx } from './dig';
 import { notesUx } from './notes';
 import { openDisasterUx, roadUx } from './disaster';
-import { decoWorldUx, openLandUx, openRankUpUx, openSectorCardUx } from './land';
+import { decoWorldUx, landPickUx, openLandUx, openRankUpUx, openSectorCardUx } from './land';
 import { siteUx } from './site';
 import { setW } from './w-deps';
 import { uxw } from './w-slots';
@@ -22,6 +22,7 @@ export function installW(d: UxwDeps) {
   uxw.cheerMini = cheerMiniUx;
   uxw.townPlate = townPlateUx;
   uxw.land = openLandUx;
+  uxw.landPick = landPickUx;
   uxw.rankUp = openRankUpUx;
   uxw.sectorCard = openSectorCardUx;
   uxw.deco = decoWorldUx;

@@ -39,7 +39,8 @@ export type NextGo =
   | { k: 'ayumi' }
   /** 束 Q（所見 W5Q1-05）：関所へ寄る（開通の吹き出し）／ランドマップを開く */
   | { k: 'gate' }
-  | { k: 'land' }
+  /** 束 Q（W7F・所見 W5Q4-02）：id があれば、その町を選んだ状態でランドマップを開く */
+  | { k: 'land'; id?: string }
   /** 束 Q（所見 W5Q1-04）：発掘との出会いの途中：光っている荒れ地へ寄って吹き出しを開く／スキルツリーを開く */
   | { k: 'meet' }
   /** 束 Q（W3A）：余った資金の行き先の 1 枚 */
@@ -60,13 +61,13 @@ export interface NextStep {
 }
 
 /** 都が調査依頼状で閉じていて、その依頼状の発表を数える町（同じランク）にまだ出店していない町があれば、その町と依頼状の進み */
-function capLetterTown(s: P1State): { name: string; got: number; need: number } | null {
+function capLetterTown(s: P1State): { id: string; name: string; got: number; need: number } | null {
   if (!s.land || !letterLocked(s, CAPITAL_ID)) return null;
   const p = letterProgress(s, sectorDef(CAPITAL_ID).tier);
   if (!p) return null;
   const tier = s.tier ?? 'C';
   const d = SECTORS.find((x) => x.tier === tier && x.id !== s.land!.cur && sectorState(s.land!, x.id) === 'open' && !letterLocked(s, x.id));
-  return d ? { name: d.name, got: p[0], need: p[1] } : null;
+  return d ? { id: d.id, name: d.name, got: p[0], need: p[1] } : null;
 }
 const inTut = (s: Pick<P1State, 'tut'>) => typeof s.tut === 'number' && s.tut < 99;
 /** 最初の 3 人のほかに雇った人がいる */
@@ -213,7 +214,8 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     // 束 Q（W3H の 4 回目）：都が調査依頼状で閉じているあいだは、依頼状を得る町（同じランクのまだ出店していない町）を題に
     //（前は「次の町を選ぶ」だけで、ランドマップの頭は「いま打つ手は無い」と食いちがった。所見 W5Q3 の付録）
     const lt = capLetterTown(s);
-    if (lt) return { kind: 'goal', title: t(`${lt.name}に進出する（都の調査依頼状 ${lt.got} / ${lt.need}）`, `Expand to ${lt.name} (capital survey request ${lt.got} / ${lt.need})`), items: [{ label: t('この町は制覇しました', 'This town is conquered'), st: 'done' as NextState }, ...more], go: { k: 'land' } };
+    // 束 Q（W7F・所見 W5Q4-02）：題は「◯◯に進出する」だけ。依頼状の数は札の 1 行へ。押すと、その町を選んだランドマップ
+    if (lt) return { kind: 'goal', title: t(`${lt.name}に進出する`, `Expand to ${lt.name}`), items: [{ label: t('この町は制覇しました', 'This town is conquered'), st: 'done' as NextState }, { label: t(`都の調査依頼状 ${lt.got} / ${lt.need}`, `Capital survey requests ${lt.got} / ${lt.need}`), st: 'todo' as NextState }, ...more].slice(0, 3), go: { k: 'land', id: lt.id } };
     return { kind: 'goal', title: t('ランドマップで、次の町を選ぶ', 'Pick the next town on the land map'), items: [{ label: t('この町は制覇しました', 'This town is conquered'), st: 'done' as NextState }, ...more], go: { k: 'land' } };
   }
   // 束 Q（W3A・R1-09）：1 位は守ったのに発表がまだ（発表待ち）：「あと お題 N つ：荒れ地へ」（案内の層の発表への手 stage 'goal' へ）
