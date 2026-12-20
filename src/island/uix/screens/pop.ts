@@ -207,9 +207,13 @@ export function installPop(host: UxmHost) {
     const orders = root?.querySelectorAll('.isl-order').length ?? 0;
     const rec = !!root?.querySelector('.isl-order.is-rec');
     // いますぐ押してほしい所（光っている枠・確かめの枠・直すボタン）が「くわしく」の中にあるか
-    const hot = !!root?.querySelector('.is-hot, .is-guide, .isl-pop-confirm, .isl-pop-act');
+    // 束 Q（W6T）：主のキーが「いま要る手」なら（data-need）、くわしくの中の直すボタン（休業中の「ヒーローを配置」）では板を開かない
+    const need = !!acts.querySelector('[data-need]');
+    const hot = !!root?.querySelector(need ? '.is-hot, .is-guide, .isl-pop-confirm' : '.is-hot, .is-guide, .isl-pop-confirm, .isl-pop-act');
     const rest = !!root && root.childElementCount > 0;
-    return { who, notes, face: who?.face ?? null, key, lines: popLines({ key, desc, title }), orders, rec, hot, rest };
+    // 束 Q（W6T）：主のキーが「いま要る手」なら、セリフは数字の 1 行の代わりに、そのわけ（「作業台 3 が空いています」）
+    const why = acts.querySelector<HTMLElement>('[data-need][data-why]')?.dataset.why;
+    return { who, notes, face: who?.face ?? null, key, lines: why ? [why] : popLines({ key, desc, title }), orders, rec, hot, rest };
   }
 
   /** 中身を作り直した（p1/main.ts の renderPop から）。同じ建物・同じセリフなら、喋りなおさない */
@@ -278,7 +282,8 @@ export function installPop(host: UxmHost) {
     // 前の層（走査線の乗らない窓：uix/front.ts）に出すのは、この吹き出しの主役のキー 1 つ（並びの先頭の琥珀のキー）
     acts.querySelector<HTMLElement>('.isl-btn.is-on:not(:disabled)')?.classList.add('ux-front');
     // 主のキー（工房を開く・お店を開く）に、建物の絵を添える
-    const mainKey = b && b.owner === 'me' && b.left <= 0 ? acts.querySelector<HTMLElement>('.isl-btn.is-on:not(:has(canvas))') : null;
+    // 束 Q（W6T）：主のキーが「いま要る手」（data-need）のときは、絵を添えない（弱いキーになった「開く」にも添えない）
+    const mainKey = b && b.owner === 'me' && b.left <= 0 ? acts.querySelector<HTMLElement>('.isl-btn.is-on:not([data-need]):not(:has(canvas))') : null;
     const mainIco = !mainKey ? null : b?.id === 'workshop' ? 'hammer' : mainKey.textContent === t('お店を開く', 'Open shop') ? 'shop' : null;
     if (mainKey && mainIco) {
       const ic = mIcon(mainIco, { color: '#1a1c2e', hi: '#1a1c2e', lo: '#7a3f06' });
