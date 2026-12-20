@@ -65,3 +65,10 @@ html.is-uxc #isl-ui .uxnt-foot {
 html.is-uxc .uxnt-chart .uxh-rp > :first-child {
   display: none;
 }
+/* 町を選ぶ窓：キーを詰めて、送らずに全部見えるように */
+html.is-uxc .uxv-info .uxnt-tabs {
+  gap: 2px 4px;
+}
+html.is-uxc .uxv-info .uxv-side[hidden] {
+  display: none;
+}

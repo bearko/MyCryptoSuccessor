@@ -241,7 +241,8 @@ export interface NotesView {
   ayumi: (() => void) | null;
   rpStack: () => HTMLElement;
   study: () => HTMLElement;
-  tabs: { id: string; name: string; here: boolean; visited: boolean; on: boolean; pick: () => void }[];
+  /** reach：いまのランクまでの町（まだ出店していなくても、選ぶ窓の「ほかの町」に出す） */
+  tabs: { id: string; name: string; here: boolean; visited: boolean; reach: boolean; on: boolean; pick: () => void }[];
   /** ダンジョンのタブ（無ければ null） */
   dungeon: { note: string; groups: { title: string; ranks: { label: string; tier: string; items: NoteItemView[] }[] }[] } | null;
   topics: NoteItemView[];

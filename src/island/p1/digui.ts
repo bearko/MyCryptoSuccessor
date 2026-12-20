@@ -28,6 +28,7 @@ import { btn, extImage, h, heroIcon, matIcon, money, rich } from './ui';
 import { uxw, type NoteItemView, type NotesView, type UxwAct } from '../uix/screens/w-slots';
 import { uxc } from '../uix/screens/c-slots';
 import { storyEmit, storyHooks, storySeen } from './story';
+import { sectorDef } from './company';
 
 /** 発掘画面からほかの画面へ（main.ts が渡す） */
 export interface DigHooks {
@@ -1194,6 +1195,7 @@ export function openNotes(ctx: Ctx, o: { fromDig?: DigHooks; sector?: string } =
   );
 }
 
+const TIER_ORDER = ['C', 'U', 'R', 'E', 'L'];
 /** 束 R（R6b）：研究ノートの新しい画面に渡す中身（数える・押した先は今の画面と同じ） */
 function notesView(ctx: Ctx, s: ReturnType<Ctx['s']>, tabs: ReturnType<typeof noteTabs>, tot: ReturnType<typeof noteTotals>, o: { fromDig?: DigHooks }): NotesView {
   const rareOpen = rareRelicsOpen(s);
@@ -1225,7 +1227,7 @@ function notesView(ctx: Ctx, s: ReturnType<Ctx['s']>, tabs: ReturnType<typeof no
     ayumi: storyHooks.ayumi && s.story?.seen.length ? () => storyHooks.ayumi?.() : null,
     rpStack: () => rpStackEl(s),
     study: () => studyEl(s, { done: () => (refreshSheet(), undefined), toast: ctx.toast, sfx: (k) => ctx.sfx?.(k) }),
-    tabs: tabs.map((x) => ({ id: x.id, name: x.name, here: x.here, visited: x.visited, on: x.id === noteTab, pick: () => ((noteTab = x.id), ctx.sfx?.('tap'), refreshSheet()) })),
+    tabs: tabs.map((x) => ({ id: x.id, name: x.name, here: x.here, visited: x.visited, reach: x.id === DUNGEON_TAB || TIER_ORDER.indexOf(sectorDef(x.id).tier) <= TIER_ORDER.indexOf(s.tier ?? 'C'), on: x.id === noteTab, pick: () => ((noteTab = x.id), ctx.sfx?.('tap'), refreshSheet()) })),
     dungeon:
       noteTab === DUNGEON_TAB
         ? {

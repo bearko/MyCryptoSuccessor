@@ -77,7 +77,7 @@ export function notesUx(body: HTMLElement, v: NotesView) {
       name: t('研究ポイント', 'Research points'),
       cls: 'uxnt-rp',
       onPick: (row) => {
-        const info = uxInfo({ title: t('研究ポイントの入り方', 'RP by source'), from: row, cls: 'uxnt-chart' });
+        const info = uxInfo({ title: t('研究ポイントの入り方', 'RP by source'), from: row, cls: 'uxnt-chart is-tall' });
         info.body.append(v.rpStack());
       },
     }),
@@ -86,7 +86,7 @@ export function notesUx(body: HTMLElement, v: NotesView) {
       name: t('研究の施策', 'Research work'),
       cls: 'uxnt-study',
       onPick: (row) => {
-        const info = uxInfo({ title: t('研究の施策', 'Research work'), lines: [t('出土品の整理と文献調査。月に 1 回ずつ。', 'Sorting and surveys, once a month each.')], from: row });
+        const info = uxInfo({ title: t('研究の施策', 'Research work'), lines: [t('出土品の整理と文献調査。月に 1 回ずつ。', 'Sorting and surveys, once a month each.')], from: row, cls: 'is-tall' });
         info.body.append(v.study());
       },
     }),
@@ -103,13 +103,17 @@ export function notesUx(body: HTMLElement, v: NotesView) {
       name: cur?.name ?? t('町', 'Town'),
       cls: 'uxnt-town',
       onPick: (row) => {
-        const info = uxInfo({ title: t('町を選ぶ', 'Pick a town'), from: row });
-        info.body.append(
-          el(
-            'div.uxnt-tabs.isl-note-tabs',
-            v.tabs.map((x) => uxKey(x.name, () => (info.drop(), x.pick()), { ico: x.here ? 'flag' : null, kind: x.on ? 'main' : 'weak', cls: `uxnt-tabk isl-note-tab${x.on ? ' is-on' : ''}${x.visited ? '' : ' is-far'}` })),
-          ),
-        );
+        // 出店した町（とダンジョン）だけを並べる。まだの町（いまのランクまで）は弱いキー「ほかの町」で同じ窓の中で替える（送らずに見える数に）
+        const far = v.tabs.filter((x) => !x.visited && x.reach);
+        const keys = (xs: typeof v.tabs) => xs.map((x) => uxKey(x.name, () => (info.drop(), x.pick()), { ico: x.here ? 'flag' : null, kind: x.on ? 'main' : 'weak', cls: `uxnt-tabk isl-note-tab${x.on ? ' is-on' : ''}${x.visited ? '' : ' is-far'}` }));
+        const box = el('div.uxnt-tabs', keys(v.tabs.filter((x) => x.visited || x.on)));
+        const info = uxInfo({
+          title: t('町を選ぶ', 'Pick a town'),
+          from: row,
+          cls: 'is-tall',
+          side: far.length ? { label: t(`ほかの町 ${far.length}`, `${far.length} more`), onPick: () => (box.replaceChildren(...keys(far)), info.el.querySelector<HTMLElement>('.uxv-side')?.setAttribute('hidden', '')) } : undefined,
+        });
+        info.body.append(box);
       },
     }),
   );
