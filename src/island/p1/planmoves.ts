@@ -18,7 +18,7 @@
  * 実行は runMove（plan.ts の applyPlan。知らせは実際に起きたことの文 did）。効き目・値段はいまの手のまま（数字は変えない）。
  * 仕様は docs/ISLAND_PHASE1.md「打ち手の層（束 Q・W1A）」。
  */
-import { payThin } from './safepay';
+import { monthFixed, payThin } from './safepay';
 import { firstDrops, firstMove } from './firsts';
 import { t } from '../../i18n';
 import { DEF } from '../defs';
@@ -1376,7 +1376,8 @@ function stallMoves(s: P1State, st: Stall | null, bal: () => GoodsBal[], sells: 
   // 手で決めた調達の量が、いま要る量より少ない：合わせ直す
   if (!out.some((m) => m.id === 'proc:match')) add(underMove(s, bal()));
   // 資金が少ない（手元がひと月の固定費の半分を切った）：先に、持ち場の無い人にバイトをしてもらう
-  if (cashLow(s) && !out.some((m) => m.id === 'cash') && lastReport(s)) {
+  // 束 Q（W3H の 3 回目）：手元がひと月の費用を切っていれば（前は半分）。着いたばかりの町で売上が立つ前に資金を使い切らないように
+  if ((cashLow(s) || s.money < monthFixed(s)) && !out.some((m) => m.id === 'cash') && lastReport(s)) {
     const m = cashMove(s, t(`資金が少なくなっています（手元 ${g(s.money)}・ひと月の給料と維持費 ${g(reserveOf(s) - 3000)}）`, `Funds are low (${g(s.money)} on hand; wages and upkeep ${g(reserveOf(s) - 3000)}/mo)`));
     if (m) out.unshift(m);
   }
@@ -1581,6 +1582,13 @@ export const planReset = () => {
   rev++;
 };
 
+/**
+ * 束 Q（W3H の 3 回目）：払うと手元が薄くなる（案内の並びの見方）。着いたばかりの町（その町での締めが 2 回済むまで）は売上がまだ立たないので、
+ * ひと月ではなく 2 か月ぶんの費用を残す。ほかは safepay.ts の payThin（推奨の札と同じ）
+ */
+const thinNow = (s: P1State, cost: number, monthly = 0) => payThin(s, cost, monthly) || (s.reports.length < 2 && cost > 0 && s.money - cost < 2 * monthFixed(s) + Math.max(0, monthly));
+/** 開いていて人のいるお店が 1 軒も無い：宣伝は出さない（売る所が無いので効かない） */
+const noOpenShop = (s: P1State) => !myShops(s).some((b) => b.left <= 0 && s.shops[b.uid] && (s.shops[b.uid].staff != null || s.shops[b.uid].part > 0));
 /** 流れがまるごと止まっている理由（人がいない・作る物が無い・棚が空）：差を縮める手より先に直す */
 const HARD_STOP: StallWhy[] = ['none', 'noworker', 'nomake', 'noclerk', 'empty'];
 /**
@@ -1595,7 +1603,7 @@ function gapLead(s: P1State, bn: Stage, sells: () => Move[], stale: Set<string>)
   const me = rep.area.find((x) => x.me)?.sales ?? 0;
   const top = Math.max(0, ...rep.area.filter((x) => !x.me).map((x) => x.sales));
   if (top <= 0) return [];
-  const m = sells().find((x) => !x.block && !isStale(stale, x.id) && x.units > 0 && !payThin(s, x.cost.money, x.cost.monthly) && x.cost.money <= s.money && x.cost.rp <= (s.rp ?? 0));
+  const m = sells().find((x) => !x.block && !isStale(stale, x.id) && x.units > 0 && !thinNow(s, x.cost.money, x.cost.monthly) && x.cost.money <= s.money && x.cost.rp <= (s.rp ?? 0));
   if (!m) return [];
   const p = Math.max(1, Math.round(((top - me) / top) * 100));
   return [{ ...m, why: t(`1 位まで売上あと ${p}%`, `${p}% behind #1 in sales`) }];
@@ -1698,8 +1706,10 @@ function decide(s: P1State): Move[] {
   const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...digRoutine(s, goals), ...hard, ...gap, ...stalls.slice(0, 1), ...upNow, ...bmNow, ...stalls.slice(1), ...(fm ? [fm] : []), ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)].filter((m) => !firstDrops(fm).includes(m.id));
   const out: Move[] = [];
   const held: Move[] = [];
+  const noAds = noOpenShop(s);
   for (const m of pool) {
     if (out.some((y) => y.id === m.id) || held.some((y) => y.id === m.id)) continue;
+    if (noAds && m.id.startsWith('ad:')) continue;
     if (isStale(stale, m.id) || (noShop && m.id === 'build:general_store')) {
       held.push(m);
       continue;
@@ -1718,7 +1728,7 @@ function decide(s: P1State): Move[] {
     if (k != null && s.dig && !out.some((y) => y.id === 'dig')) out.push(mk({ id: 'dig', src: 'rp', stage: 'goal', why: t('いま打てる手は、研究ポイントかお金が貯まると増えます', 'More moves open up as research points and funds grow'), title: t(`${wasteName(s.dig.sector, k)}を掘って、研究ポイントを貯める`, `Dig at the ${wasteName(s.dig.sector, k)} for research points`), go: { k: 'site', site: k }, free: true }));
   }
   // いま打てる手を先に（払えない手・人がいない手はうしろ。払うと手元がひと月の決まった費用を切る手は、その手前。束 Q・W3H：推奨の札と同じ決まり safepay.ts）
-  for (const m of out) if (!m.block && m.cost.money > 0 && payThin(s, m.cost.money, m.cost.monthly)) m.thin = true;
+  for (const m of out) if (!m.block && m.cost.money > 0 && thinNow(s, m.cost.money, m.cost.monthly)) m.thin = true;
   const rank = (m: Move) => (m.block ? 2 : m.thin ? 1 : 0);
   return out.map((m, k) => ({ m, k })).sort((a, b) => rank(a.m) - rank(b.m) || a.k - b.k).map((x) => x.m);
 }
