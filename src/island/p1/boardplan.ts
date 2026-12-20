@@ -362,7 +362,7 @@ export function causeChips(c: Cause): string[] {
 }
 /** 予実の報告のひと言（原因から。heroLine に渡す芯） */
 export function causeCore(c: Cause, acts: number, used: number): string {
-  const head = acts ? t(`施策 ${acts} 件・${g(used)}。`, `${acts} moves for ${g(used)}. `) : t('施策は 0 件です。', 'No moves. ');
+  const head = acts ? t(`施策を ${acts} 件、${g(used)} で打ちました。`, `${acts} moves for ${g(used)}. `) : t('施策は 0 件です。', 'No moves. ');
   const body = causeBody(c);
   return fitCore(head + body, body, causeName(c));
 }
@@ -390,10 +390,11 @@ function causeBody(c: Cause): string {
 
 /** 打ち手の効き目の言い方：流れ（「製造が月 +3 個」）か、段 I2c の税・経費（「税と経費が月 4,200 G 減る」）。両方なら流れ・税と経費 */
 export function effOf(L: Extract<Lever, { k: 'panel' }>, talk = false): string {
-  const flow = L.units >= BOARD.lever.minUnits ? t(`${STAGE_JA[L.stage]()}が月 +${n1(L.units)} 個`, `+${n1(L.units)}/mo ${STAGE_JA[L.stage]()}`) : '';
+  // 束 Q（W7F）：talk は「〜個増えます」まで言う（「製造が月 +3 個」で切ると、人の声に読めない）。札は言い切りのまま
+  const flow = L.units >= BOARD.lever.minUnits ? (talk ? t(`${STAGE_JA[L.stage]()}が月 +${n1(L.units)} 個増えます`, `+${n1(L.units)}/mo ${STAGE_JA[L.stage]()}`) : t(`${STAGE_JA[L.stage]()}が月 +${n1(L.units)} 個`, `+${n1(L.units)}/mo ${STAGE_JA[L.stage]()}`)) : '';
   // 束 R（R9b6）：talk＝部長のセリフの形（文末を「減ります」に）。札（forecastHint の括弧書き）は言い切りのまま
   const money = L.save ? (talk ? t(`税と経費が月 ${g(L.save.total)} 減ります`, `tax and costs −${g(L.save.total)}/mo`) : t(`税と経費が月 ${g(L.save.total)} 減る`, `tax and costs −${g(L.save.total)}/mo`)) : '';
-  return [flow, money].filter(Boolean).join(t('・', ', ')) || flow;
+  return [flow, money].filter(Boolean).join(talk ? t('。', ', ') : t('・', ', ')) || flow;
 }
 /**
  * 来期の計画のひと言（打ち手から。部長の施策の好みで言い回しを寄せる）。芯だけ（heroLine に渡す）
@@ -410,7 +411,7 @@ function leverText(L: Lever, st: HeroStyle): string {
     if (st.atk > 0 || st.spd > 0) return t(`月 ${g(L.amt)} あれば、すぐ「${L.nm}」を打ちます${v}`, `give me ${g(L.amt)}/mo and “${L.nm}” goes out at once${v}`);
     return t(`月 ${g(L.amt)} あれば「${L.nm}」を打てます${v}`, `with ${g(L.amt)}/mo I can run “${L.nm}”${v}`);
   }
-  if (L.k === 'crew') return st.grow ? t(`従業員の上限を ${L.cap} 人に。人を入れて育て、手を止めません`, `raise the staff cap to ${L.cap}; I’ll hire and train them`) : t(`従業員の上限を ${L.cap} 人にしてください。足りない ${L.lab} 人日を埋めます`, `raise the staff cap to ${L.cap} to cover ${L.lab} person-days`);
+  if (L.k === 'crew') return st.grow ? t(`従業員の上限を ${L.cap} 人にしてください。人を入れて育て、手を止めません`, `raise the staff cap to ${L.cap}; I’ll hire and train them`) : t(`従業員の上限を ${L.cap} 人にしてください。足りない ${L.lab} 人日を埋めます`, `raise the staff cap to ${L.cap} to cover ${L.lab} person-days`);
   const pn = L.pre.length ? t(`『${L.pre[0]}』から『${L.nm}』`, `“${L.pre[0]}” then “${L.nm}”`) : `『${L.nm}』`;
   const eff = effOf(L, true);
   const up = L.lv ? t('を強化し、', ' upgraded,') : t('を開き、', ' opened,');

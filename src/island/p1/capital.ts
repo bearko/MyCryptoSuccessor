@@ -121,6 +121,8 @@ export interface CapitalState {
   wait?: number;
   /** 束 Q（W3H の 5 回目の直し）：締めで、準備の手が無かった月が続いた数 */
   dry?: number;
+  /** 束 Q（W3H の 7 回目）：待った月の締めの「都の売上 ÷ 3 幕の王者」（上がらなければ待つのをやめる） */
+  lastR?: number;
 }
 export const newCapital = (day: number): CapitalState => ({ act: 1, at: day, actAt: day, tasks: {} });
 /** いま都にいる */
@@ -620,11 +622,16 @@ export function setPrepProbe(f: ((s: P1State) => boolean) | null) {
 }
 /** 2 幕の信用がそろったあとの締め：3 幕を始めるか（待ちの月と、準備の手の無い月を数える） */
 function capStart(s: P1State, c: CapitalState, r: Pick<Report, 'revenue' | 'area'>): boolean {
-  if (c.go || capRatio(r, s.seed) >= CAP_READY) return true;
+  const ratio = capRatio(r, s.seed);
+  if (c.go || ratio >= CAP_READY) return true;
   // 上限に来ていた月の次の締め：押されなくても始める
   if (capDue(c)) return true;
+  // 束 Q（W3H の 7 回目・所見 W5Q4-07）：待った月に、3 幕の王者に対する割合が前の月より上がらなければ、待つのをやめる（次の締めで始まる）
+  const stuck = c.wait != null && c.wait > 0 && c.lastR != null && ratio <= c.lastR;
   c.wait = (c.wait ?? 0) + 1;
-  if (prepProbe) c.dry = prepProbe(s) ? 0 : (c.dry ?? 0) + 1;
+  c.lastR = ratio;
+  if (stuck) c.dry = CAP_DRY;
+  else if (prepProbe) c.dry = prepProbe(s) ? 0 : (c.dry ?? 0) + 1;
   return false;
 }
 /** 3 幕の残りの月（いまの 3 か月の中で） */

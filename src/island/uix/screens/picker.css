@@ -155,6 +155,24 @@ html.is-uxc #isl-ui .uxc-ext-grid > p,
 html.is-uxc #isl-ui .uxc-ext-grid > .uxp-empty {
   margin: 0;
 }
+/* 束 Q（W7F）：行の数字の見出し（右寄せ・単位 1 つ）と、品名は語の切れ目で折る（「復刻 エリートステアリング」を「…ステアリン／グ」と切らない） */
+html.is-uxc #isl-ui .uxc-ext-head {
+  /* 一覧を送っても見えるように、窓の上に貼りつく */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ux-k1);
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 40px 0 8px;
+  color: var(--ux-k5);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+html.is-uxc #isl-ui .uxc-ext-name {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 html.is-uxc #isl-ui .uxc-ext-grid > .is-pick {
   animation: uxp-pick 220ms steps(4, end) 1;
 }

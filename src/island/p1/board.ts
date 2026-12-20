@@ -550,7 +550,7 @@ export function budgetWhy(it: BoardItem, co: CoSlack | undefined): string {
   if (it.ask.up) {
     const ask = it.ask.amt - it.ask.cur;
     if (it.rec.budget === 0) return t(`${sl}。増額 ${g(ask)} は${ofSlack(ask, co.slack)}で、利益の範囲内に収まる`, `${sl}; the ${g(ask)} raise is ${ofSlack(ask, co.slack)}, within profit`);
-    if (it.audit?.ask) return t('監査が要求の水増しを指摘した。まず据え置きで', 'The audit flagged the request; keep it for now');
+    if (it.audit?.ask) return t('監査が要求の水増しを指摘した。まず据え置く', 'The audit flagged the request; keep it for now');
     return t(`前期の目標が未達か未確認。増額 ${g(ask)} は${ofSlack(ask, co.slack)}`, `Last target unmet or unknown; the ${g(ask)} raise is ${ofSlack(ask, co.slack)}`);
   }
   if ('acts' in it.was && it.was.used < it.was.amt * 0.5) return t(`予算は余っていて、増やしても使われない。${sl}、+${Math.round(BOARD.budget * 100)}% でも${ofSlack(up, co.slack)}`, `Budget isn’t the limit; more would go unused. ${sl}; +${Math.round(BOARD.budget * 100)}% is ${ofSlack(up, co.slack)}`);
