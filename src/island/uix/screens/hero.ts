@@ -15,10 +15,10 @@ import { shake, uxKey, uxLamp, uxMeter } from '../parts';
 import { sparks } from '../fx';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
-import { uxpBars, uxpDrawer, uxpPaper, uxpStamp } from '../sparts';
+import { uxpDrawer, uxpPaper, uxpStamp, uxpStat } from '../sparts';
 import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { H } from './h-deps';
-import { aptBars, bestLine, enter, face, hIcon, heroCard, keepOpen, keyLabel, lite, liveDraw, mid, rarOf, rarTag, sect, hEmpty } from './h-kit';
+import { aptBars, bestLine, bestTask, enter, face, hIcon, keepOpen, keyLabel, lite, liveDraw, mid, rankChip, rarOf, rarTag, sect, hEmpty } from './h-kit';
 import { moraleTag } from './hr';
 import type { Ctx } from '../../p1/screens';
 import type { HeroRarity, LessonType, PromoItem } from '../../p1/data';
@@ -178,6 +178,10 @@ export function openGrowthUx(ctx: Ctx, focus?: number) {
   keepOpen(ctx, t('ヒーローの育成', 'Hero growth'), growthScreen);
 }
 
+/**
+ * 束 R（R4）：一覧の窓。要点（昇格できる人数）と「？」・持ち物の 3 行（強化アイテム・教え・組み合わせ図鑑）・ヒーローごとの 1 行（顔・名前・Lv・昇格できる印）。
+ * 行を押すと説明の窓（昇格の一言・Lv と経験値・得意な仕事・主のキー「昇格する」・弱いキー「人事票」）。
+ */
 function growthScreen(ctx: Ctx, body: HTMLElement) {
   const page = el('div.uxh-page.uxh-grow');
   body.append(page);
@@ -186,73 +190,131 @@ function growthScreen(ctx: Ctx, body: HTMLElement) {
     const s = ctx.s();
     const motion = anim && !isCalm();
     const out: HTMLElement[] = [];
-    out.push(el('p.uxh-note', t('働くと経験値が入り、Lv が上がるほど能力が少しずつ上がります。Lv の節目でパッシブが開きます。上限 Lv に届いたら、強化アイテムで昇格（レアリティが 1 段上がる）できます。', 'Heroes gain XP by working; each level raises their stats a little. Passives open at milestone levels. At the level cap, use a promotion item to raise their rarity one step.')));
-    // ---- 強化アイテムの棚
-    const shelf = el('div.uxh-items');
-    for (const k of H.PROMO_ITEMS) {
-      const n = s.heroItems?.[k] ?? 0;
-      const prev = H.HERO_RARITIES[H.HERO_RARITIES.indexOf(k) - 1];
-      shelf.append(el(`div.uxh-itemx${n ? '' : '.is-none'}`, { title: t(`${H.PROMO_ITEM[k].name}：${H.PROMO_ITEM[k].note}`, `${H.PROMO_ITEM[k].name}: ${H.PROMO_ITEM[k].note}`) }, itemIco(k), el('b.ux-num', `×${n}`), el('span.uxh-itemx-n', H.PROMO_ITEM[k].name), el('span.uxh-itemx-r', rarTag(prev), hIcon('next', dimIco), rarTag(k))));
-    }
-    out.push(el('section.uxh-sec', sect(t('強化アイテム', 'Promotion items'), 'gem'), shelf, el('p.uxh-note', t('入り方：研究成果の発表・町の制覇・依頼の報酬・ダンジョンの奥の層（上の段ほど珍しい）。ランクアップの災害でも失いません。', 'From: presenting findings, conquering towns, request rewards, deep dungeon layers (higher tiers are rarer). Never lost in rank-up disasters.'))));
-    // ---- 受け継いだ教え（段 S1）・組み合わせ図鑑（段 P2）
-    out.push(lessonPanel(ctx, s), dexPanel(s));
     // ---- ヒーローごと（昇格できる人 → Lv の高い順）
     const list = [...s.staff].sort((a, b) => Number(!H.promoLock(b, s.heroItems)) - Number(!H.promoLock(a, s.heroItems)) || (b.level ?? 1) - (a.level ?? 1));
-    const grid = el('div.uxh-grow-list');
-    // 主のキー（前の層・光の帯）は 1 画面に 1 つ：いちばん上の「昇格する」だけ。ほかは、ふつうのキー
-    let mainLeft = 1;
-    for (const st of list) grid.append(growthCard(ctx, s, st, () => mainLeft-- > 0));
-    out.push(el('section.uxh-sec', sect(t('ヒーローごと', 'By hero'), 'people', { kind: 'dark' }), list.length ? grid : hEmpty(t('まだヒーローがいません。', 'No heroes yet.'), { ico: 'people' })));
+    const canN = list.filter((x) => !H.promoLock(x, s.heroItems)).length;
+    // ---- 要点：昇格できる人数（と「？」）
+    out.push(
+      el(
+        'div.uxh-top',
+        uxpStat(t('昇格できる', 'Can promote'), canN, { key: 'uxh.gr.can', unit: t('人', ''), digits: 2, size: 's', tone: canN ? 'amber' : '' }).el,
+        uxHelp(t('ヒーローの育成', 'Hero growth'), [
+          t('働くと経験値が入り、Lv が上がるほど能力が少しずつ上がる。', 'Heroes gain XP by working; each level raises their stats a little.'),
+          t('Lv の節目でパッシブが開く。上限 Lv に届いたら、強化アイテムで昇格（レアリティが 1 段上がる）。', 'Passives open at milestone levels. At the level cap, a promotion item raises their rarity one step.'),
+        ]),
+      ),
+    );
+    // ---- 持ち物：強化アイテム・受け継いだ教え（段 S1）・組み合わせ図鑑（段 P2）
+    const items = H.PROMO_ITEMS.reduce((a, k) => a + (s.heroItems?.[k] ?? 0), 0);
+    const d = H.lessonDex(s);
+    const duoN = H.duoFoundN(s);
+    out.push(
+      uxRows([
+        uxRow({ ico: itemIco(H.PROMO_ITEMS[0]), name: t('強化アイテム', 'Promotion items'), value: items, cls: 'uxh-g-items', onPick: (row) => itemsInfo(s, row) }),
+        uxRow({ ico: hIcon('book', lite), name: t('受け継いだ教え', 'Lessons'), value: d.got.length + H.townLessons(s).length, cls: 'uxh-g-ls isl-ls-open', onPick: () => openLessonsUx(ctx) }),
+        uxRow({ ico: hIcon('pair', lite), name: t('組み合わせ図鑑', 'Pairings'), value: `${duoN}/${H.DUOS.length}`, cls: 'uxh-g-dex', onPick: (row) => dexInfo(s, row) }),
+      ]),
+    );
+    const rows = list.map((st) => growthRow(ctx, s, st));
+    out.push(el('section.uxh-sec', sect(t('ヒーロー', 'Heroes'), 'people', { kind: 'dark' }), list.length ? uxRows(rows, { cls: 'uxh-grow-list' }) : hEmpty(t('まだいません', 'None yet'), { ico: 'people' })));
     page.replaceChildren(...out);
-    if (motion) enter([...grid.children] as HTMLElement[]);
+    const op = openInfo();
+    const opId = op?.from?.dataset.hero;
+    if (op && !op.closed && opId) {
+      const r = rows.find((c) => c.dataset.hero === opId);
+      if (r) op.setFrom(r);
+    }
+    if (motion) enter(rows);
     if (!scrolled && growthFocus != null) {
       scrolled = true;
-      const f = grid.querySelector<HTMLElement>(`[data-hero="${growthFocus}"]`);
-      if (f) requestAnimationFrame(() => f.scrollIntoView({ block: 'center' }));
+      const f = rows.find((r) => r.dataset.hero === String(growthFocus));
+      if (f) requestAnimationFrame(() => (f.scrollIntoView({ block: 'center' }), growthInfo(ctx, growthFocus!, f)));
     }
   });
 }
-const dimIco = { color: '#97a1cf', hi: '#c9cff0', lo: '#0b0d17', scale: 1 };
 
-/** ヒーローのカード（育成）：人事票の札 */
-function growthCard(ctx: Ctx, s: P1State, st: Staff, takeMain: () => boolean): HTMLElement {
+/** 強化アイテムの説明の窓（段ごとの数・入り方） */
+function itemsInfo(s: P1State, row: HTMLElement) {
+  uxInfo({
+    ico: itemIco(H.PROMO_ITEMS[0], true),
+    title: t('強化アイテム', 'Promotion items'),
+    lines: [t('発表・制覇・依頼・ダンジョンの奥で手に入る。', 'From findings, conquests, requests and deep dungeons.'), t('ランクアップの災害でも失わない。', 'Never lost in rank-up disasters.')],
+    facts: H.PROMO_ITEMS.map((k) => [H.PROMO_ITEM[k].name, `×${s.heroItems?.[k] ?? 0}`] as const),
+    from: row,
+  });
+}
+/** 組み合わせ図鑑の説明の窓（見つけた組み合わせの名前と、まだの数） */
+function dexInfo(s: P1State, row: HTMLElement) {
+  const found = H.duoDex(s).filter((r) => r.found);
+  const info = uxInfo({
+    long: true,
+    cls: 'is-tall',
+    ico: 'people',
+    title: t('組み合わせ図鑑', 'Pairings'),
+    lines: [t('史実でつながる人が、同じ会社や町にそろうと見つかる。', 'Found when historically linked heroes work together.')],
+    facts: [[t('見つけた', 'Found'), `${found.length} / ${H.DUOS.length}`]],
+    from: row,
+  });
+  info.body.append(dexPanel(s));
+}
+
+/** ヒーローの 1 行（顔・名前・Lv・昇格できる印）。今の目印 data-hero・is-focus */
+function growthRow(ctx: Ctx, s: P1State, st: Staff): HTMLElement {
+  const can = !H.promoLock(st, s.heroItems);
+  return uxRow({
+    ico: face(st.hero, 40),
+    name: H.heroName(st.hero),
+    value: `Lv ${st.level ?? 1}`,
+    lamp: can ? { kind: 'good', on: true, blink: true, text: t('昇格', 'Up') } : H.atCap(st) ? { text: t('上限', 'Cap') } : null,
+    cls: `uxh-grow-row${can ? ' uxh-can' : ''}${st.hero === growthFocus ? ' is-focus' : ''}`,
+    attrs: { 'data-hero': st.hero },
+    onPick: (row) => growthInfo(ctx, st.hero, row),
+  });
+}
+
+/** ヒーローの説明の窓（育成）：顔・段・昇格の一言・Lv と経験値・得意な仕事。主のキー「昇格する」（今の目印 isl-hpromo-go）・弱いキー「人事票」 */
+function growthInfo(ctx: Ctx, hero: number, row: HTMLElement) {
+  const s = ctx.s();
+  const st = H.staffOf(s, hero);
+  if (!st) return;
   const rar = rarOf(st);
   const cap = H.atCap(st);
-  const up = H.promoItemOf(st);
-  const can = !!up && H.promoLock(st, { [up]: 1 }) == null;
   const need = H.xpNeed(st.level ?? 1);
-  const xp = uxMeter(cap ? 1 : (st.xp ?? 0) / need, cap ? '' : 'cyan');
-  const e = H.promoLock(st, s.heroItems);
   const next = H.promoItemOf(st);
-  const promo: Kid[] = [];
-  if (!e && next) {
-    const isMain = takeMain();
-    promo.push(
-      uxKey([itemIco(next), el('b', t(`昇格する（${H.HERO_RARITY[next].name}へ）`, `Promote (to ${H.HERO_RARITY[next].name})`))], (b) => {
-        const r = H.promote(ctx.s(), st.hero);
-        if (typeof r !== 'object') return;
-        ctx.sfx?.('levelup');
-        const from = mid(b);
-        H.after(ctx);
-        playPromotionUx(ctx.root, st.hero, r.from, r.to, undefined, from);
-      }, { kind: isMain ? 'main' : '', ico: null, cls: 'uxh-promo isl-hpromo-go' }),
-    );
-  }
-  promo.push(el(`span.uxh-promo-t${e ? '.uxh-dim' : '.is-good'}`, promoText(s, st)));
-  const card = heroCard(st.hero, {
-    rarity: rar,
-    level: null,
-    more: [el('span.uxh-prof-lv', el('b.ux-num', `Lv ${st.level ?? 1}`), el('span.ux-num.uxh-dim', `/ ${H.capOf(st)}`)), can ? el('span.uxh-can.ux-tape.ux-tape--amber', el('b', t('昇格できる', 'Can promote'))) : null],
-    desc: bestLine(st.stats, t('いちばん向いている', 'Best at')),
-    foot: [el('span.uxh-xp', xp.el, el('span.uxh-dim', cap ? t('上限 Lv（経験値は入りません）', 'Level cap (no more XP)') : t(`経験値 ${Math.floor(st.xp ?? 0)} / ${need}`, `XP ${Math.floor(st.xp ?? 0)} / ${need}`))), passives(st), el('div.uxh-promo-row.isl-hpromo', promo)],
-    right: uxKey(keyLabel('doc', t('人事票', 'Profile')), () => openHeroSheet(ctx, st.hero), { kind: 'weak', ico: null, cls: 'uxh-k-sheet' }),
-    cls: `uxh-gcard isl-hcard${cap ? ' is-cap' : ''}${st.hero === growthFocus ? ' is-focus' : ''}`,
+  const can = !H.promoLock(st, s.heroItems) && !!next;
+  const b = bestTask(st.stats);
+  const pic = face(st.hero, 64);
+  const info = uxInfo({
+    ico: pic,
+    title: H.heroName(st.hero),
+    lines: [promoText(s, st)].filter(Boolean),
+    facts: [
+      [t('Lv', 'Level'), `${st.level ?? 1} / ${H.capOf(st)}`],
+      [t('経験値', 'XP'), cap ? t('上限', 'Cap') : `${Math.floor(st.xp ?? 0)} / ${need}`],
+      [t('得意', 'Best at'), el('span.uxh-ci-best', el('b', b.name), rankChip(b.apt))],
+      [t('パッシブ', 'Passives'), String((st.passives ?? []).length)],
+    ],
+    from: row,
+    cls: 'uxh-grow-info',
+    main: can && next
+      ? {
+          label: t(`昇格する（${H.HERO_RARITY[next].name}へ）`, `Promote (to ${H.HERO_RARITY[next].name})`),
+          ico: 'up',
+          cls: 'uxh-promo isl-hpromo-go',
+          onPick: (inf) => {
+            const r = H.promote(ctx.s(), st.hero);
+            if (typeof r !== 'object') return;
+            ctx.sfx?.('levelup');
+            const from = mid(inf.mainKey ?? pic);
+            inf.drop();
+            H.after(ctx);
+            playPromotionUx(ctx.root, st.hero, r.from, r.to, undefined, from);
+          },
+        }
+      : undefined,
+    side: { label: t('人事票', 'Profile'), onPick: (inf) => (inf.drop(), openHeroSheet(ctx, st.hero)) },
   });
-  card.style.setProperty('--hc', H.HERO_RARITY[rar].color);
-  const fb = fitPanel(s, st.hero, !!st.resting);
-  if (fb) card.querySelector('.uxp-card-foot')?.prepend(fb);
-  return card;
+  info.body.querySelector('.uxv-top')?.append(el('div.uxh-ci-best', rarTag(rar)));
 }
 
 // ================================================================= 昇格の演出
@@ -306,32 +368,11 @@ export function playPromotionUx(root: HTMLElement, hero: number, from: HeroRarit
 }
 
 // ================================================================= 教え（段 S1）
-/** 型ごとの数の縦の棒（いつも同じ並び）。上限に届いた型は琥珀。上限は言葉で */
-function lessonBars(s: P1State, height = 120) {
-  const c = H.lessonCounts(s);
-  const top = Math.max(H.LESSON.cap + 1, ...H.LESSON_TYPES.map((k) => c[k]));
-  return uxpBars(
-    H.LESSON_TYPES.map((k) => ({ label: H.lessonTypeName(k), value: c[k], text: String(c[k]), kind: c[k] >= H.LESSON.cap ? ('main' as const) : ('' as const) })),
-    { max: top, height, cls: 'uxh-lsbars' },
-  );
-}
 const typeChip = (k: LessonType, n?: number) => {
   const e = el('span.uxh-ltype', hIcon(LESSON_ICO[k], lite), el('span', H.lessonTypeName(k)), n != null ? el('b.ux-num', String(n)) : null);
   e.style.setProperty('--hc', H.LESSON_COLOR[k]);
   return e;
 };
-/** 人事 → ヒーローの育成の上：受け継いだ数と型ごとの棒（小）・図鑑を開く */
-function lessonPanel(ctx: Ctx, s: P1State): HTMLElement {
-  const d = H.lessonDex(s);
-  return el(
-    'section.uxh-sec.uxh-lsp',
-    sect(t(`受け継いだ教え（偉人 ${d.got.length}・町 ${H.townLessons(s).length}）`, `Lessons inherited (greats ${d.got.length} · towns ${H.townLessons(s).length})`), 'book'),
-    el('p.uxh-note', t('偉人たちと仕事を重ねると、その人の仕事の流儀が「教え」として社長に残ります。型ごとに、社長の判断が少し強くなります。', 'Work alongside the greats and their way of working stays with you as a lesson. Each type makes your calls a little stronger.')),
-    lessonBars(s, 96).el,
-    el('div.uxh-keys', uxKey(keyLabel('book', t('教えの図鑑を開く', 'Open lessons')), () => openLessonsUx(ctx), { ico: null, cls: 'uxh-ls-open isl-ls-open' })),
-  );
-}
-
 /** 教えの型の印（型の色の面 ＋ 型の絵。色だけにしない：絵が型ごとに違う） */
 const typeMark = (k: LessonType) => {
   const e = el('span.uxh-lmark', hIcon(LESSON_ICO[k], { ...lite, scale: 2 }));
@@ -539,10 +580,6 @@ export function dexPanel(s: P1State): HTMLElement {
     );
   }
   if (hidden) list.append(el('div.uxh-dex-row.is-hidden', el('span.uxh-dex-q.ux-num', '???'), el('span.uxh-dim', t(`まだ見つけていない組み合わせ ${hidden}`, `${hidden} pairings yet to find`))));
-  return el(
-    'section.uxh-sec.uxh-dexp',
-    sect(t(`ヒーローの組み合わせ図鑑（${n} / ${H.DUOS.length}）`, `Hero pairings (${n} / ${H.DUOS.length})`), 'pair'),
-    el('p.uxh-note', t('史実でつながりのあるヒーローが、同じ会社・町・部門にそろうと見つかります（2 か月目から）。見つけた組み合わせには小さな効き目があります。', 'Heroes linked in history are discovered when they share a company, town or department (from month 2). Found pairings have small effects.')),
-    list,
-  );
+  // 束 R（R4）：見出しと説明の段落は、図鑑の説明の窓（題・1 文・見つけた数）へ。ここは見つけた組み合わせの並びだけ
+  return el('section.uxh-dexp', { 'aria-label': t(`組み合わせ ${n} / ${H.DUOS.length}`, `Pairings ${n} / ${H.DUOS.length}`) }, list);
 }

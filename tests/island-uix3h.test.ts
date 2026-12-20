@@ -244,13 +244,14 @@ describe('人事（カリスマ度・経営者・給与と労務）', () => {
     for (const x of ['H.payroll(s)', 'H.marketPay(s, x)', 'H.wantsToQuit(s)', 'H.moraleAvg(s)', 'H.moraleHist(s.reports)', 'H.partsText(s, st)', 'H.quitLeft(s, st)', 'H.talk(s, st.hero)', 'H.cutPay(s, st.hero)', 'H.raise(s, st.hero)', 'H.bonus(s, st.hero)', 'H.setRest(s, st.hero, !st.resting)', 'H.gapText(st)', 'H.marketStep(st)', "H.has(s, 'lounge')"]) expect(HR, x).toContain(x);
     // 並び：辞めたい人 → 士気の低い順（今と同じ）
     expect(HR).toContain('Number(b.quit != null) - Number(a.quit != null) || H.moraleOf(a) - H.moraleOf(b)');
-    // 今の目印：data-hero・isl-paycard・is-quit
-    expect(HR).toContain("el(`div.uxh-paycard.isl-paycard${st.quit != null ? '.is-quit' : ''}`, { 'data-hero': String(st.hero) })");
+    // 今の目印：data-hero・isl-paycard・is-quit（束 R・R4：ヒーローの 1 行に）
+    expect(HR).toContain("cls: `uxh-payrow isl-paycard${st.quit != null ? ' is-quit' : ''}`,");
+    expect(HR).toContain("attrs: { 'data-hero': String(st.hero) },");
   });
-  it('グラフは縦（推移は縦の棒）。給与明細は紙・数字は右そろえ', () => {
-    expect(HR).toContain("{ max: 100, height: 150, cls: 'uxh-hist' }");
-    expect(HR).toContain("uxpPaper(\n          { plain: true, cls: 'uxh-slip' },");
-    expect(noComment(src('uix/screens/h-screens.css'))).toMatch(/\.uxh-slip \.uxp-row-v \{\s*margin-left: auto;\s*text-align: right;/);
+  it('グラフは縦（士気の推移は縦の棒。束 R・R4：推移の行を押して開く説明の窓の中）', () => {
+    expect(HR).toContain("{ max: 100, height: 120, cls: 'uxh-hist' }");
+    // 給与明細は説明の窓の表（uxFacts：値は右そろえ）
+    expect(HR).toContain("[t('月給', 'Pay'), H.money(Math.round(H.payOf(s, st)))],");
   });
 });
 
@@ -258,7 +259,7 @@ describe('ヒーローの人事票・育成・昇格・教え・組み合わせ�
   it('人事票：顔・段の札・Lv と経験値・いまの仕事・スタミナ・士気・能力の縦の棒・史実の適性・パッシブ。名簿・そのほかの仕事・育成の札から開く', () => {
     for (const x of ["face(st.hero, 128, { scale: 2", 'rarTag(rar)', 'H.xpNeed(st.level ?? 1)', 'H.jobLabel(ctx.s(), st)', 'moraleTag(st)', 'aptBars(st.stats).el', 'fitPanel(s, st.hero, !!st.resting)', 'passives(st)']) expect(HE, x).toContain(x);
     expect(ST).toContain('openHeroSheet(ctx, hero)');
-    expect(HE).toContain("right: uxKey(keyLabel('doc', t('人事票', 'Profile')), () => openHeroSheet(ctx, st.hero)");
+    expect(HE).toContain("side: { label: t('人事票', 'Profile'), onPick: (inf) => (inf.drop(), openHeroSheet(ctx, st.hero)) },");
   });
   it('担当を外すは 2 回押し（1 回目で「もう一度で外す」・3 秒で戻る）。外せない人（修行・セクター長・リーダー）には出さない', () => {
     expect(RELEASE_MS).toBe(3000);
@@ -266,8 +267,8 @@ describe('ヒーローの人事票・育成・昇格・教え・組み合わせ�
     expect(HE).toContain("lab.textContent = t('もう一度で外す', 'Tap again to unassign');");
     expect(HE).toContain('if (!H.releaseHero(ctx.s(), st.hero)) return;');
   });
-  it('育成：強化アイテム・教え・組み合わせ図鑑・ヒーローごと（昇格できる人 → Lv の高い順）・昇格のキー（今の目印 isl-hpromo-go）', () => {
-    for (const x of ['H.PROMO_ITEMS', "t('入り方：研究成果の発表", 'lessonPanel(ctx, s), dexPanel(s)', 'Number(!H.promoLock(b, s.heroItems)) - Number(!H.promoLock(a, s.heroItems)) || (b.level ?? 1) - (a.level ?? 1)', "cls: 'uxh-promo isl-hpromo-go'", "kind: isMain ? 'main' : ''", 'const isMain = takeMain();', 'H.promote(ctx.s(), st.hero)', "ctx.sfx?.('levelup')", "t('昇格できる', 'Can promote')", 'promoText(s, st)']) expect(HE, x).toContain(x);
+  it('育成（束 R・R4：一覧の窓 → 説明の窓）：要点は昇格できる人数・持ち物の 3 行（強化アイテム・教え・組み合わせ図鑑）・ヒーローごとの 1 行（昇格できる人 → Lv の高い順）・説明の窓の主のキー「昇格する」（今の目印 isl-hpromo-go）', () => {
+    for (const x of ['H.PROMO_ITEMS', "t('発表・制覇・依頼・ダンジョンの奥で手に入る。'", 'openLessonsUx(ctx)', 'dexPanel(s)', 'Number(!H.promoLock(b, s.heroItems)) - Number(!H.promoLock(a, s.heroItems)) || (b.level ?? 1) - (a.level ?? 1)', "cls: 'uxh-promo isl-hpromo-go'", 'H.promote(ctx.s(), st.hero)', "ctx.sfx?.('levelup')", "uxpStat(t('昇格できる', 'Can promote')", 'promoText(s, st)', "cls: `uxh-grow-row${can ? ' uxh-can' : ''}"]) expect(HE, x).toContain(x);
   });
   it('昇格：段の札がめくれて上がる（もとの段 → 新しい段・「昇格」が打たれる）。動きを減らすときは、すぐ新しい段', () => {
     expect(PROMO_FLIP_MS).toBeGreaterThanOrEqual(300);
@@ -281,9 +282,9 @@ describe('ヒーローの人事票・育成・昇格・教え・組み合わせ�
     for (const v of [...Object.values(LESSON_ICO), ...Object.values(DUO_ICO)]) expect(ALL_ICONS.has(v), v).toBe(true);
     expect(Object.keys(DUO_ICO).sort()).toEqual(['ally', 'kin', 'mentor', 'rival', 'tension']);
   });
-  it('教えの図鑑：今と同じ窓の目印（.isl-modal.isl-ls-modal）・型ごとの数は縦の棒・受け継いだ教え・まだの人。お知らせは .isl-toast.isl-ls-pop（帯の着せ替えが組み直さない）', () => {
+  it('教えの図鑑：今と同じ窓の目印（.isl-modal.isl-ls-modal）・受け継いだ教え・まだの人。お知らせは .isl-toast.isl-ls-pop（帯の着せ替えが組み直さない）', () => {
     expect(HE).toContain("el('div.isl-modal.isl-ls-modal.uxh-lsm')");
-    expect(HE).toContain("{ max: top, height, cls: 'uxh-lsbars' }");
+    // 束 R（R4）：育成の上の小さな縦の棒（型ごとの数）はやめた。型ごとの数は教えの図鑑の行（R1）
     expect(HE).toContain("el('div.isl-toast.isl-ls-pop.uxh-lspop', uxLamp('good', true)");
     expect(src('uix/screens/c-dress.ts')).toContain("if (e.querySelector(':scope > .ux-lamp')) return;");
   });

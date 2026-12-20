@@ -88,27 +88,8 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     calm: () => t('切れている素材はありません', 'No materials have run out'),
   },
   bom: { notes: NOTE, lists: [{ item: '.uxb-bomcard', keep: 4 }], calm: () => t('いまは手を打つ所がありません（素材と粗利の表です）', 'Nothing to do here (materials and margins)') },
-  // 人事 → 育成
-  growth: {
-    notes: NOTE,
-    lists: [
-      { item: '.uxh-grow-list > .uxp-card', hot: '.uxh-can', keep: 3 },
-      { item: '.uxh-grow > .uxh-sec:not(:has(.uxh-grow-list))', head: ':first-child', keep: 9 },
-    ],
-    name: '.uxh-name',
-    say: (n) => t(`昇格できる人が ${n} 人います`, `${n} can be promoted`),
-    press: '.uxh-promo',
-    calm: () => t('いまは昇格できる人がいません（Lv を上げると昇格できます）', 'Nobody can be promoted yet (reach the level cap first)'),
-  },
-  // 人事 → 給与・労務
-  pay: {
-    notes: NOTE,
-    lists: [{ item: '.uxh-paylist > *', head: '.uxh-paycard-top', hot: '.uxh-mor.is-bad, .uxh-mor.is-low', done: '.uxh-mor.is-high', keep: 3 }],
-    name: '.uxh-name',
-    say: (n) => t(`士気が下がっている人が ${n} 人います`, `${n} have low morale`),
-    label: (nm) => t(`${nm}の給与を見る`, `See ${nm}’s pay`),
-    calm: () => t('士気の低い人はいません', 'Nobody has low morale'),
-  },
+  // growth：束 R・R4 で決まりを外した（要点 1 つと持ち物・ヒーローの行。昇格は説明の窓の主のキー）
+  // pay：束 R・R4 で決まりを外した（要点 1 つとヒーローの行。給与の手は説明の窓）
   // staff：束 R・R4 で決まりを外した（要点 1 つと持ち場の札。仕事ごとの説明は「？」の窓へ）
   org: { notes: NOTE, lists: [{ item: '.isl-org-branch > .isl-org-dept', head: ':first-child', keep: 4 }] },
   side: { notes: NOTE, lists: [{ item: '.isl-side-card', keep: 3 }] },
@@ -149,14 +130,7 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     first: '.uxd-inbox',
     calm: () => t('いまは提案がありません（月の締めで届きます）', 'No proposals now (they arrive at month end)'),
   },
-  // 総務 → 職場
-  env: {
-    notes: NOTE,
-    lists: [
-      { item: '.uxk-ga-card', keep: 3, row: false },
-      { item: '.uxk-ga-item', done: '.is-on', keep: 3, row: false },
-    ],
-  },
+  // env：束 R・R4 で決まりを外した（要点 1 つとヒーローの行。説明は「？」と説明の窓）
   // 物流 → 販売管理
   sales: {
     notes: `${NOTE}, .uxb-legend`,
