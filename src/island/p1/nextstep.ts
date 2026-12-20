@@ -17,7 +17,12 @@ import { letterLocked } from './land';
 import { digDue, idleBatchMove, planMoves, type Move } from './planmoves';
 import { CAPITAL_ID, TASK_OF, capDue, capReady, capTaskPick, capitalLine, duelLast, flagshipOf, tasksDone } from './capital';
 import { deptOpen } from './dept';
+<<<<<<< HEAD
 import { capBoostMove, capPrepMove, capSupplyMove, idleStalls } from './capgo';
+=======
+import { capPrepMove, capSupplyMove, idleStalls } from './capgo';
+import { capAct2Line } from './capact2';
+>>>>>>> origin/claude/q-w8cb
 import { lampItems, lampsOf } from './goallamps';
 import { surplusOf } from './surplus';
 
@@ -163,6 +168,7 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     // 束 Q（W8C）：ただし今月のカードがまだなら、カードが先（ひと月に 1 手しか打たない人は、素材の手でカードを出しそびれて、その月を落としていた）
     const sup = duel && !duel.card ? null : capSupplyMove(s);
     if (sup) return { kind: 'move', title: sup.title, items: [{ label: sup.why, st: 'todo' }, { label: cap.text, st: duel && !duel.card ? 'todo' : 'booked' }], go: { k: 'move', move: sup } };
+<<<<<<< HEAD
     // 束 Q（W8C・所見 W5Q4-07）：1 幕は旗艦店が先（旗艦店が開いて援軍が届くまで 2 幕が始まらない。人を置く手・工房の手はそのあと）
     const flagFirst = c?.act === 1 && !flagshipOf(s);
     if (c && c.act < 4 && !(duel && !duel.card) && !flagFirst) {
@@ -178,6 +184,11 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
           : (gap[0] ?? { label: cap.text, st: c.act === 3 ? 'booked' : 'todo' });
         return { kind: 'move', title: bo.title, items: [{ label: bo.why, st: 'todo' }, second], go: { k: 'move', move: bo } };
       }
+=======
+    const hb = c?.act === 2 && capAct2Line(s, cap.text, 'head'); // 束 Q（W8C-B）：2 幕は、部長のいない部門に部長をまとめて置く手が先頭
+    if (hb) return hb;
+    if (c && c.act < 4 && !(duel && !duel.card)) {
+>>>>>>> origin/claude/q-w8cb
       // 束 Q（W3H の 4 回目・所見 W5Q3-11）：空いている持ち場に、待機中の人をまとめて置く（雇った人・前の町から来た人が待機中のまま残らない）
       const bm = idleBatchMove(s);
       if (bm) return { kind: 'move', title: bm.title, items: [{ label: bm.why, st: 'todo' }], go: { k: 'move', move: bm } };
@@ -198,6 +209,8 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     }
     // 束 Q（W5F・所見 W5Q2-06）：2 幕は、残っている「社長の手」のうちいちばん早く済む物が題（押すとその画面）。前は「都の総力戦：2 幕…」のままで、押すと札が開くだけだった
     const pick = c?.act === 2 ? capTaskPick(s, (d) => deptOpen(s, d)) : null;
+    const a2 = pick === 'hr' && capAct2Line(s, cap.text, pick); // 束 Q（W8C-B）：「都で 2 人を雇う」は 1 手で雇って持ち場へ（p1/capact2.ts）
+    if (a2) return a2;
     if (pick && c) {
       const T = TASK_OF[pick];
       const n = `${tasksDone(c)} / ${CAPITAL.tasks}`;
