@@ -7,7 +7,7 @@ import { setH } from './h-deps';
 import { uxh } from './h-slots';
 import { openHireUx, openStaffUx } from './staff';
 import { openCharismaUx, openPayrollUx } from './hr';
-import { callPopUx, lessonPageUx, lessonPopUx, openGrowthUx, openLessonsUx, playPromotionUx } from './hero';
+import { callPopUx, lessonPageUx, lessonPopUx, lessonsPopUx, openGrowthUx, openLessonsUx, playPromotionUx } from './hero';
 import { openMuseumUx, openTrophiesUx, trophyPopUx } from './trophy';
 import { openContractUx, openLegalMAUx, openPatentsUx, openSuitsUx } from './legal';
 import { openDevUx, openDiploUx, openMAUx, openMapSetUx, rpStackUx, studyUx } from './misc';
@@ -23,6 +23,7 @@ export function installH(d: UxhDeps) {
   uxh.promotion = playPromotionUx;
   uxh.lessons = openLessonsUx;
   uxh.lessonPop = lessonPopUx;
+  uxh.lessonsPop = lessonsPopUx;
   uxh.lessonPage = lessonPageUx;
   uxh.callPop = callPopUx;
   uxh.trophies = openTrophiesUx;

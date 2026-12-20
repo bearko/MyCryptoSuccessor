@@ -11,6 +11,7 @@ import { safeRec, type Choice } from '../src/island/p1/card';
 import { monthFixed, payThin } from '../src/island/p1/safepay';
 import { staffEmptyShops } from '../src/island/p1/sales';
 import { playTutorial } from '../scripts/island/weak';
+import { takeLight, type LessonItem } from '../src/island/p1/lessonq';
 
 function fresh(seed = 1): P1State {
   const s = newP1(seed);
@@ -143,5 +144,53 @@ describe('B：言い方とともに 1 つの決まり', () => {
     expect(sp).toContain(q);
     expect(mc).not.toContain('半分を切る');
     expect(pm).toMatch(/payThin\(s, m\.cost\.money, m\.cost\.monthly\)\) m\.thin = true/);
+  });
+});
+
+// ---------------------------------------------------------------- C：教えのお知らせを短く・まとめる
+
+describe('C：教えのお知らせ', () => {
+  it('軽いお知らせが 2 つ以上たまっていたら、1 つにまとめる（場面にする教え・判断の一言は列に残す）', () => {
+    const q: LessonItem[] = [
+      { k: 'lesson', hero: 1 },
+      { k: 'call', hero: 9, win: null, call: 'x' },
+      { k: 'lesson', hero: 2 },
+      { k: 'lesson', hero: 3 },
+    ];
+    const light = (h: number) => h !== 3;
+    expect(takeLight(q, light)).toEqual([1, 2]);
+    expect(q.map((x) => x.hero)).toEqual([9, 3]);
+  });
+  it('軽いお知らせが 1 つだけ・先頭が場面の教えなら、まとめない', () => {
+    const q: LessonItem[] = [{ k: 'lesson', hero: 1 }, { k: 'lesson', hero: 2 }];
+    expect(takeLight(q, (h) => h === 1)).toBeNull();
+    expect(takeLight(q, (h) => h === 2)).toBeNull();
+    expect(q.length).toBe(2);
+  });
+  it('お知らせは 2 行まで：偉人の言葉を出さない・押すとその教えへ', () => {
+    const hero = readFileSync(new URL('../src/island/uix/screens/hero.ts', import.meta.url), 'utf8');
+    const pop = hero.slice(hero.indexOf('export function lessonPopUx'), hero.indexOf('export function lessonsPopUx'));
+    expect(pop).not.toContain('x.body');
+    expect(pop).toContain('教え「${x.name}」');
+    const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
+    expect(main).toContain('openLessons(ctx, hero)');
+    expect(main).toContain('takeLight(lessonQ');
+  });
+});
+
+describe('D：承認したときの一言が見える', () => {
+  it('「💬」の一言は、ためた知らせ・「（ほか N 件）」のまとめに入れず、カードが閉じた直後に最後の 1 つだけ短く出す', () => {
+    const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
+    const toastFn = main.slice(main.indexOf('function toast(text: string'), main.indexOf('function toastFx('));
+    // 先頭で一言を分ける（ためる列 cardToasts・発掘の列に入らない）
+    expect(toastFn.indexOf("text.startsWith('💬')")).toBeGreaterThan(-1);
+    expect(toastFn.indexOf("text.startsWith('💬')")).toBeLessThan(toastFn.indexOf('holdToasts()'));
+    // まとめの数に入れない
+    expect(toastFn).toContain('if (old.dataset.voice) continue;');
+    // カード・会話が閉じたら出す（最後の 1 つ：voicePend は上書き）・1.5〜2.5 秒
+    expect(main).toMatch(/function flushCardToasts\(\) \{\n  voiceFlush\(\);/);
+    const ms = Number(/const VOICE_MS = (\d+);/.exec(main)?.[1]);
+    expect(ms).toBeGreaterThanOrEqual(1500);
+    expect(ms).toBeLessThanOrEqual(2500);
   });
 });
