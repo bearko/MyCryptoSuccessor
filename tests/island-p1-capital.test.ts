@@ -15,6 +15,7 @@ import {
   aidTowns,
   bestCard,
   capitalCleared,
+  finaleOwed,
   capitalDay,
   capitalHeadMet,
   capitalMet,
@@ -287,6 +288,13 @@ describe('4. 3 幕：王者との 3 か月', () => {
     expect(s.flags.landLegend).toBe(true);
     expect(capitalCleared(s)).toBe(true);
     expect(c.act).toBe(4);
+    // 束 Q（W5Q3）：お祝いを出したあと、終章が始まる前に閉じて読み直したら、終章を始め直す（始まっていれば始め直さない）
+    expect(finaleOwed(s)).toBe(false);
+    c.cheered = true;
+    const back = deserializeP1(serializeP1(s))!;
+    expect(finaleOwed(back)).toBe(true);
+    back.finale = { part: 0 } as NonNullable<P1State['finale']>;
+    expect(finaleOwed(back)).toBe(false);
   });
   it('2 敗したら、次の月からもう 3 か月（援軍が増える。行き止まりなし）', () => {
     const s = inCap();
