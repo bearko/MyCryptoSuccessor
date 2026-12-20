@@ -1,7 +1,7 @@
 
 import { stockMsg, stockPlan } from './moves';
 import { t } from '../../i18n';
-import { DELEG, DEPT, DUTY, deptAptName, type DeptId } from './data';
+import { DELEG, DEPT, DUTY, type DeptId } from './data';
 import {
   actName,
   approve,
@@ -26,17 +26,18 @@ import { lineOf } from './voice';
 import { budgetLine } from './budget';
 import { uxd } from '../uix/screens/d-slots';
 /** 段 UI7a：引き出しの説明の文（役ごと）。部長は持ち場の仕事と兼ねる・リーダーは選ぶと持ち場の仕事から外れる */
-export function pickNote(dept: DeptId, want: PickRole): string {
-  const base = t(`数字は「出来」（手でやると 100%）。${DEPT[dept].name}に向く能力値（${deptAptName(dept)}）・Lv・${DEPT[dept].name}のパッシブで上がります。`, `Numbers are quality (by hand = 100%). It rises with ${deptAptName(dept)}, level and ${DEPT[dept].name} passives. `);
+export function pickNote(_dept: DeptId, want: PickRole): string {
+  const base = t(`数字は「出来」（手でやると 100%）。`, `Numbers are quality (by hand = 100%). `);
   return want.kind === 'head'
-    ? base + t('持ち場の仕事（製造・調達・バイトなど）はそのまま、部長と兼ねられます。ほかの部長・セクター長とは兼ねられません。', 'Their current job (crafting, buying, part-time…) stays — a head can do both. They can’t also head another division or sector.')
-    : base + t('持ち場の仕事の人を選ぶと、その仕事から外れて、リーダーに専念します。', 'Picking someone with a job moves them off it to lead full-time.');
+    ? base + t('持ち場の仕事とは兼ねられ、ほかの部長とは兼ねられない。', 'They keep their job, but can’t head another division.')
+    : base + t('仕事中の人は、その仕事から外れる。', 'Picking someone with a job moves them off it.');
 }
 /**
  * 任命の候補の引き出し：出来の高い順（向く能力値・Lv・パッシブで）。いまの担当・役目は札で。
  * 段 UI5b：組織図からも使う（読みの確かさ ★ を添える。onClear があれば「外す（自分に戻す）」）
  * 段 UI7a：want（部長／リーダー）で見分ける。灰色は、ほかの部長・リーダー・セクター長だけ（初めは隠す。チェックボックスで出す）。
  * 持ち場の仕事の人は灰色にしない。おすすめは出している中の選べる人から
+ * 束 R（R4）：頭の注記は 2 文まで（出来が何で上がるか・兼ねられないことは、部門の担当の画面の「？」と出来の内訳の表で）
  */
 export function pickFor(ctx: Ctx, want: PickRole, title: string, current: number | null, onPick: (hero: number) => void, onClear?: () => void) {
   return uxd.pickFor!(ctx, want, title, current, onPick, onClear);

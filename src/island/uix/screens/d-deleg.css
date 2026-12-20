@@ -19,6 +19,14 @@ html.is-uxc .uxd-dl-lvrow {
   gap: 6px 8px;
   color: var(--ux-paper2);
 }
+/* 束 R（R4）：要点の行の「？」を右へ */
+html.is-uxc .uxd-dl-gap {
+  flex: 1 1 auto;
+}
+html.is-uxc .uxd-dl-role > .uxd-dl-rows {
+  align-self: stretch;
+  justify-self: stretch;
+}
 html.is-uxc .uxd-dl-role {
   display: flex;
   flex-direction: column;
