@@ -402,3 +402,22 @@ html.is-uxc .uxv-fact > dd {
 html.is-uxc .uxv-fact > dd > .uxp-num {
   white-space: normal;
 }
+
+/* 束 R（R9c）：PC（マウス）では、行に乗せると面が明るくなり、▶ が琥珀に（押せると分かる。押した手応えは今までどおり） */
+@media (hover: hover) and (pointer: fine) {
+  html.is-uxc .uxv-row[role='button']:hover {
+    background: var(--ux-k3);
+  }
+  html.is-uxc .uxv-row[role='button']:hover > .uxv-go {
+    border-left-color: var(--ux-amber);
+  }
+  html.is-uxc .uxv-row.is-hot[role='button']:hover {
+    background: var(--ux-amber-hi);
+  }
+}
+/* 束 R（R9c）：横に広い画面で、名前と数字が離れすぎない（1 行は 560px まで） */
+@media (min-width: 900px) {
+  html.is-uxc .uxv-rows:not(.is-grid) {
+    max-width: 560px;
+  }
+}
