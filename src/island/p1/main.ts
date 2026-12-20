@@ -327,7 +327,7 @@ function save() {
     // 保存できなくても遊べる。失敗しているあいだは 30 秒に 1 回まで知らせる（束 Q：R7 の付録・保存先がいっぱい／使えない）
     // 起動のとちゅう（お知らせの箱を作る前）でも落ちないように、次の番で出す
     const now = Date.now();
-    if (now - saveFailed > 30000) setTimeout(() => toast(t('保存できません。閉じると進みが消えます', 'Could not save. Progress will be lost when you close the game')));
+    if (now - saveFailed > 30000) setTimeout(() => toast(t('保存できません。閉じると進行が消えます', 'Could not save. Progress will be lost when you close the game')));
     if (now - saveFailed > 30000) saveFailed = now;
   }
 }
