@@ -72,20 +72,16 @@ function summary(c: HtCall): HTMLElement[] {
   const out: HTMLElement[] = [];
   // 部長のウィットの一言（あいさつのときだけ。今は会話の箱の上の一行）
   if (c.quip) out.push(el('p.uxt-quip.uxt-quip-top', `— ${dText(c.quip)}`));
+  // 束 R（R4）：数字の札は 3 つ（待機中・士気の平均・辞めたい）。人数・給料・候補・カリスマ・先月の一行は、人事の画面のタブで見られるので出さない
   out.push(
     el(
       'div.uxp-stats.uxt-stats',
-      stat(t('ヒーロー', 'Heroes'), v.heroes, { key: 'heroes', unit: t('人', '') }),
       stat(t('待機中', 'Idle'), v.idle, { key: 'idle', unit: t('人', ''), tone: v.idle ? 'amber' : '' }),
       stat(t('士気の平均', 'Avg morale'), v.avg, { key: 'avg' }),
       stat(t('辞めたい', 'Want to quit'), v.quit, { key: 'quit', unit: t('人', ''), tone: v.quit ? 'bad' : '' }),
-      stat(t('月の給料', 'Payroll / mo'), v.pay, { key: 'pay', unit: 'G' }),
-      stat(t('採用の候補', 'Candidates'), v.cands, { key: 'cands', unit: t('人', '') }),
     ),
   );
-  out.push(line('crown', dText(v.charisma)));
-  if (v.last) out.push(line('doc', t(`先月（${v.last.month} か月目）：${dText(v.last.text)}`, `Last month (${v.last.month}): ${dText(v.last.text)}`), 'is-dim'));
-  if (v.duties) out.push(...duties(v.duties, t('細かい配置・休ませ方は部長に任せています。確認したいことがあれば、部長から聞いてきます。', 'Your head handles staffing and rest; they’ll ask you when they need your OK.')));
+  if (v.duties) out.push(...duties(v.duties));
   if (v.heads) {
     const D = T.DEPT[c.dept];
     out.push(uxpHead(b(t(`${D.name}部長の候補`, `Candidates for ${D.name} head`)), { kind: 'dark', ico: 'people' }));
@@ -95,26 +91,25 @@ function summary(c: HtCall): HTMLElement[] {
         uxpCard({
           pic: face(x.hero, 48),
           name: el('span.uxt-name', b(x.name), dStars(x.star, null)),
-          desc: el('span.uxt-tags', el(`span.uxt-q.is-${x.q >= 0.85 ? 'good' : 'amber'}`, x.qText), gradeTag(x.grade, true)),
+          desc: el('span.uxt-tags', el(`span.uxt-q.is-${x.q >= 0.85 ? 'good' : 'amber'}`, x.qText), gradeTag(x.grade)),
           cls: 'uxt-cand',
           attrs: { 'data-hero': String(x.hero) },
         }),
       );
     }
-    if (!v.heads.length) list.append(uxpEmpty(t('いま部長を任せられる人がいません。', 'No one can head this right now.'), { ico: 'people' }));
-    out.push(list, el('p.uxt-note', t('部長を置くと、配置換え・休ませ方は部長が回し、あなたには確認したいことだけを聞いてきます。', 'With a head, staffing and rest run on their own; you only answer what they ask.')));
+    if (!v.heads.length) list.append(uxpEmpty(t('いま任せられる人はいない', 'No one can head this right now'), { ico: 'people' }));
+    out.push(list);
   }
   return out;
 }
-/** 部長が回している業務（行） */
-function duties(list: { icon: string; name: string; note: string }[], note: string): HTMLElement[] {
+/** 部長が回している業務（行。束 R・R4：業務の名前だけ。説明の段落はやめた） */
+function duties(list: { icon: string; name: string; note: string }[]): HTMLElement[] {
   return [
     uxpHead(b(t('部長が回している業務', 'Run by your head')), { kind: 'dark', ico: 'gear' }),
     el(
       'div.uxt-duties',
-      list.map((u) => el('div.uxt-duty', el('span.uxt-duty-k', dIco(u.icon), b(dText(u.name))), el('span.uxt-duty-n', dText(u.note)))),
+      list.map((u) => el('div.uxt-duty', el('span.uxt-duty-k', dIco(u.icon), b(dText(u.name))))),
     ),
-    el('p.uxt-note', note),
   ];
 }
 
@@ -148,7 +143,7 @@ function hire(c: HtCall): HTMLElement[] {
       }),
     );
   }
-  if (!v.pool.length) list.append(uxpEmpty(t('いまは候補がいません。毎月入れ替わります。', 'No candidates now. They change every month.'), { ico: 'people' }));
+  if (!v.pool.length) list.append(uxpEmpty(t('いまは候補がいない', 'No candidates now'), { ico: 'people', sub: t('毎月入れ替わる', 'They change monthly') }));
   out.push(list, line('crown', dText(v.charisma)));
   return out;
 }
@@ -191,9 +186,8 @@ function deleg(c: HtCall): HTMLElement[] {
       face(v.hero, 64, { breathe: true }),
       el('span.uxt-headcard-b', el('span.uxt-name', b(v.name), dStars(v.star, null)), el('span.uxt-tags', el(`span.uxt-q.is-${v.q >= 0.85 ? 'good' : 'amber'}`, v.qText), el('span.uxt-lvt.ux-num', `Lv ${v.level}`))),
     ),
-    v.fitLine ? el('p.uxt-note.uxt-fitline', dText(v.fitLine)) : null,
-    uxpRow(t('部門の効き目の補正', 'Department effect'), `${fx >= 0 ? '+' : ''}${fx.toFixed(1)}%`, { note: t('出来しだい', 'by quality'), tone: fx > 0 ? 'good' : '' }),
-    ...duties(v.duties, t('部長を外すと、この部門の細かいことは全部あなたが決めます（詳しい画面で）。', 'Remove the head and you make every call here yourself (in the detailed screens).')),
+    uxpRow(t('部門の効き目', 'Department effect'), `${fx >= 0 ? '+' : ''}${fx.toFixed(1)}%`, { tone: fx > 0 ? 'good' : '' }),
+    ...duties(v.duties),
   ].filter(Boolean) as HTMLElement[];
 }
 

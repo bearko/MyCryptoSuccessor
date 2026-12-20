@@ -14,6 +14,7 @@ import { togetherUx } from './together';
 import { foldUx } from './fold';
 import { openClearUx, openRankUpUx, openShelfChoiceUx } from './stock';
 import { openRescueUx } from './rescue';
+import { openBrandUx } from './brand';
 import { openCapitalQuakeUx, openCapitalUx } from './capital';
 import { openForecastUx, openInboxUx, openPrUx, openSatUx } from './cs';
 import { openShopUx } from './shop';
@@ -28,6 +29,7 @@ export function installB(d: UxbDeps) {
   uxb.moveConfirm = openMoveConfirmUx;
   uxb.template = openTemplateUx;
   uxb.surplus = openSurplusUx;
+  uxb.brand = openBrandUx;
   uxb.shop = openShopUx;
   uxb.supply = openSupplyUx;
   uxb.bom = openBomUx;

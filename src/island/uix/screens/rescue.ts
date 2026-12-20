@@ -1,6 +1,6 @@
 /**
  * 束 Q・R2-04：資金が 0 を切った月の「立て直す」札（入のときだけ。docs/ISLAND_UIX.md「画面：立て直す札」）。画面の部品（uxp-）で組む。
- * - 上：資金（マイナス）と月の出費・ランドのつなぎの支度金（1 町に 1 回）の一言
+ * - 上：資金（マイナス）と月の出費・ランドのつなぎの支度金（1 町に 1 回）の一言（束 R・R4：文を短く）
  * - ① バイトに出す：手空きの人を先に。カードのキーで、その場でバイトへ（1 押し）。「人の画面で選ぶ」は今の画面へ
  * - ② 売上 0 のお店を閉める：維持費が止まり、建てた値段の 3 割が戻る（押し直しで確かめる）
  * - ③ 置き場所の品を手放す：素材・商品を 3 割で手放す（置き場所が空くと、止まっていた製造が動く）
@@ -33,8 +33,8 @@ export function openRescueUx(ctx: Ctx, v: RescueView) {
     root: ctx.root,
     title: t("立て直す", "Get back on track"),
     note: t(
-      "資金がマイナスです。下の手で、お金を入れて出費を止めよう。",
-      "Funds are below zero. Use these to bring money in and cut costs.",
+      "資金がマイナス。下の手で立て直す。",
+      "Funds are below zero. Use these to recover.",
     ),
     ico: "coin",
     cls: "uxb-rescue",
@@ -52,7 +52,7 @@ export function openRescueUx(ctx: Ctx, v: RescueView) {
   host.append(
     moneyRow,
     uxpRow(
-      t("月の出費（給料と維持費）", "Monthly costs (pay and upkeep)"),
+      t("月の出費", "Monthly costs"),
       t(`約 ${B.money(r.burn)}`, `about ${B.money(r.burn)}`),
       { tone: "dim" },
     ),
@@ -62,11 +62,11 @@ export function openRescueUx(ctx: Ctx, v: RescueView) {
       "p.uxb-dim",
       v.bridge
         ? t(
-            `月の締めで資金が ${B.money(-v.bridgeAt)} を下回っていたら、ランドのつなぎの支度金で 0 G に戻ります（この町で 1 回）。`,
+            `月の締めで ${B.money(-v.bridgeAt)} を下回ると、支度金で 0 G に戻る（この町で 1 回）。`,
             `If funds are below ${B.money(-v.bridgeAt)} at month end, the land’s bridge fund resets them to 0 G (once in this town).`,
           )
         : t(
-            "この町のつなぎの支度金は、もう出ています。",
+            "この町の支度金は、もう出ている。",
             "The bridge fund for this town has been used.",
           ),
     ),
@@ -102,7 +102,7 @@ export function openRescueUx(ctx: Ctx, v: RescueView) {
       host.append(
         el(
           "p.uxb-dim",
-          t("いまバイトに出せる人はいません。", "Nobody can go right now."),
+          t("いまバイトに出せる人はいない", "Nobody can go right now"),
         ),
       );
     const sideList = el("div.uxp-list");
@@ -112,7 +112,7 @@ export function openRescueUx(ctx: Ctx, v: RescueView) {
         name: B.heroName(x.hero),
         tags: x.idle
           ? el("span.uxb-dim", t("手空き", "Free"))
-          : el("span.uxb-dim", t("持ち場から外れます", "Leaves their post")),
+          : el("span.uxb-dim", t("持ち場を離れる", "Leaves their post")),
         desc: t(`月 約 +${B.money(x.month)}`, `About +${B.money(x.month)}/mo`),
         right: uxKey(t("バイトへ", "Send"), () => {
           if (v.sendSide(x.hero)) return uxSfx("deny");
@@ -167,7 +167,7 @@ export function openRescueUx(ctx: Ctx, v: RescueView) {
           pic: el("span.uxb-cut", bIcon("shop", { scale: 2 })),
           name: v.shopName(x.uid),
           desc: t(
-            `維持費 −${B.money(x.upkeep)}／月 が止まる・+${B.money(x.back)} 戻る`,
+            `月 −${B.money(x.upkeep)} が止まり、+${B.money(x.back)} 戻る`,
             `Stops −${B.money(x.upkeep)}/mo upkeep · +${B.money(x.back)} back`,
           ),
           right: key,
@@ -190,7 +190,7 @@ export function openRescueUx(ctx: Ctx, v: RescueView) {
         el(
           "p.uxb-dim",
           t(
-            "問屋に 3 割の値で引き取ってもらいます。置き場所が空くと、止まっていた製造が動きます。",
+            "3 割の値で問屋に渡す。置き場所が空くと製造が動く。",
             "A wholesaler takes them at 30%. Freeing space restarts stalled production.",
           ),
         ),

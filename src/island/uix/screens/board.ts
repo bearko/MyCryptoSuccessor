@@ -17,6 +17,7 @@ import { uxCloseKey, uxKey, uxLamp, uxTape } from '../parts';
 import { uxSfx } from '../sound';
 import { uxpCard, uxpFace, uxpFoot, uxpHead, uxpPaper, uxpSelect, uxpStamp, uxpStat } from '../sparts';
 import { sparks } from '../fx';
+import { openInfo, uxHelp } from '../win';
 import type { Ctx } from '../../p1/screens';
 import type { BoardHooks } from '../../p1/boardui';
 import type { BoardItem, BoardPick } from '../../p1/board';
@@ -143,13 +144,14 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
     // 束 Q（W2C）：話すのは動きのあった 3 人まで。残りは 1 行ずつ（押すと、その人の 1 画面）
     const list = el('ol.uxd-bd-agenda');
     for (const it of queue)
-      list.append(el('li', uxpFace(Q.heroIcon(it.hero, 64), { win: 40 }), el('span.uxd-bd-agenda-t', el('b', dText(B.heroNm(it.hero))), el('span', dText(`${B.itemTitle(it)} · ${B.roleOf(it)}`))), it.dept ? dDept(it.dept) : null));
+      // 束 R（R4）：1 人 1 行（顔・名前・部門の札）。何を話すかは、会議の中で聞く
+      list.append(el('li', uxpFace(Q.heroIcon(it.hero, 64), { win: 40 }), el('span.uxd-bd-agenda-t', el('b', dText(B.heroNm(it.hero)))), it.dept ? dDept(it.dept) : null));
     const rest = items.filter((x) => !x.done && !queue.includes(x));
     const restList = rest.length
       ? el(
           'div.uxd-bd-rest',
-          uxpHead(t('ほかの出席者（押すと話を聞く）', 'Others (tap to hear them)'), { kind: 'dark' }),
-          rest.map((it) => uxKey(el('span.uxd-bd-rest-t', dText(B.rowLine(it))), () => ((queue = [it, ...queue.filter((x) => x !== it)]), scenes(0)), { cls: 'uxd-bd-row', attrs: { 'data-row': it.key } })),
+          uxpHead(t('ほかの出席者', 'Others'), { kind: 'dark' }),
+          rest.map((it) => uxKey(el('span.uxd-bd-rest-t', dText(B.heroNm(it.hero))), () => ((queue = [it, ...queue.filter((x) => x !== it)]), scenes(0)), { cls: 'uxd-bd-row', attrs: { 'data-row': it.key } })),
         )
       : null;
     const au = A!.auditor;
@@ -158,24 +160,22 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
       el(
         'div.uxd-bd-intro',
         B.isYearOpening(A!) ? el('p.uxd-bd-year', uxTape(el('b', t(`${B.yearOfBoard(A!)} 年目の年初の会議`, `Opening meeting of year ${B.yearOfBoard(A!)}`)), 'good')) : null,
-        el(
-          'p.uxd-bd-lead',
-          t(`出席：事業部長 ${heads} 人${secTxt}。動きのあった ${queue.length} 人に、来期の賭けを 1 つずつ聞きます。`, `Attending: ${heads} division heads${secTxt}. Ask the ${queue.length} with news for one bet each.`),
-        ),
-        uxpPaper({ cls: 'uxd-bd-agpaper' }, uxpHead(t('話を聞く部長', 'Speaking today'), { kind: 'dark' }), list),
+        uxpPaper({ cls: 'uxd-bd-agpaper' }, uxpHead(t(`話を聞く ${queue.length} 人`, `Speaking today: ${queue.length}`), { kind: 'dark' }), list),
         restList,
         el(
           `p.uxd-bd-audit.${au ? 'is-on' : 'is-off'}`,
           uxLamp(au ? 'good' : '', !!au),
           kIcon('search', LITE),
-          el(
-            'span',
-            au
-              ? t(
-                  `社内監査：経理部長 ${B.heroNm(au.hero)}（${stars(au.star)}）。盛りが ${Math.round(B.auditSee(au.star) * 100)}% 以上なら見抜く`,
-                  `Audit: ${B.heroNm(au.hero)} (${stars(au.star)}), catches padding over ${Math.round(B.auditSee(au.star) * 100)}%`,
-                )
-              : t('社内監査：なし（経理に部長を置くと、盛った報告・甘い計画を見抜ける）', 'No audit (put a head in Accounting to catch padded reports)'),
+          el('span', au ? t(`社内監査 ${stars(au.star)}`, `Audit ${stars(au.star)}`) : t('社内監査 なし', 'No audit')),
+          uxHelp(
+            t('経営会議', 'Board meeting'),
+            [
+              t(`出席は事業部長 ${heads} 人${secTxt}。動きのあった人に、来期の賭けを 1 つずつ聞く。`, `Attending: ${heads} division heads${secTxt}. Those with news each make one bet for next term.`),
+              au
+                ? t(`社内監査：経理部長 ${B.heroNm(au.hero)}。盛りが ${Math.round(B.auditSee(au.star) * 100)}% 以上なら見抜く。`, `Audit: ${B.heroNm(au.hero)} catches padding over ${Math.round(B.auditSee(au.star) * 100)}%.`)
+                : t('経理に部長を置くと、盛った報告・甘い計画を見抜ける。', 'Put a head in Accounting to catch padded reports.'),
+            ],
+            { root: m },
           ),
         ),
       ),
@@ -199,6 +199,8 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
 
   // ---- 差し込みの場面（段 K。入場のあと・1 人目の前）：今の画面と同じく、中身の板（panel）に描いてもらう
   function scenes(i: number) {
+    // 束 R（R4）：議題の「？」の説明の窓は、会議が進むと閉じる
+    openInfo()?.drop();
     const xs = B.scenes.filter((x) => x.when(s, A!));
     if (i >= xs.length) {
       sceneWatch?.disconnect();
@@ -446,11 +448,12 @@ export function openBoardUx(ctx: Ctx, hooks: BoardHooks): boolean {
     if (busy) return;
     B.boardFinish(s, how);
     ctx.save();
-    ctx.toast(t('🏛 経営会議：全員 推奨で決めました', '🏛 Board meeting: all decided as recommended'));
+    ctx.toast(t('🏛 全員 推奨で決めました', '🏛 All decided as recommended'));
     close();
   }
   function close() {
     sceneWatch?.disconnect();
+    openInfo()?.drop();
     m.remove();
     hooks.bgm(prevBgm && prevBgm !== 'bgmBoard' ? prevBgm : 'bgmCraft');
     hooks.done();

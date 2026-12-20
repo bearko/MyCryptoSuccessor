@@ -15,7 +15,8 @@ import { later } from '../loop';
 import { shake, uxKey, uxLamp, vibrate } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
-import { uxpCard, uxpEmpty, uxpGap, uxpHead, uxpPrice, uxpReplay, uxpStamp, uxpStat } from '../sparts';
+import { uxpCard, uxpEmpty, uxpGap, uxpPrice, uxpReplay, uxpStamp, uxpStat } from '../sparts';
+import { uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { K } from './k-deps';
 import { kIcon } from './k-icons';
 import './k-screens.css';
@@ -71,7 +72,6 @@ const keyText = (b: HTMLElement, text: string) => {
   const x = b.querySelector('b');
   if (x) setText(x, text);
 };
-const ink = { color: '#1a1c2e', hi: '#1a1c2e', lo: '#8a7f5c', scale: 1 };
 /** 資金の数字の場所（金貨が飛び立つ所）：この画面の資金の札 → 上の帯 */
 function fundsAt(root: HTMLElement): { x: number; y: number } {
   const e = root.querySelector('.uxk-iv-funds') ?? document.querySelector('[data-ux-funds], #isl-ui .isl-hud .isl-stat');
@@ -119,21 +119,37 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
   const funds = uxpStat(t('資金', 'Funds'), Math.max(0, S().money), { key: 'uxk.iv.funds', unit: 'G', size: 's', tone: 'amber', digits: Math.max(6, String(Math.round(Math.max(0, S().money))).length) });
   funds.el.classList.add('uxk-iv-funds');
   const lvs = uxpStat(t('導入した設備（段）', 'Upgrades installed'), have(v0), { key: 'uxk.iv.lv', size: 's', digits: Math.max(2, String(total(v0)).length), unit: `/ ${total(v0)}` });
-  root.append(el('div.uxp-stats.uxk-iv-top', funds.el, lvs.el), el('p.uxk-note', t('建物ごとに設備を良くします。地図で自社の建物をタップしても投資できます。', 'Upgrade each of your buildings. You can also invest by tapping a building on the map.')));
+  // 束 R（R6a）：1 段目＝資金・導入した段と「？」・建物の行（絵・名前・工事中／おすすめの印）。2 段目（行を押す）＝その建物の設備のカードと「買う」
+  root.append(el('div.uxp-stats.uxk-iv-top', funds.el, lvs.el, uxHelp(t('設備投資', 'Upgrades'), [t('建物ごとに設備を良くします。地図で自社の建物をタップしても投資できます。', 'Upgrade each of your buildings. You can also invest by tapping a building on the map.')])));
 
   const cards: CardView[] = [];
-  const heads = new Map<number, { note: HTMLElement; lamp: HTMLElement }>();
+  const heads = new Map<number, { note: HTMLElement; lamp: HTMLElement; row: HTMLElement; pick: HTMLElement }>();
   /** 「導入済」を打っている途中のカード（そのあいだは描き直さない）。続けて買ったら数を重ねる（所見 R5-19） */
   const stamping = new Map<string, number>();
 
   if (!v0.length) root.append(uxpEmpty(t('まだ建物がありません。', 'No buildings yet.'), { ico: 'shop' }));
+  const rows: HTMLElement[] = [];
   for (const b of v0) {
     const lamp = uxLamp('', false, true);
     const note = el('span.uxk-iv-busy');
-    const sec = el('section.uxk-iv-sec', uxpHead([kIcon(KIND_ICO[b.kind ?? ''] ?? 'gear', ink), el('b', b.name)], { right: el('span.uxk-iv-state', lamp, note) }), el('div.uxp-list', b.items.map((it) => card(b, it).el)));
-    heads.set(b.uid, { note, lamp });
-    root.append(sec);
+    const pick = el('span.uxk-iv-pick', uxLamp('cyan', true, true), el('span', t('おすすめ', 'Pick')));
+    // 設備のカードの一覧は、行を押して開く説明の窓へ移す（閉じたら、ここへ戻す。描き直しと買う手応えはカードのまま）
+    const list = el('div.uxp-list.uxk-iv-list', b.items.map((it) => card(b, it).el));
+    const holder = el('div.uxk-iv-hold', { hidden: true }, list);
+    const row = uxRow({
+      ico: kIcon(KIND_ICO[b.kind ?? ''] ?? 'gear', { scale: 2 }),
+      name: el('span.uxk-iv-rname', el('b', b.name), el('span.uxk-iv-state', lamp, note), pick),
+      cls: 'uxk-iv-bld',
+      attrs: { 'data-bld': String(b.uid) },
+      onPick: (r) => {
+        const w = uxInfo({ from: r, cls: 'is-tall uxk-iv-info', title: b.name, onClose: () => holder.append(list) });
+        w.body.append(list);
+      },
+    });
+    heads.set(b.uid, { note, lamp, row, pick });
+    rows.push(row, holder);
   }
+  if (rows.length) root.append(uxRows(rows.filter((x) => !x.matches('.uxk-iv-hold')), { cls: 'uxk-iv-rows' }), ...rows.filter((x) => x.matches('.uxk-iv-hold')));
   body.append(root);
 
   function card(b0: InvestView[number], it0: Item): CardView {
@@ -244,8 +260,10 @@ function build(ctx: Ctx, body: HTMLElement, v0: InvestView): Inst {
     for (const b of v) {
       const h = heads.get(b.uid);
       if (h) {
-        setText(h.note, b.left > 0 ? t(`工事中 あと ${b.left} 日`, `Building, ${b.left} d`) : t('稼働中', 'Open'));
+        setText(h.note, b.left > 0 ? t(`工事中 あと ${b.left} 日`, `Building, ${b.left} d`) : '');
+        h.lamp.hidden = !(b.left > 0);
         h.lamp.className = `ux-lamp ux-lamp--${b.left > 0 ? 'bad' : 'good'} is-on${b.left > 0 ? ' is-blink' : ''}`;
+        h.pick.hidden = !(main && main.startsWith(`${b.uid}:`));
       }
       for (const it of b.items) cards.find((c) => c.uid === b.uid && c.id === it.id)?.sync(b, it, money, main === `${b.uid}:${it.id}`);
     }

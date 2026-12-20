@@ -93,3 +93,23 @@ html.is-uxc .uxb-rival-risk {
   gap: 6px;
   white-space: nowrap;
 }
+
+/* 商圏の取り合い（束 R・R6a）：要点（自社の取り分）と「？」・行の一覧 */
+html.is-uxc #isl-ui .uxb-tr-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+html.is-uxc #isl-ui .uxb-tr-k {
+  color: var(--ux-k5);
+}
+html.is-uxc #isl-ui .uxb-tr-v {
+  font-size: var(--ux-n2);
+  color: var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxb-tr-top > .ux-key {
+  margin-left: auto;
+}
+html.is-uxc #isl-ui .uxb-tr-rows {
+  margin: 8px 0;
+}

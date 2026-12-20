@@ -1287,3 +1287,87 @@ html.is-uxc #isl-ui .uxk-rk-tap.is-sel > .uxk-rk-go {
 html.is-uxc #isl-ui .uxk-rk-alerts {
   margin-bottom: 8px;
 }
+
+/* 束 R（R4）：疲れの要点の行（数字と「？」）・行の「休憩中」の札 */
+html.is-uxc #isl-ui .uxk-ga-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html.is-uxc #isl-ui .uxk-ga-head > .uxp-stat {
+  flex: 1 1 auto;
+}
+html.is-uxc #isl-ui .uxk-ga-card > .uxp-stamp {
+  position: absolute;
+  right: 72px;
+  top: 4px;
+}
+html.is-uxc .uxk-ga-more {
+  margin: 8px 0 0;
+  color: var(--ux-k5);
+}
+
+html.is-uxc #isl-ui .uxk-bk-detail .uxk-bk-row {
+  padding: 0;
+  line-height: 1.4;
+}
+
+/* 設備投資（束 R・R6a）：建物の行（名前・工事中・おすすめ）と、説明の窓の中のカード */
+html.is-uxc #isl-ui .uxk-iv-rname {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+html.is-uxc #isl-ui .uxk-iv-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ux-cyan);
+}
+html.is-uxc #isl-ui .uxk-iv-pick[hidden],
+html.is-uxc #isl-ui .uxk-iv-hold[hidden] {
+  display: none;
+}
+html.is-uxc #isl-ui .uxk-iv-top > button {
+  align-self: center;
+}
+html.is-uxc .uxk-iv-info .uxk-iv-card .uxp-card-desc > span:first-child {
+  display: none;
+}
+/* 説明の窓の中の設備のカード：1 段に詰める（絵・名前と値段・買うキー）。送らずに見える高さに */
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-list {
+  gap: 4px;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxp-card.uxk-iv-card.has-right {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 4px 6px;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-right {
+  grid-column: auto;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-right > .ux-key {
+  min-width: 88px;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-pic {
+  width: 40px;
+  height: 40px;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-pic > canvas {
+  width: 24px;
+  height: 24px;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-foot .uxp-price .ux-num {
+  font-size: 1.25rem;
+}
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-pic {
+  width: 40px;
+  min-width: 0;
+  overflow: hidden;
+}
+html.is-uxc #isl-ui .uxk-iv-top > button:last-child {
+  grid-column: 1 / -1;
+  justify-self: end;
+}

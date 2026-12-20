@@ -18,7 +18,7 @@
 import { t } from '../../../i18n';
 import { el } from '../dom';
 import { later } from '../loop';
-import { uxKey, uxLamp, uxMeter, uxTape } from '../parts';
+import { uxKey, uxLamp } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
 import { uxpBars, uxpEmpty, uxpFace, uxpFoot, uxpHead, uxpNum, uxpPrint, uxpRow, uxpShort, uxpStamp, uxpStat, type Tone } from '../sparts';
@@ -68,18 +68,6 @@ const lite = { color: '#f4ecd4', hi: '#fffdf3', lo: '#0b0d17', scale: 1 };
 const lite2 = { ...lite, scale: 2 };
 const sect = (title: string, ico: string, o: { kind?: 'amber' | 'dark'; note?: string; right?: HTMLElement | null } = {}) =>
   uxpHead([kIcon(ico, o.kind === 'dark' ? lite : ink), el('b', title)], { kind: o.kind ?? 'amber', note: o.note || undefined, right: o.right ?? undefined });
-/** 奥義の予告：錠の札と、まだ使えない一覧（表示だけ。今の masteryCard と同じ中身） */
-function mastery(lines: string[], cross?: string): HTMLElement {
-  const all = cross ? [...lines, cross] : lines;
-  return el(
-    'section.uxk-sec.uxk-soon',
-    sect(t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), 'lock', { kind: 'dark' }),
-    el(
-      'ul.uxk-soon-list',
-      all.map((x) => el('li', uxLamp('', false), el('span', noEmoji(x)))),
-    ),
-  );
-}
 /** 紙の上の行（名前 …… 値。値は右そろえ） */
 const paperRow = (k: string, v: string, cls: 'is-head' | 'is-sub' | 'is-sum' | 'is-total', tone: Tone = '') => {
   const r = uxpRow(k.replace(/^　/, ''), v, { tone });
@@ -133,7 +121,7 @@ function taxScreen(ctx: Ctx, body: HTMLElement, hooks: { books?: () => void; ski
     const out: HTMLElement[] = [];
     const short = (n: number) => `${uxpShort(n)} G`;
     const rate = K.taxRate(s);
-    const info = (row: HTMLElement, o: Omit<Parameters<typeof uxInfo>[0], 'from'>) => uxInfo({ ...o, from: row });
+    const info = (row: HTMLElement, o: Omit<Parameters<typeof uxInfo>[0], 'from'>) => uxInfo({ cls: 'is-tall', ...o, from: row });
 
     // ---- いまの四半期と要点（税の見込み）
     const months = el('span.uxk-tx-months', { role: 'img', 'aria-label': t(`${now.inQ} か月目／3`, `Month ${now.inQ} of 3`) }, [1, 2, 3].map((m) => uxLamp(m < now.inQ ? 'good' : '', m <= now.inQ, m === now.inQ)));
@@ -295,6 +283,10 @@ export function openGaUx(ctx: Ctx, hooks: { invest?: () => void; skills?: () => 
   keepOpen(ctx, t('疲れと職場の環境', 'Fatigue & workplace'), (c, body) => gaScreen(c, body, hooks));
 }
 
+/**
+ * 束 R（R4）：一覧の窓。要点（疲れの平均）と「？」・ヒーローごとの 1 行（顔・名前・疲れ・帯の印・行のキー「休ませる」）・
+ * 職場の環境の 1 行・奥義（予告）の 1 行。行を押すと説明の窓（響き・疲れと士気の表／パネルと設備の表）。
+ */
 function gaScreen(ctx: Ctx, body: HTMLElement, hooks: { invest?: () => void; skills?: () => void }) {
   const root = el('div.uxk-ga.uxk-calm');
   const page = el('div.uxk-ga-page');
@@ -304,9 +296,8 @@ function gaScreen(ctx: Ctx, body: HTMLElement, hooks: { invest?: () => void; ski
   root.append(page);
   if (kids.length) root.append(uxpFoot(...kids));
   body.append(root);
-  /** いま休ませた・休憩をやめた人（描き直したあと、その札に印を打つ） */
+  /** いま休ませた・休憩をやめた人（描き直したあと、その行に印を打つ） */
   let justSet: { hero: number; rest: boolean } | null = null;
-  const prevF = new Map<number, number>();
 
   return (anim: boolean) => {
     if (!root.isConnected) return;
@@ -315,115 +306,138 @@ function gaScreen(ctx: Ctx, body: HTMLElement, hooks: { invest?: () => void; ski
     const on = K.gaOn(s);
     const avg = K.fatigueAvg(s);
     const out: HTMLElement[] = [];
-    const meters: { m: ReturnType<typeof uxMeter>; v: number }[] = [];
 
-    // ---- 疲れの平均
-    const avgM = uxMeter(motion ? 0 : avg);
-    meters.push({ m: avgM, v: avg });
+    // ---- 要点：疲れの平均（と「？」）
     out.push(
       el(
-        'section.uxk-sec.uxk-ga-head',
+        'div.uxk-ga-head',
         { 'data-focus': 'fatigue' },
-        sect(t('疲れ', 'Fatigue'), 'hourglass'),
-        el(
-          'div.uxk-ga-avg',
-          uxpStat(t('疲れの平均', 'Average fatigue'), Math.round(avg * 100), { key: 'uxk.ga.avg', unit: '%', size: 's', digits: Math.round(avg * 100) >= 100 ? 3 : 2, tone: avg >= K.FATIGUE.from ? 'amber' : '', note: t('持ち場のある人', 'Heroes on duty') }).el,
-          el('span.uxk-ga-avg-m', avgM.el, el('span.uxk-ga-marks', el('span', `0%`), el('span', { style: `left:${K.FATIGUE.from * 100}%` }, pct(K.FATIGUE.from)), el('span', '100%'))),
-        ),
-        el(
-          'p.uxk-note',
+        uxpStat(t('疲れの平均', 'Average fatigue'), Math.round(avg * 100), { key: 'uxk.ga.avg', unit: '%', size: 's', digits: Math.round(avg * 100) >= 100 ? 3 : 2, tone: avg >= K.FATIGUE.from ? 'amber' : '' }).el,
+        uxHelp(
+          t('疲れ', 'Fatigue'),
           on
-            ? t(
-                `疲れ ＝ 使ったスタミナ。働くと増え、休むと減ります。疲れが ${pct(K.FATIGUE.from)} を超えると、働きの速さ（${pct(K.FATIGUE.to)} で −${pct(K.FATIGUE.work)}）と士気の目標（−${K.FATIGUE.morale}）が下がります。尽きる前に早めに休ませると、休む日数は同じまま疲れを抑えられます。`,
-                `Fatigue = stamina used. Work raises it, rest lowers it. Above ${pct(K.FATIGUE.from)} it slows work (−${pct(K.FATIGUE.work)} at ${pct(K.FATIGUE.to)}) and lowers the morale target (−${K.FATIGUE.morale}). Resting early keeps fatigue low for the same days off.`,
-              )
-            : t('疲れが働きと士気に響くのは、Uncommon の町に出店してからです（総務の部門が開いてから）。', 'Fatigue affects work and morale once you open in an Uncommon town (when General Affairs opens).'),
+            ? [
+                t('疲れ ＝ 使ったスタミナ。働くと増え、休むと減る。', 'Fatigue = stamina used. Work raises it, rest lowers it.'),
+                t(`${pct(K.FATIGUE.from)} を超えると、働きの速さ（${pct(K.FATIGUE.to)} で −${pct(K.FATIGUE.work)}）と士気の目標（−${K.FATIGUE.morale}）が下がる。`, `Above ${pct(K.FATIGUE.from)} it slows work (−${pct(K.FATIGUE.work)} at ${pct(K.FATIGUE.to)}) and lowers the morale target (−${K.FATIGUE.morale}).`),
+                t('尽きる前に早めに休ませると、休む日数は同じまま疲れを抑えられる。', 'Resting early keeps fatigue low for the same days off.'),
+                t('平均は持ち場のある人だけで数える。', 'The average counts heroes on duty only.'),
+              ]
+            : [t('疲れが働きと士気に響くのは、Uncommon の町に出店してから（総務の部門が開いてから）。', 'Fatigue affects work and morale once you open in an Uncommon town (when General Affairs opens).')],
         ),
       ),
     );
 
     // ---- ヒーローごと（疲れの大きい順）
     const list = [...s.staff].sort((a: Staff, b: Staff) => K.fatigueOf(b) - K.fatigueOf(a));
-    const cards = el('div.uxp-list.uxk-ga-list');
     let hit: { card: HTMLElement; stamp: ReturnType<typeof uxpStamp> } | null = null;
-    for (const st of list) {
-      const r = heroCard(s, st, motion);
-      meters.push(r.meter);
-      cards.append(r.card);
-      if (justSet && justSet.hero === st.hero) hit = { card: r.card, stamp: r.stamp };
-    }
-    if (!list.length) cards.append(uxpEmpty(t('まだヒーローがいません。', 'No heroes yet.'), { ico: 'people' }));
-    out.push(el('section.uxk-sec', sect(t('ヒーローごと（疲れの大きい順）', 'By hero (most tired first)'), 'people', { kind: 'dark' }), cards));
+    const rows = list.map((st) => {
+      const r = heroRow(s, st);
+      if (justSet && justSet.hero === st.hero) hit = r;
+      return r.card;
+    });
+    out.push(el('section.uxk-sec', sect(t('ヒーロー', 'Heroes'), 'people', { kind: 'dark' }), list.length ? uxRows(rows, { cls: 'uxk-ga-list' }) : uxpEmpty(t('まだいません', 'None yet'), { ico: 'people' })));
 
-    // ---- 職場の環境
+    // ---- 職場の環境・奥義（予告）：1 行ずつ
     const items = K.envItems(s);
     const got = items.filter((x: { on: boolean; kind: string }) => x.on && x.kind === 'panel').length;
-    const steps = el('span.uxk-ga-steps', { role: 'img', 'aria-label': t(`士気の目標 +${Math.min(12, got * 2)}（+12 まで）`, `Morale target +${Math.min(12, got * 2)} (max +12)`) }, Array.from({ length: MORALE_STEPS }, (_, i) => uxLamp('good', i < moraleSteps(got))));
-    const env = el('section.uxk-sec.uxk-ga-env', { 'data-focus': 'env' }, sect(t('職場の環境', 'Workplace'), 'sofa', { right: el('span.uxk-ga-morale', steps, el('b.ux-num', `+${Math.min(12, got * 2)}`)) }));
-    env.append(el('p.uxk-note', t(`総務のパネル 1 枚につき士気の目標 +2（いま ${got} 枚・+${Math.min(12, got * 2)}。+12 まで）。休憩室・社員食堂は休むと戻るスタミナ、シフト制・仮眠室・職人の休憩所は働くときの減りに効きます（＝疲れが溜まりにくい）。`, `Each General Affairs panel adds +2 to the morale target (now ${got}, +${Math.min(12, got * 2)}; max +12). Lounge and canteen speed recovery; shifts, nap room and break room cut drain (less fatigue).`)));
-    const rows = el('div.uxk-ga-items');
-    for (const x of items) {
-      const state = x.on ? (x.kind === 'panel' ? t(`Lv ${x.lv}`, `Lv ${x.lv}`) : t('工房に付いている', 'Installed')) : x.kind === 'panel' ? t('未取得（総務のパネル）', 'Not taken (GA panel)') : t('未設置（設備投資）', 'Not installed (upgrade)');
-      rows.append(
-        el(
-          `div.uxk-ga-item${x.on ? '.is-on' : ''}`,
-          el('span.uxk-ga-item-ic', uxLamp('good', x.on), kIcon(x.on ? 'check' : x.kind === 'panel' ? 'lock' : 'sofa', x.on ? { ...lite, color: '#36e08b' } : { ...lite, color: '#7d86b3' })),
-          el('span.uxk-ga-item-b', el('b', x.name), el('span.uxk-ga-item-n', noEmoji(x.note))),
-          el(`span.uxk-ga-item-s${x.on ? '.is-good' : ''}`, state),
-        ),
-      );
-    }
-    env.append(rows, el('p.uxk-note', t('総務のパネルと職人の休憩所の費用は、経理の節税（総務の環境）にもなります。工房・お店の設備の新調も設備投資として節税に入ります。', 'GA panels and the break room also count as tax-saving workplace spending; workshop/shop upgrades count as capex.')));
-    out.push(env);
-    out.push(mastery(K.GA_MASTERY(), K.CROSS_ACCT_GA()));
+    const envRow = uxRow({
+      ico: kIcon('sofa', lite),
+      name: t('職場の環境', 'Workplace'),
+      value: `+${Math.min(12, got * 2)}`,
+      lamp: { kind: 'good', on: got > 0, text: t(`${got} 枚`, `${got}`) },
+      cls: 'uxk-ga-envrow',
+      onPick: (row) => {
+        const info = uxInfo({
+          ico: 'check',
+          title: t('職場の環境', 'Workplace'),
+          lines: [t(`総務のパネル 1 枚で士気の目標 +2（+12 まで）。`, 'Each GA panel adds +2 to the morale target (max +12).'), t('パネルと休憩所の費用は、節税にもなる。', 'Panels and the break room also count as tax savings.')],
+          facts: [...items].sort((x: { on: boolean }, y: { on: boolean }) => Number(y.on) - Number(x.on)).slice(0, 5).map((x: { on: boolean; kind: string; lv?: number; name: string }) => [x.name, x.on ? (x.kind === 'panel' ? t(`Lv ${x.lv}`, `Lv ${x.lv}`) : t('工房に付いている', 'Installed')) : x.kind === 'panel' ? t('未取得（総務のパネル）', 'Not taken (GA panel)') : t('未設置（設備投資）', 'Not installed (upgrade)')] as const),
+          from: row,
+          long: true,
+          cls: 'is-tall',
+        });
+        // 6 つ目から先（表は 5 行まで）：数だけ
+        if (items.length > 5) info.body.append(el('p.uxk-ga-more', t(`ほか ${items.length - 5} 個`, `${items.length - 5} more`)));
+      },
+    });
+    const all = [...K.GA_MASTERY(), ...(K.CROSS_ACCT_GA() ? [K.CROSS_ACCT_GA()] : [])];
+    const soonRow = uxRow({
+      ico: kIcon('lock', lite),
+      name: t('奥義と掛け合わせ（予告）', 'Masteries (preview)'),
+      dim: true,
+      cls: 'uxk-ga-soon',
+      onPick: (row) => uxInfo({ ico: 'lock', title: t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), lines: all.map((x: string) => noEmoji(x)), long: true, from: row }),
+    });
+    out.push(el('section.uxk-sec.uxk-ga-env', { 'data-focus': 'env' }, uxRows([envRow, soonRow])));
 
     page.replaceChildren(...out);
-    // 動き：開いたとき計器が 0 から振れる。休ませたときは、その札に印が打たれる
-    if (motion) later(180, () => meters.forEach(({ m, v }) => m.set(v)));
+    const op = openInfo();
+    const opId = op?.from?.dataset.hero;
+    if (op && !op.closed && opId) {
+      const r = rows.find((c) => c.dataset.hero === opId);
+      if (r) op.setFrom(r);
+    }
+    // 動き：休ませたときは、その行に印が打たれる
+    if (motion) enterRows(rows);
     if (hit && justSet) {
-      const h = hit;
+      const h: { card: HTMLElement; stamp: ReturnType<typeof uxpStamp> } = hit;
       if (justSet.rest) later(isCalm() ? 0 : 60, () => h.stamp.hit(h.card));
       else uxSfx('toggle', { step: 0 });
     }
     justSet = null;
   };
 
-  function heroCard(s: P1State, st: Staff, motion: boolean) {
+  function heroRow(s: P1State, st: Staff) {
     const f = K.fatigueOf(st);
     const band = K.fatigueBand(st) as Band;
     const load = K.fatigueLoad(s, st);
     const hot = restHot(!!st.resting, f, K.FATIGUE.show);
-    const from = prevF.get(st.hero);
-    prevF.set(st.hero, f);
-    const meter = uxMeter(motion ? 0 : (from ?? f), band === 'fresh' ? 'good' : band === 'ok' ? 'cyan' : '');
-    meter.el.classList.add(`is-${band}`);
     const stamp = uxpStamp(t('休憩中', 'Resting'), { kind: 'good' });
     if (st.resting) stamp.show();
-    const effect = st.resting
-      ? t(`休憩中（士気 ${Math.round(K.moraleOf(st))}）`, `Resting (morale ${Math.round(K.moraleOf(st))})`)
-      : load > 0
-        ? t(`速さ ×${K.fatigueMul(s, st).toFixed(2)}・士気の目標 ${Math.round(K.fatigueMorale(s, st))}（士気 ${Math.round(K.moraleOf(st))}）`, `Speed ×${K.fatigueMul(s, st).toFixed(2)}, morale target ${Math.round(K.fatigueMorale(s, st))} (morale ${Math.round(K.moraleOf(st))})`)
-        : t(`響きなし（士気 ${Math.round(K.moraleOf(st))}）`, `No penalty (morale ${Math.round(K.moraleOf(st))})`);
     const label = st.resting ? t('休憩をやめる', 'Stop resting') : t('休ませる', 'Rest');
-    const key = uxKey([hot ? uxLamp('bad', true, true) : kIcon(st.resting ? 'play' : 'moon', lite), el('b', label)], () => {
+    const toggle = () => {
       const rest = !st.resting;
       K.setRest(s, st.hero, rest);
       justSet = { hero: st.hero, rest };
       K.after(ctx);
-    }, { ico: null, cls: `uxk-ga-rest${hot ? ' is-hot2' : ''}`, attrs: { 'data-ux-quiet': '', 'aria-label': `${label} ${K.heroName(st.hero)}` } });
-    const card = el(
-      `div.uxp-card.has-right.uxk-ga-card${load > 0 && !st.resting ? '.is-load' : ''}${st.resting ? '.is-rest' : ''}`,
-      { 'data-hero': String(st.hero) },
-      el('span.uxp-card-pic', uxpFace(K.heroIcon(st.hero, 64), { win: 56 })),
-      el(
-        'span.uxp-card-body',
-        el('span.uxp-card-name', el('b', K.heroName(st.hero)), el('span.uxk-ga-band', uxLamp(BAND_LAMP[band], true, band === 'worn'), uxTape(t(`${pct(f)}・${BAND_NAME[band]()}`, `${pct(f)} · ${BAND_NAME[band]()}`), band === 'worn' ? '' : band === 'tired' ? 'amber' : 'dark')), stamp.el),
-        el('span.uxp-card-desc', el(`span.uxk-ga-eff${load > 0 && !st.resting ? '.is-bad' : ''}`, effect)),
-        el('span.uxp-card-foot', el('span.uxk-ga-meter', meter.el, el('span.ux-num', pct(f)))),
-      ),
-      el('span.uxp-card-right', key),
-    );
-    if (!motion && from != null && from !== f) requestAnimationFrame(() => meter.set(f));
-    return { card, stamp, meter: { m: meter, v: f } };
+    };
+    // 行のその場のキー（よく使う 1 押し）：休ませる／休憩をやめる。字は絵だけ（読み上げに名前）
+    const key = uxKey([hot ? uxLamp('bad', true, true) : kIcon(st.resting ? 'play' : 'moon', lite)], () => toggle(), { ico: null, cls: `uxk-ga-rest${hot ? ' is-hot2' : ''}`, attrs: { 'data-ux-quiet': '', 'aria-label': `${label} ${K.heroName(st.hero)}`, title: label } });
+    const card = uxRow({
+      ico: uxpFace(K.heroIcon(st.hero, 64), { win: 40, off: !!st.resting }),
+      name: K.heroName(st.hero),
+      value: pct(f),
+      // 印の字は、手を打つとよい帯（疲れ・限界）と休憩中だけ（元気・ふつうは % の数で分かる）
+      lamp: { kind: BAND_LAMP[band], on: true, blink: band === 'worn', text: st.resting ? t('休憩中', 'Resting') : band === 'tired' || band === 'worn' ? BAND_NAME[band]() : undefined },
+      key,
+      cls: `uxk-ga-card${load > 0 && !st.resting ? ' is-load' : ''}${st.resting ? ' is-rest' : ''}`,
+      attrs: { 'data-hero': String(st.hero) },
+      onPick: (row) => {
+        const effect = st.resting
+          ? t('休憩中。スタミナが戻っている。', 'Resting; stamina is recovering.')
+          : load > 0
+            ? t('疲れが働きと士気に響いている。', 'Fatigue is slowing work and morale.')
+            : t('いまは響きなし。', 'No penalty right now.');
+        uxInfo({
+          ico: uxpFace(K.heroIcon(st.hero, 64), { win: 64, off: !!st.resting }),
+          title: K.heroName(st.hero),
+          lines: [effect],
+          facts: [
+            [t('疲れ', 'Fatigue'), pct(f)],
+            [t('速さ', 'Speed'), `×${K.fatigueMul(s, st).toFixed(2)}`],
+            [t('士気の目標', 'Morale target'), String(Math.round(K.fatigueMorale(s, st)))],
+            [t('士気', 'Morale'), String(Math.round(K.moraleOf(st)))],
+          ],
+          from: row,
+          main: { label, ico: st.resting ? 'play' : 'check', onPick: (inf) => (inf.drop(), toggle()) },
+        });
+      },
+    });
+    card.append(stamp.el);
+    return { card, stamp };
   }
+}
+/** 行が順に入る（30ms ずつ・12 行目からは同じ） */
+function enterRows(rows: HTMLElement[]) {
+  rows.forEach((r, i) => r.animate?.([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 160, delay: Math.min(i, 12) * 30, easing: 'steps(3, end)', fill: 'backwards' }));
 }

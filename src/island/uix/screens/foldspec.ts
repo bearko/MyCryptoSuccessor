@@ -67,17 +67,6 @@ const LEGAL: FoldSpec = {
 
 export const FOLD_SPECS: Record<string, FoldSpec> = {
   // マーケ → 市場調査
-  data: {
-    notes: NOTE,
-    lists: [
-      { item: '.uxb-datacard:not(.is-relic):not(.is-soon)', hot: '.is-rec', done: '.is-off', keep: 3 },
-      { item: '.uxb-datacard.is-relic, .uxb-datacard.is-soon', done: '.is-off, .is-soon', keep: 2 },
-    ],
-    say: (_n, nm) => t(`いちばんの狙い目は「${nm}」です`, `Your best bet: ${nm}`),
-    main: true,
-    mainCalm: true,
-  },
-  outlook: { notes: NOTE, lists: [{ item: '.uxp-card', keep: 4 }] },
   // 物流 → 調達
   buy: {
     notes: NOTE,
@@ -88,43 +77,13 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     calm: () => t('切れている素材はありません', 'No materials have run out'),
   },
   bom: { notes: NOTE, lists: [{ item: '.uxb-bomcard', keep: 4 }], calm: () => t('いまは手を打つ所がありません（素材と粗利の表です）', 'Nothing to do here (materials and margins)') },
-  // 人事 → 育成
-  growth: {
-    notes: NOTE,
-    lists: [
-      { item: '.uxh-grow-list > .uxp-card', hot: '.uxh-can', keep: 3 },
-      { item: '.uxh-grow > .uxh-sec:not(:has(.uxh-grow-list))', head: ':first-child', keep: 9 },
-    ],
-    name: '.uxh-name',
-    say: (n) => t(`昇格できる人が ${n} 人います`, `${n} can be promoted`),
-    press: '.uxh-promo',
-    calm: () => t('いまは昇格できる人がいません（Lv を上げると昇格できます）', 'Nobody can be promoted yet (reach the level cap first)'),
-  },
-  // 人事 → 給与・労務
-  pay: {
-    notes: NOTE,
-    lists: [{ item: '.uxh-paylist > *', head: '.uxh-paycard-top', hot: '.uxh-mor.is-bad, .uxh-mor.is-low', done: '.uxh-mor.is-high', keep: 3 }],
-    name: '.uxh-name',
-    say: (n) => t(`士気が下がっている人が ${n} 人います`, `${n} have low morale`),
-    label: (nm) => t(`${nm}の給与を見る`, `See ${nm}’s pay`),
-    calm: () => t('士気の低い人はいません', 'Nobody has low morale'),
-  },
+  // growth：束 R・R4 で決まりを外した（要点 1 つと持ち物・ヒーローの行。昇格は説明の窓の主のキー）
+  // pay：束 R・R4 で決まりを外した（要点 1 つとヒーローの行。給与の手は説明の窓）
   // staff：束 R・R4 で決まりを外した（要点 1 つと持ち場の札。仕事ごとの説明は「？」の窓へ）
   org: { notes: NOTE, lists: [{ item: '.isl-org-branch > .isl-org-dept', head: ':first-child', keep: 4 }] },
   side: { notes: NOTE, lists: [{ item: '.isl-side-card', keep: 3 }] },
   // hire：束 R・R4 で決まりを外した（要点 1 つと候補の行。人事票と雇うキーは説明の窓へ）
   ceo: { notes: NOTE, lists: [{ item: '.uxh-ceo > .uxh-sec:not(.uxh-cha)', head: ':first-child', keep: 9 }] },
-  // システム → 設備投資
-  invest: {
-    notes: NOTE,
-    lists: [
-      { item: '.uxk-iv-sec', head: '.uxp-head', hot: '.uxk-iv-card .ux-key--main', keep: 9 },
-      { item: '.uxk-iv-card', done: '.is-max', keep: 3 },
-    ],
-    say: (_n, nm) => t(`いちばん効く設備は「${nm}」にあります`, `Best upgrade is at ${nm}`),
-    press: '.ux-key--main',
-    calm: () => t('いま買える設備はありません', 'No upgrades you can buy now'),
-  },
   // 経営企画 → 予算と部門
   budget: {
     notes: NOTE,
@@ -149,14 +108,7 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     first: '.uxd-inbox',
     calm: () => t('いまは提案がありません（月の締めで届きます）', 'No proposals now (they arrive at month end)'),
   },
-  // 総務 → 職場
-  env: {
-    notes: NOTE,
-    lists: [
-      { item: '.uxk-ga-card', keep: 3, row: false },
-      { item: '.uxk-ga-item', done: '.is-on', keep: 3, row: false },
-    ],
-  },
+  // env：束 R・R4 で決まりを外した（要点 1 つとヒーローの行。説明は「？」と説明の窓）
   // 物流 → 販売管理
   sales: {
     notes: `${NOTE}, .uxb-legend`,
@@ -166,28 +118,7 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     label: () => t('見る', 'Show'),
     calm: () => t('品切れのお店はありません', 'No shop is out of stock'),
   },
-  // 営業 → 商圏
-  area: {
-    notes: NOTE,
-    hot: '.uxb-cand:has(.ux-key:not(:disabled))',
-    name: '.uxp-card-name b',
-    say: (n) => t(`出店の候補地が ${n} つあります（取り分が増える順）`, `${n} sites to open a shop (best first)`),
-    press: '.ux-key',
-    lists: [
-      { item: '.uxb-cand', keep: 1, row: false },
-      { item: '.uxp-ranks > *', keep: 3, row: false },
-      { item: '.uxb-rival', hot: '.is-risk', keep: 3, row: false },
-      { item: '.uxb-news, p.uxb-why', keep: 1, row: false },
-    ],
-  },
   diplo: { notes: NOTE },
-  pr: { notes: NOTE, lists: [{ item: '.uxb-news', keep: 2 }] },
-  ads: {
-    notes: NOTE,
-    lists: [{ item: '.uxb-ad', hot: '.ux-key--main', done: '.is-locked', keep: 4 }],
-    say: (_n, nm) => t(`いま効くのは「${nm}」です`, `${nm} works best now`),
-    press: '.ux-key--main',
-  },
   flow: {
     lists: [
       { item: '.uxb-stage .uxp-list > .uxp-card', keep: 1 },
@@ -205,8 +136,7 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
       return h ? txt(h) : null;
     },
   },
-  sat: { notes: NOTE },
-  // notes：束 R・R6b で決まりを外した（研究ノートは一覧の窓 → 説明の窓。手を打つ物の無い図鑑なので、答えの 1 行は出さない）
+  // sat・notes・dev：束 R（R6a・R6b）で決まりを外した（一覧の窓 → 説明の窓。研究ノートは手を打つ物の無い図鑑なので、答えの 1 行は出さない）
   // museum：束 R・R1 で決まりを外した（説明は「くわしく」と「？」の説明の窓へ。空いた枠は札そのもので分かる）
   // trophy：束 R・R1 で決まりを外した（手を打つ物が無い画面。記章は絵と名前の札で全部見せ、説明は「？」と説明の窓へ）
   contract: LEGAL,

@@ -441,7 +441,7 @@ html.is-uxc #isl-ui .uxh-rmore {
   font-size: var(--ux-n15);
 }
 /* 説明の窓：顔の横に段の札と得意な仕事 */
-html.is-uxc .uxh-cand-info .uxh-ci-best {
+html.is-uxc .uxh-ci-best {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1869,4 +1869,12 @@ html.is-uxc .uxh-lmark {
   background: var(--hc, var(--ux-k3));
   box-shadow: inset 0 0 0 2px var(--ux-k0);
   line-height: 0;
+}
+
+/* ==================================================================== 給与（束 R・R4：説明の窓の減給・賞与） */
+html.is-uxc .uxh-pay-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
 }
