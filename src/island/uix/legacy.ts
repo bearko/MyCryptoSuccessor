@@ -182,6 +182,13 @@ export function installLegacy() {
     }
     // 束 R（R9a）：画面（札）を開いているあいだは、札の題とタブ（サブタブ）の下から出す（題を隠さない）
     const sheet = ui.querySelector<HTMLElement>(':scope > .isl-sheet');
+    // 束 Q（W7F・所見 W5Q3-06）：せまい画面で札を開いているあいだは、上の帯（資金の段）に重ねて出す。
+    //（札の題とタブの下に出すと、札の中のタブの段（工房の「作業台／見くらべ／設備投資」ほか）を 2〜3 秒隠した。お知らせは押せないので、帯のキーは押せる）
+    const hudBox = sheet && innerWidth < 900 ? (ui.querySelector('.uxm-hud') ?? ui.querySelector('.isl-hud'))?.getBoundingClientRect() : null;
+    if (hudBox && hudBox.height) {
+      const th = ui.querySelector<HTMLElement>(':scope > .isl-toasts')?.offsetHeight ?? 0;
+      return Math.max(0, hudBox.top + Math.max(0, (hudBox.height - th) / 2));
+    }
     if (sheet) {
       const box = sheet.getBoundingClientRect();
       let low = 0;

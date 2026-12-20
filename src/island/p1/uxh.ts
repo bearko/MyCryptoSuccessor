@@ -45,6 +45,7 @@ import { openGrowth } from './growthui';
 import { after, mineTip, open } from './screens';
 import { heroIcon, heroName, money } from './ui';
 import { pickHero } from './heroui';
+import { clerkWait } from './clerkwait';
 
 export const uxhDeps = {
   DEF,
@@ -54,6 +55,7 @@ export const uxhDeps = {
   aptitude,
   heroRarityOf,
   hireEmptyLines,
+  clerkWait,
   RANKS,
   RANK_AT,
   TASK_NAME,
