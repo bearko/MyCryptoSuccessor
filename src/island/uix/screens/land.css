@@ -741,6 +741,6 @@ html.is-uxc #isl-ui .uxw-site-l.is-good > b { color: var(--ux-good); }
 html.is-uxc #isl-ui .uxw-site-l.is-warn > b { color: var(--ux-amber); }
 html.is-uxc #isl-ui .uxw-site-l.is-bad > b { color: #ff8a90; }
 /* 置く建物の下の札は地図を押せるまま（今の決まり）。「？」だけは押せる */
-html.is-uxc #isl-ui .uxw-site .uxv-help {
+html.is-uxc #isl-ui .uxw-site-help {
   pointer-events: auto;
 }

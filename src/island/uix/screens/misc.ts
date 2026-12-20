@@ -11,10 +11,10 @@
  */
 import { t } from '../../../i18n';
 import { el } from '../dom';
-import { uxKey, uxLamp, uxMeter } from '../parts';
+import { uxKey, uxLamp } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
-import { uxpCard, uxpGap, uxpPaper, uxpRow, uxpStamp } from '../sparts';
+import { uxpCard, uxpGap, uxpPaper, uxpStamp } from '../sparts';
 import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { H } from './h-deps';
 import { enter, hIcon, keepOpen, keyLabel, lite, liveDraw, sect, tape, hEmpty } from './h-kit';
@@ -53,39 +53,43 @@ export function openDiploUx(ctx: Ctx) {
         page.replaceChildren(hEmpty(t('まだ使者は来ていない', 'No envoy yet'), { ico: 'globe', sub: t(`クリプト・サン・シティの石板「返事の光」を読むか、Epic の町に着いてから ${H.DIPLO.afterMonths} か月で、霧の向こうから使者が来る（いま ${Math.max(0, m)} か月）。`, `An envoy arrives once you read the “Answering light” tablet in Crypto Sun City, or ${H.DIPLO.afterMonths} months after reaching Epic (now ${Math.max(0, m)}).`) }));
         return;
       }
-      const lands = el('div.uxh-dip-lands');
+      // 束 R（R9a）：会ったランドは行（紋章・名前・仲の数字・約束の印）→ 説明の窓（仲・交易・依頼の表とひと言）。
+      // 返事を待っている使者も行（押すと使者の話のカード）
+      const landRows: HTMLElement[] = [];
       for (const L of D.lands) {
         const def = H.landDef(L.id);
-        const m = uxMeter(L.rel / 100, L.rel >= 60 ? 'good' : '');
-        const rows: HTMLElement[] = [];
         const tr = D.trades.find((x) => x.land === L.id);
-        if (tr) rows.push(uxpRow(t('交易', 'Trade'), t(`毎月 ${tr.n} 個・+${Math.round(tr.bonus * 100)}%`, `${tr.n}/mo · +${Math.round(tr.bonus * 100)}%`), { ico: 'share', note: t(`あと ${tr.left} か月（守った ${tr.kept}・足りない ${tr.missed}）`, `${tr.left} mo left (kept ${tr.kept}, short ${tr.missed})`) }));
-        for (const q of D.reqs.filter((x) => x.land === L.id)) rows.push(uxpRow(t(`依頼：${H.legal.PRODUCT[q.key]?.name ?? q.key}`, `Request: ${H.legal.PRODUCT[q.key]?.name ?? q.key}`), `${q.got} / ${q.n}`, { ico: 'doc', num: true, note: t(`あと ${Math.max(0, q.due - s.day)} 日・お礼 ${g(q.reward)}`, `${Math.max(0, q.due - s.day)}d left · ${g(q.reward)}`) }));
-        const card = el(
-          'div.uxh-dip-land.isl-dip-land',
-          { 'data-land': L.id },
-          el('div.uxh-dip-h', crestUx(L.id), el('span.uxh-dip-n', el('b', def.name), el('span.uxh-dim', def.envoy)), el('span.uxh-dip-rel', el('span.uxh-dim', t('仲', 'Relations')), el('b.ux-num', `${Math.round(L.rel)}`), el('span.ux-num.uxh-dim', '/ 100'))),
-          m.el,
-          el('p.uxh-note', H.relTeaser(L.rel)),
-          rows.length ? el('div.uxh-rows', rows) : el('p.uxh-dim', t('いまは約束も依頼もない（次の使者を待とう）', 'No pact or request now (wait for the next envoy)')),
-        );
-        card.style.setProperty('--hc', def.color);
-        lands.append(card);
+        const qs = D.reqs.filter((x) => x.land === L.id);
+        const facts: [string, string][] = [[t('仲', 'Relations'), `${Math.round(L.rel)} / 100`]];
+        if (tr) facts.push([t('交易', 'Trade'), t(`毎月 ${tr.n} 個・+${Math.round(tr.bonus * 100)}%・あと ${tr.left} か月`, `${tr.n}/mo · +${Math.round(tr.bonus * 100)}% · ${tr.left} mo`)]);
+        for (const q of qs.slice(0, 3)) facts.push([t(`依頼：${H.legal.PRODUCT[q.key]?.name ?? q.key}`, `Request: ${H.legal.PRODUCT[q.key]?.name ?? q.key}`), t(`${q.got} / ${q.n}・あと ${Math.max(0, q.due - s.day)} 日・お礼 ${g(q.reward)}`, `${q.got} / ${q.n} · ${Math.max(0, q.due - s.day)}d · ${g(q.reward)}`)]);
+        const row = uxRow({
+          ico: crestUx(L.id),
+          name: def.name,
+          value: `${Math.round(L.rel)}`,
+          lamp: tr ? { kind: 'good', on: true, text: t('交易', 'Trade') } : qs.length ? { kind: 'cyan', on: true, text: t(`依頼 ${qs.length}`, `Req ${qs.length}`) } : null,
+          cls: 'uxh-dip-r',
+          attrs: { 'data-land': L.id },
+          onPick: (r) => uxInfo({ from: r, ico: crestUx(L.id), title: def.name, lines: [def.envoy, H.relTeaser(L.rel)], facts, long: true }),
+        });
+        row.style.setProperty('--hc', def.color);
+        landRows.push(row);
       }
-      const out: HTMLElement[] = [el('section.uxh-sec', sect(t(`会ったランド ${D.lands.length} / ${H.LAND_IDS.length}`, `Lands met ${D.lands.length} / ${H.LAND_IDS.length}`), 'globe', { note: H.relTeaser(Math.max(...D.lands.map((x) => x.rel))) }), lands)];
+      const lands = uxRows(landRows, { cls: 'uxh-dip-lands' });
+      const out: HTMLElement[] = [el('section.uxh-sec', sect(t(`会ったランド ${D.lands.length} / ${H.LAND_IDS.length}`, `Lands met ${D.lands.length} / ${H.LAND_IDS.length}`), 'globe', { right: uxHelp(t('外交', 'Diplomacy'), [t('行の数字は仲（100 まで）。約束を守ると上がる。', 'The number is relations (up to 100). Keeping pacts raises it.')]) }), lands)];
       const waiting = H.cardInbox(s).filter((x) => x.src === 'diplo');
       if (waiting.length) {
-        const list = el('div.uxp-list');
-        for (const x of waiting)
-          list.append(
-            uxpCard({
-              pic: crestUx(x.dip!.land),
-              name: t(`${H.landDef(x.dip!.land).name}の使者の話`, `${H.landDef(x.dip!.land).name} envoy`),
-              right: uxKey(keyLabel('mail', t('開く', 'Open')), () => H.showCard(c, x, { done: () => (H.cardNav.done ? H.cardNav.done() : H.after(c)), open: (to) => H.cardNav.open?.(to) }), { ico: null, cls: 'uxh-dip-open isl-cardbox-row' }),
-              cls: 'uxh-dip-wait',
-            }),
-          );
-        out.push(el('section.uxh-sec', sect(t('返事を待っている使者', 'Envoys awaiting an answer'), 'mail', { kind: 'dark' }), list));
+        const openCard = (x: (typeof waiting)[number]) => H.showCard(c, x, { done: () => (H.cardNav.done ? H.cardNav.done() : H.after(c)), open: (to) => H.cardNav.open?.(to) });
+        const wrows = waiting.map((x) =>
+          uxRow({
+            ico: crestUx(x.dip!.land),
+            name: t(`${H.landDef(x.dip!.land).name}の使者`, `${H.landDef(x.dip!.land).name} envoy`),
+            lamp: { kind: 'bad', on: true, blink: !isCalm(), text: t('返事', 'Reply') },
+            cls: 'uxh-dip-wait isl-cardbox-row',
+            onPick: () => openCard(x),
+          }),
+        );
+        out.push(el('section.uxh-sec', sect(t('返事を待っている使者', 'Envoys awaiting an answer'), 'mail', { kind: 'dark' }), uxRows(wrows)));
       }
       page.replaceChildren(...out);
       if (anim && !isCalm()) enter([...lands.children] as HTMLElement[]);

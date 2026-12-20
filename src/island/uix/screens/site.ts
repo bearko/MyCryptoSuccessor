@@ -14,6 +14,7 @@ export function siteUx(v: SiteView): HTMLElement[] {
   const top = [...v.rows].sort((a, b) => RANK[b.tone] - RANK[a.tone])[0];
   const lamp = top && top.tone ? el(`p.uxw-site-l.is-${top.tone}`, uxLamp(top.tone === 'good' ? 'good' : top.tone === 'bad' ? 'bad' : '', true), el('span', top.label), el('b', top.value)) : null;
   const help = uxHelp(v.head, [], { facts: v.rows.slice(0, 5).map((r) => [r.label, r.value] as [string, string]) });
+  help.classList.add('uxw-site-help');
   const c = el('div.isl-site.uxw-site', v.say, el('div.isl-site-head', el('small', v.head), el('b', v.value), help), lamp);
   return [c];
 }

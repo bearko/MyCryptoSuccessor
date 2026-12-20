@@ -102,7 +102,8 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     label: () => t('見る', 'Show'),
     calm: () => t('品切れのお店はありません', 'No shop is out of stock'),
   },
-  diplo: { notes: NOTE },
+  // 束 R（R9a）：返事を待っている使者の行を、手を打つ物に数える（押すと使者の話のカード）
+  diplo: { notes: NOTE, hot: '.uxh-dip-wait', name: '.uxv-name', press: '.uxh-dip-wait', say: (_n, nm) => t(`${nm}が返事を待っています`, `${nm} awaits your answer`), label: () => t('返事をする', 'Answer') },
   flow: {
     lists: [
       { item: '.uxb-stage .uxp-list > .uxp-card', keep: 1 },
