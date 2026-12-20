@@ -261,7 +261,7 @@ function dealCard(ctx: Ctx, s: P1State, d: Deal): HTMLElement {
       cl.append(
         clauseKey(CLAUSE_NAME[k](), CLAUSE_NOTE[k](), on, () => {
           if (!on && LL.clauseCount(c) >= slots) {
-            ctx.toast(t(`通せる条項は ${slots} つまで（法務の理解度 ${LL.LEGAL.clauses.at}・契約の雛形で増える）`, `Up to ${slots} clauses (more at understanding ${LL.LEGAL.clauses.at} or with Contract templates)`));
+            ctx.toast(t(`通せる条項は ${slots} つまで`, `Up to ${slots} clauses (more at understanding ${LL.LEGAL.clauses.at} or with Contract templates)`));
             return;
           }
           c[k] = !on;
@@ -283,7 +283,7 @@ function dealCard(ctx: Ctx, s: P1State, d: Deal): HTMLElement {
       const key = uxKey(keyLabel('mail', t('提示する', 'Offer')), () => {
         if (lock === 'money') return gap.nudge();
         const e = LL.sendOffer(s, d.id, lv, c);
-        if (e == null) ctx.toast(t(`${rname(d.rid)}に提示した（返事は ${LL.LEGAL.ma.negoDays} 日後）`, `Offer sent to ${rname(d.rid)} (answer in ${LL.LEGAL.ma.negoDays} days)`));
+        if (e == null) ctx.toast(t(`${rname(d.rid)}に提示（${LL.LEGAL.ma.negoDays} 日後に返事）`, `Offer sent to ${rname(d.rid)} (answer in ${LL.LEGAL.ma.negoDays} days)`));
         justDid = 'offer';
         H.after(ctx);
       }, { kind: lv === 'mid' && !lock ? 'main' : '', ico: null, disabled: lock === 'wait' || (!!lock && lock !== 'money'), cls: 'uxh-offer-go' });
@@ -326,7 +326,7 @@ export function openContractUx(ctx: Ctx, hooks: LegalHooks = {}) {
             'div.uxh-keys',
             uxKey(keyLabel('close', pen > 0 ? t(`途中でやめる（違約金 ${H.money(pen)} を訴えられる）`, `Quit early (sued for a ${H.money(pen)} penalty)`) : t('途中でやめる（違約金なし）', 'Quit early (no penalty)')), act(c, null, () => {
               const v = LL.cancelSupply(s);
-              c.toast(v ? t(`契約をやめた。卸問屋が違約金 ${H.money(v)} を訴えてきた（争いの画面）`, `Contract ended. The wholesaler is suing for ${H.money(v)} (Disputes)`) : t('契約をやめた（違約金なし）', 'Contract ended (no penalty)'));
+              c.toast(v ? t(`違約金 ${H.money(v)} で訴えられた`, `Contract ended. The wholesaler is suing for ${H.money(v)} (Disputes)`) : t('契約をやめた（違約金なし）', 'Contract ended (no penalty)'));
             }), { kind: pen > 0 ? 'danger' : '', ico: null, cls: 'uxh-sup-quit' }),
           ),
         );
@@ -366,7 +366,7 @@ export function openContractUx(ctx: Ctx, hooks: LegalHooks = {}) {
         box.append(cl);
         const lock = LL.supplyLock(s, supplyPick.months, supplyPick.c);
         const main = uxKey(keyLabel('seal', t(`${supplyPick.months} か月の契約を結ぶ（素材 −${pct(LL.cutOf(supplyPick.months, supplyPick.c.excl))}）`, `Sign for ${supplyPick.months} months (materials −${pct(LL.cutOf(supplyPick.months, supplyPick.c.excl))})`), true), act(c, 'sign', () => {
-          if (LL.signSupply(s, supplyPick.months, supplyPick.c) == null) c.toast(t('仕入れの契約を結んだ。Epic の町の素材が安くなった', 'Supply contract signed. Materials in Epic towns are cheaper'));
+          if (LL.signSupply(s, supplyPick.months, supplyPick.c) == null) c.toast(t('仕入れの契約を結んだ（素材が安くなる）', 'Supply contract signed. Materials in Epic towns are cheaper'));
         }), { kind: 'main', ico: null, disabled: !!lock, cls: 'uxh-sup-sign' });
         box.append(el('div.uxh-keys', main));
       }

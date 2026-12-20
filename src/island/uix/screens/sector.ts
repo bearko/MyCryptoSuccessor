@@ -253,7 +253,7 @@ export function delegateUx(ctx: Ctx, id: string, hero0?: number) {
           uxSfx('cash');
           stamp.hit(card);
           ctx.sfx?.('spend');
-          ctx.toast(t(`${R.heroName(hero)}に「${d.name}」の復興を任せた（支援金 ${R.money(a.v)}）`, `${R.heroName(hero)} now leads ${d.name}’s recovery (${R.money(a.v)})`));
+          ctx.toast(t(`${R.heroName(hero)}に${d.name}の復興を任せた`, `${R.heroName(hero)} now leads ${d.name}’s recovery (${R.money(a.v)})`));
           const go = () => {
             R.openLand(ctx);
             ctx.delegated?.(id);

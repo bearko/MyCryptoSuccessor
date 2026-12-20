@@ -152,7 +152,7 @@ export function openOrg(ctx: Ctx) {
                   const rec = s.land?.recs[x.sector];
                   if (rec) rec.manager = null;
                   ctx.toast(t('セクター長を外しました（あなたに戻る）', 'Sector head removed (back to you)'));
-                } else if (setSectorHead(s, x.sector, hero)) ctx.toast(t('いまの仕事・役目を外して、セクター長にしました', 'Moved from their current job or role'));
+                } else if (setSectorHead(s, x.sector, hero)) ctx.toast(t('役目を外してセクター長にしました', 'Moved from their current job or role'));
                 after(ctx);
               },
             }),

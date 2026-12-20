@@ -457,7 +457,7 @@ function benchView(ctx: Ctx, done: () => void): BenchView {
                     const todo = D.myShops(cur).filter((b) => cur.shops[b.uid]?.shelves[0] !== x);
                     D.applyPlan(cur, D.manualPlan(todo.map((b) => ({ k: 'main' as const, uid: b.uid, x }))));
                     uxSfx('confirm');
-                    ctx.toast(t(`${D.skuName(x)}を ${todo.length} 軒のお店の主力にしました`, `${D.skuName(x)} is now the main item at ${todo.length} shop(s)`));
+                    ctx.toast(t(`${D.skuName(x)}を ${todo.length} 軒の主力に`, `${D.skuName(x)} is now the main item at ${todo.length} shop(s)`));
                     done();
                   }),
                   { cls: 'uxs-make-main' },

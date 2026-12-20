@@ -74,7 +74,7 @@ export function openTpl(ctx: Ctx, host: TplHost): boolean {
       const r = tplStart(s, sh, pickOf(k));
       host.look(null, '');
       if (!r.ok) ctx.toast(t('資金が足りず、建てられませんでした', 'Not enough funds to build'));
-      else ctx.toast(t('前の町の型で開業：工房とお店の工事を始めました。できしだい、人と作る物がそろいます', 'Opened with the last town’s setup: building now. People and products follow as they finish'));
+      else ctx.toast(t('前の町の型で開業。工事を始めました', 'Opened with the last town’s setup: building now. People and products follow as they finish'));
       host.after();
     },
     self: () => {

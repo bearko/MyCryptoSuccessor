@@ -348,7 +348,7 @@ function build(ctx: Ctx, uid: number) {
                 : key(
                     other ? t(`ここに替える（いまは${other}）`, `Switch here (now: ${other})`) : t('名物店主にする', 'Make it famous'),
                     () => {
-                      if (B.setDustShop(st, uid)) ctx.toast(t(`${name()}を名物店主のお店にしました（集客力 +40%）`, `${name()} is now the famous shop (pull +40%)`));
+                      if (B.setDustShop(st, uid)) ctx.toast(t(`${name()}に名物店主（集客力 +40%）`, `${name()} is now the famous shop (pull +40%)`));
                       done(ctx);
                       stampLater(() => {
                         uxSfx('stamp');

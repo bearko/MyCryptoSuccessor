@@ -288,7 +288,7 @@ export function inboxView(ctx: Ctx) {
     name: trustName(key),
     undo: () => {
       untrust(s, key);
-      ctx.toast(t('任せるのをやめました。次からカードで聞きます', 'No longer trusted. They will ask you again'));
+      ctx.toast(t('任せるのをやめました', 'No longer trusted. They will ask you again'));
       after(ctx);
     },
   }));

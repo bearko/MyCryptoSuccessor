@@ -119,17 +119,17 @@ function build(ctx: Ctx) {
         if (!g) uxSfx('deny');
       } else {
         uxSfx('deny');
-        ctx.toast(err === 'cap' ? t('今月の調達の枠を使い切りました。来月になると、また買えます', 'This month’s buying quota is used up. It resets next month') : t('置き場所がいっぱいです。倉庫を建てると、もっと置けます', 'Storage is full. A warehouse gives you more room'));
+        ctx.toast(err === 'cap' ? t('今月の調達の枠を使い切りました', 'This month’s buying quota is used up. It resets next month') : t('置き場所がいっぱい（倉庫で増える）', 'Storage is full. A warehouse gives you more room'));
       }
       return;
     }
     const nb = from ? B.tradeNeighbors(st).find((x) => x.id === from) : null;
     ctx.toast(
       nb
-        ? t(`${nb.name}から${B.MATS[m].name}を ${qty} 個取り寄せます（${days} 日後に届きます）`, `Importing ${qty} ${B.MATS[m].name} from ${nb.name} (arrives in ${days} days)`)
+        ? t(`${B.MATS[m].name} ×${qty} 取り寄せ（${days} 日後）`, `Importing ${qty} ${B.MATS[m].name} from ${nb.name} (arrives in ${days} days)`)
         : lots === 1 && tut
-          ? t(`${B.MATS[m].name}を 1 ロット注文しました（${days} 日後に届きます）`, `Ordered 1 lot of ${B.MATS[m].name} (arrives in ${days} days)`)
-          : t(`${B.MATS[m].name}を ${qty} 個注文しました（${days} 日後に届きます）`, `Ordered ${qty} ${B.MATS[m].name} (arrives in ${days} days)`),
+          ? t(`${B.MATS[m].name}を 1 ロット注文（${days} 日後）`, `Ordered 1 lot of ${B.MATS[m].name} (arrives in ${days} days)`)
+          : t(`${B.MATS[m].name} ×${qty} 注文（${days} 日後）`, `Ordered ${qty} ${B.MATS[m].name} (arrives in ${days} days)`),
     );
     done(ctx);
     // 描き直したあとの札に、手応えを出す
@@ -346,7 +346,7 @@ function build(ctx: Ctx) {
                   onPick: (v) => {
                     if (v == null) return;
                     B.assign(st, v, 'explore', m);
-                    ctx.toast(t(`${B.heroName(v)}が${B.MATS[m].name}のルートを開拓しに出かけました`, `${B.heroName(v)} went scouting for a ${B.MATS[m].name} route`));
+                    ctx.toast(t(`${B.heroName(v)}が${B.MATS[m].name}のルート開拓へ`, `${B.heroName(v)} went scouting for a ${B.MATS[m].name} route`));
                     done(ctx);
                   },
                 }),
@@ -376,7 +376,7 @@ function build(ctx: Ctx) {
               t('承認', 'Approve'),
               () => {
                 B.setSource(st, m, hs.from);
-                ctx.toast(t(`${B.MATS[m].name}は、調達係が${nm}から取り寄せます`, `The buyer will import ${B.MATS[m].name} from ${nm}`));
+                ctx.toast(t(`${B.MATS[m].name}は${nm}から取り寄せ`, `The buyer will import ${B.MATS[m].name} from ${nm}`));
                 done(ctx);
                 uxSfx('stamp');
               },
@@ -407,7 +407,7 @@ function build(ctx: Ctx) {
                     () => {
                       B.setSource(st, m, on ? null : nb.id);
                       uxSfx('toggle', { step: on ? 0 : 1 });
-                      ctx.toast(on ? t(`${B.MATS[m].name}は、この町の卸問屋で買います`, `${B.MATS[m].name} will be bought here`) : t(`${B.MATS[m].name}は、調達係が${nb.name}から取り寄せます`, `The buyer will import ${B.MATS[m].name} from ${nb.name}`));
+                      ctx.toast(on ? t(`${B.MATS[m].name}は、この町の卸問屋で買います`, `${B.MATS[m].name} will be bought here`) : t(`${B.MATS[m].name}は${nb.name}から取り寄せ`, `The buyer will import ${B.MATS[m].name} from ${nb.name}`));
                       done(ctx);
                     },
                     { cls: 'uxb-src', attrs: { 'aria-pressed': String(on), 'data-ux-quiet': '' } },

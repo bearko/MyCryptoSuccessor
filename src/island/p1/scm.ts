@@ -303,7 +303,7 @@ export function execMove(ctx: Ctx, m: Move): boolean {
   const r = runMove(s, m);
   if (!r.ok) {
     ctx.sfx?.('error');
-    ctx.toast(r.err === 'money' ? t(`資金が足りません（あと ${money(Math.max(0, m.cost.money - s.money))}）`, `Not enough funds (${money(Math.max(0, m.cost.money - s.money))} short)`) : r.err === 'rp' ? t('研究ポイントが足りません（発掘で貯まります）', 'Not enough RP (earned by digging)') : t('いまは打てない手でした', 'That move is not possible now'));
+    ctx.toast(r.err === 'money' ? t(`資金が足りません（あと ${money(Math.max(0, m.cost.money - s.money))}）`, `Not enough funds (${money(Math.max(0, m.cost.money - s.money))} short)`) : r.err === 'rp' ? t('研究ポイント不足（発掘で貯まる）', 'Not enough RP (earned by digging)') : t('いまは打てない手でした', 'That move is not possible now'));
     after(ctx);
     return false;
   }

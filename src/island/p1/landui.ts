@@ -92,7 +92,7 @@ const ERR: Record<MoveErr, string> = {
   letter: '',
   money: t('資金が足りません', 'Not enough funds'),
   manager: t('セクター長を選んでください', 'Pick a sector head'),
-  busy: t('そのヒーローは、ほかのセクターのセクター長です', 'That hero heads another sector'),
+  busy: t('ほかのセクターのセクター長です', 'That hero heads another sector'),
 };
 
 /** 移る：いまのセクタに建物があれば、まずマネージャーを選ぶ（ランドマップの「出店する」・地図の「このセクタに進出」） */
