@@ -4,13 +4,14 @@
  */
 import { t } from '../../../i18n';
 import { el } from '../dom';
-import { rollNumber, uxKey, uxLamp, uxMeter, uxTape } from '../parts';
+import { uxKey, uxLamp, uxMeter, uxTape } from '../parts';
 import { uxSfx } from '../sound';
 import { uxpBars, uxpCard, uxpGap, uxpPrice, uxpRow, uxpSeg, uxpStamp, uxpStat } from '../sparts';
 import { B } from './b-deps';
 import { bDim, bIcon } from './b-icons';
-import { bEmpty, bHead, dim, done, facePic, key, matPic, noEmoji, num, payFx, put, rankTag, sheet, skuPic, stampLater, state } from './b-kit';
+import { bEmpty, bHead, dim, done, key, matPic, noEmoji, num, payFx, put, sheet, skuPic, stampLater, state } from './b-kit';
 import './biz.css';
+import { uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import type { Mat, Rar, Sku } from '../../p1/data';
 import type { SalesSort, ShopBar } from '../../p1/sales';
 import type { Ctx } from '../../p1/screens';
@@ -95,7 +96,7 @@ export function openSalesUx(ctx: Ctx) {
       },
       { label: t('並び', 'Sort') },
     );
-    host.append(el('div.uxb-sales-top', seg.el, key(t('販売の内訳（ダッシュボード）', 'Sales breakdown (dashboard)'), () => B.openSupply(ctx, { breakdown: true }), { ico: 'next' })));
+    host.append(el('div.uxb-sales-top', seg.el, key(t('販売の内訳', 'Sales breakdown (dashboard)'), () => B.openSupply(ctx, { breakdown: true }), { ico: 'next' })));
     // お店ごとの売上と利益率（縦の棒と、利益率の行。赤字は斜線と言葉）
     const bs = B.shopBubbles(rows, s.shops);
     if (bs.length >= 2) {
@@ -106,11 +107,16 @@ export function openSalesUx(ctx: Ctx) {
       const many = bs.length > 5;
       put(
         host,
-        bHead(t(`お店の売上と利益率（${lastMo ? '先月' : '今月のここまで'}）`, `Shop sales and margin (${lastMo ? 'last month' : 'this month so far'})`), { ico: 'bars' }),
-        dim(t(`いちばん稼いでいるのは${names[bs.indexOf(best)].full}`, `Top earner: ${names[bs.indexOf(best)].full}`)),
+        // 束 R（R3）：見出しは短く。何の月か・利益率の式は「？」の窓へ
+        bHead(t('売上と利益率', 'Shop sales and margin'), {
+          ico: 'bars',
+          right: uxHelp(t('売上と利益率', 'Shop sales and margin'), [
+            lastMo ? t('先月の数字です。', 'Last month’s figures.') : t('今月のここまでの数字です。', 'This month so far.'),
+            t('利益率は売上から素材代とアルバイト代を引いた割合。', 'Margin = (sales − materials and part-timers) ÷ sales (upkeep not included).'),
+          ]),
+        }),
         uxpBars(bs.map((x, k) => ({ label: many ? names[k].short : names[k].full, value: x.x, kind: x.y < 0 ? 'bad' : x === best ? 'main' : '', text: many ? '' : undefined })), { height: 132 }).el,
-        el('div.uxb-list.uxb-margins', bs.map((x, k) => uxpRow(names[k].full, `${Math.round(x.y)}%`, { tone: x.y < 0 ? 'bad' : x === best ? 'amber' : '', note: [t(`利益率・売上 ${B.fmt(x.x)} G・商圏の家 ${x.r} 軒`, `margin · sales ${B.fmt(x.x)} G · ${x.r} homes`), x.y < 0 ? t('（赤字）', ' (loss)') : ''] }))),
-        dim(t('利益率＝（売上 − 素材代とアルバイト代）÷ 売上（維持費は入れない）', 'Margin = (sales − materials and part-timers) ÷ sales (upkeep not included)')),
+        el('div.uxb-list.uxb-margins', bs.map((x, k) => uxpRow(names[k].full, `${Math.round(x.y)}%`, { tone: x.y < 0 ? 'bad' : x === best ? 'amber' : '', note: x.y < 0 ? t('赤字', ' (loss)') : undefined }))),
       );
     }
     // お店ごとの 1 日の数（縦の積み上げ棒：下から 売れた・自店に取られた・逃した）
@@ -129,15 +135,16 @@ export function openSalesUx(ctx: Ctx) {
       });
       put(
         host,
-        bHead(t('お店ごとの 1 日の数', 'Daily units by shop'), { ico: 'bars' }),
-        dim(t('棒の高さ＝来るはずのお客さん。押すと商圏を地図で見る', 'Bar height = would-be customers. Tap to see the trade area')),
+        bHead(t('1 日の数', 'Daily units by shop'), {
+          ico: 'bars',
+          right: uxHelp(t('1 日の数', 'Daily units by shop'), [
+            t('棒の高さは、来るはずのお客さんの数。', 'Bar height = would-be customers.'),
+            t('自店どうしの取り合いは離して建てると減ります。', 'Build farther apart, or take Dominant clustering, to cut overlap.'),
+          ]),
+        }),
         el('div.uxb-stacks', { role: 'list' }, cols),
         el('div.uxb-legend', el('span', el('i.is-sold'), t('売れた', 'Sold')), el('span', el('i.is-lost'), t('自店に取られた', 'Taken by own shops')), el('span', el('i.is-miss'), t('棚が空で逃した', 'Missed (empty shelf)'))),
-        dim(
-          hot.length
-            ? t(`「取り合い」の札：自店どうしの取り合いが ${Math.round(B.SALES1_UI.hot * 100)}% 以上（${hot.map((x) => x.name).join('・')}）。離して建てるか、営業の「ドミナント出店」で減らせます`, `Overlap tag: ${Math.round(B.SALES1_UI.hot * 100)}%+ lost to your own shops (${hot.map((x) => x.name).join(', ')}). Build farther apart, or take Dominant clustering`)
-            : t('自店どうしの取り合いは少なめ', 'Little overlap between your shops'),
-        ),
+        hot.length ? dim(t(`取り合い ${Math.round(B.SALES1_UI.hot * 100)}% 以上：${hot.map((x) => x.name).join('・')}`, `Overlap tag: ${Math.round(B.SALES1_UI.hot * 100)}%+ lost to your own shops (${hot.map((x) => x.name).join(', ')})`)) : null,
       );
     }
     // 一括で変える
@@ -147,10 +154,8 @@ export function openSalesUx(ctx: Ctx) {
     const noClerk = rows.filter((r) => r.staff == null).length;
     const free = B.freeHeroes(s).length;
     const notes: string[] = [];
-    if (empty === 0) notes.push(t('空き棚はありません', 'No empty shelves'));
-    if (noClerk === 0) notes.push(t('どのお店にも店員がいます', 'Every shop has a clerk'));
-    else if (free === 0) notes.push(t(`店員のいないお店 ${noClerk} 軒。待機中のヒーローがいません（人材登用で雇えます）`, `${noClerk} shop(s) without a clerk, but nobody is free (hire under Recruiting)`));
-    else notes.push(t(`店員のいないお店 ${noClerk} 軒・待機中 ${free} 人`, `${noClerk} shop(s) without a clerk · ${free} free hero(es)`));
+    // 束 R（R3）：一括の下の 1 行は、手を打つ所があるときだけ
+    if (noClerk > 0) notes.push(free === 0 ? t(`店員のいない店 ${noClerk} 軒（待機中 0 人）`, `${noClerk} shop(s) without a clerk, but nobody is free (hire under Recruiting)`) : t(`店員のいない店 ${noClerk} 軒・待機中 ${free} 人`, `${noClerk} shop(s) without a clerk · ${free} free hero(es)`));
     const bulkDone = (msg: string) => {
       uxSfx('confirm');
       ctx.toast(msg);
@@ -158,18 +163,17 @@ export function openSalesUx(ctx: Ctx) {
     };
     put(
       host,
-      bHead(t('一括で変える', 'Change all at once'), { ico: 'cycle' }),
-      dim(t('お店ごとに同じ操作をくり返さなくてよいように。外した商品の棚の残りは裏に戻ります。', 'So you don’t repeat the same step per shop. Items taken off a shelf go to the back room.')),
+      bHead(t('一括で変える', 'Change all at once'), { ico: 'cycle', right: uxHelp(t('一括で変える', 'Change all at once'), [t('全部のお店に同じ操作をします。', 'So you don’t repeat the same step per shop.'), t('外した商品の残りは裏に戻ります。', 'Items taken off a shelf go to the back room.')]) }),
       el(
         'div.uxb-bulk',
-        key(t('全店の主力商品をまとめて替える…', 'Change every shop’s main product…'), () =>
+        key(t('全店の主力を替える', 'Change every shop’s main product…'), () =>
           pickAll(t('全店の主力商品にするもの', 'Main product for every shop'), t('全部のお店の 1 番目の棚をこの商品にします。', 'Every shop’s first shelf will sell this.'), (x) => {
             const n = B.setMainAll(s, x);
             bulkDone(n ? t(`全店の主力商品を${B.skuName(x)}にしました（${n} 軒）`, `Main product set to ${B.skuName(x)} in ${n} shop(s)`) : t(`もう全店の主力商品が${B.skuName(x)}です`, `${B.skuName(x)} is already the main product everywhere`));
           }),
         ),
         key(
-          t(`空き棚（${empty}）をまとめて埋める…`, `Fill all ${empty} empty shelves…`),
+          t(`空き棚 ${empty} を埋める`, `Fill all ${empty} empty shelves…`),
           () =>
             pickAll(t('空き棚に並べるもの', 'What to put on empty shelves'), t('全部のお店の空いている棚にこの商品を並べます。', 'Every empty shelf in every shop will sell this.'), (x) => {
               const n = B.fillEmptyShelves(s, x);
@@ -178,7 +182,7 @@ export function openSalesUx(ctx: Ctx) {
           { disabled: empty === 0 },
         ),
         key(
-          t('店員のいないお店に、いちばん向いている待機中のヒーローを置く', 'Put the best free hero in each shop without a clerk'),
+          t('空いた店に店員を置く', 'Put the best free hero in each shop without a clerk'),
           () => {
             const done2 = B.staffEmptyShops(s);
             const shopName = (uid: number) => B.DEF[s.buildings.find((b) => b.uid === uid)?.id ?? '']?.name ?? '';
@@ -188,7 +192,7 @@ export function openSalesUx(ctx: Ctx) {
           { disabled: noClerk === 0 || free === 0 },
         ),
       ),
-      dim(notes.join(t('・', ' · '))),
+      notes.length ? dim(notes.join(t('・', ' · '))) : null,
     );
     // 一覧
     host.append(bHead(t('お店の一覧', 'Shops'), { ico: 'shop', right: num(String(rows.length), 'uxb-count') }));
@@ -196,51 +200,40 @@ export function openSalesUx(ctx: Ctx) {
       host.append(bEmpty(t('お店がまだありません', 'No shops yet'), { ico: 'shop', sub: t('「経営企画」→「建築」で建てましょう。', 'Build one under Strategy → Build.') }));
       return;
     }
-    for (const r of rows) {
-      const sh = s.shops[r.uid];
-      const setPart = (n: number) => {
-        B.setPart(s, r.uid, n);
-        uxSfx('lamp', { step: n });
-        after();
-      };
-      const step = (d: number) => {
-        const label = d < 0 ? t('アルバイトを 1 人減らす', 'One part-timer less') : t('アルバイトを 1 人増やす', 'One part-timer more');
-        const off = d < 0 ? r.part <= 0 : r.part >= r.partMax;
-        const k = uxKey(el('span.ux-vh', label), () => setPart(sh.part + d), { cls: 'uxb-step', disabled: off, attrs: { 'aria-label': label, 'data-ux-quiet': '' } });
-        k.querySelector('.ux-cap')?.prepend(bIcon(d < 0 ? 'minus' : 'plus', off ? { color: '#97a1cf' } : {}));
-        return k;
-      };
-      const awM = uxMeter(r.aw, 'cyan');
-      const card = el(
-        `div.uxb-salesrow${r.tags.length ? '.is-jam' : ''}`,
-        { 'data-shop': String(r.uid) },
-        // 名前・商圏・札（押すと、そのお店の札）
-        el(
-          'div.uxb-salesrow-head',
-          key(el('span.uxb-salesrow-name', bIcon('shop', { scale: 1 }), el('b', r.name)), () => B.openShop(ctx, r.uid)),
-          el('span.uxb-dim', bDim('home'), t(`商圏の家 ${r.homes} 軒`, `${r.homes} homes nearby`)),
-          r.tags.map((k) => state(k === 'closed' || k === 'unset' ? 'bad' : '', B.SALES_TAG[k], true)),
-        ),
-        // 店員（顔・ランク。押して替える）と、アルバイト −／＋
-        el(
-          'div.uxb-salesrow-crew',
-          el('span.uxb-mini', el('span.uxb-cap', t('店員', 'Clerk')), r.staff ? facePic(r.staff.hero, 40, { off: r.staff.resting }) : el('span.uxb-q', '+'), r.staff ? rankTag(s, r.staff.hero, 'shop') : null, r.staff?.resting ? uxTape(t('休憩中', 'Resting'), 'amber') : null, key(r.staff ? t('かえる', 'Change') : t('置く', 'Assign'), () => B.pickClerk(ctx, r.uid, after), { cls: r.staff ? '' : 'is-empty' })),
-          el('span.uxb-mini', el('span.uxb-cap', t('アルバイト', 'Part-timers')), step(-1), el('span.uxb-part-n', rollNumber(`b.sales.part.${r.uid}`, r.part, { digits: 2, dur: 160 }).el), step(1), el('span.uxb-dim', t(`${B.SHOP.partTimeWage} G／日`, `${B.SHOP.partTimeWage} G/day`))),
-        ),
-        // 棚（絵と名前。空き棚は「＋」。押して替える）
-        el(
-          'div.uxb-salesrow-shelves',
-          r.shelves.map((x, k) => {
-            const out = !!x && (sh.shelf[x] ?? 0) <= 0 && (sh.storage[x] ?? 0) <= 0;
-            const label = k === 0 ? t('主力', 'Main') : t(`棚 ${k + 1}`, `Shelf ${k + 1}`);
-            return uxKey(el('span.uxb-shelfkey', el('span.uxb-cap', label), x ? skuPic(x, 32) : bIcon('plus', { color: '#97a1cf', scale: 2 }), el('b', x ? B.skuName(x) : t('空き', 'Empty')), out ? el('span.uxb-chip-w', t('品切れ', 'Out')) : null), () => B.pickShelf(ctx, r.uid, k, after, B.shelfMoved(ctx)), { cls: `uxb-shelfkey-k${x ? '' : ' is-empty'}${out ? ' is-warn' : ''}`, attrs: { 'aria-label': t(`${label}：${x ? B.skuName(x) : '空き'}`, `${label}: ${x ? B.skuName(x) : 'Empty'}`) } });
-          }),
-        ),
-        // 数字：今月の売上・売れる見込み・認知度
-        el('div.uxb-salesrow-nums', uxpRow(t('今月の売上', 'Sales this month'), `${B.fmt(r.rev)} G`, { tone: 'amber' }), uxpRow(t('売れる見込み／月', 'Forecast / mo'), t(`${r.est} 個`, `${r.est} pcs`)), el('div.uxb-field.is-row', el('span.uxb-field-k', t('認知度', 'Awareness')), awM.el, el('span.uxb-field-v', num(`${Math.round(r.aw * 100)}%`)))),
-      );
-      host.append(card);
-    }
+    // 束 R（R3）：お店の一覧は 1 行 1 店（絵・名前・今月の売上・印 1 つ）。店員・アルバイト・棚・見込み・認知度は、行を押して開く説明の窓。
+    // 棚や人の入れ替えは、窓の主のキー「お店を開く」から（お店の画面で）
+    host.append(
+      uxRows(
+        rows.map((r) => {
+          const tag = r.tags[0];
+          return uxRow({
+            ico: 'shop',
+            name: r.name,
+            value: `${B.fmt(r.rev)} G`,
+            lamp: tag ? { kind: tag === 'closed' || tag === 'unset' ? 'bad' : '', on: true, blink: true, text: B.SALES_TAG[tag].slice(0, 4) } : null,
+            cls: `uxb-salesrow-r${r.tags.length ? ' is-jam' : ''}`,
+            attrs: { 'data-shop': String(r.uid) },
+            onPick: (row) =>
+              uxInfo({
+                ico: 'shop',
+                title: r.name,
+                lines: r.tags.length ? [r.tags.map((k) => B.SALES_TAG[k]).join(t('・', ' · '))] : [],
+                facts: [
+                  [t('店員', 'Clerk'), r.staff ? B.heroName(r.staff.hero) + (r.staff.resting ? t('（休憩中）', ' (resting)') : '') : t('なし', 'None')],
+                  [t('アルバイト', 'Part-timers'), t(`${r.part} 人`, `${r.part}`)],
+                  [t('売れる見込み', 'Forecast / mo'), t(`${r.est} 個／月`, `${r.est} / mo`)],
+                  [t('認知度', 'Awareness'), `${Math.round(r.aw * 100)}%`],
+                  [t('商圏の家', 'Homes nearby'), t(`${r.homes} 軒`, `${r.homes}`)],
+                ],
+                main: { label: t('お店を開く', 'Open shop'), onPick: (w) => (w.drop(), B.openShop(ctx, r.uid)) },
+                side: { label: r.staff ? t('店員をかえる', 'Change clerk') : t('店員を置く', 'Assign a clerk'), onPick: (w) => (w.drop(), B.pickClerk(ctx, r.uid, after)) },
+                from: row,
+              }),
+          });
+        }),
+        { cls: 'uxb-salesrows' },
+      ),
+    );
   });
 }
 

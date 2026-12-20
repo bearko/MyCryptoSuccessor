@@ -1043,3 +1043,32 @@ html.is-uxc #isl-ui .isl-sheet.uxs-ws .isl-sheet-head > .isl-btn.isl-next-mini {
 html.is-uxc #isl-ui .isl-sheet.uxs-ws .isl-sheet-head > .isl-btn.isl-next-mini + .isl-btn {
   margin-left: 0;
 }
+
+/* 束 R（R3）：作業台の名前・様子の所は押せる（説明の窓）。選んだ形は琥珀の枠と明るい面 */
+html.is-uxc .uxs-bench-info {
+  cursor: pointer;
+  position: relative;
+  padding-right: 16px;
+}
+html.is-uxc .uxs-bench-info::after {
+  content: '';
+  position: absolute;
+  right: 2px;
+  top: 8px;
+  border: 6px solid transparent;
+  border-left-color: var(--ux-k5);
+}
+html.is-uxc .uxs-bench-info.is-sel {
+  box-shadow: 0 0 0 2px var(--ux-amber);
+  background: var(--ux-k2);
+}
+html.is-uxc .uxs-bench-info.is-sel::after {
+  border-left-color: transparent;
+  border-top-color: var(--ux-amber);
+  top: 12px;
+}
+/* 「？」（見くらべ・設備投資）は右寄せ */
+html.is-uxc .uxs-cmp-help {
+  display: flex;
+  justify-content: flex-end;
+}

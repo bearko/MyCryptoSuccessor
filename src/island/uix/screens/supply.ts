@@ -15,6 +15,7 @@ import { B } from './b-deps';
 import { bDim, bIcon, bInk } from './b-icons';
 import { bHead, block, dim, done, facePic, fold, heroSlot, key, matPic, noEmoji, num, payFx, put, root, setText, sigOf, skuPic, stampLater, state, type Block, whyLine } from './b-kit';
 import './supply.css';
+import { openInfo, uxHelp, uxInfo } from '../win';
 import type { Mat, Sku } from '../../p1/data';
 import type { P1State, Stage, WhatIf } from '../../p1/model';
 import type { Lamp, Up } from '../../p1/scm';
@@ -55,6 +56,8 @@ export function jamGap(caps: Record<Stage, { perMonth: number; stopped: boolean 
 export const FLOW_GROW_MS = 520;
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+/** 束 R（R3）：詰まりの札に、能力の差の行と「ほかの手」を出すか（出さない：段の説明の窓と、確かめの 1 枚の「ほかの手」へ移した） */
+const SHOW_GAP = false;
 const sumOf = (o: Partial<Record<string, number>>) => Object.values(o).reduce<number>((a, n) => a + (n ?? 0), 0);
 
 // ---------------------------------------------------------------- 画面
@@ -63,7 +66,7 @@ const sumOf = (o: Partial<Record<string, number>>) => Object.values(o).reduce<nu
 export function openSupplyUx(ctx: Ctx, opt: { breakdown?: boolean } = {}) {
   let view: ReturnType<typeof build> | null = null;
   // 束 Q（W1C2）R6-03：組むあいだは、同じ状態の打ち手の見込みを 1 回だけ計算する（memoScope）
-  B.open(ctx, t('サプライチェーン（SCM）', 'Supply chain (SCM)'), (body) =>
+  B.open(ctx, t('サプライチェーン', 'Supply chain'), (body) =>
     B.memoScope(() => {
       const first = !view;
       view ??= build(ctx);
@@ -104,7 +107,8 @@ function build(ctx: Ctx) {
     const st = B.STAGE[k];
     const b = uxKey(
       el('span.uxb-flow-col', el('span.uxb-flow-name', num(st.n.replace(/[①②③④]/, (c) => String('①②③④'.indexOf(c) + 1))), el('b', st.name)), el('span.uxb-flow-st', lamp, word), el('span.uxb-flow-plot', bar, jam), el('span.uxb-flow-n', odo.el, stop)),
-      () => tabs.set(k),
+      // 束 R（R3）：段を押すと説明の窓（その段の数字 3 つと、いちばんの案 1 つ）。くわしい札は窓の「くわしく」から
+      () => (openInfo()?.from === cols[k].key ? openInfo()?.close() : stageInfo(k)),
       { cls: 'uxb-flow-key', attrs: { role: 'tab', 'data-stage': k, 'aria-pressed': 'false', 'data-ux-quiet': '' } },
     );
     const seg = el('span.uxb-belt-seg', { 'data-stage': k });
@@ -112,7 +116,15 @@ function build(ctx: Ctx) {
     colRow.append(b);
     belt.append(seg);
   }
-  const board = el('div.uxb-flow', el('div.uxb-flow-head', uxTape([bInk('bars'), el('b', t('流れ', 'Flow'))], 'amber'), el('span.uxb-dim', t('数字＝ひと月に流せる数（個）', 'Numbers = units per month'))), colRow, belt);
+  const board = el('div.uxb-flow', el(
+      'div.uxb-flow-head',
+      uxTape([bInk('bars'), el('b', t('流れ', 'Flow'))], 'amber'),
+      // 束 R（R3）：数字の見方は「？」の窓へ（前は見出しの横の注記と、下の「数字の見方」の折りたたみ）
+      uxHelp(t('数字の見方', 'How to read the numbers'), [
+        t('数字は、その段がひと月に流せる商品の数。いちばん小さい段が詰まり。', 'Goods flow through four stages. Each number is how many products that stage can move per month; the smallest stage is the jam.'),
+        t('詰まりより多くは売れないので、そこを太くするのが近道。', 'You can’t sell more than the jam allows, so widen it first.'),
+      ]),
+    ), colRow, belt);
 
   // ---- 詰まりの札・数字の札・次に詰まる段
   // 束 Q（W1A）：詰まりの札は、打ち手の層（p1/planmoves.ts）の決め方で。「いまの詰まり」は、能力のいちばん細い段ではなく、
@@ -148,12 +160,13 @@ function build(ctx: Ctx) {
       host.dataset.stage = goal ? 'goal' : bn;
       put(
         host,
-        el('div.uxb-jam-head', el('span.uxb-jam-k', goal ? t('制覇まで、あと 1 つ', 'One step from conquest') : t('いまの詰まり（ボトルネック）', 'Current jam (bottleneck)')), el('b.uxb-jam-name', bIcon(goal ? 'flag' : STAGE_ICO[bn], { color: '#ffb81f', hi: '#ffe394', lo: '#b8650d', scale: 2 }), goal ? t('研究成果の発表', 'Present your findings') : `${stg.n} ${stg.name}`)),
+        el('div.uxb-jam-head', el('span.uxb-jam-k', goal ? t('制覇まで、あと 1 つ', 'One step from conquest') : t('いまの詰まり', 'Current jam')), el('b.uxb-jam-name', bIcon(goal ? 'flag' : STAGE_ICO[bn], { color: '#ffb81f', hi: '#ffe394', lo: '#b8650d', scale: 2 }), goal ? t('研究成果の発表', 'Present your findings') : `${stg.n} ${stg.name}`)),
         el('p.uxb-jam-say', head?.why ?? is[bn].lines[0] ?? t('いちばん細いところです。ここを太くすると、サイクル全体の売上が伸びます。', 'This is the narrowest stage. Widen it and the whole cycle sells more.')),
       );
       // 能力の差の行（「あと N 個／月で並びます」）は、いちばん細い段を指しているときだけ。止まっている段を指しているときは出さない
       // （止まりの理由は能力の差ではないので、「ほかの段と並んでいます」と並ぶと食い違う）
-      if (g && !goal && bn === B.scmJam(st)) {
+      // 束 R（R3）：この行は段の説明の窓へ移した（1 段目は 細い所の名前といちばんの案だけ）
+      if (SHOW_GAP && g && !goal && bn === B.scmJam(st)) {
         const m = uxMeter(g.target > 0 ? g.cur / g.target : 0);
         const nx = B.STAGE[g.next];
         put(
@@ -171,8 +184,8 @@ function build(ctx: Ctx) {
         const up = B.planUp(ctx, st, head);
         const k = uxKey(el('span.uxb-jam-go', el('span.uxb-jam-go-k', t('いちばんの案', 'Best plan')), el('b', up.label)), () => runUp(up, host), { kind: 'main', big: true, cls: 'uxb-jam-key', strong: true, attrs: { 'data-move': head.id } });
         put(host, k, subLine('uxb-jam-sub', up));
-        // ほかの手（見くらべて、自分で決める）
-        const rest = ms.slice(1, 3);
+        // ほかの手（見くらべて、自分で決める）。束 R（R3）：1 段目には出さない（確かめの 1 枚の「ほかの手」と、段の説明の窓から）
+        const rest = SHOW_GAP ? ms.slice(1, 3) : [];
         if (rest.length)
           put(
             host,
@@ -605,7 +618,45 @@ function build(ctx: Ctx) {
     },
   );
 
-  const e = root('uxb-scm', tipBox, board, jamBox.el, kpi.el, nextLine.el, tabs.el, how.el, hist.el);
+  // 束 R（R3）：1 段目は 流れの計器盤と詰まりの札（細い所といちばんの案）だけ。数字の札・次に詰まる段・段のくわしい札・月ごとの流れは「くわしく」の中
+  void how;
+  const more = fold(t('くわしく', 'Details'), (box) => box.append(kpi.el, nextLine.el, tabs.el, hist.el), { ico: 'list', cls: 'uxb-scm-more' });
+  const e = root('uxb-scm', tipBox, board, jamBox.el, more.el);
+
+  /** 段の説明の窓：その段の数字 3 つ（流せる数・今月の実績・次の段との差）と課題の 1 文、いちばんの案 1 つ。「くわしく」で段のくわしい札へ */
+  function stageInfo(k: Stage) {
+    const st = s();
+    const caps = B.stageCaps(st);
+    const is = B.scmIssues(ctx, st, caps)[k];
+    const stg = B.STAGE[k];
+    const done1 = k === 'buy' ? B.boughtAsGoods(st, st.proc.bought) : k === 'craft' ? st.ws.made : k === 'haul' ? (st.ws.hauled ?? 0) : sumOf(st.monthUnits);
+    const g = jamGap(caps, k);
+    const facts: [string, string][] = [
+      [t('ひと月に流せる数', 'Per month'), caps[k].stopped ? t('止まっている', 'Stopped') : t(`${B.fmt(caps[k].perMonth)} 個`, `${B.fmt(caps[k].perMonth)}`)],
+      [t(`今月 ${stg.what}`, `${stg.what} this month`), t(`${B.fmt(done1)} 個`, B.fmt(done1))],
+    ];
+    if (g && k === B.scmJam(st) && g.gap > 0) facts.push([t(`${B.STAGE[g.next].name}まで`, `To ${B.STAGE[g.next].name}`), t(`あと ${B.fmt(g.gap)} 個`, `${B.fmt(g.gap)} more`)]);
+    else facts.push([t('様子', 'Status'), B.LAMP_NAME[is.lamp]]);
+    const head = k === jamStage(st) ? planNow(st)[0] : undefined;
+    const up = head ? B.planUp(ctx, st, head) : bestUp(st, k);
+    const line = is.lines[0] ? noEmoji(is.lines[0]) : '';
+    uxInfo({
+      ico: STAGE_ICO[k],
+      title: `${stg.n} ${stg.name}`,
+      lines: line ? [line] : [],
+      facts,
+      main: up ? { label: up.label, ico: 'next', onPick: (w) => (w.drop(), runUp(up, cols[k].key)) } : undefined,
+      side: {
+        label: t('くわしく', 'Details'),
+        onPick: (w) => {
+          w.drop();
+          more.open();
+          tabs.set(k, true);
+        },
+      },
+      from: cols[k].key,
+    });
+  }
   // 今の目印（SCM の中の決まり：p1.css の .is-scm）は付けない。新しい画面は 16px から
   let grown = false;
 
