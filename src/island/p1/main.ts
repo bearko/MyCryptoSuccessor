@@ -469,6 +469,8 @@ function flushCardToasts() {
   if (!cardToasts.length || holdToasts()) return;
   for (const [x, img] of cardToasts.splice(0)) toast(x, img);
 }
+/** 束 Q（W3H）：押すと行き先へ連れていくお知らせ（文 → 行き先）。会話・カードのあいだにためて、あとで出したときも押せる */
+const toastGo = new Map<string, () => void>();
 /** お知らせを出す。出したトーストの要素を返す（ためたときは null。同じ文が続いたときは前のトースト） */
 function toast(text: string, img?: string): HTMLElement | null {
   if (holdToasts()) {
@@ -506,6 +508,12 @@ function toast(text: string, img?: string): HTMLElement | null {
     e.prepend(im);
   }
   e.dataset.text = text;
+  const go = toastGo.get(text);
+  if (go) {
+    toastGo.delete(text);
+    e.classList.add('is-go');
+    e.onclick = go;
+  }
   toasts.append(e);
   placeToasts();
   setTimeout(() => e.remove(), 3300);
@@ -6203,8 +6211,9 @@ function advance(days: number) {
     }
     // 束 Q（W3H）：開いた日に店員を置いた：知らせ（押すとそのお店の吹き出し。替えるのは今の操作のまま）
     for (const c of r.clerked ?? []) {
-      const e = toast(t(`${heroName(c.hero)}を店員に置きました`, `${heroName(c.hero)} now runs the shop`));
-      if (e) (e.classList.add('is-go'), (e.onclick = () => ctx.showShop?.(c.uid)));
+      const msg = t(`${heroName(c.hero)}を店員に置きました`, `${heroName(c.hero)} now runs the shop`);
+      toastGo.set(msg, () => ctx.showShop?.(c.uid));
+      toast(msg);
     }
     // 段 FACTORY1a：建て替えが終わった日：形と台の数が替わる。キラキラと、足場が外れる土ぼこり・光（pixelfx。reduced-motion では光らない）
     for (const b of r.rebuilt ?? []) {

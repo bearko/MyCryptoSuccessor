@@ -58,7 +58,7 @@ import { noteMarks } from './mapmarks';
 import { BUDGET } from './data';
 import { chargeHead, fixOf, headCall, splitDrafts, type UpWhy } from './headrun';
 import { capitalHeadMet, capitalMet } from './capital';
-import { payThin } from './safepay';
+import { payThin, thinNote } from './safepay';
 
 // ---------------------------------------------------------------- 型
 
@@ -2326,6 +2326,11 @@ const nameOfB = (id: string) => DEF[id]?.name ?? id;
 
 /** 選択肢の文（1 行目：何をするか・2 行目：費用と見込み） */
 export function choiceText(s: P1State, c: Card, ch: Choice): { icon: string; label: string; sub: string } {
+  const x = choiceText0(s, c, ch);
+  // 束 Q（W3H）：払うと資金がひと月の費用を切る手には、添え書きを 1 つ（推奨は付けない：safeRec）
+  return ch.act.k !== 'skip' && ch.cost <= s.money && payThin(s, ch.cost, ch.monthly) ? { ...x, sub: [x.sub, thinNote()].filter(Boolean).join(SEP()) } : x;
+}
+function choiceText0(s: P1State, c: Card, ch: Choice): { icon: string; label: string; sub: string } {
   const a = ch.act;
   const est = ch.est ?? 0;
   const unitsTxt = ch.units != null ? t(`+${Math.round(ch.units)} 個／月`, `+${Math.round(ch.units)} / mo`) : '';

@@ -5,7 +5,6 @@
  * 会話の状態と、押した先の関数（話題を変える・承認・却下・あとで・提案書・詳しい画面）は、headtalkui.ts が描くときに渡す（HtCall）。
  * 中身の決め方（並び・推奨・候補・気にかけたい人）は、今の画面（headtalkui.ts の summaryData ほか）と同じ計算。
  */
-import { payThin, thinNote } from './safepay';
 import { t } from '../../i18n';
 import { assetUrl } from '../../render/images';
 import { DEPT, DEPT_DUTIES, DUTY, TASKS, aptitude, type DeptId, type HeroRarity, type Task } from './data';
@@ -131,9 +130,7 @@ export function htItem(s: P1State, item: CheckItem) {
       const x = choiceText(s, c, ch);
       const plan: Plan | null = ch.act.k === 'do' || ch.act.k === 'approve' ? planOfChoice(s, c, k) : null;
       // 段 UI9b：「推奨」の札はチュートリアルのあいだだけ
-      // 束 Q（W3H）：払うと資金がひと月の費用を切る手には、添え書きを 1 つ（推奨は付けない：card.ts の safeRec）
-      const sub = ch.act.k !== 'skip' && payThin(s, ch.cost, ch.monthly) ? [x.sub, thinNote()].filter(Boolean).join(t('・', ' · ')) : x.sub;
-      return { k, icon: x.icon, label: x.label, sub, rec: k === rk, recTag: k === rk && inTutorial(s), plan };
+      return { k, icon: x.icon, label: x.label, sub: x.sub, rec: k === rk, recTag: k === rk && inTutorial(s), plan };
     }),
   };
 }
