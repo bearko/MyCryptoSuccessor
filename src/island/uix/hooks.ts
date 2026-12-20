@@ -29,7 +29,7 @@ export interface UxHooks {
   /** 承認のボタンをレバーに替える：レバーが落ちたら、もとのボタンを 1 回押す。返した要素をボタンの代わりに置く */
   lever?: (b: HTMLButtonElement, label?: string) => HTMLElement;
   /** 設定の画面に、入のときの欄を足す */
-  settings?: (body: HTMLElement) => void;
+  settings?: (body: HTMLElement, part?: 'look' | 'fx') => void;
   /** お金が入った（地図のお店で売れた）：その場所（画面の座標）から、上の帯の資金へ金貨が飛ぶ（所見 R5-20） */
   coinsIn?: (from: { x: number; y: number }) => void;
   /** 短い振動（設定の「振動」・動きを減らすに従う。所見 R5-16） */

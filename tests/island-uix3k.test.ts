@@ -23,7 +23,7 @@ import { W_ICONS } from '../src/island/uix/screens/w-icons';
 import { histHeight, moveWord, rankMove, rankRatio } from '../src/island/uix/screens/ranking';
 import { BUY_MS, INVEST_ICO, buyState, gainText, mainPick } from '../src/island/uix/screens/invest';
 import { INVESTS } from '../src/island/p1/data';
-import { fallBars, rowTone } from '../src/island/uix/screens/books';
+import { bookSum, fallBars, rowTone } from '../src/island/uix/screens/books';
 import { bsRows, plRows } from '../src/island/p1/uxk';
 import { emptyLedger } from '../src/island/p1/company';
 import { BAND_LAMP, BAND_NAME, DED_KINDS, MORALE_STEPS, dedRatio, moraleSteps, restHot } from '../src/island/uix/screens/tax';
@@ -360,8 +360,10 @@ describe('決算書', () => {
   it('中身は今の画面と同じ計算（四半期の一覧・いまの四半期の途中・うしろの 8 つ・コストの大きい順 7 つ・法人税・助言は前の四半期と比べる）', () => {
     for (const k of ['quarterNow(s)', 'list.slice(-8)', 'costRank(s, cur.l).slice(0, 7)', 'taxLine(s, cur.l, cur.q)', 'acctAdvice(s, cur.l, prevL)', 'prev && prev.q === cur.q - 1 ? prev.l : null', 'quarterTrend(books)', 'bsParts(bs)', 'plFall(cur.l)']) expect(UXK, k).toContain(k);
     // 今の目印（経理の案内が指す所）
-    for (const k of ["'data-focus': 'cost-rank'", "tx.dataset.focus = 'tax-line'", "adv.dataset.focus = 'advice'"]) expect(BK, k).toContain(k);
-    expect(BK).toContain("t(`いまは ${v.inQ + 1} か月目の途中です。");
+    // 束 R（R6a）：目印は説明の窓の表（費用）・その法人税の行・助言の行に付け替えた
+    for (const k of ["tbl.dataset.focus = 'cost-rank'", "tx.dataset.focus = 'tax-line'", "adv.dataset.focus = 'advice'"]) expect(BK, k).toContain(k);
+    // 途中の四半期は、四半期の名前の横に「途中」
+    expect(BK).toContain("v.done ? null : el('span', t('途中', 'so far'))");
   });
   it('グラフは縦：P/L の差し引き（引くものは斜線・最後の当期の利益は琥珀）・資産の中身・四半期ごとの推移。金額は右そろえ・引くものは赤と「-」', () => {
     const bars = fallBars([
@@ -376,10 +378,18 @@ describe('決算書', () => {
     expect(rowTone({ v: -5 })).toBe('bad');
     expect(rowTone({ v: 5 })).toBe('');
   });
-  it('開くとき・四半期を替えたとき：紙が送られ、行が打たれ、棒が伸びる。動きを減らすと、すぐ出る', () => {
+  it('開くとき・四半期を替えたとき：行が上から打たれる。動きを減らすと、すぐ出る', () => {
     expect(BK).toContain('const motion = anim && !isCalm();');
     expect(BK).toContain('uxpPrint(plLines, { gap: 50');
     expect(BK).toContain('uxpPrint(plLines).finish();');
+  });
+  it('束 R（R6a）：1 段目は 売上高・費用・当期の利益 の数（費用と営業外で当期の利益に合う）', () => {
+    const p = { sales: 1000, cogs: 200, gross: 800, sga: 100, op: 700, nonop: 50, special: 30, tax: 20, net: 700, l: emptyLedger() };
+    const x = bookSum(p);
+    expect(x.cost).toBe(350);
+    expect(x.sales - x.cost + x.nonop).toBe(x.net);
+    expect(x.margin).toBe(70);
+    expect(bookSum({ ...p, sales: 0 }).margin).toBeNull();
   });
 });
 
