@@ -15,18 +15,17 @@
 import { t } from '../../i18n';
 import { assetUrl } from '../../render/images';
 import { icon } from '../../ui/dom';
-import { PRODUCT, TABLET, crewPaceText, type Mat, type Tier } from './data';
+import { PRODUCT, TABLET, crewPaceText, type Mat } from './data';
 import { RARITY_JA } from '../../game/catalog';
 import { blastSize, bombPower, bombsLeft, dig, digRepeatMs, digSite, drill, drillLen, DRILL_FUEL, extName, extRank, extRarity, hasDrill, layersOf, epicRelicsOpen, rareRelicsOpen, reachCells, runStruck, runWaiting, sessionSec, type DigErr, type DigFound, type DigHit, type DigItem, type DigLayout, type RunEnd } from './model';
-import { bulletEl } from './chartkit';
 import { rpStackEl, studyEl } from './r2ui';
-import { DEEP_LOCK, DUNGEON_TAB, EPIC_VALUE_TEXT, RARE_RELIC_NOTE, seriesTag, aimStep, anyPeek, biggestFx, cellOf, cellView, crewInfo, digBlock, digErrText, digRec, digSpec, digSpecText, digStatus, dungeonNotes, findLabel, fxOf, gotLines, lockedLayer, nextLvText, noteEntries, noteTablets, noteTabs, noteTotals, relicLine, runBar, stars, type Aim, type CellView } from './digview';
+import { DEEP_LOCK, DUNGEON_TAB, EPIC_VALUE_TEXT, RARE_RELIC_NOTE, seriesTag, aimStep, anyPeek, biggestFx, cellOf, cellView, crewInfo, digBlock, digErrText, digRec, digSpec, digSpecText, digStatus, dungeonNotes, findLabel, fxOf, gotLines, lockedLayer, noteEntries, noteTablets, noteTabs, noteTotals, relicLine, runBar, type Aim, type CellView } from './digview';
 import { AGAIN_TIP, DEEP_TIP, MEET_WALL, PEEK_TIP } from './digmeet';
 import { polSync, tabletKnow } from './policy';
 import { FX_PAL, FX_RARITY, playFx } from '../fx/layer';
 import { open, refreshSheet, sheetOpen, type Ctx } from './screens';
 import { btn, extImage, h, heroIcon, matIcon, money, rich } from './ui';
-import { uxw, type UxwAct } from '../uix/screens/w-slots';
+import { uxw, type NoteItemView, type NotesView, type UxwAct } from '../uix/screens/w-slots';
 import { uxc } from '../uix/screens/c-slots';
 import { storyEmit, storyHooks, storySeen } from './story';
 
@@ -1179,94 +1178,8 @@ export function openNotes(ctx: Ctx, o: { fromDig?: DigHooks; sector?: string } =
       const tabs = noteTabs(s);
       if (!tabs.some((x) => x.id === noteTab)) noteTab = tabs[0]?.id ?? null;
       const tot = noteTotals(s);
-      // 段 UI8c：見つけた割合はメーター（数と % と、そろえば ✔）
-      const sum = h('div', 'isl-note-sum isl-note-meters');
-      sum.append(
-        bulletEl({ label: t('見つけた出土品', 'Finds'), v: tot.found, target: tot.all, tName: '', fmt: (x) => t(`${x} 種`, `${x}`), over: 'progress' }),
-        bulletEl({ label: t('石板', 'Tablets'), v: tot.tablets, target: tot.allTablets, tName: '', fmt: (x) => t(`${x} 枚`, `${x}`), over: 'progress' }),
-      );
-      // 束 Q（W4S）：表紙の 2 つの問い（第 2 章の場面 c2-3 から。答えが分かったら ✔：問い 1＝c3-4・問い 2＝c4-5）
-      if (storySeen(s, 'c2-3')) {
-        const q = (n: number, text: string, done: boolean) => h('p', 'isl-note-q', t(`${done ? '✔' : '？'} 問い ${n}：${text}`, `${done ? '✔' : '?'} Question ${n}: ${text}`));
-        body.append(q(1, t('世界は、なぜ 9 つに分かれたのか', 'Why did the world split in nine?'), storySeen(s, 'c3-4')), q(2, t('なぜ、4 つしか見えないのか', 'Why can we see only four?'), storySeen(s, 'c4-5')));
-      }
-      body.append(sum);
-      // 束 Q（W2B）：あゆみ（見た物語の場面を読み返す）
-      if (storyHooks.ayumi && s.story?.seen.length) body.append(btn(t('📜 あゆみ（物語を読み返す）', '📜 Our story (read again)'), () => storyHooks.ayumi?.(), 'isl-note-ayumi'));
-      // 段 R2：月の研究ポイントの入り方（入り口ごとの縦の積み上げ棒）と、研究の施策（出土品の整理・文献調査）
-      body.append(rpStackEl(s), studyEl(s, { done: () => refreshSheet(), toast: ctx.toast, sfx: (k) => ctx.sfx?.(k) }));
-      const row = h('div', 'isl-note-tabs');
-      for (const x of tabs) {
-        const b = btn(`${x.here ? '📍 ' : ''}${x.name}`, () => {
-          noteTab = x.id;
-          ctx.sfx?.('tap');
-          refreshSheet();
-        }, `isl-note-tab ${x.id === noteTab ? 'is-on' : ''} ${x.visited ? '' : 'is-far'}`);
-        if (!x.visited) b.title = t('まだ出店していないセクタ（出店すると、ここの荒れ地を掘れる）', 'Not opened yet (open a shop there to dig)');
-        row.append(b);
-      }
-      body.append(row);
-      if (!noteTab) return;
-      // ダンジョン：入り口が見つかったセクタごとに、奥で出る上のランクの遺物（未発見はシルエット）
-      if (noteTab === DUNGEON_TAB) {
-        body.append(h('p', 'isl-dim isl-note-dnote', RARE_RELIC_NOTE(rareRelicsOpen(s), epicRelicsOpen(s))));
-        for (const d of dungeonNotes(s)) {
-          body.append(h('h4', 'isl-note-h', d.best != null ? t(`${d.name}のダンジョン（最深 ${d.best} 層）`, `${d.name} dungeon (deepest ${d.best})`) : t(`${d.name}のダンジョン`, `${d.name} dungeon`)));
-          for (const r of d.ranks) {
-            const g = h('div', 'isl-note-grid');
-            for (const e of r.items) g.append(noteCard(e, r.tier, rareRelicsOpen(s), epicRelicsOpen(s), s.tier));
-            const rn = RARITY_JA[TIER_RARITY[r.tier]];
-            body.append(h('small', `isl-note-rank is-${r.tier}`, t(`${rn}（奥の層ほど出やすい）`, `${rn} (more likely deeper)`)), g);
-          }
-        }
-        return;
-      }
-      const list = noteEntries(s, noteTab);
-      const tabsHere = tabs.find((x) => x.id === noteTab);
-      // お題（上の層から）
-      body.append(h('h4', 'isl-note-h', t('お題（各層に 1 つ。そろえて町の長に発表）', 'Targets (one per layer; find all and present)')));
-      const tg = h('div', 'isl-note-grid');
-      for (const e of list.filter((x) => x.topic)) tg.append(noteCard(e, undefined, rareRelicsOpen(s), epicRelicsOpen(s), s.tier));
-      body.append(tg);
-      body.append(h('h4', 'isl-note-h', t('出土品（何度も出る。重なるほど研究 Lv が上がる）', 'Finds (repeat finds raise research level)')));
-      const fg = h('div', 'isl-note-grid');
-      for (const e of list.filter((x) => !x.topic)) fg.append(noteCard(e, undefined, rareRelicsOpen(s), epicRelicsOpen(s), s.tier));
-      body.append(fg);
-      // 石板（読み物）
-      body.append(h('h4', 'isl-note-h', t('石板', 'Tablets')));
-      const tl = h('div', 'isl-note-tablets');
-      for (const { tab, read } of noteTablets(s, noteTab)) {
-        const b = h('button', `isl-note-tablet ${read ? '' : 'is-unread'}`);
-        b.type = 'button';
-        b.append(tabletIcon(32), h('b', '', read ? tab.title : t('？？？（まだ見つけていない）', '??? (not found yet)')));
-        if (read) {
-          const txt = h('p', '', tab.text);
-          txt.hidden = true;
-          b.append(txt);
-          // 段 K：ノウハウの一節と、開いた経営方針（開いているときは方針の名前も札に）
-          const kn = tabletKnow(s, tab.id);
-          const kx: HTMLElement[] = [];
-          if (kn) {
-            b.append(h('small', kn.open ? 'isl-note-pol is-open' : 'isl-note-pol', kn.open ? t(`📜 ${kn.policy.name}`, `📜 ${kn.policy.name}`) : t(`📜 ${kn.policy.name}（1 / 2）`, `📜 ${kn.policy.name} (1 / 2)`)));
-            kx.push(h('p', 'isl-note-know', `「${kn.know}」`), h('small', kn.open ? 'isl-dig-know-open' : 'isl-dim', kn.line));
-            for (const x of kx) {
-              x.hidden = true;
-              b.append(x);
-            }
-          }
-          b.addEventListener('click', () => {
-            txt.hidden = !txt.hidden;
-            for (const x of kx) x.hidden = txt.hidden;
-            b.classList.toggle('is-open', !txt.hidden);
-          });
-        } else b.append(h('small', 'isl-dim', t('この町の荒れ地のどこかに眠っている', 'Somewhere under this town’s wastelands')));
-        tl.append(b);
-      }
-      body.append(tl);
-      const foot = h('div', 'isl-row');
-      if (tabsHere?.here && s.dig && o.fromDig && s.digRun) foot.append(btn(t('⛏ 発掘に戻る', '⛏ Back to digging'), () => closeNotes(), 'is-on'));
-      else if (tabsHere && !tabsHere.visited) foot.append(h('small', 'isl-dim', t('このセクタに出店すると、ここの荒れ地を掘れます。', 'Open a shop in this sector to dig here.')));
-      body.append(foot);
+      // 束 R（R6b）：新しい画面（一覧の窓 → 説明の窓）。uix/screens/notes.ts
+      uxw.notes!(body, notesView(ctx, s, tabs, tot, o));
     },
     () => {
       noteTab = null;
@@ -1281,25 +1194,63 @@ export function openNotes(ctx: Ctx, o: { fromDig?: DigHooks; sector?: string } =
   );
 }
 
+/** 束 R（R6b）：研究ノートの新しい画面に渡す中身（数える・押した先は今の画面と同じ） */
+function notesView(ctx: Ctx, s: ReturnType<Ctx['s']>, tabs: ReturnType<typeof noteTabs>, tot: ReturnType<typeof noteTotals>, o: { fromDig?: DigHooks }): NotesView {
+  const rareOpen = rareRelicsOpen(s);
+  const epicOpen = epicRelicsOpen(s);
+  const item = (e: ReturnType<typeof noteEntries>[number]): NoteItemView => ({
+    name: e.name,
+    known: e.n > 0,
+    topic: e.topic,
+    lv: e.lv,
+    n: e.n,
+    left: e.left,
+    capped: !!e.capped,
+    max: e.lv >= 5,
+    relic: e.n ? relicLine(e, rareOpen, epicOpen) : null,
+    series: e.n ? seriesTag(e.id, s.tier === 'E' ? 'E' : undefined) : null,
+    ico: (size) => extIcon(e.id, size),
+  });
+  const here = tabs.find((x) => x.id === noteTab);
+  const list = noteTab && noteTab !== DUNGEON_TAB ? noteEntries(s, noteTab) : [];
+  const qs = storySeen(s, 'c2-3')
+    ? [
+        { text: t('世界は、なぜ 9 つに分かれたのか', 'Why did the world split in nine?'), done: storySeen(s, 'c3-4') },
+        { text: t('なぜ、4 つしか見えないのか', 'Why can we see only four?'), done: storySeen(s, 'c4-5') },
+      ]
+    : [];
+  return {
+    ...tot,
+    questions: qs,
+    ayumi: storyHooks.ayumi && s.story?.seen.length ? () => storyHooks.ayumi?.() : null,
+    rpStack: () => rpStackEl(s),
+    study: () => studyEl(s, { done: () => (refreshSheet(), undefined), toast: ctx.toast, sfx: (k) => ctx.sfx?.(k) }),
+    tabs: tabs.map((x) => ({ id: x.id, name: x.name, here: x.here, visited: x.visited, on: x.id === noteTab, pick: () => ((noteTab = x.id), ctx.sfx?.('tap'), refreshSheet()) })),
+    dungeon:
+      noteTab === DUNGEON_TAB
+        ? {
+            note: RARE_RELIC_NOTE(rareOpen, epicOpen),
+            groups: dungeonNotes(s).map((d) => ({
+              title: d.best != null ? t(`${d.name}のダンジョン（最深 ${d.best} 層）`, `${d.name} dungeon (deepest ${d.best})`) : t(`${d.name}のダンジョン`, `${d.name} dungeon`),
+              ranks: d.ranks.map((r) => ({ label: RARITY_JA[TIER_RARITY[r.tier]], tier: r.tier, items: r.items.map(item) })),
+            })),
+          }
+        : null,
+    topics: list.filter((x) => x.topic).map(item),
+    finds: list.filter((x) => !x.topic).map(item),
+    tabletsHere: noteTab && noteTab !== DUNGEON_TAB
+      ? noteTablets(s, noteTab).map(({ tab, read }) => {
+          const kn = read ? tabletKnow(s, tab.id) : null;
+          return { title: tab.title, read, text: tab.text, know: kn?.know ?? null, knowLine: kn?.line ?? null, policy: kn ? kn.policy.name : null, policyOpen: !!kn?.open, ico: (size: number) => tabletIcon(size) };
+        })
+      : [],
+    back: here?.here && s.dig && o.fromDig && s.digRun ? () => closeNotes() : null,
+    far: tabs.some((x) => !x.visited),
+  };
+}
 /** 研究ノートを閉じる（発掘場から開いたときは、閉じると発掘場に戻る） */
 function closeNotes() {
   const x = document.querySelector<HTMLButtonElement>('.isl-sheet-head > .isl-btn:last-child');
   x?.click();
 }
 
-function noteCard(e: ReturnType<typeof noteEntries>[number], tier?: string, rareOpen = false, epicOpen = false, here?: Tier): HTMLElement {
-  const c = h('div', `isl-note-card ${e.n ? '' : 'is-unknown'} ${e.topic ? 'is-topic' : ''} ${tier ? `is-r${tier}` : ''}`);
-  if (e.topic) c.append(h('span', 'isl-note-topic', t('お題', 'Target')));
-  const pic = h('span', 'isl-note-pic');
-  pic.append(extIcon(e.id, 64));
-  c.append(pic, h('b', 'isl-note-name', e.n ? e.name : t('？？？', '???')), h('span', `isl-note-stars ${e.lv >= 5 ? 'is-max' : ''}`, stars(e.lv)), h('small', 'isl-dim', nextLvText(e)));
-  // 復刻品：研究 Lv3 でレシピ（見つけたものだけ）
-  const rl = e.n ? relicLine(e, rareOpen, epicOpen) : null;
-  if (rl) c.append(h('small', `isl-note-relic ${rl[1] ? 'is-on' : ''}`, rl[0]));
-  // 売れるシリーズの札（Rare の復刻品のあるエクステ。見つけたものだけ）
-  // 段 H1：Epic の町の中では「骨董として人気」「Epic の町で売れる」（緑）
-  const sg = e.n ? seriesTag(e.id, here === 'E' ? 'E' : undefined) : null;
-  if (sg) c.append(h('small', `isl-note-series ${sg[1] ? 'is-good' : 'is-bad'}`, sg[0]));
-  if (e.n) c.title = t(`研究 Lv${e.lv}（掘った数 ${e.n}）`, `Research Lv${e.lv} (dug ${e.n})`);
-  return c;
-}

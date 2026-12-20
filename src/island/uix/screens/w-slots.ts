@@ -202,7 +202,60 @@ export interface RoadView {
   names: string[];
 }
 
+/** 束 R（R6b）：研究ノートの出土品の 1 つ（一覧は絵・名前・研究 Lv、押すと説明の窓） */
+export interface NoteItemView {
+  name: string;
+  known: boolean;
+  topic: boolean;
+  lv: number;
+  /** 掘った数 */
+  n: number;
+  /** 次の Lv まであと何個（上限・最大なら null） */
+  left: number | null;
+  capped: boolean;
+  max: boolean;
+  /** 復刻品の 1 行・売れるシリーズの 1 行（[文, よい]） */
+  relic: [string, boolean] | null;
+  series: [string, boolean] | null;
+  ico: (size: number) => HTMLElement;
+}
+/** 束 R（R6b）：研究ノートの石板の 1 枚 */
+export interface NoteTabletView {
+  title: string;
+  read: boolean;
+  text: string;
+  /** ノウハウの一節と、その一言（開いた経営方針） */
+  know: string | null;
+  knowLine: string | null;
+  policy: string | null;
+  policyOpen: boolean;
+  ico: (size: number) => HTMLElement;
+}
+/** 束 R（R6b）：研究ノート（一覧の窓 → 説明の窓） */
+export interface NotesView {
+  found: number;
+  all: number;
+  tablets: number;
+  allTablets: number;
+  questions: { text: string; done: boolean }[];
+  ayumi: (() => void) | null;
+  rpStack: () => HTMLElement;
+  study: () => HTMLElement;
+  tabs: { id: string; name: string; here: boolean; visited: boolean; on: boolean; pick: () => void }[];
+  /** ダンジョンのタブ（無ければ null） */
+  dungeon: { note: string; groups: { title: string; ranks: { label: string; tier: string; items: NoteItemView[] }[] }[] } | null;
+  topics: NoteItemView[];
+  finds: NoteItemView[];
+  tabletsHere: NoteTabletView[];
+  /** 発掘に戻る（発掘場から開いたとき） */
+  back: (() => void) | null;
+  /** まだ出店していない町のタブ */
+  far: boolean;
+}
+
 export interface UxwScreens {
+  /** 束 R（R6b）：研究ノートの中身（器は今の札） */
+  notes?: (body: HTMLElement, v: NotesView) => void;
   /** 研究成果の発表・調査依頼状・制覇 */
   letter?: (v: LetterView) => void;
   /** お祝いの窓 */

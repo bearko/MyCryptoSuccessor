@@ -106,7 +106,8 @@ describe('パネルの部門の割り振り', () => {
       const k0 = l0 ? { ...k, cost: l0.cost, rp: l0.rp } : k;
       // 段 ST1・R2：+N% 型の研究パネルは Lv 1〜5 になった（RP で上げる）。割り振りの前と同じかは、レベルなし（1）として比べる
       const mx = r2Panel(k) ? 1 : maxLv(k);
-      const now = { id: k.id, name: k.name, note: k.note, cost: k0.cost, rp: rpCost(k0), cat: k.cat, max: mx === Infinity ? 'inf' : mx, lv5: mx >= 5 && mx !== Infinity ? levelCost(k0, 5) : null, requires: REQUIRES_ORIG[k.id] ?? [], reqLv: k.inf && k.branch === 'dig' ? b.reqLv : (k.reqLv ?? null), anyOf: k.anyOf ?? null, brand: k.brand ?? null, tier: k.tier ?? 'C', emblem: k.emblem ?? null, big: !!k.big, train: k.train ?? null, fx: k.fx ?? null, up: k.up ?? null, shown: shownOf(k) };
+      // 束 R（R6b）：説明の文は短く直した（数字・効き目は fx・shown・値段で比べる）。文は前の物と比べない
+      const now = { id: k.id, name: k.name, note: b.note, cost: k0.cost, rp: rpCost(k0), cat: k.cat, max: mx === Infinity ? 'inf' : mx, lv5: mx >= 5 && mx !== Infinity ? levelCost(k0, 5) : null, requires: REQUIRES_ORIG[k.id] ?? [], reqLv: k.inf && k.branch === 'dig' ? b.reqLv : (k.reqLv ?? null), anyOf: k.anyOf ?? null, brand: k.brand ?? null, tier: k.tier ?? 'C', emblem: k.emblem ?? null, big: !!k.big, train: k.train ?? null, fx: k.fx ?? null, up: k.up ?? null, shown: shownOf(k) };
       expect(JSON.parse(JSON.stringify(now)), k.id).toEqual(b);
     }
   });
