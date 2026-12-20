@@ -115,6 +115,12 @@ export interface CapitalState {
   quake?: boolean;
   /** 3 幕の月の結果を、札で見せた数（duel.log の長さ。増えていたら、月の締めのあとに札を開く） */
   logSeen?: number;
+  /** 束 Q（W3H の 5 回目）：社長が「王者に挑む」を押した（2 幕の信用がそろっていれば、次の締めから 3 幕） */
+  go?: boolean;
+  /** 束 Q（W3H の 5 回目）：信用がそろってから、準備のために 3 幕を待った月の数 */
+  wait?: number;
+  /** 束 Q（W3H の 5 回目の直し）：締めで、準備の手が無かった月が続いた数 */
+  dry?: number;
 }
 export const newCapital = (day: number): CapitalState => ({ act: 1, at: day, actAt: day, tasks: {} });
 /** いま都にいる */
@@ -573,12 +579,53 @@ export function capitalMonth(s: P1State, r: Pick<Report, 'revenue' | 'area'>): D
       d.move = moveAt(s.seed, d.try, d.round);
       d.card = null;
     }
-  } else if (c.act === 2 && tasksDone(c) >= CAPITAL.tasks) {
+  } else if (c.act === 2 && tasksDone(c) >= CAPITAL.tasks && capStart(s, c, r)) {
     c.act = 3;
     c.actAt = s.day;
     startDuel(s, c, 0);
   }
   return log;
+}
+/**
+ * 束 Q（W3H の 5 回目）：3 幕は、都の売上が王者（いちばん売れている他社）の CAP_READY に届いてから（「効く」カード ×1.15 で並ぶ所）。
+ * 届く前でも、社長が「王者に挑む」を押せば挑める（c.go）。押さずに CAP_HOLD か月たてば、届いていなくても始まる（止めたままにしない）。
+ * 王者の売上・カードの倍率・声援は変えない（並べる順と、始めるきっかけだけ）
+ */
+export const CAP_READY = 0.85;
+/** 束 Q（W3H の 5 回目の直し）：待つのは 4 か月まで。準備の手が無い月が CAP_DRY 回続いても、行の先頭を「王者に挑む」にして、次の締めで始める */
+export const CAP_HOLD = 4;
+export const CAP_DRY = 2;
+/**
+ * 都の売上 ÷ 3 幕の王者の売上（締めの記録から。王者がいなければ 1）。
+ * 3 幕では王者が手を打ち、売上が ×(1 + 手の強さ) になる（capitalMoveMul。最初の手は moveAt(seed, 0, 1)：0.2〜0.3）。
+ * seed を渡さなければ、いまの王者の売上に対して（手の前）
+ */
+export function capRatio(r: Pick<Report, 'revenue' | 'area'> | undefined, seed?: number): number {
+  if (!r?.area) return 0;
+  const top = r.area.filter((x) => !x.me).reduce((a, x) => Math.max(a, x.sales), 0);
+  const pow = seed == null ? 0 : MOVES[moveAt(seed, 0, 1)].pow;
+  return top > 0 ? r.revenue / (top * (1 + pow)) : 1;
+}
+/** 3 幕の王者に対する割合（いまの締めの記録で） */
+export const capReady = (s: P1State) => capRatio(s.reports[s.reports.length - 1], s.seed);
+/** 待ちの上限に来た（行の先頭を「王者に挑む」にする。押さなければ次の締めで始まる） */
+export const capDue = (c: CapitalState) => (c.wait ?? 0) >= CAP_HOLD || (c.dry ?? 0) >= CAP_DRY;
+/**
+ * 準備の手があるかを見る入れ物（capgo.ts が入れる。capgo → capital の向きの import を逆にしないため）。
+ * 入っていなければ、準備の手の無い月は数えない（4 か月の上限だけ）
+ */
+let prepProbe: ((s: P1State) => boolean) | null = null;
+export function setPrepProbe(f: ((s: P1State) => boolean) | null) {
+  prepProbe = f;
+}
+/** 2 幕の信用がそろったあとの締め：3 幕を始めるか（待ちの月と、準備の手の無い月を数える） */
+function capStart(s: P1State, c: CapitalState, r: Pick<Report, 'revenue' | 'area'>): boolean {
+  if (c.go || capRatio(r, s.seed) >= CAP_READY) return true;
+  // 上限に来ていた月の次の締め：押されなくても始める
+  if (capDue(c)) return true;
+  c.wait = (c.wait ?? 0) + 1;
+  if (prepProbe) c.dry = prepProbe(s) ? 0 : (c.dry ?? 0) + 1;
+  return false;
 }
 /** 3 幕の残りの月（いまの 3 か月の中で） */
 export const roundsLeft = (d: CapDuel) => CAPITAL.duel.rounds - d.wins - d.losses;

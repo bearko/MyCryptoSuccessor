@@ -21,6 +21,7 @@ import {
   playCard,
   tasksDone,
   unseenReports,
+  capReady,
   type Fit,
   type MoveId,
 } from './capital';
@@ -86,6 +87,8 @@ export interface CapitalView {
   tasks: CapTaskRow[];
   done: number;
   need: number;
+  /** 束 Q（W3H の 5 回目）：信用がそろったとき：都の売上が王者の何 %・押したか・押すキー */
+  ready?: { pct: number; go: boolean; press: () => void };
   reports: CapReport[];
   /** 3 幕 */
   duel: null | {
@@ -158,6 +161,18 @@ export function capitalView(ctx: Ctx, money: (n: number) => string, showShop: (u
     tasks: rows,
     done: tasksDone(c),
     need: CAPITAL.tasks,
+    ready:
+      c.act === 2 && tasksDone(c) >= CAPITAL.tasks
+        ? {
+            pct: Math.round(capReady(s) * 100),
+            go: !!c.go,
+            press: () => {
+              c.go = true;
+              ctx.save();
+              ctx.refresh();
+            },
+          }
+        : undefined,
     reports,
     duel: d
       ? {
