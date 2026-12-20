@@ -21,8 +21,8 @@ import { later } from '../loop';
 import { uxKey, uxLamp, uxMeter, uxTape } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
-import { uxpBars, uxpEmpty, uxpFace, uxpFoot, uxpHead, uxpPaper, uxpPrint, uxpRow, uxpStamp, uxpStat, type Tone } from '../sparts';
-import { fallBars } from './books';
+import { uxpBars, uxpEmpty, uxpFace, uxpFoot, uxpHead, uxpNum, uxpPrint, uxpRow, uxpShort, uxpStamp, uxpStat, type Tone } from '../sparts';
+import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { K } from './k-deps';
 import { kIcon, noEmoji } from './k-icons';
 import './k-screens.css';
@@ -65,6 +65,7 @@ export const restHot = (resting: boolean, f: number, show: number) => !resting &
 // ---------------------------------------------------------------- 共通
 const ink = { color: '#1a1c2e', hi: '#1a1c2e', lo: '#8a7f5c', scale: 1 };
 const lite = { color: '#f4ecd4', hi: '#fffdf3', lo: '#0b0d17', scale: 1 };
+const lite2 = { ...lite, scale: 2 };
 const sect = (title: string, ico: string, o: { kind?: 'amber' | 'dark'; note?: string; right?: HTMLElement | null } = {}) =>
   uxpHead([kIcon(ico, o.kind === 'dark' ? lite : ink), el('b', title)], { kind: o.kind ?? 'amber', note: o.note || undefined, right: o.right ?? undefined });
 /** 奥義の予告：錠の札と、まだ使えない一覧（表示だけ。今の masteryCard と同じ中身） */
@@ -119,6 +120,8 @@ function taxScreen(ctx: Ctx, body: HTMLElement, hooks: { books?: () => void; ski
   body.append(root);
   let capped: boolean | null = null;
 
+  // 束 R（R6a）：1 段目＝いまの四半期・要点（税の見込み）・打てる手の行（設備投資・研究開発・総務の環境：減った税）・前の四半期・これまで・奥義の予告。
+  // 2 段目（行を押す）＝その手のあと N G と減る税・表／前の四半期の表／これまでの表と縦の棒。節税のしくみは「？」
   return (anim: boolean) => {
     if (!root.isConnected) return;
     const s = ctx.s();
@@ -127,67 +130,73 @@ function taxScreen(ctx: Ctx, body: HTMLElement, hooks: { books?: () => void; ski
     const p = K.taxPlan(s);
     const now = K.quarterNow(s);
     const prints: HTMLElement[][] = [];
-    const grows: { grow: () => void }[] = [];
     const out: HTMLElement[] = [];
+    const short = (n: number) => `${uxpShort(n)} G`;
+    const rate = K.taxRate(s);
+    const info = (row: HTMLElement, o: Omit<Parameters<typeof uxInfo>[0], 'from'>) => uxInfo({ ...o, from: row });
 
-    // ---- いまの四半期
+    // ---- いまの四半期と要点（税の見込み）
     const months = el('span.uxk-tx-months', { role: 'img', 'aria-label': t(`${now.inQ} か月目／3`, `Month ${now.inQ} of 3`) }, [1, 2, 3].map((m) => uxLamp(m < now.inQ ? 'good' : '', m <= now.inQ, m === now.inQ)));
+    const how = [
+      t(`四半期の締めに、利益へ法人税。税率は会社の格で Uncommon ${pct(K.TAX.rate.U)}・Rare ${pct(K.TAX.rate.R)}・Epic ${pct(K.TAX.rate.E)}・Legendary ${pct(K.TAX.rate.L)}。`, `Each quarter, profit is taxed. Rate by company rank: Uncommon ${pct(K.TAX.rate.U)}, Rare ${pct(K.TAX.rate.R)}, Epic ${pct(K.TAX.rate.E)}, Legendary ${pct(K.TAX.rate.L)}.`),
+      t(`Uncommon からの町は単価が ${pct(K.TAX.price.U - 1)}（Rare ${pct(K.TAX.price.R - 1)}）高い。節税しなくても困らない。`, `Uncommon+ towns have higher prices (+${pct(K.TAX.price.U - 1)}, Rare +${pct(K.TAX.price.R - 1)}), so you are fine without saving tax.`),
+      t(`設備投資・研究開発・総務の環境の支出の一部を、税の前に利益から差し引く（上限は利益の ${pct(K.dedCap(s))}）。`, `Part of capex, R&D and workplace spending comes off profit before tax (cap ${pct(K.dedCap(s))} of profit).`),
+      t('締めの前に払った分だけが入る。決算の 1 か月前にマインちゃんが知らせる。', 'Only spending before the close counts. You get a heads-up a month before.'),
+    ];
+    const stamp = uxpStamp(t('上限まで', 'At the cap'), { kind: 'good' });
     const head = el('section.uxk-sec.uxk-tx-head', { 'data-focus': 'tax-plan' });
-    head.append(sect(t(`第 ${now.q} 四半期（${now.inQ} か月目）`, `Q${now.q} (month ${now.inQ})`), 'calc'), el('div.uxk-tx-close', months, el('span', t(`締めまで あと ${now.days} 日`, `${now.days} days to close`))));
-    if (!p.on) {
-      head.append(
-        el(
-          'div.uxk-tx-off',
-          el('span.uxk-tx-off-top', uxLamp('', false), el('b', t('いまは税がかかりません', 'No tax yet'))),
-          el('p', t(`Uncommon の町に出店すると、四半期ごとに利益に法人税（Uncommon ${pct(K.TAX.rate.U)}・Rare ${pct(K.TAX.rate.R)}・Epic ${pct(K.TAX.rate.E)}）がかかります。Common の町の利益にはかかりません。`, `Once you open in an Uncommon town, quarterly profit is taxed (Uncommon ${pct(K.TAX.rate.U)}, Rare ${pct(K.TAX.rate.R)}, Epic ${pct(K.TAX.rate.E)}). Common towns are never taxed.`)),
-        ),
-      );
-    } else {
-      const rate = K.taxRate(s);
-      head.append(
-        el(
-          'div.uxp-stats.uxk-tx-stats',
-          uxpStat(t('税の見込み', 'Projected tax'), Math.max(0, p.tax), { key: 'uxk.tx.tax', unit: 'G', size: 's', tone: 'amber', note: t('このままの見込み', 'If nothing changes') }).el,
-          uxpStat(t('節税で減る税', 'Tax saved'), Math.max(0, p.saved), { key: 'uxk.tx.saved', unit: 'G', size: 's', tone: 'good' }).el,
-          uxpStat(t('税率', 'Rate'), Math.round(rate * 100), { key: 'uxk.tx.rate', unit: '%', size: 's', digits: 2, note: t(`会社の格 ${TIER_NAME[K.topTier(s)]}`, `Company rank ${TIER_NAME[K.topTier(s)]}`) }).el,
-        ),
-      );
-      // 見込みの表（今の「表で見る」：はじめから紙に印字）
-      const rows = [
-        paperRow(t('ここまでの課税の対象の利益', 'Taxable profit so far'), K.money(p.base), 'is-head'),
-        ...DED_KINDS.map((k) => paperRow(t(`${DED_NAME[k]()}（× ${pct(K.dedRate(s, k))}）`, `${DED_NAME[k]()} (× ${pct(K.dedRate(s, k))})`), K.money(p.q[k]), 'is-sub')),
-        paperRow(t('差し引ける額', 'Deductible'), K.money(p.ded), 'is-sum'),
-        paperRow(t(`上限（利益の ${pct(K.dedCap(s))}）`, `Cap (${pct(K.dedCap(s))} of profit)`), K.money(p.cap), 'is-sub'),
-        paperRow(t('節税で減る税', 'Tax saved'), K.money(p.saved), 'is-total', p.saved > 0 ? 'good' : ''),
-      ];
-      prints.push(rows);
-      const paper = uxpPaper(el('div.uxk-bk-ttl', kIcon('sheet', ink), el('b', t('区分ごとの節税・上限', 'By kind, cap'))), el('div.uxk-bk-rows', rows));
-      const pair = el('div.uxk-bk-pair', paper);
-      // 税の見込みの差し引き（縦の棒）：利益 → 差し引き → 課税される額 → 税 → 税のあと
-      if (p.base > 0) {
-        const fall = K.taxFall(p);
-        const bars = uxpBars(fallBars(fall), { height: 150, cls: 'uxk-tx-fall', auto: !motion });
-        bars.el.style.minWidth = `${fall.length * 64}px`;
-        bars.el.setAttribute('aria-label', t(`課税の対象の利益 ${K.money(p.base)}・税の見込み ${K.money(p.tax)}`, `Taxable ${K.money(p.base)}, tax ${K.money(p.tax)}`));
-        grows.push(bars);
-        pair.append(el('div.uxk-bk-graph', el('b.uxk-bk-sub', p.saved > 0 ? t(`節税で税が ${K.money(p.saved)} 減る見込み`, `Tax savings cut ${K.money(p.saved)}`) : t('節税の差し引きはまだ無い', 'No deductions yet')), bars.el));
-      }
-      head.append(pair);
-      // あと ○○ G 投資すると、税が △△ G 減る：節税の枠の計器と一言
-      const tip = el(`div.uxk-tx-tip${p.room > 0 ? '.is-hot2' : ''}`, { 'data-focus': 'tax-tip' });
-      const meter = uxMeter(motion ? 0 : dedRatio(p.ded, p.cap), p.room > 0 || p.base <= 0 ? '' : 'good');
-      const stamp = uxpStamp(t('上限まで', 'At the cap'), { kind: 'good' });
-      if (p.base <= 0) tip.append(el('span.uxk-tx-tip-t', kIcon('bulb', lite), el('span', t('この四半期はまだ利益が出ていないので、税はかかりません。', 'No profit yet this quarter, so no tax.'))));
-      else if (p.room > 0)
-        tip.append(
-          el('span.uxk-tx-tip-t', kIcon('bulb', { ...lite, color: '#ffb81f' }), el('b', t(`この四半期にあと ${K.money(p.needCapex)} 設備に投資すると、税が ${K.money(p.save)} 減る`, `Invest ${K.money(p.needCapex)} more in upgrades this quarter to cut tax by ${K.money(p.save)}`))),
-          el('span.uxk-tx-tip-s', t(`研究開発なら ${K.money(p.needRnd)}。どの投資も、締めの前（四半期の 3 か月目まで）に払った分だけが入ります。`, `Or ${K.money(p.needRnd)} in R&D. Only spending before the quarter closes counts.`)),
-        );
-      else tip.append(el('span.uxk-tx-tip-t', kIcon('check', { ...lite, color: '#36e08b' }), el('b', t(`節税は上限まで使えています（税 −${K.money(p.saved)}）`, `Tax savings are at the cap (−${K.money(p.saved)})`)), stamp.el));
-      if (p.base > 0) tip.append(el('span.uxk-tx-gauge', el('span.uxk-tx-gauge-k', t('節税の枠', 'Deduction room')), meter.el, el('span.uxk-tx-gauge-v.ux-num', `${K.money(p.ded)} / ${K.money(p.cap)}`)));
-      head.append(tip);
+    head.append(
+      el('div.uxk-tx-close', months, el('b', t(`第 ${now.q} 四半期`, `Q${now.q}`)), el('span', t(`締めまで ${now.days} 日`, `${now.days} days to close`))),
+      el(
+        'div.uxk-bk-head',
+        el('span.uxk-bk-k', p.on ? t('税の見込み', 'Projected tax') : t('法人税', 'Tax')),
+        p.on ? uxpNum(short(Math.max(0, p.tax)), 'uxk-bk-big uxk-tx-big') : el('b', t('まだ無い', 'None yet')),
+        stamp.el,
+        uxHelp(t('税と節税', 'Tax & savings'), p.on ? how : [t(`Uncommon の町に出店すると、四半期ごとに利益へ法人税がかかる。`, 'Once you open in an Uncommon town, quarterly profit is taxed.'), t('Common の町の利益にはかからない。', 'Common towns are never taxed.')]),
+      ),
+    );
+    out.push(head);
+
+    // ---- 打てる手（節税）：区分ごとに、減った税。押すと、あと N G でいくら減るか
+    const rows: HTMLElement[] = [];
+    let tip: HTMLElement | null = null;
+    if (p.on) {
       const atCap = p.base > 0 && p.room <= 0;
-      if (motion) later(260, () => meter.set(dedRatio(p.ded, p.cap)));
+      for (const k of DED_KINDS) {
+        const r = K.dedRate(s, k);
+        const need = r > 0 ? Math.round(p.room / r) : 0;
+        const cut = Math.round(p.q[k] * r * rate);
+        const row = uxRow({
+          ico: kIcon(k === 'capex' ? 'bolt' : k === 'rnd' ? 'bulb' : 'sofa', lite2),
+          name: DED_NAME[k](),
+          value: cut > 0 ? `−${short(cut)}` : null,
+          lamp: p.base > 0 && p.room > 0 && k === 'capex' ? { kind: 'cyan', on: true, blink: true } : null,
+          attrs: { 'data-ded': k },
+          onPick: (rw) =>
+            info(rw, {
+              ico: k === 'capex' ? 'bolt' : k === 'rnd' ? 'bulb' : 'sofa',
+              title: DED_NAME[k](),
+              lines: [
+                p.base <= 0
+                  ? t('この四半期はまだ利益が無く、税はかからない。', 'No profit yet this quarter, so no tax.')
+                  : p.room > 0
+                    ? t(`あと ${short(need)} で、税が ${short(p.save)} 減る。`, `${short(need)} more cuts tax by ${short(p.save)}.`)
+                    : t('節税は上限まで使えている。', 'Tax savings are at the cap.'),
+                t(`${DED_NOTE[k]()}が入る。`, `Counts: ${DED_NOTE[k]()}.`),
+              ],
+              facts: [
+                [t('差し引く割合', 'Deduction rate'), pct(r)],
+                [t('この四半期の支出', 'Spent this quarter'), K.money(p.q[k])],
+                [t('差し引ける額', 'Deductible'), `${K.money(p.ded)} / ${K.money(p.cap)}`],
+                [t('節税で減る税', 'Tax saved'), K.money(p.saved)],
+              ],
+            }),
+        });
+        rows.push(row);
+      }
+      tip = uxRows(rows, { cls: 'uxk-tx-moves' });
+      tip.dataset.focus = 'tax-tip';
+      out.push(tip);
       // 上限に届いた：札を打つ（開いたとき・届いた瞬間。描き直しでは止まった形）
       if (atCap) {
         if (motion || (capped === false && !isCalm())) later(motion ? 520 : 0, () => stamp.hit(tip));
@@ -195,80 +204,89 @@ function taxScreen(ctx: Ctx, body: HTMLElement, hooks: { books?: () => void; ski
       }
       capped = atCap;
     }
-    out.push(head);
 
-    // ---- 前の四半期の税の報告
+    // ---- 前の四半期・これまで・奥義の予告
+    const more: HTMLElement[] = [];
     const last = A.hist[A.hist.length - 1];
     if (last) {
-      const rows = [
-        paperRow(t('課税の対象の利益', 'Taxable profit'), K.money(last.base), 'is-head'),
-        ...(last.carry ? [paperRow(t('繰越の損失', 'Loss carried forward'), K.money(-last.carry), 'is-sub', 'bad')] : []),
-        paperRow(t('節税の差し引き', 'Tax-saving deductions'), K.money(-last.ded), 'is-sub', last.ded ? 'bad' : ''),
-        paperRow(t('課税される額', 'Taxed amount'), K.money(last.taxable), 'is-sum'),
-        paperRow(t('法人税', 'Corporate tax'), K.money(-last.tax), 'is-total', 'bad'),
-      ];
-      prints.push(rows);
-      out.push(
-        el(
-          'section.uxk-sec',
-          sect(t(`第 ${last.q} 四半期の法人税`, `Q${last.q} corporate tax`), 'receipt'),
-          uxpPaper(
-            el('div.uxk-tx-paid', el('span.uxk-tx-paid-k', t('払った税', 'Paid')), el('b.ux-num', K.money(last.paid)), el('span', t(`税率 ${pct(last.rate)}（会社の格：${TIER_NAME[last.tier]}）`, `Rate ${pct(last.rate)} (company rank: ${TIER_NAME[last.tier]})`))),
-            el('div.uxk-bk-rows', rows),
-            el(
-              `p.uxk-tx-say${last.saved > 0 ? '.is-good' : ''}`,
-              last.saved > 0 ? t(`節税で税が ${K.money(last.saved)} 減った（上限 ${K.money(last.cap)} のうち ${K.money(last.ded)} を差し引いた）`, `Tax savings cut ${K.money(last.saved)} (deducted ${K.money(last.ded)} of a ${K.money(last.cap)} cap)`) : t('この四半期は節税の支出がありませんでした。設備投資・研究開発・総務の環境の支出が税を減らします。', 'No tax-saving spending this quarter. Capex, R&D and workplace spending lower your tax.'),
-            ),
-            last.paid < last.tax ? el('p.uxk-tx-say.is-bad', t(`資金が足りず、${K.money(last.tax - last.paid)} は次の四半期に払います`, `${K.money(last.tax - last.paid)} could not be paid and carries to next quarter`)) : null,
-          ),
-        ),
+      more.push(
+        uxRow({
+          ico: kIcon('receipt', lite2),
+          name: t(`第 ${last.q} 四半期`, `Q${last.q}`),
+          value: short(last.paid),
+          lamp: last.paid < last.tax ? { kind: 'bad', text: t('未払い', 'Owed') } : null,
+          attrs: { 'data-tx': 'last' },
+          onPick: (rw) => {
+            const lines = [
+              last.saved > 0 ? t(`節税で税が ${short(last.saved)} 減った。`, `Tax savings cut ${short(last.saved)}.`) : t('節税の支出は無かった。', 'No tax-saving spending.'),
+              ...(last.paid < last.tax ? [t(`${short(last.tax - last.paid)} は次の四半期に払う。`, `${short(last.tax - last.paid)} carries to next quarter.`)] : []),
+            ];
+            const w = info(rw, { ico: 'receipt', title: t(`第 ${last.q} 四半期の法人税`, `Q${last.q} corporate tax`), lines });
+            const rs = [
+              paperRow(t('課税の対象の利益', 'Taxable profit'), K.money(last.base), 'is-head'),
+              ...(last.carry ? [paperRow(t('繰越の損失', 'Loss carried forward'), K.money(-last.carry), 'is-sub', 'bad')] : []),
+              paperRow(t('節税の差し引き', 'Tax-saving deductions'), K.money(-last.ded), 'is-sub', last.ded ? 'bad' : ''),
+              paperRow(t('課税される額', 'Taxed amount'), K.money(last.taxable), 'is-sum'),
+              paperRow(t(`法人税（${pct(last.rate)}）`, `Corporate tax (${pct(last.rate)})`), K.money(-last.tax), 'is-total', 'bad'),
+            ];
+            w.body.append(el('div.uxk-bk-rows.uxk-tx-rows', rs));
+            uxpPrint(rs).finish();
+          },
+        }),
       );
     }
-
-    // ---- これまでの法人税
-    const hist = el('section.uxk-sec', sect(t('これまでの法人税', 'Tax so far'), 'bars', { kind: 'dark' }));
-    hist.append(
-      el(
-        'div.uxp-stats.uxk-tx-stats',
-        uxpStat(t('払った税', 'Paid'), Math.max(0, A.paid), { key: 'uxk.tx.paid', unit: 'G', size: 's' }).el,
-        uxpStat(t('節税で減らした税', 'Saved'), Math.max(0, A.saved), { key: 'uxk.tx.savedAll', unit: 'G', size: 's', tone: 'good' }).el,
-      ),
-    );
     const carry = A.carry.reduce((a: number, x: { v: number }) => a + x.v, 0);
-    if (A.carry.length) hist.append(uxpRow(t('繰り越している損失', 'Losses carried forward'), K.money(carry), { tone: 'dim' }));
-    if (A.owed > 0) hist.append(uxpRow(t('払いきれていない税', 'Unpaid tax'), K.money(A.owed), { tone: 'bad', note: t('次の締めで払います', 'Paid at the next close') }));
-    if (A.hist.length >= 2) {
-      const hs = A.hist.slice(-8);
-      const lab = (r: { q: number }) => `Q${r.q}`;
-      const paid = uxpBars(hs.map((r: { q: number; paid: number }) => ({ label: lab(r), value: r.paid })), { height: 132, cls: 'uxk-bk-trend', auto: !motion });
-      const saved = uxpBars(hs.map((r: { q: number; saved: number }) => ({ label: lab(r), value: r.saved, kind: 'good' as const })), { height: 132, cls: 'uxk-bk-trend', auto: !motion });
-      for (const b of [paid, saved]) b.el.style.minWidth = `${hs.length * 72}px`;
-      paid.el.setAttribute('aria-label', t('払った税', 'Tax paid') + ': ' + hs.map((r: { q: number; paid: number; rate: number }) => t(`${lab(r)} ${K.money(r.paid)}（${pct(r.rate)}）`, `${lab(r)} ${K.money(r.paid)} (${pct(r.rate)})`)).join(' / '));
-      saved.el.setAttribute('aria-label', t('節税で減った税', 'Tax saved') + ': ' + hs.map((r: { q: number; saved: number }) => `${lab(r)} ${K.money(r.saved)}`).join(' / '));
-      grows.push(paid, saved);
-      hist.append(el('div.uxk-bk-two', el('div.uxk-bk-graph', el('b.uxk-bk-sub', t('払った税', 'Tax paid')), paid.el), el('div.uxk-bk-graph', el('b.uxk-bk-sub', t('節税で減った税', 'Tax saved')), saved.el)));
-    } else if (A.hist.length) {
-      for (const r of [...A.hist].reverse().slice(0, 6)) hist.append(uxpRow(t(`第 ${r.q} 四半期・${pct(r.rate)}`, `Q${r.q} · ${pct(r.rate)}`), K.money(r.paid), { note: t(`節税 −${K.money(r.saved)}`, `saved ${K.money(r.saved)}`) }));
-    } else hist.append(uxpEmpty(t('まだ締めた四半期はありません。', 'No quarter has closed yet.'), { ico: 'receipt', sub: t('四半期（会社の月 3 つ）が締まると、ここに並びます', 'Closed quarters (3 company months) appear here') }));
-    out.push(hist);
-
-    // ---- 節税のしくみ
-    const how = [
-      t(`四半期（会社の月 3 つ）の締めに、利益へ法人税。税率は会社の格（入ったいちばん上のランク）：Uncommon ${pct(K.TAX.rate.U)}・Rare ${pct(K.TAX.rate.R)}・Epic ${pct(K.TAX.rate.E)}・Legendary ${pct(K.TAX.rate.L)}。`, `Each quarter (3 company months) profit is taxed. Rate by company rank: Uncommon ${pct(K.TAX.rate.U)}, Rare ${pct(K.TAX.rate.R)}, Epic ${pct(K.TAX.rate.E)}, Legendary ${pct(K.TAX.rate.L)}.`),
-      t(`Uncommon からの町は物価が高く、単価が ${pct(K.TAX.price.U - 1)}（Rare ${pct(K.TAX.price.R - 1)}）高い。節税しなくても、ふつうに回せば困らない。`, `Uncommon+ towns have higher prices (+${pct(K.TAX.price.U - 1)}, Rare +${pct(K.TAX.price.R - 1)}), so you are fine without saving tax.`),
-      t(`その四半期の設備投資（${DED_NOTE.capex()}）の ${pct(K.dedRate(s, 'capex'))}・研究開発（${DED_NOTE.rnd()}）の ${pct(K.dedRate(s, 'rnd'))}・総務の環境（${DED_NOTE.env()}）の ${pct(K.dedRate(s, 'env'))} を、税の計算の前に利益から差し引く（上限は利益の ${pct(K.dedCap(s))}）。`, `${pct(K.dedRate(s, 'capex'))} of capex (${DED_NOTE.capex()}), ${pct(K.dedRate(s, 'rnd'))} of R&D (${DED_NOTE.rnd()}) and ${pct(K.dedRate(s, 'env'))} of workplace spending (${DED_NOTE.env()}) that quarter come off profit before tax (cap ${pct(K.dedCap(s))} of profit).`),
-      t('同じ投資でも、締めの前に入れるか、締めのあとに回すかで税が変わる。決算の 1 か月前にマインちゃんが知らせます。', 'The same investment saves tax only if it lands before the close. A month before, you get a heads-up.'),
-    ];
-    out.push(el('section.uxk-sec', sect(t('節税のしくみ', 'How tax savings work'), 'scales', { kind: 'dark' }), uxpPaper({ plain: true }, el('ul.uxk-bk-list', how.map((x) => el('li', x))))));
-    out.push(mastery(K.ACCT_MASTERY(), K.CROSS_ACCT_GA()));
+    more.push(
+      uxRow({
+        ico: kIcon('bars', lite2),
+        name: t('これまで', 'So far'),
+        value: short(Math.max(0, A.paid)),
+        lamp: A.owed > 0 ? { kind: 'bad', text: t('未払い', 'Owed') } : null,
+        attrs: { 'data-tx': 'hist' },
+        onPick: (rw) => {
+          const facts: [string, string][] = [
+            [t('払った税', 'Paid'), K.money(Math.max(0, A.paid))],
+            [t('節税で減らした税', 'Saved'), K.money(Math.max(0, A.saved))],
+          ];
+          if (A.carry.length) facts.push([t('繰り越している損失', 'Losses carried forward'), K.money(carry)]);
+          if (A.owed > 0) facts.push([t('払いきれていない税', 'Unpaid tax'), K.money(A.owed)]);
+          const w = info(rw, { ico: 'bars', title: t('これまでの法人税', 'Tax so far'), lines: A.hist.length ? [] : [t('まだ締めた四半期は無い。', 'No quarter has closed yet.')], facts });
+          if (A.hist.length >= 2) {
+            const hs = A.hist.slice(-8);
+            const paid = uxpBars(hs.map((r: { q: number; paid: number }) => ({ label: `Q${r.q}`, value: r.paid })), { height: 132, cls: 'uxk-bk-trend', auto: true });
+            paid.el.style.minWidth = `${hs.length * 64}px`;
+            paid.el.setAttribute('aria-label', t('払った税', 'Tax paid') + ': ' + hs.map((r: { q: number; paid: number }) => `Q${r.q} ${K.money(r.paid)}`).join(' / '));
+            const g = el('div.uxk-bk-graph', paid.el);
+            w.body.append(g);
+            requestAnimationFrame(() => (g.scrollLeft = g.scrollWidth));
+          }
+        },
+      }),
+    );
+    const soon = [...K.ACCT_MASTERY(), K.CROSS_ACCT_GA()].filter(Boolean).map((x) => noEmoji(x));
+    if (soon.length)
+      more.push(
+        uxRow({
+          ico: kIcon('lock', lite2),
+          name: t('奥義の予告', 'Masteries (preview)'),
+          dim: true,
+          attrs: { 'data-tx': 'soon' },
+          onPick: (rw) => info(rw, { ico: 'lock', title: t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), lines: soon, long: true }),
+        }),
+      );
+    out.push(uxRows(more, { cls: 'uxk-tx-more' }));
 
     page.replaceChildren(...out);
-    for (const g of page.querySelectorAll<HTMLElement>('.uxk-bk-graph')) g.scrollLeft = g.scrollWidth;
-    // 動き：開いたとき、紙の行が上から打たれ、棒が伸びる。描き直し（日ごと）は、すぐ出す
-    if (motion) {
-      prints.forEach((rows, i) => uxpPrint(rows, { gap: 50, sound: i === 0 }));
-      later(200, () => grows.forEach((b) => b.grow()));
-    } else prints.forEach((rows) => uxpPrint(rows).finish());
+    // 描き直しで行を作り直したとき、開いている説明の窓の行を新しい行へ
+    const op = openInfo();
+    if (op?.from && !op.from.isConnected) {
+      const d = op.from.dataset;
+      op.setFrom(page.querySelector<HTMLElement>(d.ded ? `[data-ded="${d.ded}"]` : `[data-tx="${d.tx}"]`));
+    }
+    // 動き：開いたとき、行が上から打たれる。描き直し（日ごと）は、すぐ出す
+    prints.push([...rows, ...more]);
+    if (motion) prints.forEach((rs, i) => uxpPrint(rs, { gap: 50, sound: i === 0 }));
+    else prints.forEach((rows) => uxpPrint(rows).finish());
   };
 }
 

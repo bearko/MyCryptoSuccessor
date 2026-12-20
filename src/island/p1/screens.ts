@@ -584,7 +584,8 @@ export function crewLine(s: P1State, uid: number): HTMLElement | null {
   const self = !!st?.resting && sh.part >= SELF_RUN.min;
   const head = st ? (st.resting ? t(`店長 ${heroName(st.hero)}（休み）`, `Manager ${heroName(st.hero)} (off)`) : t(`店長 ${heroName(st.hero)}`, `Manager ${heroName(st.hero)}`)) : t('店長なし', 'No manager');
   const today = !st ? (sh.part > 0 ? t('従業員だけで営業中', 'staff only') : t('閉店中', 'closed')) : st.resting ? (self ? t('今日は従業員で営業中', 'staff run it today') : sh.part > 0 ? t('今日は従業員 1 人で手伝いだけ', 'one staff, barely open') : t('今日は閉店', 'closed today')) : t('営業中', 'open');
-  return h('p', `isl-shop-crew ${self ? 'is-self' : ''}`, [head, t(`従業員 ${sh.part} 人`, `${sh.part} staff`), today].join(t('・', ' · ')));
+  // 束 R（R3）：ふつうに開いている日は「営業中」を書かない（見出しのランプと同じため）
+  return h('p', `isl-shop-crew ${self ? 'is-self' : ''}`, [head, t(`従業員 ${sh.part} 人`, `${sh.part} staff`), st && !st.resting ? '' : today].filter(Boolean).join(t('・', ' · ')));
 }
 
 /** 開いている店内の様子（お店ごと）。売れたらお客さんが来店する */

@@ -10,10 +10,11 @@
 import { isEn, t } from '../../../i18n';
 import { el } from '../dom';
 import { later } from '../loop';
-import { uxLamp, uxTape } from '../parts';
+import { press, uxLamp, uxTape } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
-import { uxpBars, uxpGap, uxpHead, uxpRank, uxpRow, uxpStat, uxpTabs } from '../sparts';
+import { uxpBars, uxpGap, uxpRank, uxpShort, uxpTabs } from '../sparts';
+import { openInfo, uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { K } from './k-deps';
 import { kIcon } from './k-icons';
 import './k-screens.css';
@@ -33,15 +34,15 @@ export function rankMove(rank: number | null, prev: number | null): RankMove {
 export function moveWord(m: RankMove, prev: number | null): string {
   switch (m) {
     case 'up':
-      return t(`先月 ${prev} 位 → ランクアップ`, `Up from #${prev}`);
+      return t(`${prev} 位から上がった`, `Up from #${prev}`);
     case 'down':
-      return t(`先月 ${prev} 位 → ランクダウン`, `Down from #${prev}`);
+      return t(`${prev} 位から下がった`, `Down from #${prev}`);
     case 'keep':
-      return t(`先月も ${prev} 位：キープ`, `Held #${prev}`);
+      return t('キープ', `Held #${prev}`);
     case 'new':
       return t('初登場', 'First ranking');
     default:
-      return t('今月のここまでの見込み', 'Estimate so far this month');
+      return t('今月の見込み', 'Estimate so far this month');
   }
 }
 /** 横の棒の長さ（いちばん売っている会社を 1 とする。0 でも少しは出す） */
@@ -57,34 +58,45 @@ let flippedMonth = -1;
 /** 開く動き（行が打たれる・棒が伸びる）を見せた札（同じ札の描き直しでは、すぐ出す） */
 const seenSheets = new WeakSet<Element>();
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
-/** 見出しの貼り札（絵はこの束の絵：土台の uxpHead の ico は土台の絵の名前しか描けないため） */
-const sect = (title: string, ico: string, o: { dark?: boolean; note?: string } = {}) =>
-  uxpHead([kIcon(ico, o.dark ? { scale: 1 } : { color: '#1a1c2e', hi: '#1a1c2e', lo: '#8a7f5c', scale: 1 }), el('b', title)], { kind: o.dark ? 'dark' : 'amber', note: o.note || undefined });
-const me = () => t('あなたの会社', 'Your company');
+const me = () => t('自社', 'Your company');
 
 /** 企業ランキングを開く（p1/screens.ts の openRanking から） */
 export function openRankingUx(ctx: Ctx, tab: RankTab) {
   tabNow = tab;
-  K.open(ctx, t('企業ランキング（月の売上）', 'Company ranking (monthly sales)'), (body) => render(ctx, body));
+  K.open(ctx, t('企業ランキング', 'Company ranking'), (body) => render(ctx, body));
 }
 
-function rows(list: RankRowView[], o: { goal?: boolean; start?: number } = {}): { el: HTMLElement; bars: HTMLElement[] } {
+function rows(list: RankRowView[], o: { goal?: boolean; start?: number; onMe?: (row: HTMLElement) => void } = {}): { el: HTMLElement; bars: HTMLElement[] } {
   const top = Math.max(1, ...list.map((r) => r.sales));
   const box = el('div.uxp-ranks.uxk-ranks', { role: 'list' });
   const bars: HTMLElement[] = [];
   list.forEach((r, k) => {
     // 行には短い札（あと何か月は、上の知らせの札に。読み上げには全部）
     const tag = r.tag ? el('span.uxk-rk-tag', { title: r.tag.label, 'aria-label': r.tag.label }, uxLamp('bad', true, true), el('span', { 'aria-hidden': 'true' }, r.tag.short)) : null;
-    const row = uxpRank({ n: (o.start ?? 1) + k, name: r.me ? me() : r.name, value: K.money(r.sales), ratio: rankRatio(r.sales, top), me: r.me, note: tag });
+    const row = uxpRank({ n: (o.start ?? 1) + k, name: r.me ? me() : r.name, value: `${uxpShort(r.sales)} G`, ratio: rankRatio(r.sales, top), me: r.me, note: tag });
     row.setAttribute('role', 'listitem');
     row.style.setProperty('--i', String(k));
+    // 束 R（R6a）：自社の行を押すと、月の売上・差・順位の推移の説明の窓
+    if (r.me && o.onMe) meRow(row, o.onMe);
     const bar = row.querySelector<HTMLElement>('.uxp-rank-bar > i');
     if (bar) bars.push(bar);
     box.append(row);
     // 1 位と 2 位のあいだにゴールの線（ここで 1 位になるのが目標）
-    if (o.goal && k === 0 && list.length > 1) box.append(el('div.uxk-rk-goal', { 'aria-hidden': 'true' }, el('i'), uxTape([kIcon('flag', { color: '#1a1c2e', hi: '#1a1c2e', lo: '#8a7f5c', scale: 1 }), el('b', t('ゴール：1 位', 'Goal: #1'))], 'amber'), el('i')));
+    if (o.goal && k === 0 && list.length > 1) box.append(el('div.uxk-rk-goal', { 'aria-hidden': 'true' }, el('i'), uxTape([kIcon('flag', { color: '#1a1c2e', hi: '#1a1c2e', lo: '#8a7f5c', scale: 1 }), el('b', t('ゴール', 'Goal'))], 'amber'), el('i')));
   });
   return { el: box, bars };
+}
+/** 自社の行を押せる形に（面と縁と ▶ は CSS） */
+function meRow(row: HTMLElement, fn: (row: HTMLElement) => void) {
+  row.classList.add('uxk-rk-tap');
+  row.setAttribute('role', 'button');
+  row.tabIndex = 0;
+  row.append(el('i.uxk-rk-go', { 'aria-hidden': 'true' }));
+  press(row, () => {
+    const op = openInfo();
+    if (op && op.from === row) return op.close();
+    fn(row);
+  });
 }
 /** 棒を 0 から伸ばす（土台の棒は transform の切り替えで 8 段に伸びる） */
 function grow(bars: HTMLElement[], delay = 0) {
@@ -128,7 +140,7 @@ function render(ctx: Ctx, body: HTMLElement) {
   plate.setAttribute('role', 'img');
   plate.setAttribute('aria-label', shown == null ? t('エリアの順位：まだありません', 'Area rank: none yet') : t(`エリア ${shown} 位`, `Area #${shown}`));
   const moveIco = move === 'up' ? kIcon('up', { color: '#36e08b', scale: 1 }) : move === 'down' ? kIcon('down', { color: '#ff5964', scale: 1 }) : null;
-  const moveEl = el(`div.uxk-rk-move.is-${move}`, moveIco, el('span', move === 'est' && rankNow != null ? t(`今月のここまでの見込み：${rankNow} 位`, `So far this month: #${rankNow}`) : moveWord(move, v.prevRank)));
+  const moveEl = el(`div.uxk-rk-move.is-${move}`, moveIco, el('span', move === 'est' && rankNow != null ? t(`見込み ${rankNow} 位`, `So far this month: #${rankNow}`) : moveWord(move, v.prevRank)));
   if (flip) {
     flippedMonth = v.month;
     moveEl.classList.add('is-wait');
@@ -146,23 +158,56 @@ function render(ctx: Ctx, body: HTMLElement) {
     });
   } else if (v.rank != null) flippedMonth = v.month;
 
-  // ---- 月の売上と、次の順位までの差
-  const sales = uxpStat(t('月の売上', 'Monthly sales'), v.mine, { key: 'uxk.rank.sales', unit: 'G', digits: Math.max(6, String(Math.round(v.mine)).length), size: 's' });
-  let gapEl: HTMLElement | null = null;
-  if (v.gap?.kind === 'next') {
-    const g = uxpGap(v.mine, v.gap.top, { hint: t(`次の順位（${v.gap.n} 位）まで`, `to reach #${v.gap.n}`) });
-    g.el.classList.add('uxk-rk-gap');
-    gapEl = g.el;
-    if (first) later(700, () => g.el.isConnected && !isCalm() && g.meter.flash());
-  } else if (v.gap) gapEl = uxpRow(t('2 位との差', 'Ahead of #2'), `+${K.money(v.gap.amount)}`, { tone: 'good', ico: 'crown' });
-  const head = el('div.uxk-rk-head', el('div.uxk-rk-left', plate, moveEl), el('div.uxk-rk-right', sales.el, gapEl));
+  // ---- 月の売上と、次の順位までの差（束 R・R6a：自社の行を押すと開く説明の窓へ）
+  const meInfo = (row: HTMLElement) => {
+    const w = uxInfo({ from: row, ico: 'crown', title: me(), facts: [[t('月の売上', 'Monthly sales'), K.money(v.mine)], ...(v.gap && v.gap.kind !== 'next' ? [[t('2 位との差', 'Ahead of #2'), `+${K.money(v.gap.amount)}`] as [string, string]] : [])] });
+    if (v.gap?.kind === 'next') {
+      const g = uxpGap(v.mine, v.gap.top, { hint: t(`次の順位（${v.gap.n} 位）まで`, `to reach #${v.gap.n}`) });
+      g.el.classList.add('uxk-rk-gap');
+      w.body.append(g.el);
+    }
+    if (v.hist.length >= 2) {
+      const of = Math.max(...v.hist.map((x) => x.of));
+      const bars = uxpBars(
+        v.hist.map((x) => ({ label: x.label, value: histHeight(x.rank, of), text: t(`${x.rank}位`, `#${x.rank}`), kind: x.rank === 1 ? ('main' as const) : ('' as const) })),
+        { max: of, height: 120, cls: 'uxk-rk-hist', auto: true },
+      );
+      bars.el.setAttribute('aria-label', t(`自社の順位の推移：いま ${v.hist[v.hist.length - 1].rank} 位`, `Your rank: now #${v.hist[v.hist.length - 1].rank}`));
+      w.body.append(bars.el);
+    }
+  };
+  const head = el('div.uxk-rk-head', el('div.uxk-rk-left', plate, moveEl), uxHelp(t('企業ランキング', 'Company ranking'), [t('同じエリアで物販をしている同業他社です。', 'Retail rivals in your area.'), t('ここで 2 か月続けて 1 位になると制覇。', 'Take #1 here two months in a row to conquer.')]));
 
-  // ---- 反撃・セール（エリアの知らせ）
-  const alerts = el('div.uxk-rk-alerts');
-  if (v.rally) alerts.append(el('div.uxk-rk-alert', uxLamp('bad', true, true), uxTape(t(`反撃中（あと ${v.rally.left} か月）`, `Fighting back (${v.rally.left} mo left)`), 'dark'), el('span', t(`あなたが 1 位を取ったので、他社が宣伝を始めた。他社の売り場の強さ ×${v.rally.mul}`, `You took #1, so rivals started advertising. Rival pull ×${v.rally.mul}`))));
+  // ---- 反撃・セール（エリアの知らせ）：行（押すと、わけの窓）
+  const alertRows: HTMLElement[] = [];
+  if (v.rally)
+    alertRows.push(
+      uxRow({
+        ico: kIcon('warn', { scale: 2 }),
+        name: t('他社の反撃', 'Rivals fight back'),
+        value: t(`あと ${v.rally.left} か月`, `${v.rally.left} mo`),
+        lamp: { kind: 'bad', on: true, blink: !isCalm() },
+        onPick: (row) => uxInfo({ from: row, ico: 'warn', title: t('他社の反撃', 'Rivals fight back'), lines: [t('1 位を取ったので、他社が宣伝を始めた。', 'You took #1, so rivals started advertising.')], facts: [[t('他社の売り場の強さ', 'Rival pull'), `×${v.rally!.mul}`], [t('残り', 'Left'), t(`${v.rally!.left} か月`, `${v.rally!.left} mo`)]] }),
+      }),
+    );
   if (v.sale) {
-    const how = v.sale.pull != null ? t(`店の引き ×${v.sale.pull.toFixed(2)}（月ごとに弱まる）`, `store pull ×${v.sale.pull.toFixed(2)} (fading each month)`) : t(`売上 +${K.money(v.sale.bonus)}／月（月ごとに弱まる）`, `sales +${K.money(v.sale.bonus)}/mo (fading each month)`);
-    alerts.append(el('div.uxk-rk-alert', uxLamp('bad', true, true), uxTape(t(`セール中（あと ${v.sale.left} か月）`, `On sale (${v.sale.left} mo left)`), 'dark'), el('span', t(`あなたが 1 位を取ったので、${v.sale.name}がセールで巻き返してきた。${how}`, `You took #1, so ${v.sale.name} is fighting back with a sale: ${how}`))));
+    const sale = v.sale;
+    alertRows.push(
+      uxRow({
+        ico: kIcon('tag', { scale: 2 }),
+        name: t('他社のセール', 'Rival sale'),
+        value: t(`あと ${sale.left} か月`, `${sale.left} mo`),
+        lamp: { kind: 'bad', on: true, blink: !isCalm() },
+        onPick: (row) =>
+          uxInfo({
+            from: row,
+            ico: 'tag',
+            title: t('他社のセール', 'Rival sale'),
+            lines: [t(`1 位を取ったので、${sale.name}がセールで巻き返してきた。`, `You took #1, so ${sale.name} is fighting back with a sale.`), t('月ごとに弱まる。', 'It fades each month.')],
+            facts: [sale.pull != null ? [t('店の引き', 'Store pull'), `×${sale.pull.toFixed(2)}`] : [t('売上', 'Sales'), t(`+${K.money(sale.bonus)}／月`, `+${K.money(sale.bonus)}/mo`)]],
+          }),
+      }),
+    );
   }
 
   // ---- タブ（エリア・ランド・世界）
@@ -174,19 +219,9 @@ function render(ctx: Ctx, body: HTMLElement) {
         label: t('エリア', 'Area'),
         ico: 'shop',
         build: (pane) => {
-          const r = rows(v.area, { goal: true });
+          const r = rows(v.area, { goal: true, onMe: meInfo });
           allBars.set('area', r.bars);
-          pane.append(sect(t('エリアの月の売上', 'Area monthly sales'), 'crown', { note: rankNow != null ? t(`自社は ${rankNow} 位`, `You are #${rankNow}`) : '' }), ...(alerts.childElementCount ? [alerts] : []), r.el);
-          if (v.hist.length >= 2) {
-            const of = Math.max(...v.hist.map((x) => x.of));
-            const bars = uxpBars(
-              v.hist.map((x) => ({ label: x.label, value: histHeight(x.rank, of), text: t(`${x.rank}位`, `#${x.rank}`), kind: x.rank === 1 ? ('main' as const) : ('' as const) })),
-              { max: of, height: 150, cls: 'uxk-rk-hist' },
-            );
-            bars.el.setAttribute('aria-label', t(`自社の順位の推移：いま ${v.hist[v.hist.length - 1].rank} 位`, `Your rank: now #${v.hist[v.hist.length - 1].rank}`));
-            pane.append(sect(t('自社の順位の推移', 'Your rank by month'), 'chart', { dark: true, note: t('棒が高いほど上位・琥珀が 1 位（ゴール）', 'Taller is better · amber is #1 (the goal)') }), bars.el);
-          }
-          pane.append(el('p.uxk-note', t('同じエリアで物販をしている同業他社です。ここで 2 か月続けて 1 位になる（制覇）のが目標です。', 'Retail rivals in your area. The goal: #1 here two months in a row (conquer the sector).')));
+          pane.append(...(alertRows.length ? [uxRows(alertRows, { cls: 'uxk-rk-alerts' })] : []), r.el);
         },
       },
       {
@@ -194,9 +229,9 @@ function render(ctx: Ctx, body: HTMLElement) {
         label: t('ランド', 'Land'),
         ico: 'flag',
         build: (pane) => {
-          const r = rows(v.land);
+          const r = rows(v.land, { onMe: meInfo });
           allBars.set('land', r.bars);
-          pane.append(sect(t('ランドの月の売上', 'Land monthly sales'), 'compass'), r.el);
+          pane.append(r.el);
         },
         onShow: () => first && grow(allBars.get('land') ?? [], 120),
       },
@@ -209,17 +244,18 @@ function render(ctx: Ctx, body: HTMLElement) {
           const box = el('div.uxp-ranks.uxk-ranks', { role: 'list' });
           const bars: HTMLElement[] = [];
           for (const w of v.world) {
-            const row = uxpRank({ n: w.n, name: w.name, value: K.money(w.sales), ratio: rankRatio(w.sales, top) });
+            const row = uxpRank({ n: w.n, name: w.name, value: `${uxpShort(w.sales)} G`, ratio: rankRatio(w.sales, top) });
             const bar = row.querySelector<HTMLElement>('.uxp-rank-bar > i');
             if (bar) bars.push(bar);
             box.append(row);
           }
-          const mine = uxpRank({ n: v.worldMe, name: me(), value: K.money(v.mine), ratio: rankRatio(v.mine, top), me: true, note: t('見込みの順位', 'Estimated rank') });
+          const mine = uxpRank({ n: v.worldMe, name: me(), value: `${uxpShort(v.mine)} G`, ratio: rankRatio(v.mine, top), me: true });
           mine.classList.add('uxk-rk-far');
           mine.querySelector('.uxp-rank-n')!.textContent = fmt(v.worldMe);
           box.append(el('div.uxk-rk-dots', { 'aria-hidden': 'true' }, el('i'), el('i'), el('i')), mine);
           allBars.set('world', bars);
-          pane.append(sect(t('世界の月の売上', 'World monthly sales'), 'globe'), box);
+          meRow(mine, meInfo);
+          pane.append(box);
         },
         onShow: () => first && grow(allBars.get('world') ?? [], 120),
       },

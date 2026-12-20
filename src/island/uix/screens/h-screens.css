@@ -1594,14 +1594,29 @@ html.is-uxc #isl-ui .uxh-devc.isl-dev {
   border: 0;
   border-radius: 0;
 }
-html.is-uxc #isl-ui .uxh-devc > .uxp-card-body .uxp-stamp,
-html.is-uxc #isl-ui .uxh-devc .uxp-card-foot > .uxp-stamp {
-  align-self: flex-start;
+/* 束 R（R6b）：一覧の窓の行（win.css の部品）。要点の数と「？」・開発を始めた判子 */
+html.is-uxc #isl-ui .uxh-devc > .uxp-stamp {
+  position: absolute;
+  right: 36px;
+  top: 4px;
 }
-html.is-uxc #isl-ui .uxh-dev-run {
+html.is-uxc #isl-ui .uxh-dev-top {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+html.is-uxc #isl-ui .uxh-dev-sum {
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-weight: 700;
+}
+html.is-uxc #isl-ui .uxh-dev-sum > b {
+  color: var(--ux-amber);
+  font-size: 1.75rem;
+  font-weight: 400;
 }
 html.is-uxc #isl-ui .uxh-ma0c {
   display: grid;

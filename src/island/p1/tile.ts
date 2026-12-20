@@ -676,7 +676,7 @@ function revivedPop(s: P1State, k: number, body: HTMLElement, hooks: TileHooks, 
 /** ダンジョンの入り口：潜る（発掘作業）・最深記録・入った回数・このダンジョンで見つけたもの。許可は要らない */
 function dungeonPop(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElement {
   const dg = s.dig!.dungeon!;
-  body.append(h('p', '', t('荒れ地の底の古い遺跡。この町の出土品がいくらでも掘れ、入るたびに中が変わる。奥では、よその遺物も出る。', 'Old ruins under the wasteland. This town’s finds never run out, and it changes every visit. Deep inside, relics from elsewhere turn up.')));
+  body.append(h('p', '', t('荒れ地の底の古い遺跡。この町の出土品がいくらでも掘れ、入るたびに中が変わる。奥ではよその遺物も出る。', 'Old ruins under the wasteland. This town’s finds never run out, and it changes every visit. Deep inside, relics from elsewhere turn up.')));
   const grid = h('div', 'isl-pop-grid');
   stat(grid, t('最深記録', 'Deepest'), t(`${dg.best} 層`, `Layer ${dg.best}`), 'isl-gold is-key');
   stat(grid, t('掘れる層', 'Can dig'), t(`${dungeonDepth(s)} / 6 層`, `${dungeonDepth(s)} / 6 (deep-layer permit)`));
@@ -701,7 +701,7 @@ function dungeonPop(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElemen
   acts.append(go);
   if (hooks.notes) acts.append(btn(t('📖 研究ノート', '📖 Notebook'), () => hooks.notes?.()));
   body.append(acts);
-  if (dungeonDepth(s) < 6) body.append(h('small', 'isl-dim', t('もっと奥は、スキルの「深い層の許可」Lv4・5 で。', 'Deeper layers open with the Deep-layer permit skill Lv4 and Lv5.')));
+  if (dungeonDepth(s) < 6) body.append(h('small', 'isl-dim', t('もっと奥はスキルの「深い層の許可」Lv4・5 で。', 'Deeper layers open with the Deep-layer permit skill Lv4 and Lv5.')));
   if (s.monthPause) body.append(h('small', 'isl-warn', t('潜ると次の月が始まる', 'Diving starts the next month')));
   return body;
 }
@@ -721,7 +721,7 @@ function gate(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElement {
   stat(grid, t('通行料', 'Toll'), money(toll), 'isl-gold is-key');
   stat(grid, t('資金', 'Funds'), money(s.money));
   body.append(grid);
-  body.append(h('p', 'isl-dim', t('通行料は、エリア 1 位の会社のひと月の売上ほど。', 'The toll is about one month of sales of the area’s #1 company.')));
+  body.append(h('p', 'isl-dim', t('通行料はエリア 1 位の会社のひと月の売上ほど。', 'The toll is about one month of sales of the area’s #1 company.')));
   const row = h('div', 'isl-row isl-pop-acts');
   const pay = btn(t(`開通する（${money(toll)}）`, `Open (${money(toll)})`), () => hooks.gate(), 'is-on');
   pay.disabled = s.money < toll;

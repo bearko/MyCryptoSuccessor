@@ -6,6 +6,7 @@ import type { UxwDeps } from '../../p1/uxw';
 import { cheerMiniUx, openCelebrateUx, townPlateUx } from './cheer';
 import { openCheerUx, openLetterUx } from './conquer';
 import { digUx } from './dig';
+import { notesUx } from './notes';
 import { openDisasterUx, roadUx } from './disaster';
 import { decoWorldUx, openLandUx, openRankUpUx, openSectorCardUx } from './land';
 import { setW } from './w-deps';
@@ -24,6 +25,7 @@ export function installW(d: UxwDeps) {
   uxw.sectorCard = openSectorCardUx;
   uxw.deco = decoWorldUx;
   uxw.dig = digUx;
+  uxw.notes = notesUx;
   uxw.disaster = openDisasterUx;
   uxw.road = roadUx;
 }
