@@ -86,8 +86,8 @@ function deco(root: Element | null, color = '#f4ecd4') {
 
 function open(root: HTMLElement) {
   root.classList.add('uxw-dig', 'ux-root');
-  // 字を大きくしている（115%・130%）：せまい画面では小さな帯を畳む（dig.css の .is-big）
-  root.classList.toggle('is-big', prefs.text > 100);
+  // 字を大きくしている（115%・130%）せまい画面と、束 R（R6b）からはスマホのいつも：小さな帯を畳む（dig.css の .is-big。字を減らす）
+  root.classList.toggle('is-big', prefs.text > 100 || innerWidth < 600);
   const head = root.querySelector('.isl-dig-head');
   const top = root.querySelector('.isl-dig-top');
   if (!head || !top) return;
@@ -116,13 +116,13 @@ function open(root: HTMLElement) {
   };
   // 字を大きくした（115%・130%）せまい画面：小さな帯 2 行（作業の条件・日付・売上・爆弾）と層の並びは畳んで、この見出しを押すと開く（壁のマスを 44px 近くに保つ）。
   // ふだん（100%・広い画面）は、見出しは出さず、帯はそのまま出る（dig.css）
-  const foldWord = el('b', t('開く', 'Open'));
-  const fold = el<HTMLButtonElement>('button.uxw-dg-fold', { type: 'button', 'aria-expanded': 'false', 'data-ux-quiet': '' }, wIcon('down', { color: '#ffb81f', scale: 1 }), el('span', t('条件・日付・売上・爆弾・層', 'Terms · date · sales · bombs · layers')), foldWord);
+  const foldWord = el('span', t('くわしく', 'Details'));
+  const fold = el<HTMLButtonElement>('button.uxw-dg-fold', { type: 'button', 'aria-expanded': 'false', 'data-ux-quiet': '', 'aria-label': t('条件・日付・売上・爆弾・層', 'Terms, date, sales, bombs, layers') }, wIcon('down', { color: '#ffb81f', scale: 1 }), foldWord);
   fold.addEventListener('click', (e) => {
     e.stopPropagation();
     const on = root.classList.toggle('is-unfold');
     fold.setAttribute('aria-expanded', String(on));
-    foldWord.textContent = on ? t('畳む', 'Fold') : t('開く', 'Open');
+    foldWord.textContent = on ? t('とじる', 'Less') : t('くわしく', 'Details');
     uxSfx('flap');
     // 壁のマスの大きさを合わせ直す（今の仕組み：resize で測り直す）
     dispatchEvent(new Event('resize'));
@@ -266,7 +266,7 @@ function end(root: HTMLElement, e: DigEndView) {
   if (e.note) body.push(el('p.uxw-dg-note', ico('star', '#ffb81f'), el('span', e.note)));
   if (cards.length) body.push(el('div.uxw-dg-finds', el('div.uxw-dg-fhead', el('b', t(`見つけたもの ${cards.length}`, `Finds ${cards.length}`)), e.bombs ? el('span', ico('bomb', '#97a1cf'), t(`爆弾 ${e.bombs}`, `bombs ${e.bombs}`)) : null), el('div.uxw-dg-flist', cards)));
   else if (e.bombs) body.push(el('p.uxw-dg-note.is-dim', ico('bomb', '#97a1cf'), el('span', t(`爆弾 ${e.bombs} 個を掘り出した`, `Set off ${e.bombs} bomb(s)`))));
-  else body.push(el('p.uxw-dg-note.is-dim', ico('pick', '#97a1cf'), el('span', t('今回は、何も出ませんでした。奥の層ほど、いいものが眠っています。', 'Nothing this time. The deeper layers hide better finds.'))));
+  else body.push(el('p.uxw-dg-note.is-dim', ico('pick', '#97a1cf'), el('span', t('奥の層ほど、いい物が眠っている', 'Better finds lie deeper'))));
   // ---- 新しいレシピ（復刻品）
   if (e.recipes.length)
     body.push(
@@ -280,13 +280,13 @@ function end(root: HTMLElement, e: DigEndView) {
       ),
     );
   // ---- 次の強化のおすすめ
-  if (e.rec) body.push(uxKey(el('span.uxw-dg-rec', el('small', t('次の強化のおすすめ（スキル → 発掘）', 'Next upgrade (Skills → Digging)')), el('b', e.rec.text)), safe(e.rec.go), { kind: 'weak', ico: 'next', cls: 'uxw-dg-reckey' }));
+  if (e.rec) body.push(uxKey(el('span.uxw-dg-rec', el('small', t('おすすめの強化', 'Suggested upgrade')), el('b', e.rec.text)), safe(e.rec.go), { kind: 'weak', ico: 'next', cls: 'uxw-dg-reckey' }));
   // ---- 持ち帰りを決めるキー（1.2 秒後に出る。主役は前の層）
   const keys = el('div.uxw-dg-keys');
   const card = el(
     'section.uxw-dg-end',
     { role: 'dialog', 'aria-label': t('発掘終了', 'Dig over') },
-    el('div.uxw-dg-endwrap', el('div.uxw-dg-endcard.ux-plate', el('div.ux-screws'), el('div.uxw-dg-endhead', wIcon('pick', { color: '#ffb81f', scale: 3 }), el('h2', t('発掘終了', 'Dig over')), uxTape(t('今回の出土', 'This dig'), 'amber')), el('div.uxw-dg-endbody', body), keys)),
+    el('div.uxw-dg-endwrap', el('div.uxw-dg-endcard.ux-plate', el('div.ux-screws'), el('div.uxw-dg-endhead', wIcon('pick', { color: '#ffb81f', scale: 3 }), el('h2', t('発掘終了', 'Dig over'))), el('div.uxw-dg-endbody', body), keys)),
   );
   card.addEventListener('pointerdown', (ev) => ev.stopPropagation());
   root.append(card);

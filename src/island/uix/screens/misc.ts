@@ -139,8 +139,8 @@ export function openDevUx(ctx: Ctx) {
         const row = uxRow({
           ico: pic(32),
           name: H.skuName(us),
-          value: isDone ? null : run ? t(`あと ${run.left} 日`, `${run.left} d`) : H.money(cost),
-          lamp: isDone ? { kind: 'good', on: true, ico: 'check' } : run ? { kind: 'cyan', on: true, blink: true } : main ? { kind: '', on: true, blink: true } : null,
+          // 値段は説明の窓へ（一覧は名前と状態の印だけ。開発中は残りの日数）
+          lamp: isDone ? { kind: 'good', on: true, ico: 'check' } : run ? { kind: 'cyan', on: true, blink: true, text: t(`${run.left}日`, `${run.left}d`) } : main ? { kind: '', on: true, blink: true } : null,
           dim: !!why,
           cls: `uxh-devc isl-dev${main ? ' is-go' : ''}`,
           attrs: { 'data-sku': p.key },

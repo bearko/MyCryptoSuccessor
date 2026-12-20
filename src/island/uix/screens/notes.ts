@@ -20,7 +20,7 @@ function itemRow(x: NoteItemView): HTMLElement {
   return uxRow({
     ico: pic,
     name: x.known ? x.name : t('？？？', '???'),
-    lamp: x.known ? { kind: x.max ? 'good' : '', on: true, text: `Lv${x.lv}` } : null,
+    lamp: x.known ? { kind: x.max ? 'good' : '', on: true, text: `${x.lv}` } : null,
     dim: !x.known,
     cls: `uxnt-item${x.topic ? ' is-topic' : ''}`,
     onPick: (row) => itemInfo(x, row),
