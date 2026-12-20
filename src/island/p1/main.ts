@@ -1618,7 +1618,7 @@ function openBuildSheet() {
       uxr.build(body, {
         money: s.money,
         lotNote: buildAt ? t('選んだマスに建てます。建物を選んでください。', 'Choose a building for the selected lot.') : null,
-        emptyNote: buildCatOpen(s, cat.id) ? null : t('このカテゴリの建物は、まだ建てられません。スキルや会社の成長で、ひとつずつ解放されます。', 'Nothing here can be built yet. Skills and company growth unlock them one by one.'),
+        emptyNote: buildCatOpen(s, cat.id) ? null : t('このカテゴリの建物はまだ建てられません。スキルや会社の成長で、ひとつずつ解放されます。', 'Nothing here can be built yet. Skills and company growth unlock them one by one.'),
         cats,
         cards,
       });
@@ -2258,7 +2258,7 @@ function startDig(k: number) {
   const r = startRun(s, k);
   if (typeof r === 'string') {
     sfx.play('error');
-    if (r === 'no-permit') toast(t('この荒れ地は、まだ発掘許可がありません', 'No dig permit for this wasteland yet'));
+    if (r === 'no-permit') toast(t('この荒れ地はまだ発掘許可がありません', 'No dig permit for this wasteland yet'));
     else if (r === 'done') toast(t('この荒れ地は掘りきった', 'This wasteland is fully dug'));
     else if (r === 'no-site' && k === DUNGEON) toast(t('ダンジョンはまだ見つかっていません', 'No dungeon found in this sector yet'));
     else if (r === 'deep') toast(t('ここから下は「深い層の許可」が要ります', 'Deeper layers need the Deep-layer permit'));
@@ -4386,7 +4386,7 @@ function showTalk(pages: TutPage[], ok: string, then: () => void) {
 /** 束 Q（W2A・P-4）：見習いの 3 人の一言（R8_story 4-4 の声） */
 const CREW_SAY: Record<number, () => string> = {
   10001: () => t('「力仕事ならお任せください！」', '“Leave the heavy lifting to me!”'),
-  10002: () => t('「店番は、私にお任せください」', '“Please leave the shop to me.”'),
+  10002: () => t('「店番は私にお任せください」', '“Please leave the shop to me.”'),
   10003: () => t('「作るの、好きなんですよねえ」', '“I just love making things.”'),
 };
 /** 前の世界からついてきた 3 人（hero を前に出す） */
