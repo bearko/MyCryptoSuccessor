@@ -303,6 +303,14 @@ html.is-uxc #isl-ui .isl-toast {
 html.is-uxc.is-calm #isl-ui .isl-toast {
   animation: none;
 }
+/* 束 Q（W7F）：まとめた知らせの数（+N）。数字の札（字に数えない） */
+html.is-uxc #isl-ui .isl-toast-more {
+  margin-left: 8px;
+  padding: 0 4px;
+  background: var(--ux-ink);
+  color: var(--ux-paper);
+  font: 400 1.25rem / 1.2 var(--ux-num);
+}
 
 /* ---------- 設定の欄（入のときに足す。settings.ts） */
 html.is-uxc #isl-ui .ux-set {

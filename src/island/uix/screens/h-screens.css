@@ -407,6 +407,16 @@ html.is-uxc #isl-ui .uxh-gorow {
 html.is-uxc #isl-ui .uxh-gorow > .isl-btn {
   flex: 1 1 auto;
 }
+/* 束 Q（W7F）：工事中のお店に、開いた日に店員が付く（置く手の代わりの 1 行） */
+html.is-uxc #isl-ui .uxh-wait {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ux-cyan);
+  background: var(--ux-k1);
+  box-shadow: inset 4px 0 0 var(--ux-cyan);
+}
 /* 名簿の顔の列（雇った人が飛んで入る） */
 html.is-uxc #isl-ui .uxh-rbox {
   display: flex;
