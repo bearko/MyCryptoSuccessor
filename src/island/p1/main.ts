@@ -23,7 +23,7 @@ import { effectDone, image, loading, pick, waterFrame, type Camera, type Effect 
 import { cells, type Dir } from '../sim';
 import { FX_LEVELS, FX_PAL, clearFx, fxAtEl, fxLevel, fxStats, playFx, rampOf, setFxEnabled, setFxLevel, warmFx, type FxLevel } from '../fx/layer';
 import type { FxId } from '../fx/registry.js';
-import { BRAND, BUILD_CATS, DAY_BASE_MS, MATS, MISSIONS, P1_BUILDINGS, rewardText, P1B, PACES, PRODUCT, SIDE, SKILL, TIERS, LEGAL_INTRO, skuParts, STORE, DEPT, PASSIVES, PROMO_ITEM, PROMO_ITEMS, HERO_RARITY, MORALE, type PromoItem, type DeptGroup, type DeptId, type Mat, type Tier, SALES_INTRO, ACCT_INTRO, CS_INTRO, rpCost } from './data';
+import { DEPT_SKILLS, BRAND, BUILD_CATS, DAY_BASE_MS, MATS, MISSIONS, P1_BUILDINGS, rewardText, P1B, PACES, PRODUCT, SIDE, SKILL, TIERS, LEGAL_INTRO, skuParts, STORE, DEPT, PASSIVES, PROMO_ITEM, PROMO_ITEMS, HERO_RARITY, MORALE, type PromoItem, type DeptGroup, type DeptId, type Mat, type Tier, SALES_INTRO, ACCT_INTRO, CS_INTRO, rpCost } from './data';
 import { deptLevel, deptNews, menuDepts, menuLayout, nextMark } from './dept';
 import { bandText } from './deleg';
 import { headHooks, openDeleg, openProps } from './delegui';
@@ -134,6 +134,7 @@ import {
   hqOpen,
   openHQ,
 } from './model';
+import { PREP_NUDGE, placeStart, prepNudgeDue, setupSpot } from './setupspot';
 import type { LevelUp } from './hero';
 import { openMuseum } from './museumui';
 import { along, newAnim, type Walker } from './anim';
@@ -233,7 +234,7 @@ import { daySlicer } from './dayslice';
 import { openBooks, openBrand, openLand, openRankUp, startMove } from './landui';
 import { pendingReset, rankUpTier } from './reset';
 import { CAPITAL_ID, TASK_OF, buildFlagship, aidTowns, capitalCleared, capitalLine, ensureCapital, inCapital, unseenReports } from './capital';
-import { openCapital, openCapitalQuake } from './capitalui';
+import { CAP_GO, openCapital, openCapitalQuake } from './capitalui';
 import { playDisaster } from './disaster';
 import { markSeen as storyMark, seenList, storyBefore, storyClear, storyDue, storyEmit, storyHooks, storyLoaded, storyNext, storyReady, storyTaken, chapterName, sceneOf, allScenes, storySeen, type StoryEvent, type StoryPage, type StoryScene } from './story';
 import { finaleDebug, finaleInit, finaleReplay, isFinScene, startFinale } from './finaleui';
@@ -244,7 +245,8 @@ import { STRIP, corners, overviewScale, worldOf } from './worldrender';
 import { landCleared, letterLockOf, letterLocked, moveTo as moveSector, playable } from './land';
 import { prologueStage, PRO_SCENE } from './prologue';
 import { awayMark, hasBuyer, learnDue, learnOn, learnPart, nextStep, welcomeText, type AwayMark, type NextGo, type NextStep } from './nextstep';
-import { planRev } from './planmoves';
+import { planMoves, planRev } from './planmoves';
+import { capTaskGo, placeIdle } from './capgo';
 import { defaultName, fitName, NAME_MAX, nameWidth } from './disaster';
 import { actOf, FIRST_SKU, hlOf, keepMats, LEARN_TALK, LEARN_TIPS, pointOf, TRY_RP, TUT, TUT_DONE, TUT_END, tutFix, tutOf, type TutGo, type TutPage, type TutStep } from './tut';
 import { btn, h, heroIcon, heroName, matIcon, money, plain, rich, signed, skuIcon, skuName } from './ui';
@@ -556,7 +558,9 @@ const ctx: Ctx = {
   toast,
   build: (id, at) => {
     closeSheet();
-    startPlacing(id, at ? { at } : {});
+    // 束 Q（W5F・所見 W5Q2-05）：置くモードは置けるマスから（最初の工房・お店は手引きと同じ場所。前は地図のまん中＝建物の上で始まった）
+    const sp = placeStart(s, id, at, centerCell());
+    startPlacing(id, sp ? { at: [sp[0], sp[1]], dir: sp[2] } : {});
   },
   rebuild: () => startRebuild(),
   tip: (screen) => tutTip(screen),
@@ -1011,7 +1015,12 @@ const SCREEN: Record<ScreenId, () => void> = {
   side: () => openSide(ctx),
   growth: () => openGrowth(ctx),
   // 人材登用の画面は「候補の一覧 → カリスマ（経営者の部分に 1 つだけ）」の順（カリスマの札が 2 回出ないように）
-  hire: () => openHire(ctx, { charisma: false }),
+  hire: () => {
+    // 束 Q（W5F）：都の 2 幕の行（都で 2 人を雇う）から開いたときは、めくってある札の「雇う」まで送る
+    const focus = hireFocus;
+    hireFocus = false;
+    return openHire(ctx, { charisma: false, focus });
+  },
   pay: () => openPayroll(ctx),
   notes: () => openNotes(ctx),
   dev: () => openDev(ctx),
@@ -1619,15 +1628,21 @@ function startRebuild() {
 function mapSpotNow(): [number, number, Dir] | null {
   if (placing) return null;
   const st = tutStep();
-  if (!st?.spot || introPending() || root.querySelector('.isl-talk')) return null;
-  return tutSpot(s, st.spot);
+  if (introPending() || root.querySelector('.isl-talk')) return null;
+  if (st?.spot) return tutSpot(s, st.spot);
+  // 束 Q（W5F・所見 W5Q2-05）：手引きのあとも、最初の工房（都など）は同じ光る空き地。押すと、そのマスから置くモード
+  const nx = nextNow();
+  return setupSpot(s, nx?.go?.k === 'move' ? nx.go.move.id : null);
 }
 /** 光る空き地を押した：その場で建てる（工房は待たずに建つ・2 秒の演出。お店は工事を ⏩ で進める）。押した所が違えば false */
 function quickBuild(i: number, j: number): boolean {
   const sp = mapSpotNow();
-  const id = tutStep()?.spot;
-  if (!sp || !id) return false;
+  const tid = tutStep()?.spot;
+  const id = tid ?? 'workshop';
+  if (!sp) return false;
   if (!cells(DEF[id], sp[0], sp[1], sp[2]).some(([x, y]) => Math.abs(x - i) <= 1 && Math.abs(y - j) <= 1)) return false;
+  // 手引きのあとの光る空き地（W5F）：その場で建てずに、そのマスから置くモード（費用と工事の日数は確かめてから）
+  if (!tid) return (startPlacing(id, { at: [sp[0], sp[1]], dir: sp[2] }), true);
   const r = build(s, id, sp[0], sp[1], sp[2]);
   if (typeof r === 'string') {
     toast(errOf(id, r));
@@ -3435,7 +3450,41 @@ function nextGo(g: NextGo | null) {
     return;
   }
   if (g.k === 'surplus') return void surplusOpen();
+  if (g.k === 'capTask') return capTaskOpen(g.dept);
+  if (g.k === 'capIdle') {
+    const did = placeIdle(s);
+    toast(did.length ? did.join(t(' ／ ', ' / ')) : t('いまは打てない手でした', 'That move is not possible now'));
+    save();
+    renderAll();
+  }
 }
+/** 束 Q（W5F・所見 W5Q2-06）：都の 2 幕の「社長の手」の画面へ（次の一手の行・都の札の行から。p1/capgo.ts） */
+let hireFocus = false;
+function capTaskOpen(d: DeptId) {
+  closeSheet();
+  capTaskGo(d, {
+    sub: (m, key) => {
+      // （画面は後から読むことがあるので、印は開いたときに消す）
+      hireFocus = m === 'hr' && key === 'hire';
+      goSub(m, key);
+    },
+    build: (id) => ctx.build?.(id),
+    policy: () => openPolicyView(ctx),
+    panel: () => {
+      const k = DEPT_SKILLS.general.find((x) => !has(s, x.id));
+      if (!k) return false;
+      openSkills(ctx, k.id);
+      return true;
+    },
+    dig: () => {
+      const mv = planMoves(s, 6).find((m) => m.id === 'dig' || m.go?.k === 'site');
+      if (mv) return openMove(ctx, mv, () => renderAll());
+      goSub('rnd', 'notes');
+    },
+  });
+}
+CAP_GO.task = (d) => capTaskOpen(d);
+CAP_GO.move = (m) => openMove(ctx, m, () => renderAll());
 /** 束 Q（W3A）：余った資金の行き先の 1 枚（p1/surplusui.ts。月次報告の行のキーからも：notego.ts） */
 function surplusOpen() {
   openSurplus(ctx, {
@@ -3580,8 +3629,18 @@ spotEl.addEventListener('click', (e) => {
   const sp = mapSpotNow();
   if (sp) quickBuild(sp[0], sp[1]);
 });
+/** 束 Q（W5F）：手引きのあとの光る空き地へ、カメラを 1 回寄せた（町とマス） */
+let setupSeen = '';
 function updateSpot() {
   const sp = mapSpotNow();
+  // 手引きのあとの光る空き地（都の最初の工房）は、出たときに 1 回だけカメラを寄せる（前は地図の端で半分隠れていた）
+  if (sp && !tutStep()?.spot && !tween) {
+    const k = `${s.sector ?? ''}:${sp[0]}:${sp[1]}`;
+    if (k !== setupSeen) {
+      setupSeen = k;
+      tweenTo(sp[0], sp[1]);
+    }
+  }
   // カメラが動いているあいだは出さない（押すつもりの所から逃げない）
   setHidden(spotEl, !sp || sheetOpen() || !!tween);
   if (!sp || spotEl.hidden) return;
@@ -5217,7 +5276,6 @@ const lessonQ: LessonItem[] = [];
 let lessonWait = 0;
 let lessonMsDay = -1;
 let lessonTextTried = false;
-let lessonLateShown = false;
 /** 束 Q（W4T。R8-14）：月の締めを見分ける鍵（町と報告の数。開いた直後は知らせない） */
 let lessonCallKey = '';
 function lessonCheck() {
@@ -5267,10 +5325,10 @@ function lessonFlush() {
   }
   const it = lessonQ.shift()!;
   const hero = it.hero;
-  // 古いセーブを開いて前の節目のぶんをまとめて受け取ったときは、大きく見せるのは 1 つだけ（続けて時間を止めない）
+  // 古いセーブを開いて前の節目のぶんを受け取ったときは、過ぎたこととして軽いお知らせだけ（時間を止めない）。
+  // 束 Q（W5F・所見 W5Q1-07 の 12）：前は 1 つだけ大きく見せていたので、古いセーブを開くたびに「はじめての制覇、見事です」がまた出た
   const late = it.k === 'lesson' && !!Object.values(s.lessons?.got ?? {}).find((g) => g.hero === hero)?.late;
-  if (it.k === 'lesson' && lessonBig(s) && hasLessonPage() && !(late && lessonLateShown)) {
-    if (late) lessonLateShown = true;
+  if (it.k === 'lesson' && lessonBig(s) && hasLessonPage() && !late) {
     // 受け取る場面：声と教えの文を読んでから会話の器へ（会話が閉じるまで、次のお知らせは待つ）
     s.lessons!.big = (s.lessons!.big ?? 0) + 1;
     save();
@@ -5452,6 +5510,13 @@ function deptTalk() {
     s.flags.talkDay = s.day;
     save();
     talk(HEAD_OPEN_TALK(hd).map((text) => ({ text })), t('組織図を開く', 'Open the org chart'), () => goSub('hr', 'org'));
+    return;
+  }
+  // 束 Q（W5F・所見 W5Q2-05）：開業準備のまま 30 日たっても工房が無い：マインちゃんが 1 回だけ空き地へ連れていく
+  if (prepNudgeDue(s) && !talkWaits(uiNow()) && !needsIntro(s) && !pendingReset(s) && !placing) {
+    s.flags.prepNudge = s.sector ?? 'c1';
+    save();
+    talk([{ text: PREP_NUDGE() }], t('ここに建てる', 'Build here'), () => ctx.build?.('workshop'));
     return;
   }
   const k = deptTalkNext(s, uiNow(), { intro: needsIntro(s), reset: !!pendingReset(s) });

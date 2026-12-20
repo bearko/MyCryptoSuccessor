@@ -636,11 +636,14 @@ export function showEndCard(end: RunEnd, o: { then?: () => void; again?: () => v
       rec: rec && !cross ? { text: rec.text, go: () => (closeDig(), p.hooks.skill?.(rec.id)) } : null,
       acts,
       shown: () => {
-        o.after?.();
         // 束 Q（W2B・R8-06）：この回に出た石板は、札が出たあとに時間を止めて 1 枚ずつ読む（作業中は「石板！」の印だけ）
+        // 束 Q（W5F・所見 W5Q2-08）：出す物を 1 つの列に：札 → 石板（1 枚ずつ）→ 札のあとの一言（遺物の会話・待っていた知らせ）。
+        // 前は札が出た瞬間に一言（o.after）と石板が同時に開き、会話が石板の上に重なって「ノートにしまう」が効かないことがあった
         const tabs = finds.flatMap((f) => (f.item.kind === 'tablet' ? [{ id: f.item.id, rp: f.rp }] : []));
-        const readAt = (k: number) => k < tabs.length && P === p && readTablet(tabs[k].id, tabs[k].rp, () => readAt(k + 1));
-        if (uxc.tablet) readAt(0);
+        const readAt = (k: number): void => {
+          if (k >= tabs.length || P !== p || !uxc.tablet || !readTablet(tabs[k].id, tabs[k].rp, () => readAt(k + 1))) return void o.after?.();
+        };
+        readAt(0);
       },
       // 何も出なかった作業の札は、6 秒たったら町に戻る（今と同じ）
       auto: !cross && !recipes.length && !finds.length ? () => void (P === p && p.over && p.el.isConnected && closeDig()) : null,
@@ -1115,18 +1118,19 @@ export const debugTablet = (id: string) => readTablet(id, 0);
  * 石板を読む。束 Q（W2B・R8-06）：新しい画面では、時間を止めて 1 枚の大きな石板で読む（発掘の残り時間も減らない：main.ts の tabletOpen）。
  * 閉じたら物語のきっかけ「石板を読んだ」。then：閉じたあと（続けて読む石板があるとき）
  */
-function readTablet(id: string, rp: number, then?: () => void) {
+/** 石板を開く。then を呼ぶ形（大きな石板の札）で開けたら true（開けなければ false：呼ぶ側はすぐ次へ） */
+function readTablet(id: string, rp: number, then?: () => void): boolean {
   const p = P;
-  if (!p) return;
+  if (!p) return false;
   p.el.querySelector('.isl-dig-read')?.remove();
   const tab = TABLET[id];
-  if (!tab) return;
+  if (!tab) return false;
   const kn = tabletKnow(p.ctx.s(), id);
   if (kn) polSync(p.ctx.s());
   if (uxc.tablet) {
-    if (document.querySelector('.uxs-tab')) return;
+    if (document.querySelector('.uxs-tab')) return false;
     const art = TABLET_ART[id] ? Object.assign(document.createElement('img'), { src: assetUrl(TABLET_ART[id]), alt: '' }) : tabletIcon(32 * TABLET_BIG);
-    return uxc.tablet({
+    uxc.tablet({
       root: document.getElementById('isl-ui') ?? document.body,
       title: tab.title,
       text: tab.text,
@@ -1140,6 +1144,7 @@ function readTablet(id: string, rp: number, then?: () => void) {
         then?.();
       },
     });
+    return true;
   }
   const w = h('div', 'isl-dig-read');
   const head = h('div', 'isl-dig-read-head');
@@ -1150,6 +1155,7 @@ function readTablet(id: string, rp: number, then?: () => void) {
   if (rp) w.append(h('small', 'isl-gold', t(`研究 +${rp} RP・研究ノートに残りました`, `RP +${rp} · saved to your notebook`)));
   w.append(btn(t('閉じる', 'Close'), () => w.remove(), 'is-on'));
   p.el.append(w);
+  return false;
 }
 /** 石板の大きな絵が無いときの倍率（今の 32px の板を 5 倍。uix/screens/story.ts の TABLET_SCALE と同じ） */
 const TABLET_BIG = 5;
