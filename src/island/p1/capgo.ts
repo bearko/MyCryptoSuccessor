@@ -4,11 +4,12 @@
  * 本体（main.ts）は画面を開く手だけを渡す（ここは画面の DOM を持たない）。
  */
 import type { DeptId } from './data';
-import { craftCheck, poolCap, poolUsed, type P1State, type Stage, type StageIf } from './model';
+import { craftCheck, invLv, investCost, myWorkshop, poolCap, poolUsed, startUp, upCheck, upSpots, type P1State, type Stage, type StageIf } from './model';
 import { t } from '../../i18n';
-import { CAPITAL } from './data';
-import { CAPITAL_ID, CAP_READY, capReady, setPrepProbe, tasksDone } from './capital';
-import { factoryMove, idleBatchMove, planMoves, runMove, runnable, storeMove, thinNow, widenMove, type Move } from './planmoves';
+import { CAPITAL, FACTORY, INVEST } from './data';
+import { CAPITAL_ID, CAP_READY, capReady, inCapital, setPrepProbe, tasksDone } from './capital';
+import { factoryMove, idleBatchMove, personMove, planMoves, runMove, runnable, stepMove, storeMove, thinNow, widenMove, type Move } from './planmoves';
+import type { Step } from './plan';
 
 /**
  * 都の止まっている所（作業台に職人がいない・調達係がいない・お店に人がいない）へ、手空きの人を置く手（その場で打てる・費用なし）。
@@ -96,6 +97,9 @@ const buyerIf = (w: StageIf) => w.move.kind === 'person';
  */
 function prepOne(s: P1State, why: string): Move | null {
   const ok = (x: Move) => runnable(x) && !x.thin && x.cost.money <= s.money && x.cost.rp <= (s.rp ?? 0);
+  // 束 Q（W8C）：作業台の投資・職人・工房の建て替えが残っていれば、それが先（作る数が都の売上の頭打ち）
+  const cb = capBuildStep(s, why);
+  if (cb) return { ...cb, why };
   const manned = s.slots.filter((sl) => sl.sku && sl.worker != null);
   const matStop = manned.some((sl) => !sl.running && craftCheck(s, sl.sku!, sl.worker) === 'mats');
   const full = poolUsed(s) >= poolCap(s) * 0.9;
@@ -153,6 +157,127 @@ export function capSupplyMove(s: P1State): Move | null {
   const w = widenMove(s, why, ['buy']);
   return w ? { ...w, why } : null;
 }
+/**
+ * 束 Q（W8C・所見 W5Q4-07）：都の工房を太くする次の 1 歩（作る力）。都で王者に届かない、ただ 1 つの原因は作る数（作業台 3 台・月 5,400 個で頭打ち）。
+ * 自動プレイの通常の方針は、着いた月に作業台の投資 2 段と工房の建て替え（町工場 → 大工場・作業台 5 台）を済ませて、声援なしで勝つ。
+ * 並び：空いた持ち場に待機中の人 → 人のいない作業台に人（いなければ雇う）→ 作業台の投資（2 段まで。足した台に人と作る物）→ 工房の建て替え。
+ * 都では建て替えの「2 か月の詰まり」を待たない（着いたときに資金が十分ある。値段は 3 万 G・12 万 G）。建て替えの場所は、置くモードの最初の場所（その場で広げる置き方から）。
+ * その場で打てて、払っても手元が薄くならない物だけ。無ければ null
+ */
+export function capBuildStep(s: P1State, why: string): Move | null {
+  const ws = myWorkshop(s);
+  if (!ws || !inCapital(s)) return null;
+  const ok = (m: Move | null): m is Move => !!m && runnable(m) && m.cost.money <= s.money && m.cost.rp <= (s.rp ?? 0) && !thinNow(s, m.cost.money, m.cost.monthly);
+  const bm = idleBatchMove(s);
+  if (ok(bm)) return { ...bm, why };
+  for (let k = 0; k < s.slots.length; k++) {
+    if (s.slots[k].worker != null) continue;
+    const m = personMove(s, 'craft', 'jam', why, 0, k);
+    if (ok(m)) return m;
+  }
+  if (invLv(ws, 'bench') < FACTORY.needBench && investCost(ws, 'bench') != null) {
+    const slot = s.slots.length;
+    const p = personMove(s, 'craft', 'jam', why, 0, slot);
+    const steps: Step[] = [{ k: 'bench' }, ...(p?.plan?.steps ?? [])];
+    const m = stepMove(s, { id: 'invest:bench', src: 'jam', stage: 'craft', why, title: t(`作業台を 1 台足す（${slot} → ${slot + 1} 台）`, `Add a workbench (${slot} → ${slot + 1})`) }, steps);
+    if (ok(m)) return m;
+  }
+  // 調達係：作業台が 4 台をこえたら 2 人、先月の締めで調達がいちばん細い（か素材切れで止まった台がある）なら作業台 2 台に 1 人まで
+  //（建て替えのあとは素材が先に細くなる。調達係 1 人のまま作業台 5 台にすると、作る数が月 1,200〜5,000 個に落ちた：W8C の通し）
+  const buyers = s.staff.filter((x) => x.task === 'buy').length;
+  const bn = s.reports[s.reports.length - 1]?.bottleneck;
+  const starve = s.slots.some((sl) => sl.sku && sl.worker != null && !sl.running && craftCheck(s, sl.sku, sl.worker) === 'mats');
+  const wantBuy = Math.max(1, s.slots.length >= 4 ? 2 : 1, bn === 'buy' || starve ? Math.ceil(s.slots.length / 2) : 0);
+  if (buyers < wantBuy) {
+    const m = personMove(s, 'buy', 'jam', why, 0);
+    if (ok(m)) return m;
+  }
+  const up = upCheck(s);
+  if (up.lv && !up.err && !thinNow(s, up.cost)) {
+    const lv = up.lv;
+    const title = facTitle(lv);
+    return {
+      id: `factory:${lv}`,
+      src: 'jam',
+      stage: 'craft',
+      why,
+      title,
+      cost: { money: up.cost, rp: 0, monthly: 0 },
+      units: 0,
+      size: null,
+      trade: [],
+      run: (x) => {
+        const sp = upSpots(x, lv)[0];
+        const e = sp ? startUp(x, sp.i, sp.j, sp.dir) : 'room';
+        return e ? { ok: false, err: e === 'money' ? 'money' : 'gone', did: [] } : { ok: true, did: [title] };
+      },
+    };
+  }
+  return null;
+}
+const facName = (lv: 1 | 2) => (lv === 2 ? t('大工場', 'a big factory') : t('町工場', 'a town factory'));
+const facTitle = (lv: 1 | 2) => t(`工房を${facName(lv)}に建て替え始める（作業台 +${FACTORY.bench[lv] - FACTORY.bench[lv - 1]}）`, `Start rebuilding the workshop into ${facName(lv)} (+${FACTORY.bench[lv] - FACTORY.bench[lv - 1]} bench)`);
+/** 1 押しで打つ歩の上限（人を置く・作業台 2 段・建て替え） */
+export const CAP_BOOST_MAX = 8;
+/**
+ * 束 Q（W8C）：都の工房をまとめて太くする 1 手（capBuildStep を、打てなくなるまで続けて打つ）。都の 1〜3 幕（勝つまで）。
+ * ひと月に 1〜2 手しか打たない人でも、2〜3 手で作業台 5 台に届くように（自動プレイは着いた月にまとめて打つ）。打つ物が無ければ null
+ */
+export function capBoostMove(s: P1State): Move | null {
+  const c = s.capital;
+  if (!c || !inCapital(s) || c.act >= 4 || c.won) return null;
+  const ws = myWorkshop(s);
+  if (!ws) return null;
+  const now = s.slots.length;
+  const r = capReady(s);
+  const why = s.reports.length && r < CAP_READY ? t(`王者まで売上あと ${Math.max(1, Math.round((1 - r) * 100))}%：作る数が足りません`, `${Math.max(1, Math.round((1 - r) * 100))}% behind the champion: you make too few goods`) : t('都の売上は、作る数で決まります', 'Capital sales depend on how much you make');
+  const first = capBuildStep(s, why);
+  if (!first) return null;
+  // この 1 手で届く作業台の数と、始める建て替え（見込み。打つときに 1 歩ずつ確かめる）
+  const inv = invLv(ws, 'bench');
+  const benchUp = Math.max(0, FACTORY.needBench - inv);
+  const up = upCheck(s);
+  const facLv = up.lv && (!up.err || (up.err === 'bench' && benchUp > 0 && upSpots(s, up.lv).length > 0)) ? up.lv : null;
+  const after = 1 + Math.min(FACTORY.needBench, inv + benchUp) + FACTORY.bench[facLv ?? ws.lv ?? 0];
+  const empty = s.slots.filter((x) => x.worker == null).length + benchUp;
+  const title = facLv
+    ? t(`工房を${facName(facLv)}に建て替える（作業台 ${now} → ${after} 台）`, `Rebuild the workshop into ${facName(facLv)} (benches ${now} → ${after})`)
+    : benchUp > 0
+      ? t(`作業台を足して職人を置く（作業台 ${now} → ${after} 台）`, `Add workbenches and crafters (${now} → ${after})`)
+      : empty > 0
+        ? t(`人のいない作業台に職人を置く（${empty} 台）`, `Put crafters on ${empty} empty bench${empty > 1 ? 'es' : ''}`)
+        : first.title;
+  const trade: string[] = [];
+  if (benchUp > 0) trade.push(t(`作業台の投資 ${benchUp} 段（足した台に人と作る物）`, `${benchUp} bench upgrade${benchUp > 1 ? 's' : ''} (with a crafter and goods)`));
+  if (empty > 0) trade.push(t(`人のいない作業台 ${empty} 台に職人（待機中の人から。いなければ雇います）`, `Crafters on ${empty} empty bench${empty > 1 ? 'es' : ''} (idle staff first, else hires)`));
+  if (facLv) trade.push(t(`建て替えの工事は ${FACTORY.days[facLv]} 日。そのあいだも工房は動きます（その場で広げる置き方から）`, `Rebuilding takes ${FACTORY.days[facLv]} days; the workshop keeps running (growing in place first)`));
+  if (facLv) trade.push(t('素材が多く要ります（調達係・倉庫も）', 'Needs more materials (buyers and storage too)'));
+  const cost = (INVEST.bench?.cost.slice(inv, FACTORY.needBench) ?? []).reduce((a, x) => a + x, 0) + (facLv ? FACTORY.cost[facLv] : 0);
+  return {
+    ...first,
+    id: 'cap:boost',
+    src: 'jam',
+    stage: 'craft',
+    why,
+    title,
+    trade,
+    cost: { money: Math.max(first.cost.money, cost), rp: 0, monthly: first.cost.monthly },
+    plan: undefined,
+    free: undefined,
+    run: (x) => {
+      const did: string[] = [];
+      for (let k = 0; k < CAP_BOOST_MAX; k++) {
+        const y = capBuildStep(x, why);
+        if (!y) break;
+        const r2 = runMove(x, y);
+        if (!r2.ok) break;
+        did.push(...(r2.did.length ? r2.did : [y.title]));
+      }
+      return did.length ? { ok: true, did } : { ok: false, err: 'gone', did };
+    },
+  };
+}
+
 export function capPrepMove(s: P1State): Move | null {
   const c = s.capital;
   if (!c || s.tier !== 'L' || (s.sector ?? 'c1') !== CAPITAL_ID || c.act !== 2 || c.go || tasksDone(c) < CAPITAL.tasks) return null;
@@ -184,7 +309,10 @@ export function capPrepMove(s: P1State): Move | null {
 // 束 Q（W3H の 5 回目の直し）：締めで「準備の手が無い月」を数えるのに使う（capital.ts の capStart）
 // 束 Q（W3H の 7 回目・所見 W5Q4-07）：待ちの月に数えるのは、作る力・売り場を上げる手（建て替え・作業台・職人・お店・待機中の人を置く）を出せる月だけ。
 // 倉庫だけ・パネルだけの月は「準備の手が無い月」
+// 束 Q（W8C）：作業台が素材切れで止まっている月は、素材の手（調達係・置き場所）も作る数を上げる手に数える（工房の建て替えのあとは、素材が先に細くなる）
 setPrepProbe((s) => {
   const m = capPrepMove(s);
-  return !!m && (m.stage === 'craft' || m.stage === 'sell') && !m.id.startsWith('skill:') && !m.id.startsWith('level:');
+  if (!m || m.id.startsWith('skill:') || m.id.startsWith('level:')) return false;
+  if (m.stage === 'craft' || m.stage === 'sell') return true;
+  return m.stage === 'buy' && s.slots.some((sl) => sl.sku && sl.worker != null && !sl.running && craftCheck(s, sl.sku, sl.worker) === 'mats');
 });
