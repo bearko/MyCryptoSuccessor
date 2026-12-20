@@ -103,17 +103,6 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
   side: { notes: NOTE, lists: [{ item: '.isl-side-card', keep: 3 }] },
   // hire：束 R・R4 で決まりを外した（要点 1 つと候補の行。人事票と雇うキーは説明の窓へ）
   ceo: { notes: NOTE, lists: [{ item: '.uxh-ceo > .uxh-sec:not(.uxh-cha)', head: ':first-child', keep: 9 }] },
-  // システム → 設備投資
-  invest: {
-    notes: NOTE,
-    lists: [
-      { item: '.uxk-iv-sec', head: '.uxp-head', hot: '.uxk-iv-card .ux-key--main', keep: 9 },
-      { item: '.uxk-iv-card', done: '.is-max', keep: 3 },
-    ],
-    say: (_n, nm) => t(`いちばん効く設備は「${nm}」にあります`, `Best upgrade is at ${nm}`),
-    press: '.ux-key--main',
-    calm: () => t('いま買える設備はありません', 'No upgrades you can buy now'),
-  },
   // 経営企画 → 予算と部門
   budget: {
     notes: NOTE,
