@@ -142,3 +142,38 @@ describe('見本：トロフィー', () => {
     expect(TR).toContain('if (focusNext) {');
   });
 });
+
+describe('同じ形：教えの図鑑・遺物の展示館', () => {
+  const HE = src('uix/screens/hero.ts');
+  const TR = src('uix/screens/trophy.ts');
+  it('教えの図鑑：要点 1 つ（受け継いだ数）と一覧（型の印＋教えの名前）。押すと説明の窓（教えの言葉・もと・だれから・いつ）。注記は「？」へ', () => {
+    const open = body(HE, 'export function openLessonsUx(');
+    expect(open).toContain("el('div.isl-modal.isl-ls-modal.uxh-lsm')");
+    expect(open).toContain('ico: typeMark(r.type),');
+    expect(open).toContain('name: x?.name ?? H.heroName(r.hero),');
+    expect(open).toContain("[t('だれから', 'From'), H.heroName(r.hero)],");
+    expect(open).toContain('uxHelp(');
+    expect(open).not.toMatch(/uxh-note/);
+    // 説明の窓は図鑑の窓の中に出す（図鑑の上に重なる。Esc は説明の窓から閉じる）
+    expect(open).toContain('const info = (o: Parameters<typeof uxInfo>[0]) => uxInfo({ ...o, root: m });');
+  });
+  it('展示館：上は数字 2 つ（価値・来館）と「くわしく」。入館料・節目・推移は「くわしく」の窓、価値の式は「？」。枠は絵と名前だけ', () => {
+    const scr = TR.slice(TR.indexOf('function museumScreen('), TR.indexOf('function museumHelp('));
+    expect(scr.match(/uxpStat\(/g)).toHaveLength(2);
+    expect(scr).toContain("uxKey(el('b', t('くわしく', 'Details')), (b) => museumInfo(ctx, b)");
+    expect(scr).toContain('uxRows(rows, { grid: true })');
+    expect(scr).not.toMatch(/uxh-note|uxpBars|MB\.fee/);
+    const more = TR.slice(TR.indexOf('function museumInfo('), TR.indexOf('function relicInfo('));
+    for (const x of ['MB.fee', 'H.museumMarks(s)', 'H.museumKnown(s)', 'H.museumHist(s.reports)', 'uxpBars(']) expect(more, x).toContain(x);
+    // 飾った枠は説明の窓（入れ替える＝選ぶ引き出し・外す）、空いた枠はそのまま選ぶ引き出し
+    expect(scr).toContain('onPick: (r) => (id != null ? relicInfo(ctx, k, id, r) : pickRelic(ctx, k)),');
+  });
+  it('たたむ型（答えの 1 行）は、手を打つ物の無いトロフィー・展示館には当てない', () => {
+    const spec = src('uix/screens/foldspec.ts');
+    expect(spec).not.toMatch(/^\s*trophy:/m);
+    expect(spec).not.toMatch(/^\s*museum:/m);
+  });
+  it('窓（.isl-modal）の直下に置いても、窓の枠の形が付かない', () => {
+    expect(CSS).toMatch(/\.uxp-drawer\.uxv-info \{[^}]*border: 0;[^}]*border-radius: 0;/);
+  });
+});

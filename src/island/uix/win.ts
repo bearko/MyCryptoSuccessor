@@ -237,7 +237,8 @@ export function uxInfo(o: InfoOpts): UxInfo {
 
   // PC：一覧（札）の右に並べる。外を押すと閉じる（ほかの行を押したら、その行の窓に替わる）
   if (side) {
-    const sheet = from?.closest<HTMLElement>('.isl-sheet-box, .isl-sheet') ?? root.querySelector<HTMLElement>('.isl-sheet-box, .isl-sheet');
+    // 一覧の板：札（.isl-sheet）の中ならその板、窓（.isl-modal の板など）なら、いちばん近い機械の板
+    const sheet = from?.closest<HTMLElement>('.isl-sheet-box, .isl-sheet') ?? from?.closest<HTMLElement>('.ux-plate') ?? root.querySelector<HTMLElement>('.isl-sheet-box, .isl-sheet');
     // 一覧の札の見えている板（札の外枠は画面いっぱいのことがある）
     const list = (sheet?.matches('.isl-sheet') ? (sheet.querySelector<HTMLElement>('.isl-sheet-box') ?? sheet) : sheet)?.getBoundingClientRect();
     const host = d.el.getBoundingClientRect();

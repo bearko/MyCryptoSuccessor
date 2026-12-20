@@ -186,6 +186,9 @@ html.is-uxc .uxv-fact .ux-num {
 /* 後ろの窓が見えるよう、幕は薄く（模様は敷かない） */
 html.is-uxc #isl-ui .uxp-drawer.uxv-info,
 html.is-uxc .uxp-drawer.uxv-info {
+  width: auto;
+  border: 0;
+  border-radius: 0;
   background: rgba(9, 11, 24, 0.38);
 }
 /* スマホ：高さは画面の半分まで */
