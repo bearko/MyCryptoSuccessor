@@ -160,7 +160,7 @@ export interface InfoOpts {
   /** 数字の表（5 行まで） */
   facts?: readonly (readonly [string, Kid])[];
   /** 主のキー（1 つ） */
-  main?: { label: string; onPick: (info: UxInfo) => void; ico?: string; kind?: 'main' | 'danger' };
+  main?: { label: string; onPick: (info: UxInfo) => void; ico?: string; kind?: 'main' | 'danger'; /** キーに足す class（手引きの目印 is-hot など。R4 で足した） */ cls?: string };
   /** 弱いキー（1 つ） */
   side?: { label: string; onPick: (info: UxInfo) => void };
   onClose?: () => void;
@@ -186,6 +186,8 @@ export interface UxInfo {
   setFrom: (row: HTMLElement | null) => void;
   /** 3 段目：確かめの窓（何が変わるかと額）。はい → onYes */
   confirm: (o: { text: Kid; label: string; onYes: () => void; kind?: 'main' | 'danger' }) => HTMLElement;
+  /** 主のキー（無ければ null。R4 で足した） */
+  mainKey: HTMLButtonElement | null;
 }
 
 /** いま開いている説明の窓（1 度に 1 つ） */
@@ -193,10 +195,11 @@ let current: UxInfo | null = null;
 /** いま開いている説明の窓（確かめ用） */
 export const openInfo = () => current;
 
-function scrollParent(e: HTMLElement | null): HTMLElement | null {
+/** 縦に送れる枠。any：中身が枠より短い（まだ送れない）枠も返す */
+function scrollParent(e: HTMLElement | null, any = false): HTMLElement | null {
   for (let p = e?.parentElement ?? null; p; p = p.parentElement) {
     const oy = getComputedStyle(p).overflowY;
-    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight + 2) return p;
+    if ((oy === 'auto' || oy === 'scroll') && (any || p.scrollHeight > p.clientHeight + 2)) return p;
   }
   return null;
 }
@@ -219,6 +222,8 @@ export function uxInfo(o: InfoOpts): UxInfo {
   const side = typeof innerWidth === 'number' && innerWidth >= INFO_SIDE_AT;
   let info!: UxInfo;
   let offDoc: (() => void) | null = null;
+  /** 一覧の下に足した余白（閉じたら外す） */
+  let spacer: HTMLElement | null = null;
   const sideKey = o.side ? uxKey(el('b', o.side.label), () => o.side!.onPick(info), { kind: 'weak', cls: 'uxv-side' }) : null;
   const d: UxpDrawer = uxpDrawer({
     root,
@@ -229,12 +234,14 @@ export function uxInfo(o: InfoOpts): UxInfo {
     decide: o.main ? { label: o.main.label, ico: o.main.ico ?? 'check', onDecide: () => o.main!.onPick(info) } : undefined,
     onClose: () => {
       offDoc?.();
+      spacer?.remove();
       mark(from, false);
       if (current === info) current = null;
       o.onClose?.();
     },
   });
   if (o.main) d.setDecide({ on: true, kind: o.main.kind ?? 'main' });
+  if (o.main?.cls) d.decideKey?.classList.add(...o.main.cls.split(' ').filter(Boolean));
   const pic = o.ico instanceof HTMLElement ? el('span.uxv-pic', o.ico) : null;
   const text = lines.length ? el('div.uxv-lines', lines.map((l) => el('p', l))) : null;
   if (pic || text) d.body.append(el('div.uxv-top', pic, text));
@@ -271,7 +278,18 @@ export function uxInfo(o: InfoOpts): UxInfo {
       const pb = parseFloat(getComputedStyle(d.el).paddingBottom) || 0;
       const infoTop = host.bottom - pb - d.box.offsetHeight;
       const dy = keepVisible(row.getBoundingClientRect().bottom, infoTop);
-      if (dy > 0) scrollParent(row)?.scrollBy({ top: dy });
+      if (dy <= 0) return;
+      const sc = scrollParent(row) ?? scrollParent(row, true);
+      if (!sc) return;
+      // 一覧の下が足りなくて送れないときは、窓を開いているあいだだけ下に余白を足す（R4 で足した）
+      const room = sc.scrollHeight - sc.clientHeight - sc.scrollTop;
+      if (room < dy) {
+        const pad = el('div.uxv-spacer', { 'aria-hidden': 'true' });
+        pad.style.height = `${Math.ceil(dy - room)}px`;
+        sc.append(pad);
+        spacer = pad;
+      }
+      sc.scrollBy({ top: dy });
     });
   }
 
@@ -279,6 +297,7 @@ export function uxInfo(o: InfoOpts): UxInfo {
     el: d.el,
     box: d.box,
     body: d.body,
+    mainKey: d.decideKey as HTMLButtonElement | null,
     get from() {
       return from;
     },

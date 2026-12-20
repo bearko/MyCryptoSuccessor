@@ -109,33 +109,10 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     label: (nm) => t(`${nm}の給与を見る`, `See ${nm}’s pay`),
     calm: () => t('士気の低い人はいません', 'Nobody has low morale'),
   },
-  // 人事 → ヒーローの配置
-  staff: {
-    notes: NOTE,
-    lists: [
-      { item: '.uxh-lane', head: '.uxp-head', hot: '.isl-slot.is-empty', keep: 9, sort: false },
-      { item: '.uxh-st .uxd-roles .uxp-card', keep: 3 },
-    ],
-    hot: '.uxh-lane:has(.isl-slot.is-empty)',
-    name: '.uxp-head .ux-tape',
-    say: (n, nm) => (n > 1 ? t(`空いている持ち場があります（${nm}ほか ${n - 1} つ）`, `Empty posts: ${nm} and ${n - 1} more`) : t(`空いている持ち場があります（${nm}）`, `Empty post: ${nm}`)),
-    label: (nm) => t(`${nm}に置く`, `Assign to ${nm}`),
-    press: '.isl-slot.is-empty',
-    calm: () => t('持ち場は埋まっています', 'All posts are filled'),
-  },
+  // staff：束 R・R4 で決まりを外した（要点 1 つと持ち場の札。仕事ごとの説明は「？」の窓へ）
   org: { notes: NOTE, lists: [{ item: '.isl-org-branch > .isl-org-dept', head: ':first-child', keep: 4 }] },
   side: { notes: NOTE, lists: [{ item: '.isl-side-card', keep: 3 }] },
-  hire: {
-    notes: NOTE,
-    hot: '.uxh-go',
-    press: '.uxh-go',
-    say: () => t('待機中のヒーローがいます', 'Some heroes are waiting for a post'),
-    first: '.uxh-page > .uxh-sec:has(.uxh-cands)',
-    calmText: (host) => {
-      const n = host.querySelectorAll('.uxh-cand').length;
-      return n ? t(`雇える候補が ${n} 人います（下で見くらべる）`, `${n} candidates to compare below`) : null;
-    },
-  },
+  // hire：束 R・R4 で決まりを外した（要点 1 つと候補の行。人事票と雇うキーは説明の窓へ）
   ceo: { notes: NOTE, lists: [{ item: '.uxh-ceo > .uxh-sec:not(.uxh-cha)', head: ':first-child', keep: 9 }] },
   // システム → 設備投資
   invest: {
