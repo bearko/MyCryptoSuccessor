@@ -450,10 +450,11 @@ describe('予算と部門', () => {
     expect(BD).toMatch(/K\.open\(\s*ctx,\s*t\('予算と部門', 'Budgets'\),[\s\S]*?undefined,\s*true,\s*\)/);
   });
   it('出す中身と押す先（段 UIX5a までの今の画面と同じ関数を同じ引数で呼ぶ）', () => {
-    for (const k of ['budgetOpen(s)', 'budgetDepts(s)', 'setBudgets(s, Object.fromEntries(ds.map((d) => [d, { lv }])))', 'setBudget(s, d, lv)', "setBudget(s, d, 'X', v)", 'setCrewCap(s, d, B.cap - 1)', 'setCrewCap(s, d, B.cap + 1)', 'setCrewCap(s, d, B.cap + 2)', 'setBudget(s, d, up.lv, up.amt)', 'nextUp(s, d, ', 'approve(s, p.id)', 'nextMoves(s, d, 2, ifs)', 'openGrowth(ctx, H.hero)', 'pickHead(ctx, d, null)', 'setHead(s, d, hero)', 'setHead(s, d, null)', 'laborCap(s, d)', 'effParts(s, d)', 'askText(s, d, ', 'resultText(s, x)', 'budgetHeat(s.reports)']) {
+    for (const k of ['budgetOpen(s)', 'budgetDepts(s)', 'setBudgets(s, Object.fromEntries(ds.map((d) => [d, { lv }])))', 'setBudget(s, d, lv)', "setBudget(s, d, 'X', v)", 'setCrewCap(s, d, B.cap - 1)', 'setCrewCap(s, d, B.cap + 1)', 'setCrewCap(s, d, B.cap + 2)', 'setBudget(s, d, up.lv, up.amt)', 'nextUp(s, d, ', 'approve(s, p.id)', 'nextMoves(s, d, 2, ifs)', 'openGrowth(ctx, H.hero)', 'pickHead(ctx, d, null)', 'setHead(s, d, hero)', 'setHead(s, d, null)', 'laborCap(s, d)', 'effParts(s, d)', 'askText(s, d, ', 'budgetHeat(s.reports)']) {
       expect(BD, k).toContain(k);
     }
-    for (const k of ['今月の予算（部長のいる部門）', '部長からの頼み', '全部門の予算を', '部長なし（あなた）', '今月の施策（実行済み）', '予算の外：承認を待っている施策', '次に打ちたい施策（月の締めで部長が実行）', '先月の施策の成果', 'いま打てる施策はありません。', '部長を置くと、予算の中で施策を選んで実行します。', 'ほかに、お店の従業員', '月の予算（G）', '0 以上の数を入れてください']) {
+    // 束 R（R5a）：一覧の窓（要点＝予算を使った割合・部門の行）→ 説明の窓（部門の板）。済んだ施策と先月の成果は受け箱の「担当の報告」へ
+    for (const k of ['予算を使った', '全部門の予算を', '部長なし', '承認待ち', '次の施策', 'いま打てる施策はない。', '部長を置くと、予算の中で施策を打つ。', '月の予算（G）', '0 以上の数を入れてください', "uxHelp(t('予算と部門', 'Budgets'), [", 'onPick: (r) => showDept(d, r),']) {
       expect(BD, k).toContain(k);
     }
     expect(BD).toContain("'data-dept': d");
@@ -479,7 +480,7 @@ describe('予算と部門', () => {
   it('決める所：段のキー・−／＋・頼みのキーを押すと、描き直して数字が回り、計器が前の値から振れる。動きを減らすと、すぐ出る', () => {
     expect(BD).toContain('const motion = (anim || swing) && !isCalm();');
     expect(BD).toContain('const m = uxMeter(motion ? (from ?? 0) : v, kind);');
-    expect(BD).toContain('`uxk.bd.a.${d}`');
+    expect(BD).toContain('meter(`d.${d}`, useRatio(B.used, amt))');
   });
 });
 

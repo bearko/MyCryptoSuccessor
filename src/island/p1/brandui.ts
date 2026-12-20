@@ -5,20 +5,17 @@
 import { t } from '../../i18n';
 import { BRAND, BRAND_CAP, SKILLS } from './data';
 import { gradeName, gradeNext, gradeOf } from './mkt';
-import { flameCard } from './csui';
 import { TIER_NAME, brandCap, brandPull, topTierOf } from './company';
 import { lvMul, type P1State } from './model';
 import { brandHist, monLab } from './dash';
 import type { BrandView } from '../uix/screens/brand';
-import type { Ctx } from './screens';
 
-export function brandView(ctx: Ctx, s: P1State): BrandView {
+export function brandView(s: P1State): BrandView {
   const v = s.brand ?? 0;
   const cap = brandCap(s);
   const up = (['U', 'R', 'E', 'L'] as const).find((x) => BRAND_CAP[x] > cap);
   const nx = gradeNext(s);
   const bh = brandHist(s.reports, s.brandStart ?? v);
-  const C = s.cs;
   return {
     v,
     cap,
@@ -42,7 +39,5 @@ export function brandView(ctx: Ctx, s: P1State): BrandView {
       t('ブランド力が高いほど、お店にお客さんが寄る。上限は出店したいちばん上のランクで決まる。', 'Higher brand pulls more shoppers. The cap depends on the highest-rank town you’ve opened in.'),
     ],
     log: (s.brandLog ?? []).map((e) => ({ d: e.d, why: e.why })),
-    flame: C?.flame ? 'fire' : C?.warn ? (C.warn.done ? 'done' : 'warn') : null,
-    flameCard: () => flameCard(ctx, s),
   };
 }

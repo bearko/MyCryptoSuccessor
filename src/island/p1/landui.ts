@@ -188,6 +188,6 @@ export function openBooks(ctx: Ctx) {
 
 export function openBrand(ctx: Ctx) {
   // 束 R（R5a）：一覧の窓 → 説明の窓（uix/screens/brand.ts。中身は brandui.ts）
-  return uxb.brand!(ctx, (s) => brandView(ctx, s));
+  return uxb.brand!(ctx, brandView);
 }
 
