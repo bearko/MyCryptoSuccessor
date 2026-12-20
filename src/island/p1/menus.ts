@@ -204,7 +204,7 @@ export function resolveSub(m: DeptId, key: string, depts: DeptId[]): { m: DeptId
 const PART_SHORT = (): Partial<Record<ScreenId, string>> => ({
   buy: t('素材', 'Materials'),
   bom: t('素材→商品', 'Recipes'),
-  staff: t('配置', 'Posts'),
+  staff: t('持ち場', 'Posts'),
   org: t('組織図', 'Org chart'),
   side: t('バイト', 'Part-time'),
   hire: t('候補', 'Candidates'),
