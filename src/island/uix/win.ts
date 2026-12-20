@@ -72,6 +72,20 @@ export function sideFits(list: { left: number; right: number } | null, vw: numbe
   if (!list) return true;
   return vw - list.right - 16 >= min || list.left - 16 >= min;
 }
+/**
+ * 束 R（R9c）：PC で横に並べた窓が、右の帯（部門の帯・下の帯のキーの列）を隠さないようにする。
+ * keys：右の帯のキーの列の左端（無ければ null）→ 窓の右端をその手前まで。
+ * band：部門の帯の箱（無ければ null）→ 窓が横に重なるなら、帯の下から始める（帯の下の空きが minH 未満なら、帯は気にしない）
+ */
+export function sideRoom(vw: number, keys: number | null, list: { top: number; bottom: number; right: number }): number {
+  return keys != null && keys > list.right ? Math.min(vw, keys) : vw;
+}
+export function sideTop(at: { left: number; width: number }, list: { top: number; bottom: number }, band: { left: number; right: number; bottom: number } | null, minH = 240): { top: number; height: number } {
+  const base = { top: list.top, height: list.bottom - list.top };
+  if (!band || band.right <= at.left || band.left >= at.left + at.width || band.bottom + 8 <= list.top) return base;
+  const top = band.bottom + 8;
+  return list.bottom - top >= minH ? { top, height: list.bottom - top } : base;
+}
 /** 選んだ行が説明の窓に隠れないよう、一覧を送る量（px。0 なら送らない） */
 export const keepVisible = (rowBottom: number, infoTop: number, gap = 12) => Math.max(0, Math.ceil(rowBottom + gap - infoTop));
 
@@ -235,7 +249,18 @@ export function uxInfo(o: InfoOpts): UxInfo {
   const sheet = from?.closest<HTMLElement>('.isl-sheet-box, .isl-sheet') ?? from?.closest<HTMLElement>('.ux-plate') ?? root.querySelector<HTMLElement>('.isl-sheet-box, .isl-sheet');
   // 一覧の札の見えている板（札の外枠は画面いっぱいのことがある）
   const list = typeof innerWidth === 'number' && innerWidth >= INFO_SIDE_AT ? (sheet?.matches('.isl-sheet') ? (sheet.querySelector<HTMLElement>('.isl-sheet-box') ?? sheet) : sheet)?.getBoundingClientRect() : undefined;
-  const side = typeof innerWidth === 'number' && sideFits(list ? { left: list.left, right: list.right } : null, innerWidth);
+  // 束 R（R9c）：右の帯（部門の帯と、下の帯のキーの列）は隠さない。キーの列の手前までを画面の幅として測る
+  const vis = (e: Element | null) => {
+    const r = e?.getBoundingClientRect();
+    return r && r.width > 0 && r.height > 0 ? r : null;
+  };
+  const keysBox = typeof innerWidth === 'number' && innerWidth >= INFO_SIDE_AT ? vis(root.querySelector('.isl-tabbar')) : null;
+  const bandBox = keysBox ? vis(root.querySelector('.isl-dband')) : null;
+  const vwRoom = typeof innerWidth === 'number' ? (list ? sideRoom(innerWidth, keysBox && keysBox.width > 0 ? keysBox.left : null, list) : innerWidth) : 0;
+  const lr = list ? { left: list.left, right: list.right } : null;
+  // キーの列の手前に入らなければ、今までどおり画面の幅で並べる（真ん中の窓など）
+  const vwSide = typeof innerWidth === 'number' && sideFits(lr, vwRoom) ? vwRoom : typeof innerWidth === 'number' ? innerWidth : 0;
+  const side = typeof innerWidth === 'number' && sideFits(lr, vwSide);
   let info!: UxInfo;
   let offDoc: (() => void) | null = null;
   /** 一覧の下に足した余白（閉じたら外す） */
@@ -267,11 +292,12 @@ export function uxInfo(o: InfoOpts): UxInfo {
   // PC：一覧（札）の右に並べる。外を押すと閉じる（ほかの行を押したら、その行の窓に替わる）
   if (side) {
     const host = d.el.getBoundingClientRect();
-    const at = sidePlace(list ? { left: list.left, right: list.right } : { left: 0, right: 0 }, innerWidth);
+    const at = sidePlace(list ? { left: list.left, right: list.right } : { left: 0, right: 0 }, vwSide);
+    const tv = list ? sideTop(at, list, vwSide === vwRoom && bandBox && bandBox.width > 0 ? bandBox : null) : null;
     d.el.style.setProperty('--uxv-x', `${Math.round(at.left - host.left)}px`);
     d.el.style.setProperty('--uxv-w', `${Math.round(at.width)}px`);
-    d.el.style.setProperty('--uxv-y', `${Math.round((list ? list.top : 8) - host.top)}px`);
-    d.el.style.setProperty('--uxv-h', `${Math.round(list ? list.height : host.height - 16)}px`);
+    d.el.style.setProperty('--uxv-y', `${Math.round((tv ? tv.top : 8) - host.top)}px`);
+    d.el.style.setProperty('--uxv-h', `${Math.round(tv ? tv.height : host.height - 16)}px`);
     const onDown = (ev: PointerEvent) => {
       const tg = ev.target as Element | null;
       if (!tg || d.box.contains(tg) || tg.closest('.uxv-row') || tg.closest('.uxp-drawer-over')) return;
