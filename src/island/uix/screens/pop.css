@@ -154,6 +154,21 @@ html.is-uxc #isl-ui.uxm-on .uxm-pop-actions .isl-btn.is-on {
   min-height: 58px;
   letter-spacing: 0.06em;
 }
+/* 束 Q（W6T）：主のキーが「いま要る手」（data-need）のときは、横に弱いキー「開く」を並べる（主 2：弱 1。字は 2 行まで） */
+html.is-uxc #isl-ui.uxm-on .uxm-pop-actions .isl-pop-acts:has(> [data-need]) {
+  grid-template-columns: 2fr 1fr;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-pop-actions .isl-pop-acts > .isl-btn[data-need] {
+  grid-column: auto;
+  letter-spacing: 0;
+  line-height: 1.25;
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+html.is-uxc #isl-ui.uxm-on .uxm-pop-actions .isl-pop-acts:has(> [data-need]) > .isl-btn:not([data-need]) {
+  grid-column: auto;
+  min-height: 58px;
+}
 html.is-uxc #isl-ui.uxm-on .uxm-pop .uxm-btn-ico,
 html.is-uxc #isl-ui.uxm-on .uxm-pop-stage .uxm-btn-ico {
   display: inline-block;

@@ -1870,3 +1870,40 @@ function rematch(s: P1State) {
   const need = procNeed(s, goodsBalance(s));
   for (const o of procMats(s)) if (need[o.m] != null) setProcQty(s, o.m, need[o.m]!);
 }
+
+// ---------------------------------------------------------------- 束 Q（W6T）：地図の吹き出しの主のキー（popkey.ts）が使う手
+// 行（次の一手）と同じ関数で、同じ人・同じ品を選ぶ（新しい選び方は作らない）。ここは入口だけ。
+
+/** 作業台 slot に人を置く手：待機中の人（idleFor）→ いなければ雇える候補（hireFor）。行の「待機中の◯◯を作業台 N の職人に置く」と同じ */
+export const benchPersonMove = (s: P1State, slot: number): Move | null => personMove(s, 'craft', 'stall', stallWhy({ stage: 'craft', why: 'noworker' }), 0, slot);
+/** 作業台 slot の作る物を決める手（makeForFree）。行の「作業台 N で「◯◯」を作る」と同じ */
+export function benchMakeMove(s: P1State, slot: number): Move | null {
+  const steps = makeForFree(s, slot);
+  const x = (steps[0] as Extract<Step, { k: 'make' }> | undefined)?.x;
+  if (!x) return null;
+  return withPlan(s, mk({ id: 'make:first', src: 'stall', stage: 'craft', why: stallWhy({ stage: 'craft', why: 'nomake' }), title: t(`作業台 ${slot + 1} で「${goodsName(x)}」を作る`, `Make ${goodsName(x)} on bench ${slot + 1}`) }), manual(steps));
+}
+/** お店 uid に店員を置く手：待機中の人（idleFor）→ いなければ「店員を雇う」（人材登用へ。clerkMove と同じ） */
+export function shopClerkMove(s: P1State, uid: number): Move | null {
+  const sh = s.shops[uid];
+  if (!sh || sh.staff != null) return null;
+  const nm = shopNm(s, uid);
+  const base = { src: 'stall' as const, stage: 'sell' as const, why: t(`${nm}の売り場に人がいません（お店が閉まっています）`, `${nm} has nobody on the floor (the shop is closed)`) };
+  const hero = idleFor(s, 'shop');
+  if (hero != null) return { ...withPlan(s, mk({ ...base, id: 'assign:shop', title: t(`待機中の${heroNm(hero)}を${nm}の店員に置く`, `Put idle ${heroNm(hero)} on the floor at ${nm}`) }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'shop', target: uid } }])), free: true };
+  const cand = hireFor(s, 'shop');
+  if (cand == null) return null;
+  const wage = Math.round(wageOf(cand) * wageMul(s));
+  return mk({ ...base, id: 'hire:shop', title: t('店員を雇う', 'Hire a clerk'), cost: { money: signFee(s, cand), rp: 0, monthly: wage }, trade: [t(`毎月 ${g(wage)}（月給）`, `${g(wage)}/mo salary`)], go: { k: 'screen', id: 'hire', task: 'shop' } });
+}
+/** 置き場所を広げる手（storeMove：倉庫の強化・倉庫を建てる） */
+export const storeFixMove = (s: P1State): Move | null => storeMove(s, 'stall', stallWhy({ stage: 'buy', why: 'full' }));
+/** ルートの無い素材で止まっている作業台：ルートを開く手（routeMove） */
+export const routeFixMove = (s: P1State): Move | null => routeMove(s, 'stall');
+/** 素材 m を 1 ロット注文する手（scm.ts の markMove と同じ中身） */
+export function matOrderMove(s: P1State, m: Mat): Move {
+  const mv = withPlan(s, mk({ id: `order:${m}`, src: 'stall', stage: 'buy', why: t('素材が切れそうです', 'Materials are running low'), title: t(`素材「${MATS[m].name}」を ${LOT} 個、問屋に注文する`, `Order ${LOT} ${MATS[m].name} from the wholesaler`) }), manual([{ k: 'order', m, lots: 1 }]));
+  return mv;
+}
+/** 状態の印と、手を実行した回数（popkey.ts が、同じ状態の描き直しで計算し直さないために使う） */
+export const planStateKey = (s: P1State) => `${keyOf(s)}#${rev}`;
