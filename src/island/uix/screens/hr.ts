@@ -60,33 +60,32 @@ export function charismaPanel(s: P1State, o: { detail?: boolean } = {}): HTMLEle
     el('p.uxh-cha-line', rarTag(top), el('b', H.charismaLine(s, v))),
     el('div.uxh-cha-gauge', meter.el, marks),
     segs.length ? el('div.uxh-rows', segs.map((g) => uxpRow(g.name, `+${g.v}`, { tone: 'good' }))) : el('p.uxh-dim', t('まだ 0。町を制覇すると上がる', 'Still 0. Conquer a town to raise it')),
-    nx ? el('p.uxh-cha-next', hIcon('up', { ...lite, color: '#ffb81f' }), el('span', t(`次の「${H.HERO_RARITY[nx].name}」まで あと ${H.capAt(nx) - v}`, `${H.capAt(nx) - v} more to ${H.HERO_RARITY[nx].name}`))) : null,
+    // 束 R（R9c）：経営者の画面では「次の◯◯まで あと N」は上の一言（charismaLine）の言い直しなので出さない（段の行の印で分かる）
+    nx && !o.detail ? el('p.uxh-cha-next', hIcon('up', { ...lite, color: '#ffb81f' }), el('span', t(`次の「${H.HERO_RARITY[nx].name}」まで あと ${H.capAt(nx) - v}`, `${H.capAt(nx) - v} more to ${H.HERO_RARITY[nx].name}`))) : null,
   );
   box.style.setProperty('--hc', H.HERO_RARITY[top].color);
   if (o.detail) {
-    box.append(
-      el(
-        'p.uxh-note',
+    // 束 R（R9c）：上がり方の段落は「？」の窓へ。段ごとの行は一覧の行（絵・名前・数字・印）にして、くわしさは説明の窓へ
+    const how =
         t(
           `上がり方：町の制覇（Common +${H.CHARISMA.clear.C}・Uncommon +${H.CHARISMA.clear.U}・Rare +${H.CHARISMA.clear.R}）・研究成果の発表（+${H.CHARISMA.present.C}〜${H.CHARISMA.present.R}）・ブランド力（いちばん高かった値 ${H.CHARISMA.brand.per} ごとに +1、+${H.CHARISMA.brand.max} まで）・人事のパネル「採用ブランド」（+${H.CHARISMA.panel}）。ランクアップの災害でも減りません。`,
           `Raised by conquering towns (Common +${H.CHARISMA.clear.C}, Uncommon +${H.CHARISMA.clear.U}, Rare +${H.CHARISMA.clear.R}), presenting findings (+${H.CHARISMA.present.C}–${H.CHARISMA.present.R}), brand (+1 per ${H.CHARISMA.brand.per} of your best brand, up to +${H.CHARISMA.brand.max}) and the HR panel Employer brand (+${H.CHARISMA.panel}). Disasters never lower it.`,
-        ),
-      ),
-    );
-    const rows = el('div.uxh-cha-rows');
-    for (const r of H.HIRE_RARITIES) {
+        );
+    box.querySelector('.uxh-cha-v')?.append(uxHelp(t('カリスマ度', 'Charisma'), [how]));
+    const rows = H.HIRE_RARITIES.map((r) => {
       const at = H.capAt(r);
-      rows.append(
-        el(
-          `div.uxh-cha-row${v >= at ? '.is-on' : ''}`,
-          uxLamp('good', v >= at),
-          rarTag(r),
-          el('span.uxh-cha-row-b', el('b', H.HERO_RARITY[r].name), el('span', H.rarityHow(r))),
-          el('span.uxh-cha-row-at', at ? t(`カリスマ ${at} から`, `From ${at}`) : t('最初から', 'From the start')),
-        ),
-      );
-    }
-    box.append(rows);
+      const on = v >= at;
+      return uxRow({
+        ico: rarTag(r),
+        name: H.HERO_RARITY[r].name,
+        value: at || null,
+        lamp: { kind: 'good', on, ...(on ? { ico: 'check' } : {}) },
+        dim: !on,
+        cls: 'uxh-cha-r',
+        onPick: (row) => uxInfo({ title: H.HERO_RARITY[r].name, lines: [H.rarityHow(r)], facts: [[t('カリスマ', 'Charisma'), at ? t(`${at} から`, `From ${at}`) : t('最初から', 'From the start')]], from: row }),
+      });
+    });
+    box.append(uxRows(rows, { cls: 'uxh-cha-list' }));
   }
   if (!isCalm()) requestAnimationFrame(() => {
     meter.set(0);

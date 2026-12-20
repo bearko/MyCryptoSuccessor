@@ -5,6 +5,7 @@
  * 今の目印（案内が枠で囲む所：data-focus）は、同じ意味で付ける。
  */
 import { t } from '../../../i18n';
+import { masteryFacts } from './mastery';
 import { el } from '../dom';
 import { later } from '../loop';
 import { uxKey, uxLamp, uxMeter, uxTape } from '../parts';
@@ -336,7 +337,7 @@ export function openSatUx(ctx: Ctx, hooks: CsHooks = {}) {
       rows.push(uxRow({ ico: bIcon('list', { scale: 2 }), name: t('調査', 'Survey'), value: good, onPick: (row) => info(row, { ico: 'list', title: t('調査', 'Survey'), facts: [[t(`${n} 件に合う返事`, `Answer all ${n}`), String(good)], [t('放っておく', 'Ignore'), String(bad)]] }) }));
     }
     const ms = [...B.CS_MASTERY(), ...(B.CROSS_MKT_CS() ? B.CROSS_MKT_CS().split('\n') : [])].map((x) => noEmoji(x));
-    rows.push(uxRow({ ico: bIcon('lock', { scale: 2, color: '#97a1cf' }), name: t('奥義の予告', 'Masteries (preview)'), dim: true, onPick: (row) => info(row, { ico: 'lock', title: t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), lines: ms, long: true }) }));
+    rows.push(uxRow({ ico: bIcon('lock', { scale: 2, color: '#97a1cf' }), name: t('奥義の予告', 'Masteries (preview)'), dim: true, onPick: (row) => info(row, { ico: 'lock', title: t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), facts: masteryFacts(ms) }) }));
     host.append(uxRows(rows));
     if (hooks.inbox) host.append(key(t(`問い合わせ（${C.inbox.length} 件）`, `Inquiries (${C.inbox.length})`), () => hooks.inbox!(), { kind: C.inbox.length ? 'main' : '', ico: 'next', cls: 'uxb-wide' }));
     host.append(el('div.uxb-acts', hooks.skills ? key(t('CS のパネル', 'Support panels'), () => hooks.skills!(), { ico: 'star', kind: 'weak' }) : null, hooks.pr ? key(t('広報（火消し）', 'PR (damage control)'), () => hooks.pr!(), { kind: 'weak' }) : null));
@@ -484,7 +485,8 @@ export function openPrUx(ctx: Ctx, hooks: CsHooks = {}) {
       if (!list.length) pr.append(bEmpty(t('いまは発表できるニュースがありません', 'No news to announce right now'), { ico: 'horn' }));
       const news: HTMLElement[] = [];
       list.forEach((x, n) => {
-        if (list.length > 4 && n >= 3) return;
+        // 束 R（R9c）：発表できるのは 1 件目だけなので、一覧は 1 件と「ほかのニュース N」の 1 行（4 件並ぶと 1 画面 150 字をこえた）
+        if (list.length > 2 && n >= 1) return;
         const lock = B.prLock(s);
         const st = uxpStamp(t('発表済', 'Announced'));
         let row!: HTMLElement;
@@ -518,11 +520,11 @@ export function openPrUx(ctx: Ctx, hooks: CsHooks = {}) {
         news.push(row);
       });
       // 4 件目からは 1 行にまとめる（押すと名前の一覧）
-      if (list.length > 4) news.push(uxRow({ ico: bIcon('list', { scale: 2 }), name: t('ほかのニュース', 'More news'), value: list.length - 3, onPick: (row) => info(row, { ico: 'list', title: t('ほかのニュース', 'More news'), lines: list.slice(3).map((x) => x.label).slice(0, 4), long: true }) }));
+      if (list.length > 2) news.push(uxRow({ ico: bIcon('list', { scale: 2 }), name: t('ほかのニュース', 'More news'), value: list.length - 1, onPick: (row) => info(row, { ico: 'list', title: t('ほかのニュース', 'More news'), lines: list.slice(1).map((x) => x.label).slice(0, 4), long: true }) }));
       if (news.length) pr.append(uxRows(news));
     }
     const ms = [...B.MKT_MASTERY(), ...`${B.CROSS_MKT_CS()}\n${B.CROSS_HR_MKT()}`.split('\n').filter(Boolean)].map((x) => noEmoji(x));
-    pr.append(uxRows([uxRow({ ico: bIcon('lock', { scale: 2, color: '#97a1cf' }), name: t('奥義の予告', 'Masteries (preview)'), dim: true, onPick: (row) => info(row, { ico: 'lock', title: t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), lines: ms.slice(0, 6), long: true }) })]));
+    pr.append(uxRows([uxRow({ ico: bIcon('lock', { scale: 2, color: '#97a1cf' }), name: t('奥義の予告', 'Masteries (preview)'), dim: true, onPick: (row) => info(row, { ico: 'lock', title: t('奥義と掛け合わせ（予告）', 'Masteries & cross panels (preview)'), facts: masteryFacts(ms) }) })]));
     pr.append(el('div.uxb-acts', hooks.skills ? key(t('マーケのパネル', 'Marketing panels'), () => hooks.skills!(), { ico: 'star', kind: 'weak' }) : null, hooks.sat ? key(t('顧客満足度', 'Satisfaction'), () => hooks.sat!(), { kind: 'weak' }) : null));
     host.append(pr);
   });

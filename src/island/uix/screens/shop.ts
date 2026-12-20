@@ -146,14 +146,15 @@ function build(ctx: Ctx, uid: number) {
           const label = k === 0 ? t('主力商品', 'Main') : t(`棚 ${k + 1}`, `Shelf ${k + 1}`);
           const choose = () => B.pickShelf(ctx, uid, k, () => done(ctx), B.shelfMoved(ctx));
           // 今の目印（isl-slot・isl-ext-slot・is-empty・is-warn・is-hot）を、キーに同じ意味で付ける
-          const pick = uxKey(y ? t('替える', 'Change') : t('選ぶ', 'Choose'), choose, { cls: `uxb-slot-key isl-slot isl-ext-slot${y ? '' : ' is-empty'}${look === 'out' ? ' is-warn' : ''}${hot ? ' is-hot' : ''}`, attrs: { 'aria-label': t(`${label}：${y ? '替える' : '選ぶ'}`, `${label}: ${y ? 'Change' : 'Choose'}`) } });
+          const pick = uxKey(y ? t('替える', 'Swap') : t('選ぶ', 'Pick'), choose, { cls: `uxb-slot-key isl-slot isl-ext-slot${y ? '' : ' is-empty'}${look === 'out' ? ' is-warn' : ''}${hot ? ' is-hot' : ''}`, attrs: { 'aria-label': t(`${label}：${y ? '替える' : '選ぶ'}`, `${label}: ${y ? 'Swap' : 'Pick'}`) } });
           const c = y ? null : coming[free++];
           const lamp = look === 'out' ? { kind: 'bad' as const, on: true, blink: true, text: t('品切れ', 'Out') } : k === 0 && y ? { kind: 'good' as const, on: true, text: t('主力', 'Main') } : null;
           rows.push(
             uxRow({
               ico: y ? skuPic(y, 48) : c ? skuPic(c.x, 48) : bIcon('plus', { color: '#4a5486', scale: 2 }),
               name: y ? B.skuName(y) : c ? B.skuName(c.x) : t('空き', 'Empty'),
-              value: y ? on : null,
+              // 束 R（R9c）：品切れの棚は数（0）を出さない（印の「品切れ」で分かる。英語の長い名前が切れていた）
+              value: y && look !== 'out' ? on : null,
               lamp,
               dim: !y,
               key: pick,
@@ -342,7 +343,7 @@ function build(ctx: Ctx, uid: number) {
               pic: el('span.uxb-inv-pic', bIcon('star', { scale: 3, color: '#ffb81f', hi: '#ffe394', lo: '#b8650d' }), uxLamp('', mine)),
               name: mine ? t('このお店が名物店主のお店です', 'This is your famous shopkeeper’s shop') : t('名物店主のお店にする', 'Make this the famous shop'),
               tags: fs.el,
-              desc: t('集客力 +40%（1 軒だけ）', 'One chosen shop gets +40% pull. You can switch any time.'),
+              desc: t('集客力 +40%（1 軒だけ）', 'Pull +40% (one shop only)'),
               right: mine
                 ? null
                 : key(
