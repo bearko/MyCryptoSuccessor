@@ -104,7 +104,7 @@ export function openTrophiesUx(ctx: Ctx) {
           badge('', n > 0, 3),
           el('span.uxh-tr-count', el('b.ux-num.uxh-big', `${n}`), el('span.ux-num.uxh-dim', `/ ${all.length}`)),
           el('span.uxh-trh-m', meter.el),
-          uxHelp(t('トロフィー', 'Trophies'), [t('遊び方ごとの記録。セーブとは別に、この端末に残る。', 'A record of how you play, kept on this device apart from your save.'), t('bearko.games 共通のトロフィーへの登録は準備中。', 'Linking to shared bearko.games trophies is coming.')]),
+          uxHelp(t('トロフィー', 'Trophies'), [t('トロフィーは遊び方の記録で、セーブとは別にこの端末に残る。', 'Trophies record how you play and stay on this device, apart from your save.'), t('bearko.games 共通のトロフィーへの登録は準備中。', 'Linking to shared bearko.games trophies is coming.')]),
         ),
         shelf,
       );
@@ -185,7 +185,7 @@ function museumScreen(ctx: Ctx, body: HTMLElement) {
         el('div.uxh-mus-keys', uxKey(el('b', t('くわしく', 'Details')), (b) => museumInfo(ctx, b), { cls: 'uxh-mus-more' }), museumHelp()),
       ),
     );
-    if (!H.museumOpen(s)) out.push(el('p.uxh-warn', t('工事中。開いた月から来館者が来る。', 'Under construction. Visitors come once it opens.')));
+    if (!H.museumOpen(s)) out.push(el('p.uxh-warn', t('工事が済んだ月から来館者が来る。', 'Visitors come from the month it opens.')));
     // ---- 展示の枠（絵と名前だけ。いまの枠 ＋ 次の増築の枠は錠）
     const slots = H.museumSlots(s);
     const items = s.museum?.items ?? [];
@@ -241,7 +241,7 @@ function museumHelp() {
   const MB = H.DIG_BALANCE.museum;
   return uxHelp(t('展示館', 'Museum'), [
     t(`価値 ＝ レアリティ（C ${MB.val.C}・U ${MB.val.U}・R ${MB.val.R}・E ${MB.val.E}・L ${MB.val.L}）×（1 ＋ ${MB.lvStep} ×（研究 Lv − 1））。`, `Value = rarity (C ${MB.val.C}, U ${MB.val.U}, R ${MB.val.R}, E ${MB.val.E}, L ${MB.val.L}) × (1 + ${MB.lvStep} × (research Lv − 1)).`),
-    t(`来館者は価値 1 につき月 ${MB.visitors} 人・入館料 ${MB.fee} G。`, `${MB.visitors} visitors a month per value point, ${MB.fee} G each.`),
+    t(`価値 1 につき、来館者は月 ${MB.visitors} 人、入館料は 1 人 ${MB.fee} G。`, `Each value point brings ${MB.visitors} visitors a month, paying ${MB.fee} G each.`),
   ]);
 }
 
@@ -256,7 +256,7 @@ function museumInfo(ctx: Ctx, from: HTMLElement) {
   const info = uxInfo({
     ico: 'pillar',
     title: t('入館と節目', 'Visits & milestones'),
-    lines: [t(`節目を超えるごとに、新商品の認知 +${Math.round(MB.known * 100)}%・ブランド +${MB.brand}。`, `Each milestone: new items known +${Math.round(MB.known * 100)}% faster, brand +${MB.brand}.`)],
+    lines: [t(`節目を超えるたびに、新商品の認知 +${Math.round(MB.known * 100)}%、ブランド力 +${MB.brand}。`, `Each milestone adds item awareness +${Math.round(MB.known * 100)}% and brand +${MB.brand}.`)],
     facts: [
       [t('入館料／月', 'Admissions / mo'), `${visitors * MB.fee} G`],
       [t('次の節目', 'Next milestone'), mk.next != null ? t(`${mk.next}（あと ${mk.left}）`, `${mk.next} (${mk.left} to go)`) : t('すべて達成', 'All reached')],
@@ -312,7 +312,7 @@ function pickRelic(ctx: Ctx, k: number) {
   }, { kind: 'weak', ico: null, cls: 'uxh-mus-off' }) : null;
   const d = uxpDrawer({
     root: ctx.root,
-    title: t(`枠 ${k + 1} に飾る遺物を選ぶ`, `Choose a relic for slot ${k + 1}`),
+    title: t(`枠 ${k + 1} に飾る`, `Display in slot ${k + 1}`),
     ico: 'star',
     cls: 'uxh-mus-pick',
     side,
@@ -324,14 +324,14 @@ function pickRelic(ctx: Ctx, k: number) {
         const e = H.exhibit(s, k, pick);
         if (e) {
           ctx.sfx?.('error');
-          ctx.toast(e === 'dup' ? t('同じ遺物は 1 枠まで', 'One slot per relic') : t('いまは飾れません', 'Can’t display that now'));
+          ctx.toast(e === 'dup' ? t('同じ遺物は 1 枠まで', 'One slot per relic') : t('いまは飾れない', 'Can’t display that now'));
           return;
         }
         ctx.sfx?.('check');
         const gained = (s.museum?.marks ?? 0) - before;
         if (gained > 0) {
           ctx.sfx?.('levelup');
-          ctx.toast(t(`展示の価値が節目を超えた！ 新商品の認知の上がり方 +${Math.round(gained * H.DIG_BALANCE.museum.known * 100)}%（ブランド力も）`, `Exhibit milestone! New items become known +${Math.round(gained * H.DIG_BALANCE.museum.known * 100)}% faster (brand up too)`));
+          ctx.toast(t(`節目を超えた！ 認知 +${Math.round(gained * H.DIG_BALANCE.museum.known * 100)}%`, `Milestone! Awareness +${Math.round(gained * H.DIG_BALANCE.museum.known * 100)}%`));
         }
         justShown = k;
         d.drop();
@@ -346,7 +346,7 @@ function pickRelic(ctx: Ctx, k: number) {
   });
   const cands = H.exhibitable(s);
   if (!cands.length) {
-    d.body.append(hEmpty(t('まだ遺物が無い。荒れ地やダンジョンで掘ってみよう。', 'No relics yet. Dig at a wasteland or a dungeon.'), { ico: 'pick' }));
+    d.body.append(hEmpty(t('荒れ地やダンジョンを掘ると、遺物が見つかる。', 'Dig at a wasteland or a dungeon to find relics.'), { ico: 'pick' }));
     return;
   }
   const list = el('div.uxp-list');
@@ -357,7 +357,7 @@ function pickRelic(ctx: Ctx, k: number) {
       pic: H.extIcon(id, 48),
       name: el('span.uxh-name', el('b', H.extName(id)), relicRar(id)),
       desc: el('span.uxh-amber', t(`価値 ${H.relicValue(s, id)}`, `Value ${H.relicValue(s, id)}`)),
-      foot: at >= 0 ? el('span.uxh-dim', t(`展示中（枠 ${at + 1}）`, `On display (slot ${at + 1})`)) : undefined,
+      foot: at >= 0 ? el('span.uxh-dim', t(`枠 ${at + 1} に展示中`, `On display in slot ${at + 1}`)) : undefined,
       off: at >= 0,
       onTap: at >= 0 ? undefined : (c) => {
         pick = id;

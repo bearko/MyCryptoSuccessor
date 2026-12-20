@@ -363,8 +363,10 @@ export function openLessonsUx(ctx: Ctx) {
   const counts = H.lessonCounts(s);
   const sep = t('・', ' · ');
   const help = uxHelp(t('教えの図鑑', 'Lessons'), [
-    t('偉人と仕事を重ねると、その人の流儀が社長に残る。町の教えは、石板に刻まれた昔の Lime の知恵。', 'Work with the greats and their way stays with you. Town lessons are old Lime’s wisdom, carved on tablets.'),
-    t(`偉人の教えは型ごとに社長の判断を少し強くする（1 つの型で ${H.LESSON.cap} つまで）。ほかに ${d.rest} 人の偉人が教えを持っている。`, `Lessons make your calls a little stronger by type (up to ${H.LESSON.cap} per type). ${d.rest} more greats have lessons to share.`),
+    t('偉人と仕事を重ねると、その人の流儀が社長に残る。', 'Work with the greats and their way stays with you.'),
+    t('町の教えは石板に刻まれた昔の Lime の知恵。', 'Town lessons are old Lime’s wisdom, carved on tablets.'),
+    t(`教えは型ごとに ${H.LESSON.cap} つまで、社長の判断を少し強くする。`, `Lessons make your calls a little stronger, up to ${H.LESSON.cap} per type.`),
+    t(`ほかに ${d.rest} 人の偉人が教えを持っている。`, `${d.rest} more greats have lessons to share.`),
   ], { root: m });
   const body = el('div.uxh-lsm-body');
   const panel = el('div.uxh-lsm-panel.ux-plate', { role: 'dialog', 'aria-label': t('教えの図鑑', 'Lessons') }, el('div.ux-screws'), el('div.uxh-lsm-head', hIcon('book', { ...lite, scale: 2 }), el('h2', t('教えの図鑑', 'Lessons')), help, uxKey('', close, { ico: 'close', cls: 'uxh-lsm-x', attrs: { 'aria-label': t('閉じる', 'Close') } })), body);
@@ -381,7 +383,7 @@ export function openLessonsUx(ctx: Ctx) {
   const why = (g: { via: string; ms?: string }) => (g.via === 'ms' ? H.msName(g.ms ?? '') : g.via === 'prop' ? t('提案が当たった月', 'An approval paid off') : t('いっしょに働いて', 'Working side by side'));
   const info = (o: Parameters<typeof uxInfo>[0]) => uxInfo({ ...o, root: m });
   // 要点 1 つ（受け継いだ数）
-  body.append(el('div.uxh-lsm-top', el('b.ux-num.uxh-big', String(d.got.length + town.length)), el('span', t('受け継いだ', 'Inherited'))));
+  body.append(el('div.uxh-lsm-top', el('b.ux-num.uxh-big', String(d.got.length + town.length)), el('span', t('受け継いだ教え', 'Lessons inherited'))));
   // 偉人の教え：型の印 ＋ 教えの名前
   const got = d.got.map((r) => {
     const x = H.lessonText(r.hero);
@@ -407,7 +409,7 @@ export function openLessonsUx(ctx: Ctx) {
         }),
     });
   });
-  body.append(el('section.uxh-sec', sect(t(`偉人 ${d.got.length} / ${d.total}`, `Greats ${d.got.length} / ${d.total}`), 'check', { kind: 'dark' }), got.length ? uxRows(got) : hEmpty(t('はじめて町を制覇した日に、最初の偉人が教えてくれる。', 'Your first great shares one when you conquer your first town.'), { ico: 'book' })));
+  body.append(el('section.uxh-sec', sect(t(`偉人 ${d.got.length} / ${d.total}`, `Greats ${d.got.length} / ${d.total}`), 'check', { kind: 'dark' }), got.length ? uxRows(got) : hEmpty(t('はじめて町を制覇した日に、最初に雇った偉人が教えてくれる。', 'The first great you hired shares one the day you conquer your first town.'), { ico: 'book' })));
   // 町の教え：石板の絵 ＋ 題
   const tw = town.map((x) =>
     uxRow({
