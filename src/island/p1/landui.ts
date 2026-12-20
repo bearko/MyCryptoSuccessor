@@ -84,15 +84,15 @@ export function needText(s: P1State, d: SectorDef): string {
 }
 
 const ERR: Record<MoveErr, string> = {
-  'no-land': t('関所を開くと、ほかのセクタへ行けます', 'Open the gate to reach other sectors'),
-  here: t('いまいるセクタです', 'You are already here'),
+  'no-land': t('関所を開くと、ほかのセクターへ行けます', 'Open the gate to reach other sectors'),
+  here: t('いまいるセクターです', 'You are already here'),
   cloud: t('雲に覆われていて、まだ行けません', 'Still under clouds'),
   locked: t('まだ開放されていません', 'Not unlocked yet'),
-  soon: t('このセクタは準備中です', 'This sector is coming soon'),
+  soon: t('このセクターは準備中です', 'This sector is coming soon'),
   letter: '',
   money: t('資金が足りません', 'Not enough funds'),
   manager: t('セクター長を選んでください', 'Pick a sector head'),
-  busy: t('そのヒーローは、ほかのセクタのセクター長です', 'That hero heads another sector'),
+  busy: t('そのヒーローは、ほかのセクターのセクター長です', 'That hero heads another sector'),
 };
 
 /** 移る：いまのセクタに建物があれば、まずマネージャーを選ぶ（ランドマップの「出店する」・地図の「このセクタに進出」） */

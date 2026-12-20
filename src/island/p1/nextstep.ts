@@ -149,7 +149,7 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
       const idle = idleStalls(s);
       if (idle.length) {
         const n = idle.length;
-        const title = n === 1 ? idle[0].title : t(`手空きの人を、止まっている ${n} か所に置く`, `Put idle staff at ${n} stalled spots`);
+        const title = n === 1 ? idle[0].title : t(`待機中の人を、止まっている ${n} か所に置く`, `Put idle staff at ${n} stalled spots`);
         return { kind: 'move', title, items: idle.slice(0, 3).map((m) => ({ label: m.why, st: 'todo' as NextState })), go: n === 1 ? { k: 'move', move: idle[0] } : { k: 'capIdle' } };
       }
     }

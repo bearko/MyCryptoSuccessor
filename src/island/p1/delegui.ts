@@ -71,7 +71,7 @@ const ERR: Record<string, string> = {
   closed: t('この部門はまだ開いていません', 'This department is not open yet'),
   locked: t('理解度が足りません', 'Not enough understanding'),
   'no-staff': t('そのヒーローはいません', 'No such hero'),
-  away: t('そのヒーローは、ほかのセクタのセクター長です', 'That hero heads another sector'),
+  away: t('そのヒーローは、ほかのセクターのセクター長です', 'That hero heads another sector'),
   training: t('そのヒーローは修行中です', 'That hero is training'),
   busy: t('そのヒーローは、ほかの部長を務めています（役職の兼任はできません）', 'That hero already heads another division (no double posts)'),
 };
@@ -169,7 +169,7 @@ export function delegReportText(s: P1State, r: { deleg?: import('./deleg').Deleg
     short.push(t(`任せた ${cr.auto.length}`, `${cr.auto.length} trusted`));
   }
   if (cr?.made) {
-    parts.push(t(`提案のカード ${cr.made} 件（受け箱 ${cr.boxed}）`, `${cr.made} proposal cards (${cr.boxed} to inbox)`));
+    parts.push(t(`提案のカード ${cr.made} 件（受信箱 ${cr.boxed}）`, `${cr.made} proposal cards (${cr.boxed} to inbox)`));
     short.push(t(`カード ${cr.made}`, `${cr.made} cards`));
   }
   // 段 I1：予算で任せた部門（施策・従業員・頼み）

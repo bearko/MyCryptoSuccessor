@@ -187,7 +187,7 @@ function render(ctx: Ctx, body: HTMLElement) {
         name: t('他社の反撃', 'Rivals fight back'),
         value: t(`あと ${v.rally.left} か月`, `${v.rally.left} mo`),
         lamp: { kind: 'bad', on: true, blink: !isCalm() },
-        onPick: (row) => uxInfo({ from: row, ico: 'warn', title: t('他社の反撃', 'Rivals fight back'), lines: [t('1 位を取ったので、他社が宣伝を始めた。', 'You took #1, so rivals started advertising.')], facts: [[t('他社の売り場の強さ', 'Rival pull'), `×${v.rally!.mul}`], [t('残り', 'Left'), t(`${v.rally!.left} か月`, `${v.rally!.left} mo`)]] }),
+        onPick: (row) => uxInfo({ from: row, ico: 'warn', title: t('他社の反撃', 'Rivals fight back'), lines: [t('1 位を取ったので、他社が宣伝を始めた。', 'You took #1, so rivals started advertising.')], facts: [[t('他社の集客力', 'Rival pull'), `×${v.rally!.mul}`], [t('残り', 'Left'), t(`${v.rally!.left} か月`, `${v.rally!.left} mo`)]] }),
       }),
     );
   if (v.sale) {

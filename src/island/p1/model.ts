@@ -5277,7 +5277,7 @@ export function endMonth(s: P1State): Report {
   if (cb) report.comeback = cb;
   // ブランド力：セクタを制覇・1 位を守った・順位が上がった・大きく下がった
   if (top && s.cleared) brandAdd(s, BRAND.stayTop, t('1 位を守った', 'Stayed #1'));
-  else if (top && won) brandAdd(s, BRAND.sectorTop, t('ランドセクタを制覇（2 か月続けて 1 位＋研究成果の発表）', 'Conquered the land sector (#1 two months running + findings presented)'));
+  else if (top && won) brandAdd(s, BRAND.sectorTop, t('ランドセクターを制覇（2 か月続けて 1 位＋研究成果の発表）', 'Conquered the land sector (#1 two months running + findings presented)'));
   else if (prev !== null && rank < prev) brandAdd(s, BRAND.rankUp * (prev - rank), t(`順位が ${prev} 位 → ${rank} 位に`, `Rank up: #${prev} → #${rank}`));
   if (prev !== null && rank - prev >= 2) brandAdd(s, -BRAND.rankDown * (rank - prev), t(`順位が ${prev} 位 → ${rank} 位に大きく下がった`, `Rank fell: #${prev} → #${rank}`));
   if (has(s, 'b_ads')) brandAdd(s, Math.round(BRAND.adsSkill * lvMul(s, 'b_ads')), t('ブランド広告', 'Brand advertising'));
@@ -8723,7 +8723,7 @@ export function present(s: P1State): { rp: number; letter: Tier | null; conquere
     s.cleared = true;
     s.emblem = (s.emblem ?? 0) + 1;
     gainItem(s, HERO_GROWTH.items.clear[s.tier ?? 'C']);
-    brandAdd(s, BRAND.sectorTop, t('ランドセクタを制覇（2 か月続けて 1 位＋研究成果の発表）', 'Conquered the land sector (#1 two months running + findings presented)'));
+    brandAdd(s, BRAND.sectorTop, t('ランドセクターを制覇（2 か月続けて 1 位＋研究成果の発表）', 'Conquered the land sector (#1 two months running + findings presented)'));
     prNews(s, 'clear', t(`${sectorDef(s.sector ?? 'c1').name}を制覇`, `Conquered ${sectorDef(s.sector ?? 'c1').name}`));
     conquered = true;
   }

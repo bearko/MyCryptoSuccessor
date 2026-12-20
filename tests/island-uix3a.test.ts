@@ -308,7 +308,7 @@ describe('選ぶ引き出し', () => {
     expect(code).toMatch(/if \(isCalm\(\) \|\| !card\) \{\s*d\.drop\(\);\s*fn\(\);/);
     expect(code.match(/decide: \{ label: t\('決める', 'Confirm'\)/g)?.length).toBe(2);
     // 選べる操作は今と同じ：外す・担当を外す（枠を空に）・並べない・ランクアップ・並びの切り替え・絞り込み
-    for (const w of ["t('担当を外す', 'Unassign')", "t('外す', 'Free')", "t('並べない', 'Clear')", "t('ランクアップ', 'Rank up')", "t('おすすめ（効率）', 'Best (efficiency)')", "t('いまの素材で作れる', 'From what we have')", "t('今のセクタで売れるもの', 'Sells in this sector')"]) expect(code, w).toContain(w);
+    for (const w of ["t('担当を外す', 'Unassign')", "t('外す', 'Free')", "t('並べない', 'Clear')", "t('ランクアップ', 'Rank up')", "t('おすすめ（効率）', 'Best (efficiency)')", "t('いまの素材で作れる', 'From what we have')", "t('いまのセクターで売れるもの', 'Sells in this sector')"]) expect(code, w).toContain(w);
   });
   it('チュートリアルの言い方：キーの形に合わせる（段 UIX5a で、新しい画面の文だけにした）', () => {
     const tut = src('p1/tut.ts');

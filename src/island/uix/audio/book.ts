@@ -217,14 +217,14 @@ export function openSoundBook(): void {
     const { box, body } = section(t('SE：音の口の 22 種', 'Effects: the 22 names'), t('音程は、いま鳴っている曲の和音から選びます。段のある音は、押すたびに次の段へ進みます。', 'Pitches follow the chord that is playing. Stepped sounds advance one step per tap.'));
     for (const name of UX_SFX) body.append(key(name, SFX_NOTE[name], () => play(name), 'is-se'));
     root.append(box);
-    const more = section(t('SE：足した名前', 'Effects: extra names'), t('見本の細かい音と、今の音の付け替えに要る音です。', 'Finer sample sounds and the ones needed to remap the current effects.'));
+    const more = section(t('SE：足した名前', 'Effects: extra names'), t('見本の細かい音と、いまの音の付け替えに要る音です。', 'Finer sample sounds and the ones needed to remap the current effects.'));
     for (const name of UX_SFX_MORE) more.body.append(key(name, SFX_NOTE[name], () => play(name), 'is-se'));
     root.append(more.box);
   }
 
   // ---- 今の 24 種 → 新しい音
   {
-    const { box, body } = section(t('今の 24 種の効果音 → 新しい音', 'The 24 current effects → new sounds'), t('押すと、付け替え先の音が鳴ります。', 'Tap to hear what each one maps to.'));
+    const { box, body } = section(t('いまの 24 種の効果音 → 新しい音', 'The 24 current effects → new sounds'), t('押すと、付け替え先の音が鳴ります。', 'Tap to hear what each one maps to.'));
     for (const k of LEGACY_SFX as readonly LegacySfx[]) {
       const c = legacyToUx(k);
       body.append(key(`${k} → ${LEGACY_NOTE[k].to}`, LEGACY_NOTE[k].mean, () => core.sfx(c.name, c.opts), 'is-se'));

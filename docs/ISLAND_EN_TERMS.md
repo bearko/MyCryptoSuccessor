@@ -39,7 +39,7 @@
 | あゆみ | Your journey |
 | 次の一手 | Next move（行の頭は Next:） |
 | 月次報告・経営会議・提案（書） | Monthly report・board meeting・proposal |
-| 受け箱 | Inbox |
+| 受信箱 | Inbox |
 | 工房・作業台・お店・倉庫・物流拠点 | workshop・bench・shop・warehouse・depot (hub) |
 | 調達・製造・物流・販売 | Buy・Craft・Haul・Sell（① Buy ② Craft ③ Haul ④ Sell） |
 | 下の帯のグループ | Business・Growth（戦略）・Strategy（経営企画＝真ん中の大きいキー）・Admin・Base |

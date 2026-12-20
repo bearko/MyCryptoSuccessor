@@ -147,7 +147,7 @@ export function openInboxUx(ctx: Ctx, hooks: CsHooks = {}) {
     const rep = (B.repeatMul(s) - 1) * 100;
     const how = [
       t(`合う返事で満足度 +${B.CS.good}、合わない返事は +${B.CS.ok}。`, `A fitting reply gives +${B.CS.good}; others +${B.CS.ok}.`),
-      t(`期限（${B.expireDays(s)} 日）が切れると −${Math.abs(B.CS.ignore)}。受け箱は ${B.CS.inboxMax} 件まで。`, `Expired (after ${B.expireDays(s)} days): −${Math.abs(B.CS.ignore)}. The inbox holds ${B.CS.inboxMax}.`),
+      t(`期限（${B.expireDays(s)} 日）が切れると −${Math.abs(B.CS.ignore)}。受信箱は ${B.CS.inboxMax} 件まで。`, `Expired (after ${B.expireDays(s)} days): −${Math.abs(B.CS.ignore)}. The inbox holds ${B.CS.inboxMax}.`),
       t(`返金は ${B.money(B.refundCost(s))}、代わりの品はいちばん安い在庫を ${B.CS.swapUnits} 個。`, `A refund costs ${B.money(B.refundCost(s))}; a substitute uses ${B.CS.swapUnits} of your cheapest stock.`),
       B.centerRate(s) > 0 ? t(`サポートセンターが ${pct(B.centerRate(s))} を自動で受けている。`, `The support center auto-handles ${pct(B.centerRate(s))}.`) : t('サポートセンター（パネル）で一部を自動で受ける。', 'A support center (panel) handles some automatically.'),
     ];
@@ -461,7 +461,7 @@ export function openPrUx(ctx: Ctx, hooks: CsHooks = {}) {
     if (flame) rows.push(flame);
     host.append(uxRows(rows));
     // 良いニュースを発表する
-    const pr = el('div.uxb-list', { 'data-focus': 'mk-pr' }, bHead(t('良いニュースを発表する', 'Release good news'), { ico: 'horn' }));
+    const pr = el('div.uxb-list', { 'data-focus': 'mk-pr' }, bHead(t('よいニュースを発表する', 'Release good news'), { ico: 'horn' }));
     if (!B.prOn(s)) pr.append(bEmpty(t('広報は Uncommon の町に出店してから', 'PR opens in Uncommon towns'), { ico: 'horn' }));
     else {
       const wait = B.prWait(s);

@@ -123,7 +123,7 @@ export function bsParts(b: Balance): Part[] {
     { key: 'cash', name: t('現金', 'Cash'), v: Math.round(b.cash), col: 2, pat: 'solid' as const },
     { key: 'stock', name: t('在庫', 'Inventory'), v: Math.round(b.stock), col: 0, pat: 'dots' as const },
     { key: 'buildings', name: t('建物', 'Buildings'), v: Math.round(b.buildings), col: 3, pat: 'hatch' as const },
-    { key: 'invest', name: t('他セクタへの投資', 'Invested in sectors'), v: Math.round(b.invest), col: 5, pat: 'grid' as const },
+    { key: 'invest', name: t('他セクターへの投資', 'Invested in sectors'), v: Math.round(b.invest), col: 5, pat: 'grid' as const },
   ].filter((x) => x.v > 0);
 }
 

@@ -273,7 +273,7 @@ const INF_LABEL = { speed: () => t('打つ間隔', 'Strike interval'), power: ()
 const learnLabel = (k: Skill) => (isResearch(k) ? (k.train ? t(`研究して修行に出す ${rpCost(k)} RP`, `Research & train · ${rpCost(k)} RP`) : t(`研究する ${rpCost(k)} RP`, `Research · ${rpCost(k)} RP`)) : k.train ? t(`修行に出す ${money(k.cost)}`, `Start training · ${money(k.cost)}`) : t(`開放する ${money(k.cost)}`, `Unlock · ${money(k.cost)}`));
 /** 技の修行の説明（取ったあと、職人が修行して身につける） */
 const trainNote = (k: Skill) => t(`取ったあと、職人が ${k.train} 日修行して身につける`, `After unlocking, a crafter trains ${k.train} days to master it`);
-const ringNeed = (k: Skill) => t(`${TIER_NAME[skillTier(k)]} のセクタに進出すると開く`, `Opens when you expand into a ${TIER_NAME[skillTier(k)]} sector`);
+const ringNeed = (k: Skill) => t(`${TIER_NAME[skillTier(k)]} のセクターに進出すると開く`, `Opens when you expand into a ${TIER_NAME[skillTier(k)]} sector`);
 /** 見えている名前（外周が閉じていれば「？」、封印は「???」） */
 const shownName = (s: P1State, k: Skill) => (k.sealed ? '???' : !ringOpen(s, skillTier(k)) && !isGoalTier(k) ? '?' : k.name);
 /** 枝の名前のラベル（詳細カードの名前の左に「（物流）」） */

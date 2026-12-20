@@ -66,7 +66,7 @@ function lineEl(x: CardLine): HTMLElement {
   const lab = h('span', 'pc-ln-lab', x.label);
   if (x.note) lab.append(h('small', 'pc-ln-note', x.note));
   const val = h('span', 'pc-ln-val');
-  val.append(h('span', 'pc-now', x.now), h('span', 'pc-to', '→'), h('b', 'pc-next', x.next), h('span', 'pc-mark', x.good === null ? '' : arrow + (x.good ? t('良い', 'good') : t('悪い', 'bad'))));
+  val.append(h('span', 'pc-now', x.now), h('span', 'pc-to', '→'), h('b', 'pc-next', x.next), h('span', 'pc-mark', x.good === null ? '' : arrow + (x.good ? t('よい', 'good') : t('悪い', 'bad'))));
   e.append(lab, val);
   return e;
 }
@@ -99,7 +99,7 @@ function detailEl(s: P1State, p: PolicyDef, base: string[], act: { text: string;
   if (w) box.append(h('p', 'pc-det-when', t(`🗓 向いている時期：${w}`, `🗓 Best when: ${w}`)));
   const f = h('div', 'pc-det-f');
   for (const x of powerLines(s, p)) f.append(h('small', '', x));
-  f.append(h('small', '', t('副次効果は強さによらず一定。士気は目指す値（毎日そこへ寄る）。できごとは同じ良い／困りごとの中での選ばれやすさ。', 'Side effects don’t scale with strength. Morale is the target it drifts to. Event odds are within good or trouble events.')));
+  f.append(h('small', '', t('副次効果は強さによらず一定。士気は目指す値（毎日そこへ寄る）。できごとは同じよい／困りごとの中での選ばれやすさ。', 'Side effects don’t scale with strength. Morale is the target it drifts to. Event odds are within good or trouble events.')));
   box.append(f);
   return box;
 }

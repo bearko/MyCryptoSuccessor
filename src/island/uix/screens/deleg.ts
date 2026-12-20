@@ -164,7 +164,7 @@ export function delegBody(ctx: Ctx, dept: DeptId, body: HTMLElement) {
       uxHelp(t('任せ方', 'Delegating'), [
         dText(t(`${K.stageName(K.L0.leaderFrom)} の町を開くと、理解度 ${K.DELEG.leaderAt} で業務を 1 つずつチームリーダーに任せられる。`, `From a ${K.stageName(K.L0.leaderFrom)} town, at understanding ${K.DELEG.leaderAt} you can hand single tasks to team leaders.`)),
         dText(t(`${K.stageName(K.L0.headFrom)} の町を開くと、部門を丸ごと事業部長に任せられる。任せたあともいつでも外して手に戻せる。`, `From a ${K.stageName(K.L0.headFrom)} town, the whole department to a division head. You can take any of it back at any time.`)),
-        t(`部長がいると業務がすべて自動で回り、月に 1 回、提案を持ってくる。部門の効き目に小さな補正（出来しだい ±）。`, 'With a head, every task runs on its own and a proposal arrives monthly. A small ± to the department’s effects.'),
+        t(`部長がいると業務がすべて自動で回り、月に 1 回、提案を持ってくる。部門の効果に小さな補正（出来しだい ±）。`, 'With a head, every task runs on its own and a proposal arrives monthly. A small ± to the department’s effects.'),
         t(`リーダーは部長の下で出来 +${Math.round(K.DELEG.q.underHead * 100)}%。`, `Leaders under a head get +${Math.round(K.DELEG.q.underHead * 100)}% quality.`),
       ]),
     ),
@@ -306,10 +306,10 @@ export function propsBody(ctx: Ctx, body: HTMLElement) {
       'div.uxd-dl-top',
       el('b.ux-num.uxd-dl-big', String(n)),
       el('span', t('提案', n === 1 ? 'proposal' : 'proposals')),
-      uxHelp(t('受け箱', 'Inbox'), [
+      uxHelp(t('受信箱', 'Inbox'), [
         t('月の締めのあとに、持ち場のヒーローや手の空いたヒーローが提案を持ってくる。時間を止めて出すのは月に数枚までで、あふれた物がここに入る。', 'After each close, heroes bring proposals. Only a few pop up each month; the rest wait here.'),
-        t('事業部長は月に 1 回、いま打てる手の中から効き目の見込みが大きいものを持ってくる。部長の出来が高いほど、見込みの誤差が小さい。承認すると、すぐに実行する。', 'Each month your heads bring the move they expect to pay off most. Better heads misjudge less. Approving carries it out right away.'),
-        t('セクター長のいるセクタは任せきり。部長たちの提案をセクター長が自分で承認し、1 件ごとに利益の 1 割をそのセクタへ投資する。', 'Sectors with a head run on their own: the sector head approves proposals and puts 10% of the profit back.'),
+        t('事業部長は月に 1 回、いま打てる手の中から効果の見込みが大きいものを持ってくる。部長の出来が高いほど、見込みの誤差が小さい。承認すると、すぐに実行する。', 'Each month your heads bring the move they expect to pay off most. Better heads misjudge less. Approving carries it out right away.'),
+        t('セクター長のいるセクターは任せきり。部長たちの提案をセクター長が自分で承認し、1 件ごとに利益の 1 割をそのセクターへ投資する。', 'Sectors with a head run on their own: the sector head approves proposals and puts 10% of the profit back.'),
       ]),
     ),
   );

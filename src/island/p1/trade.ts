@@ -184,7 +184,7 @@ export const salesPanels = () => SALES_SKILLS;
 /** 撤退の決まりの一文（営業の画面・ヘルプ） */
 export const quitRule = () =>
   t(
-    `取り分が開店時の ${Math.round(RARE_AREA.quitAt * 100)}% 未満の月が ${RARE_AREA.quitMonths} か月続くと、その店は撤退する`,
+    `シェアが開店時の ${Math.round(RARE_AREA.quitAt * 100)}% 未満の月が ${RARE_AREA.quitMonths} か月続くと、その店は撤退する`,
     `A store below ${Math.round(RARE_AREA.quitAt * 100)}% of its opening share for ${RARE_AREA.quitMonths} months closes`,
   );
 /**

@@ -248,7 +248,7 @@ export function openAdsUx(ctx: Ctx) {
   sheet(ctx, t('宣伝広報', 'Advertising'), null, 'uxb-ads', (host, s) => {
     const now = B.adBoost(s);
     const local = B.sectorProfile(s).ads ?? 1;
-    const boost = uxpStat(t('宣伝の効き目', 'Ad boost'), Math.round(now * 100), { key: 'b.ads.boost', unit: '%', digits: 3, tone: now > 0 ? 'good' : 'dim', ico: 'horn', plus: true });
+    const boost = uxpStat(t('宣伝の効果', 'Ad boost'), Math.round(now * 100), { key: 'b.ads.boost', unit: '%', digits: 3, tone: now > 0 ? 'good' : 'dim', ico: 'horn', plus: true });
     put(
       host,
       el(
@@ -257,7 +257,7 @@ export function openAdsUx(ctx: Ctx) {
         uxHelp(t('宣伝広報', 'Advertising'), [
           t('宣伝すると、しばらく自社の全店が売れやすくなる。種類の違う宣伝は重ねられる。', 'Ads make all your shops sell better for a while. Different ads stack.'),
           t(`重ね掛けは合計 +${Math.round(B.AD_TIER.cap * 100)}% まで（上の段は 2 本目から半分）。`, `Stacking caps at +${Math.round(B.AD_TIER.cap * 100)}% (upper tiers halve from the second).`),
-          ...(local !== 1 ? [t(`このセクタでは宣伝の効き目 ×${local}（${B.sectorDef(s.sector ?? 'c1').name}）。`, `Ads are ×${local} as strong in this sector (${B.sectorDef(s.sector ?? 'c1').name}).`)] : []),
+          ...(local !== 1 ? [t(`このセクターでは宣伝の効果 ×${local}（${B.sectorDef(s.sector ?? 'c1').name}）。`, `Ads are ×${local} as strong in this sector (${B.sectorDef(s.sector ?? 'c1').name}).`)] : []),
           t(`いまの会社：この町のお店 ${B.myShops(s).length} 軒・お店のある町 ${B.townsWithShops(s)}・月商 ${B.money(B.companyRevenue(s))}。`, `Now: ${B.myShops(s).length} shops here, shops in ${B.townsWithShops(s)} towns, monthly sales ${B.money(B.companyRevenue(s))}.`),
         ]),
       ),
@@ -327,7 +327,7 @@ export function openAdsUx(ctx: Ctx) {
       const lines: string[] = [];
       const facts: [string, string][] = [
         [t('範囲', 'Scope'), scope],
-        [t('期間・効き目', 'Days · boost'), t(`${a.days} 日 +${Math.round(a.boost * 100)}%`, `${a.days} d, +${Math.round(a.boost * 100)}%`)],
+        [t('期間・効果', 'Days · boost'), t(`${a.days} 日 +${Math.round(a.boost * 100)}%`, `${a.days} d, +${Math.round(a.boost * 100)}%`)],
       ];
       if (a.brand) facts.push([t('ブランド力（終わりに）', 'Brand (at the end)'), `+${a.brand}`]);
       facts.push([t('費用', 'Cost'), `${B.fmt(cost)} G`]);
@@ -401,7 +401,7 @@ export function openDataUx(ctx: Ctx) {
     // 他社の反撃中
     const rally = s.rally ?? 0;
     const top: HTMLElement[] = [];
-    if (rally > 0) top.push(el('p.uxb-why.is-bad', bIcon('warn', { scale: 1 }), el('span', t(`他社の反撃中（あと ${rally} か月・売り場の強さ ×${B.MARKET.rally}）`, `Rivals fighting back (${rally} mo, pull ×${B.MARKET.rally})`))));
+    if (rally > 0) top.push(el('p.uxb-why.is-bad', bIcon('warn', { scale: 1 }), el('span', t(`他社の反撃中（あと ${rally} か月・集客力 ×${B.MARKET.rally}）`, `Rivals fighting back (${rally} mo, pull ×${B.MARKET.rally})`))));
     // いちばん上：おすすめの商品へ（主役のキー）
     if (need && need.kind !== 'dev' && ctx.skills) {
       const go = need.skill;
