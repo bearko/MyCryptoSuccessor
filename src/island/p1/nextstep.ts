@@ -9,11 +9,13 @@
  * 画面は uix/screens/nextline.ts（本体 main.ts は差し込むだけ）。
  */
 import { t } from '../../i18n';
-import { CAPITAL, TOP_STREAK, type DeptId, type Mat } from './data';
+import { CAPITAL, SECTORS, TOP_STREAK, type DeptId, type Mat } from './data';
 import { DEF } from '../defs';
-import { clearGoal, gateToll, has, myShops, recipeOf, type P1State } from './model';
-import { digDue, planMoves, type Move } from './planmoves';
-import { TASK_OF, capTaskPick, capitalLine, duelLast, tasksDone } from './capital';
+import { clearGoal, gateToll, has, letterProgress, myShops, recipeOf, type P1State } from './model';
+import { sectorDef, sectorState } from './company';
+import { letterLocked } from './land';
+import { digDue, idleBatchMove, planMoves, type Move } from './planmoves';
+import { CAPITAL_ID, TASK_OF, capTaskPick, capitalLine, duelLast, tasksDone } from './capital';
 import { deptOpen } from './dept';
 import { idleStalls } from './capgo';
 import { lampItems, lampsOf } from './goallamps';
@@ -55,6 +57,15 @@ export interface NextStep {
   plain?: boolean;
 }
 
+/** 都が調査依頼状で閉じていて、その依頼状の発表を数える町（同じランク）にまだ出店していない町があれば、その町と依頼状の進み */
+function capLetterTown(s: P1State): { name: string; got: number; need: number } | null {
+  if (!s.land || !letterLocked(s, CAPITAL_ID)) return null;
+  const p = letterProgress(s, sectorDef(CAPITAL_ID).tier);
+  if (!p) return null;
+  const tier = s.tier ?? 'C';
+  const d = SECTORS.find((x) => x.tier === tier && x.id !== s.land!.cur && sectorState(s.land!, x.id) === 'open' && !letterLocked(s, x.id));
+  return d ? { name: d.name, got: p[0], need: p[1] } : null;
+}
 const inTut = (s: Pick<P1State, 'tut'>) => typeof s.tut === 'number' && s.tut < 99;
 /** 最初の 3 人のほかに雇った人がいる */
 export const hiredSomeone = (s: Pick<P1State, 'staff'>) => s.staff.some((x) => ![10001, 10002, 10003].includes(x.hero));
@@ -146,6 +157,9 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     // 束 Q（W5F）：止まっている所（職人・調達係・店員がいない）に手空きの人がいれば、まとめて置くのが先（3 幕は今月のカードのあと）。
     // 都に着くと 10 人ほどが手空きになり、行が幕の手だけを出していたので、都の売上が 0 G の月が続いた（通しの確かめ）
     if (c && c.act < 4 && !(duel && !duel.card)) {
+      // 束 Q（W3H の 4 回目・所見 W5Q3-11）：空いている持ち場に、待機中の人をまとめて置く（雇った人・前の町から来た人が待機中のまま残らない）
+      const bm = idleBatchMove(s);
+      if (bm) return { kind: 'move', title: bm.title, items: [{ label: bm.why, st: 'todo' }], go: { k: 'move', move: bm } };
       const idle = idleStalls(s);
       if (idle.length) {
         const n = idle.length;
@@ -184,6 +198,10 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
       const toll = gateToll(s);
       return { kind: 'goal', title: t('関所を開いて、次の町へ', 'Open the gate to the next town'), items: [{ label: t(`通行料 ${toll.toLocaleString('en-US')} G${s.money < toll ? `（あと ${(toll - Math.floor(s.money)).toLocaleString('en-US')} G）` : ''}`, `Toll ${toll.toLocaleString('en-US')} G${s.money < toll ? ` (${(toll - Math.floor(s.money)).toLocaleString('en-US')} G short)` : ''}`), st: s.money >= toll ? ('booked' as NextState) : ('todo' as NextState) }, ...more], go: { k: 'gate' } };
     }
+    // 束 Q（W3H の 4 回目）：都が調査依頼状で閉じているあいだは、依頼状を得る町（同じランクのまだ出店していない町）を題に
+    //（前は「次の町を選ぶ」だけで、ランドマップの頭は「いま打つ手は無い」と食いちがった。所見 W5Q3 の付録）
+    const lt = capLetterTown(s);
+    if (lt) return { kind: 'goal', title: t(`${lt.name}に進出する（都の調査依頼状 ${lt.got} / ${lt.need}）`, `Expand to ${lt.name} (capital survey request ${lt.got} / ${lt.need})`), items: [{ label: t('この町は制覇しました', 'This town is conquered'), st: 'done' as NextState }, ...more], go: { k: 'land' } };
     return { kind: 'goal', title: t('ランドマップで、次の町を選ぶ', 'Pick the next town on the land map'), items: [{ label: t('この町は制覇しました', 'This town is conquered'), st: 'done' as NextState }, ...more], go: { k: 'land' } };
   }
   // 束 Q（W3A・R1-09）：1 位は守ったのに発表がまだ（発表待ち）：「あと お題 N つ：荒れ地へ」（案内の層の発表への手 stage 'goal' へ）

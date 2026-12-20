@@ -10,7 +10,7 @@ import { moveTo } from '../src/island/p1/land';
 import { FAST_TASKS, capTaskPick, capitalDay, capitalMonth, playCard, bestCard } from '../src/island/p1/capital';
 import { PREP_NUDGE, PREP_NUDGE_DAYS, placeStart, prepNudgeDue, setupSpot, setupSpotDue } from '../src/island/p1/setupspot';
 import { nextStep } from '../src/island/p1/nextstep';
-import { planMoves } from '../src/island/p1/planmoves';
+import { idleBatchMove, planMoves } from '../src/island/p1/planmoves';
 import { allowedDirs, build, deserializeP1, newP1, openGate, serializeP1, step, tutSpot, type P1State, type PBuilding } from '../src/island/p1/model';
 import { capTaskGo, idleStalls, placeIdle } from '../src/island/p1/capgo';
 
@@ -177,7 +177,8 @@ describe('都の止まっている所（通しの確かめで見つけた：手�
     expect(n).toBeGreaterThan(0);
     const line = nextStep(s)!;
     expect(line.go?.k === 'capIdle' || line.go?.k === 'move').toBe(true);
-    expect(placeIdle(s).length).toBeGreaterThanOrEqual(n);
+    // 束 Q（W3H の 4 回目）：空いている持ち場へのまとめての配置（1 手で何人も）を先に打つので、手の数は n より少ないことがある。止まっている所が残らないのは同じ
+    expect(placeIdle(s).length).toBeGreaterThan(0);
     expect(idleStalls(s)).toHaveLength(0);
   });
 });
@@ -193,7 +194,9 @@ describe('W5Q2-07 都の 3 幕の行', () => {
     s.reports.push({ ...(s.reports[s.reports.length - 1] ?? ({} as never)), bottleneck: 'sell' } as never);
     const ms = planMoves(s, 3);
     const n = nextStep(s)!;
-    if (ms.some((m) => m.stage === 'sell')) expect(n.go?.k === 'move' && n.go.move.stage).toBe('sell');
+    // 束 Q（W3H の 4 回目）：待機中の人を置ける持ち場があれば、それを先に（雇った人・前の町の人が待機中のまま残らない）
+    if (idleBatchMove(s)) expect(n.go?.k === 'move' && n.go.move.id).toBe('assign:batch');
+    else if (ms.some((m) => m.stage === 'sell')) expect(n.go?.k === 'move' && n.go.move.stage).toBe('sell');
     else expect(n.go?.k).toBe('move');
   });
 });

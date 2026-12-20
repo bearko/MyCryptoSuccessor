@@ -490,6 +490,36 @@ function withPlan(s: P1State, m: Move, plan: Plan): Move {
 }
 const manual = (steps: Step[], acts: PropAct[] = [], extra: Partial<Plan> = {}): Plan => ({ hero: null, q: DELEG.q.lo, dept: null, acts, steps, ...extra });
 
+/**
+ * 束 Q（W3H の 4 回目・所見 W5Q3-11）：空いている持ち場（作る物の決まった作業台・人のいない開いたお店・調達係・運搬係）に、
+ * 待機中の人をまとめて置く 1 手。持ち場が 2 つ以上・待機中の人が 2 人以上のとき（1 人ずつ置く手より先）。
+ * 人は持ち場ごとに、その仕事に向いている順（freeRanked と同じ選び方。作業台は作れる人だけ）。どの町でも・都でも
+ */
+export function idleBatchMove(s: P1State): Move | null {
+  if (inTut(s)) return null;
+  const free = freeRanked(s, 'shop');
+  if (free.length < 2) return null;
+  const posts: { task: Task; target: number | string | null; x?: Sku }[] = [];
+  s.slots.forEach((sl, k) => {
+    if (sl.sku && sl.worker == null) posts.push({ task: 'craft', target: k, x: sl.sku });
+  });
+  for (const b of myShops(s)) if (b.left <= 0 && s.shops[b.uid] && s.shops[b.uid].staff == null) posts.push({ task: 'shop', target: b.uid });
+  if (myWorkshop(s) && !s.staff.some((x) => x.task === 'buy') && procMats(s).some(({ m }) => hasRoute(s, m))) posts.push({ task: 'buy', target: null });
+  const haulers = s.staff.filter((x) => x.task === 'transport').length;
+  for (let k = haulers; k < Math.ceil(myShops(s).filter((b) => b.left <= 0).length / 2); k++) posts.push({ task: 'transport', target: null });
+  if (posts.length < 2) return null;
+  const used = new Set<number>();
+  const steps: Step[] = [];
+  for (const p of posts) {
+    const h = freeRanked(s, p.task).find((st) => !used.has(st.hero) && (p.task !== 'craft' || [null, 'mats', 'full'].includes(craftCheck(s, p.x!, st.hero))));
+    if (!h) continue;
+    used.add(h.hero);
+    steps.push({ k: 'act', a: { k: 'assign', hero: h.hero, task: p.task, target: p.target } });
+  }
+  if (steps.length < 2) return null;
+  const n = steps.length;
+  return { ...withPlan(s, mk({ id: 'assign:batch', src: 'stall', stage: 'craft', why: t(`空いている持ち場が ${posts.length} か所あります`, `${posts.length} posts are open`), title: t(`待機中の ${n} 人を、空いている持ち場に置く`, `Put ${n} waiting staff on open posts`) }), manual(steps)), free: true };
+}
 /** その仕事に置ける手空きの人（適性の高い順） */
 function idleFor(s: P1State, task: Task, x?: Sku): number | null {
   const xs = idle(s)
@@ -1596,10 +1626,12 @@ const HARD_STOP: StallWhy[] = ['none', 'noworker', 'nomake', 'noclerk', 'empty']
  * 1 位との差を縮める販売の手を 1 つ（払えて・払っても手元が薄くならず・先月まで効かなかった手でない・見込みのいちばん大きい物。sells の並び）。
  * なぜの 1 行は「1 位まで売上あと N%」
  */
-function gapLead(s: P1State, bn: Stage, sells: () => Move[], stale: Set<string>): Move[] {
-  if ((s.tier ?? 'C') === 'C' || s.cleared || bn !== 'sell') return [];
+function gapLead(s: P1State, bn: Stage, sells: () => Move[], stale: Set<string>, jam?: Move): Move[] {
+  if ((s.tier ?? 'C') === 'C' || s.cleared) return [];
   const rep = lastReport(s);
-  if (!rep || rep.rank <= 1) return [];
+  if (!rep?.area || !(rep.rank > 1)) return [];
+  // 束 Q（W3H の 4 回目）：販売より細い工程があっても、その工程のいちばんの手の見込みが小さい（いま売れている数の 1 割未満）なら、差を縮める手を先に
+  if (bn !== 'sell' && jam && jam.units >= (rep.flow?.sold ?? 0) * 0.1) return [];
   const me = rep.area.find((x) => x.me)?.sales ?? 0;
   const top = Math.max(0, ...rep.area.filter((x) => !x.me).map((x) => x.sales));
   if (top <= 0) return [];
@@ -1701,9 +1733,11 @@ function decide(s: P1State): Move[] {
   // 束 Q（W3H の 3 回目）：いま制覇を止めている物から並べる。1 位が取れていない（先月の締めで 2 位以下）町で、売る力がいちばん細い工程なら、
   // 1 位との差を縮める販売の手（次のお店・宣伝・研修・新しい商品を棚に。払えて、見込みのいちばん大きい物）を、流れが止まっている手の次に。
   // 細い工程の手（調達の合わせ直し・復刻品を棚に など）は、売る物が足りない（販売より細い工程がある）ときだけ先頭のまま（gapLead）
-  const gap = gapLead(s, bn, sells, stale);
+  const gap = gapLead(s, bn, sells, stale, jams[0]);
   const hard = st && HARD_STOP.includes(st.why) ? stalls.slice(0, 1) : [];
-  const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...digRoutine(s, goals), ...hard, ...gap, ...stalls.slice(0, 1), ...upNow, ...bmNow, ...stalls.slice(1), ...(fm ? [fm] : []), ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)].filter((m) => !firstDrops(fm).includes(m.id));
+  // 束 Q（W3H の 4 回目）：待機中の人をまとめて置く 1 手（1 人ずつ置く手より先。着いた町では「型で開業」の次＝型の手があればそれだけを出す）
+  const batch = idleBatchMove(s);
+  const pool = [...(first ? goals : goals.filter((m) => m.id === 'present')), ...(batch ? [batch] : []), ...digRoutine(s, goals), ...hard, ...gap, ...stalls.slice(0, 1), ...upNow, ...bmNow, ...stalls.slice(1), ...(fm ? [fm] : []), ...jams.slice(0, 1), ...rp, ...jams.slice(1), ...(first ? [] : goals)].filter((m) => !firstDrops(fm).includes(m.id));
   const out: Move[] = [];
   const held: Move[] = [];
   const noAds = noOpenShop(s);
