@@ -5,7 +5,7 @@
  */
 import type { DeptId } from './data';
 import type { P1State } from './model';
-import { planMoves, runMove, runnable, type Move } from './planmoves';
+import { idleBatchMove, planMoves, runMove, runnable, type Move } from './planmoves';
 
 /**
  * 都の止まっている所（作業台に職人がいない・調達係がいない・お店に人がいない）へ、手空きの人を置く手（その場で打てる・費用なし）。
@@ -15,6 +15,9 @@ export const idleStalls = (s: P1State, n = 8): Move[] => planMoves(s, n).filter(
 /** 止まっている所がなくなるまで（max か所まで）置く。置いた手の題 */
 export function placeIdle(s: P1State, max = 12): string[] {
   const did: string[] = [];
+  // 束 Q（W3H の 4 回目）：空いている持ち場へのまとめての配置を先に
+  const bm = idleBatchMove(s);
+  if (bm && runMove(s, bm).ok) did.push(bm.title);
   for (let k = 0; k < max; k++) {
     const m = idleStalls(s)[0];
     if (!m || !runMove(s, m).ok) break;
