@@ -44,12 +44,13 @@ export const ROADS: [string, string][] = [
 const TIER_IMG: Record<SectorDef['tier'], string> = { C: '1_Common', U: '2_Uncommon', R: '3_Rare', E: '4_Epic', L: '5_Legendary' };
 export const sectorIcon = (tier: SectorDef['tier']) => assetUrl(`mch/Image/LandSectors/04_Lime_${TIER_IMG[tier]}.png`);
 
+/** ランクのちがい（2 文まで・1 文 30 字まで。説明の窓に 1 文ずつ出す） */
 export const TIER_NOTE: Record<SectorDef['tier'], string> = {
-  C: t('いまと同じくらいの広さと商売敵。出店許可申請の費用も軽い。', 'About the same size and rivals as now. The permit is cheap.'),
-  U: t('地図が広く、商売敵の規模が大きい。1 位を取ると、他社がセールで巻き返してくる。Common の商品は相手にされにくいので、エクステのランクアップが鍵（サプライチェーンの強化を楽しむセクタ）。', 'A wider map with bigger rivals who strike back with sales when you take #1. Common goods barely sell here, so ranking up your extensions is key.'),
-  R: t('他社のお店が乱立する、栄えた市場。お客さんは近くの店へ行くので、店の場所で商圏を取り合う。他社の店を撤退させ、空いた店舗にすかさず出店しよう（営業の部門が開く）。', 'A crowded, thriving market. Customers shop nearby, so you fight over trade areas with where you build. Drive rival stores out and move into the vacancies (the Sales department opens).'),
-  E: t('Rare よりさらに大きな商売敵が店を並べる大きな市場（商圏の取り合いもある）。Epic の復刻品と、ダンジョンで掘ってきた骨董がよく売れる。法務の部門が開き、他社を M&A で買収できる町。', 'A big market where even larger rivals line up their stores (trade areas too). Epic revivals and antiques from your dungeon digs sell well. The Legal department opens, and you can acquire rivals through M&A.'),
-  L: t('ブランド力で売る、会社の総力戦。旗艦店を建て、11 部門の課題をこなし、老舗の王者と 3 か月の勝負。災害も徴収も無い。', 'An all-out, brand-powered showdown: raise a flagship, clear tasks in 11 departments, then a three-month duel with the old champion. No disaster, no levy.'),
+  C: t('広さも商売敵もいまと同じくらい。出店許可申請の費用も軽い。', 'About the same size and rivals as now. The permit is cheap.'),
+  U: t('地図が広く、商売敵も大きい。Common は売れにくく、エクステのランクアップが鍵。', 'A wider map with bigger rivals. Common goods barely sell, so ranking up extensions is key.'),
+  R: t('店の場所で商圏を取り合う、栄えた市場。営業の部門が開き、他社の店を撤退させられる。', 'A thriving market where store spots win trade areas. Sales opens, and you can drive rival stores out.'),
+  E: t('Epic の復刻品と骨董がよく売れる大きな市場。法務の部門が開き、他社を M&A で買える。', 'A big market where Epic revivals and antiques sell well. Legal opens, and you can buy rivals through M&A.'),
+  L: t('ブランド力で売る、会社の総力戦。災害も徴収も無く、老舗の王者と 3 か月の勝負。', 'An all-out, brand-powered showdown. No disaster or levy: three months against the old champion.'),
 };
 
 export const stateText = (s: P1State, d: SectorDef, st: SectorState): string => {

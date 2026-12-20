@@ -11,11 +11,12 @@ import { t } from '../../../i18n';
 import { el, type Kid } from '../dom';
 import { EMOJI_DOT } from '../icons';
 import { later } from '../loop';
-import { rollNumber, uxKey, uxLamp, uxLever, uxMeter, uxTape, type LampKind } from '../parts';
+import { uxKey, uxLamp, uxLever, uxMeter, type LampKind } from '../parts';
 import { isCalm } from '../prefs';
 import { uxScene, uxSfx } from '../sound';
-import { bare, sayParts } from './conquer';
+import { bare } from './conquer';
 import { safe } from './s-press';
+import { openInfo, uxInfo, uxRow, uxRows } from '../win';
 import { W } from './w-deps';
 import { wIcon } from './w-icons';
 import './land.css';
@@ -151,7 +152,7 @@ function gapBox(label: string, need: number, have: number): HTMLElement {
     'div.uxw-gap',
     el('div.uxw-gap-row', el('span', label), el('b.ux-num', W.money(need))),
     m.el,
-    el('p.uxw-gap-say', ico('coin', '#ffb81f'), el('span', t(`あと ${W.money(Math.max(0, need - have))}。売上がたまれば届きます。`, `${W.money(Math.max(0, need - have))} to go. Sales will get you there.`))),
+    el('p.uxw-gap-say', ico('coin', '#ffb81f'), el('span', t(`あと ${W.money(Math.max(0, need - have))}`, `${W.money(Math.max(0, need - have))} to go`))),
   );
 }
 /** 進出のレバー：左に「何を・いくらで」とランプ、右にレバー。落ちたら go（1 回だけ） */
@@ -444,101 +445,99 @@ export function openRankUpUx(ctx: Ctx, target: string) {
     const s = ctx.s();
     body.classList.add('uxw-ru', 'ux-root');
     const nth = (s.resets?.length ?? 0) + 1;
-    const img = el<HTMLImageElement>('img.uxw-ln-dico', { alt: '', draggable: 'false' });
-    img.src = W.sectorIcon(d.tier);
-    body.append(
-      el(
-        'div.uxw-ru-head',
-        img,
-        el(
-          'div',
-          el('span.uxw-ru-alarm', uxLamp('bad', true, true), ico('warn', '#1a1c2e'), el('b', t('災害と徴収', 'Disaster & levy'))),
-          el(
-            'p',
-            nth > 1
-              ? t(`${tn} へ進出すると、ランドの復興のため ${nth} 回目の大きな災害と徴収が起きます`, `Expanding into ${tn} brings great disaster no. ${nth} and a levy for the land’s recovery`)
-              : t(`${tn} へ進出すると、ランドの復興のため大きな災害と徴収が起きます`, `Expanding into ${tn} brings a great disaster and a levy for the land’s recovery`),
-          ),
-        ),
-      ),
-    );
+    // 束 R：1 段目は「行き先・失うもの・残るもの・被災する町」の 4 行と、レバー（額）だけ。中身は行を押すと開く説明の窓へ
+    body.append(el('div.uxw-ru-head', el('span.uxw-ru-alarm', uxLamp('bad', true, true), ico('warn', '#1a1c2e'), el('b', nth > 1 ? t(`${nth} 回目の災害と徴収`, `Disaster no. ${nth} & levy`) : t('災害と徴収', 'Disaster & levy')))));
     const cash = Math.max(0, Math.round(s.money));
-    const lose = el(
-      'section.uxw-ru-col.is-lose',
-      el('h3', ico('minus', '#ff5964'), t('失うもの', 'You lose')),
-      el(
-        'ul',
-        el('li', ico('minus', '#ff5964'), el('span', t('所持金（全部）', 'All funds'), el('span.uxw-ru-cash', rollNumber('uxw.ru.cash', cash, { digits: Math.max(6, String(cash).length), size: 's' }).el, el('b.ux-num', 'G')))),
-        [
-          t('すべてのセクタの建物（お店・工房・倉庫・展示館など。中の在庫・素材も）', 'Buildings in every sector (shops, workshops, warehouses, museum… with their stock and materials)'),
-          t('お金で開けたパネル（菱形）', 'Panels bought with funds (diamonds)'),
-          t('設備投資・アルバイト', 'Upgrades and part-timers'),
-        ].map((x) => el('li', ico('minus', '#ff5964'), el('span', x))),
-      ),
-    );
+    const grant = W.grantFor(s, d.tier);
     const rp = Math.round(s.rp ?? 0);
     const ant = W.antiquesHeld(s, d.tier);
-    const keep = el(
-      'section.uxw-ru-col.is-keep',
-      el('h3', ico('check', '#36e08b'), t('残るもの', 'You keep')),
-      el(
-        'ul',
-        el('li', ico('check', '#36e08b'), el('span', t(`研究ポイント（いま ${rp.toLocaleString('en-US')} RP）`, `Research points (now ${rp.toLocaleString('en-US')} RP)`))),
-        [
-          t('RP で開けたパネル（研究パネル・無限パネル）', 'Panels opened with RP (research and ∞ panels)'),
-          t('ヒーロー（能力値も）', 'Heroes (and their stats)'),
-          t('研究ノートと研究 Lv・復刻品のレシピ', 'Research notes, research Lv and revival recipes'),
-          t('制覇とエンブレム・ブランド力・調査依頼状', 'Conquests, emblems, brand and survey requests'),
-          t('ダンジョンの最深記録・研究への寄付の回数', 'Deepest dungeon record and donation count'),
-        ].map((x) => el('li', ico('check', '#36e08b'), el('span', x))),
-        ant.n > 0
-          ? el('li.is-good', ico('box', '#36e08b'), el('span', t(`倉庫の骨董 ${ant.n} 個（${ant.kinds} 種）：新しい町の倉庫へ運ぶ。${tn} の町でそのまま並べられる`, `${ant.n} antiques in storage (${ant.kinds} kinds): moved to the new town’s storage, ready for ${tn}-town shelves`)))
-          : d.tier === 'E'
-            ? el('li.is-dim', ico('box', '#97a1cf'), el('span', t('骨董（ダンジョンの Rare 以上の復刻品）は、作って倉庫に置いておけば失わずに運べる（いまは 0 個）', 'Antiques (revivals of dungeon Rare-and-up relics) kept in storage come along safely (none now)')))
-            : null,
-      ),
-    );
-    body.append(el('div.uxw-ru-cols', lose, keep));
-    const n = (s.land?.mine ?? []).length;
-    const tiers = [...new Set((s.land?.mine ?? []).map((x) => W.TIER_NAME[W.sectorDef(x).tier]))].join(t('・', ', '));
-    body.append(
-      el(
-        'p.uxw-ru-grant',
-        t(
-          `新しい町は、ランドからの復興の支度金 ${W.money(W.grantFor(s, d.tier))} で始めます。被災するのは、いままで出店した ${n} つの町すべて（${tiers}）。被災した町は、手で直すか、ヒーローに復興を任せられます。出店許可申請の費用はかかりません。`,
-          `You start the new town with a ${W.money(W.grantFor(s, d.tier))} recovery grant from the land. All ${n} towns you have opened (${tiers}) are hit. Ruined towns can be repaired by hand or left to a hero. No permit fee.`,
-        ),
-      ),
-    );
-    // マインちゃんのひと言（寄付）
-    const mi = el<HTMLImageElement>('img.uxw-ru-mine', { alt: '', draggable: 'false' });
-    mi.src = W.assetUrl('mch/Image/Characters/navi_ain_speak_00_talk.png');
-    body.append(
-      el(
-        'div.uxw-ru-say',
-        mi,
-        el('div.uxw-ru-bubble', uxTape(t('マインちゃん', 'Mine-chan'), ''), el('p', sayParts(W.DONATE_LINE()).map(([x, em]) => (em ? el('b.uxw-em', x) : x)))),
-        uxKey(t('寄付パネルを開く', 'Open the donation panel'), safe(() => ctx.skills?.('dig_donate')), { ico: 'coin' }),
-      ),
-    );
-    // 決め：レバー（進出）と「まだやめておく」
+    const mine = s.land?.mine ?? [];
+    const n = mine.length;
+    const tiers = [...new Set(mine.map((x) => W.TIER_NAME[W.sectorDef(x).tier]))].join(t('・', ', '));
+    const big = (name: string, color: string) => ico(name, color, 2);
+    const goImg = el<HTMLImageElement>('img.uxw-ru-rico', { alt: '', draggable: 'false' });
+    goImg.src = W.sectorIcon(d.tier);
+    const rows = [
+      uxRow({
+        ico: goImg,
+        name: d.name,
+        cls: 'uxw-ru-row is-go',
+        onPick: (row) =>
+          uxInfo({
+            from: row,
+            title: d.name,
+            lines: [t('ランドの支度金で、新しい町を始める。', 'You start the new town with a grant from the land.'), t('出店許可申請の費用はかからない。', 'No permit fee.')],
+            facts: [
+              [t('支度金', 'Grant'), W.money(grant)],
+              [t('ランク', 'Rank'), tn],
+            ],
+          }),
+      }),
+      uxRow({
+        ico: big('minus', '#ff5964'),
+        name: t('失うもの', 'You lose'),
+        value: W.money(cash),
+        lamp: 'bad',
+        cls: 'uxw-ru-row is-lose',
+        onPick: (row) =>
+          uxInfo({
+            from: row,
+            title: t('失うもの', 'You lose'),
+            lines: [t('所持金と、すべての町の建物と在庫。', 'All funds, and every town’s buildings and stock.'), t('菱形のパネル・設備投資・アルバイトも。', 'Diamond panels, upgrades and part-timers too.')],
+            facts: [[t('所持金', 'Funds'), W.money(cash)]],
+            main: { label: t('先に寄付する', 'Donate first'), ico: 'coin', onPick: (info) => (info.drop(), ctx.skills?.('dig_donate')) },
+          }),
+      }),
+      uxRow({
+        ico: big('check', '#36e08b'),
+        name: t('残るもの', 'You keep'),
+        value: `${rp.toLocaleString('en-US')} RP`,
+        lamp: 'good',
+        cls: 'uxw-ru-row is-keep',
+        onPick: (row) =>
+          uxInfo({
+            from: row,
+            title: t('残るもの', 'You keep'),
+            lines: [t('ヒーローと、RP で開けたパネル。', 'Heroes, and panels opened with RP.'), t('研究・制覇・ブランド力・依頼状も。', 'Research, conquests, brand and requests too.')],
+            facts: [
+              [t('研究ポイント', 'Research points'), `${rp.toLocaleString('en-US')} RP`],
+              ...(ant.n > 0 || d.tier === 'E' ? [[t('倉庫の骨董', 'Antiques in storage'), t(`${ant.n} 個`, `${ant.n}`)] as const] : []),
+            ],
+          }),
+      }),
+      uxRow({
+        ico: big('warn', '#ffb81f'),
+        name: t('被災する町', 'Towns hit'),
+        value: n,
+        cls: 'uxw-ru-row is-hit',
+        onPick: (row) =>
+          uxInfo({
+            from: row,
+            title: t('被災する町', 'Towns hit'),
+            lines: [t('いままで出店した町がすべて被災する。', 'Every town you have opened is hit.'), t('手で直すか、ヒーローに復興を任せる。', 'Repair by hand, or leave it to a hero.')],
+            facts: [
+              [t('町', 'Towns'), `${n}`],
+              [t('ランク', 'Ranks'), tiers],
+            ],
+          }),
+      }),
+    ];
+    body.append(uxRows(rows, { cls: 'uxw-ru-rows' }));
+    // 決め：レバー（進出）と「やめる」
     body.append(
       el(
         'div.uxw-ru-acts.ux-plate',
         el('div.ux-screws'),
         leverBox({
           what: t(`${tn} へ進出する`, `Expand into ${tn}`),
-          rows: [
-            [t('支度金', 'Grant'), W.money(W.grantFor(s, d.tier))],
-            [t('被災する町', 'Towns hit'), `${n}`],
-          ],
+          rows: [[t('支度金', 'Grant'), W.money(grant)]],
           label: t('進出', 'GO'),
           cap: t('引いて進出', 'Pull to expand'),
           done: [t('未決定', 'Pending'), t('決定', 'Decided')],
           danger: true,
-          go: () => W.startMove(ctx, target),
+          go: () => (openInfo()?.drop(), W.startMove(ctx, target)),
         }),
-        uxKey(t('まだやめておく', 'Not yet'), safe(() => W.openLand(ctx)), { kind: 'weak' }),
+        uxKey(t('やめる', 'Not yet'), safe(() => (openInfo()?.drop(), W.openLand(ctx))), { kind: 'weak' }),
       ),
     );
   });
@@ -546,10 +545,14 @@ export function openRankUpUx(ctx: Ctx, target: string) {
 
 // ---------------------------------------------------------------- となりの町の窓（境界の名前・縮小の札から）
 
+/** 文を 1 文ずつに分ける（説明の窓の lines へ） */
+export const sentences = (x: string): string[] => x.match(/[^。！？.!?]+[。！？.!?]?/g)?.map((v) => v.trim()).filter(Boolean) ?? [x];
+
 export function openSectorCardUx(v: SectorCardView) {
   const m = el('div.isl-modal.isl-sectm.ux-root.uxw-sc');
   m.dataset.sector = v.id;
   const close = () => {
+    openInfo()?.drop();
     m.remove();
     uxSfx('close');
   };
@@ -557,13 +560,36 @@ export function openSectorCardUx(v: SectorCardView) {
   const cloud = v.state === 'cloud';
   const look = nodeLook(v.state, v.kind === 'letter');
   const p = el('section.uxw-sc-panel.ux-plate', { role: 'dialog', 'aria-label': cloud ? '???' : d.name }, el('div.ux-screws'));
-  p.append(el('div.uxw-ln-dhead', tierPlate(d, true), el('div.uxw-ln-did', el('span.uxw-sc-role', ico('compass', '#5fe4ff'), t('となりの町', 'Next town')), el('h3', cloud ? '???' : d.name), el('span.uxw-ln-dtier', el('span', W.tierLabel(d.tier)), stateTape(look)))));
+  p.append(el('div.uxw-ln-dhead', tierPlate(d, true), el('div.uxw-ln-did', el('h3', cloud ? '???' : d.name), el('span.uxw-ln-dtier', stateTape(look)))));
   if (!cloud) {
+    // 束 R：1 段目は町のひと言（1 文）と 2 行（ランク・売れ筋）。ランクのちがいと他社の数は、行を押すと開く説明の窓へ
     if (d.profile.tag) p.append(el('p.uxw-ln-tag', d.profile.tag));
-    p.append(el('p.uxw-ln-note', W.TIER_NOTE[d.tier]));
-    const facts = el('div.uxw-sc-facts', el('span', ico('shop', '#97a1cf'), t(`他社 ${v.rivals} 社`, `${v.rivals} rivals`)));
-    if (v.hot.length) facts.append(el('span.uxw-sc-hot', ico('fire', '#ffb81f'), t('需要の多い商品：', 'In demand: '), v.hot.map((x) => [x.icon, el('b', x.name)])));
-    p.append(facts);
+    const rows = [
+      uxRow({
+        ico: tierPlate(d),
+        name: W.tierLabel(d.tier),
+        cls: 'uxw-sc-row',
+        onPick: (row) => uxInfo({ from: row, root: m, title: W.tierLabel(d.tier), lines: sentences(W.TIER_NOTE[d.tier]), facts: [[t('他社', 'Rivals'), t(`${v.rivals} 社`, `${v.rivals}`)]] }),
+      }),
+    ];
+    if (v.hot.length)
+      rows.push(
+        uxRow({
+          ico: ico('fire', '#ffb81f', 2),
+          name: t('売れ筋', 'In demand'),
+          value: t(`${v.hot.length} 品`, `${v.hot.length}`),
+          cls: 'uxw-sc-row',
+          onPick: (row) =>
+            uxInfo({
+              from: row,
+              root: m,
+              title: t('売れ筋', 'In demand'),
+              lines: [t('この町で需要の多い商品。', 'Goods this town wants most.')],
+              facts: v.hot.slice(0, 5).map((x) => [x.name, el('span.uxw-sc-hot', x.icon)] as const),
+            }),
+        }),
+      );
+    p.append(uxRows(rows, { cls: 'uxw-sc-rows' }));
   }
   const go = safe(() => {
     close();
@@ -575,7 +601,7 @@ export function openSectorCardUx(v: SectorCardView) {
         what: t(`${d.name}に進出する`, `Expand into ${d.name}`),
         rows: [
           [t('入国料', 'Permit'), W.money(v.fee)],
-          [t('払ったあとの資金', 'Funds after'), W.money(Math.round(v.money - v.fee))],
+          [t('残る資金', 'Funds left'), W.money(Math.round(v.money - v.fee))],
         ],
         label: t('進出', 'GO'),
         cap: t('引いて進出', 'Pull to expand'),
@@ -590,8 +616,8 @@ export function openSectorCardUx(v: SectorCardView) {
   else if (v.why) p.append(line(v.kind === 'letter' ? 'mail' : 'lock', bare(v.why), 'warn'));
   const keys = el('div.uxw-sc-keys');
   if (v.kind === 'go') keys.append(uxKey(t(`${d.name}へ移動`, `Go to ${d.name}`), go, { kind: 'main', big: true, ico: 'next' }));
-  else if (v.kind === 'rankup') keys.append(uxKey(t('進出する（災害と徴収あり）…', 'Expand (disaster & levy)…'), go, { kind: 'main', big: true, ico: 'next' }));
-  else if (v.kind !== 'move') keys.append(uxKey(t(`進出する（入国料 ${W.money(v.fee)}）`, `Expand (permit ${W.money(v.fee)})`), undefined, { disabled: true }));
+  else if (v.kind === 'rankup') keys.append(uxKey(t('進出する…', 'Expand…'), go, { kind: 'main', big: true, ico: 'next' }));
+  else if (v.kind !== 'move') keys.append(uxKey(t('進出する', 'Expand'), undefined, { disabled: true }));
   keys.append(uxKey(t('閉じる', 'Close'), safe(close), { kind: 'weak' }));
   p.append(keys);
   m.addEventListener('click', (e) => {
