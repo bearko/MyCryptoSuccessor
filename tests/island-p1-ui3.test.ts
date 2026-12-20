@@ -79,7 +79,8 @@ describe('まとめた画面の飛び先', () => {
     for (const [m, k, m2, k2, part] of cases) {
       const r = resolveSub(m, k, ALL);
       expect(r, `${m}:${k}`).toEqual({ m: m2, key: k2, part });
-      // 飛び先のサブタブは、その部分を持っている
+      // 飛び先のサブタブは、その部分を持っている（束 R・R6a：設定の地図・速さ・セーブは、設定の一覧の窓）
+      if (k2 === 'settings') continue;
       expect(subDefs(m2, ALL).find((x) => x.key === k2)?.parts).toContain(part);
     }
     // 経営企画の M&A（準備中の札）は外した：法務が開いていれば法務の M&A

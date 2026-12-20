@@ -127,7 +127,8 @@ describe('2. 「流れ」「印」「商圏」を設定の画面へ', () => {
   it('設定の画面に「🗺 地図の表示」の節（設定の次）。前の key systems:mapset でもその節へ', async () => {
     const { SUB_DEFS, resolveSub } = await import('../src/island/p1/menus');
     const set = SUB_DEFS().systems.find((x) => x.key === 'settings')!;
-    expect(set.parts).toEqual(['settings', 'mapset', 'pace', 'save', 'trophy']);
+    // 束 R（R6a）：設定は行の一覧。地図の表示は行を押して開く窓（前の key systems:mapset で開くと、その窓を開く：main.ts の setAt）
+    expect(set.parts).toEqual(['settings', 'trophy']);
     expect(resolveSub('systems', 'mapset', ['systems'])).toEqual({ m: 'systems', key: 'settings', part: 'mapset' });
   });
   // 束 Q（W3F）：4 項目め「現場の印」（既定オン）を、困りごとの印と商圏のあいだに足した

@@ -43,7 +43,7 @@ describe('切り替え：入のときだけ新しい画面に分かれる（切�
     expect(LAND).toMatch(/export function openDelegate\(ctx: Ctx, id: string, hero0\?: number\) \{\n  return uxr\.delegate!\(ctx, id, hero0\);\n\}/);
     expect(LAND).toMatch(/export function managerBox\(ctx: Ctx, s: P1State, id: string\): HTMLElement \{\n  return uxr\.managerBox!\(ctx, s, id\);\n\}/);
     expect(src('p1/screens.ts')).toMatch(/export function openMissions\(ctx: Ctx\) \{\n[^\n]*\n  return uxr\.missions!\(ctx\);\n\}/);
-    expect(MAIN).toMatch(/function openSettings\(\) \{\n[^\n]*\n  return openSettingsUx\(\);\n\}/);
+    expect(MAIN).toMatch(/function openSettings\(at: ScreenId \| null = null\) \{\n[^\n]*\n  return openSettingsUx\(at\);\n\}/);
     expect(MAIN).not.toContain("sysSheet(t('設定', 'Settings')");
     // 建築の札：器（openSheet）・チュートリアルの一言（mineTip）は今のまま。差し込みは器の中で、そのあとに今の札の作りは無い
     expect(MAIN).toMatch(/mineTip\(ctx, 'build', body\);\n[\s\S]{0,1600}if \(uxr\.build\) \{/);
@@ -58,7 +58,8 @@ describe('切り替え：入のときだけ新しい画面に分かれる（切�
     expect(MAIN).toContain('const pickCard = (id: string) => {');
     expect(MAIN).toMatch(/guide: guideId === id, pick: \(\) => pickCard\(id\)/);
     // 設定：入のときの欄（文字の大きさ ほか）は、このあとに今のまま足す
-    expect(MAIN).toMatch(/uxr\.settings!\(body, \{[\s\S]*\}\);\n    ux\.settings\?\.\(body\);/);
+    // 束 R（R6a）：入のときの欄は、設定の一覧の「見え方」「演出」の窓に足す
+    expect(MAIN).toMatch(/uxr\.settings!\(body, \{[\s\S]*more: \(b\) => ux\.settings\?\.\(b, 'look'\)[\s\S]*more: \(b\) => ux\.settings\?\.\(b, 'fx'\)/);
   });
   it('新しい画面の束は、本体のモジュールを自分では読まない（型だけ）。関数は p1/uxr.ts から渡す', () => {
     for (const f of R_FILES) {
@@ -178,7 +179,7 @@ describe('ミッションの一覧', () => {
 
 describe('設定', () => {
   it('今のキーの列と同じ項目・同じ押した先（言語・案内・音量と消音・街の人通り・演出・チュートリアルを終える。段 UIX5a で「新しい画面」の切り替えは外した）', () => {
-    const body = MAIN.slice(MAIN.indexOf('function openSettingsUx()'), MAIN.indexOf('/** 進行速度'));
+    const body = MAIN.slice(MAIN.indexOf('function openSettingsUx('), MAIN.indexOf('function restart()'));
     for (const x of ["setLang(x === 'en' ? 'en' : 'ja')", 'localStorage.setItem(GUIDE', 'uxSetVol({ bgm: n })', 'uxSetVol({ se: n })', 'uxSetVol({ mute: x })', 'localStorage.setItem(CROWD_KEY', 'setFxLevel(next)', 'tutOf(s) < TUT_DONE', 's.tut = TUT_DONE;']) expect(body).toContain(x);
     expect(body).not.toContain('setUx(');
     // 器は今の札（openSheet）。入のときの欄はこのあと

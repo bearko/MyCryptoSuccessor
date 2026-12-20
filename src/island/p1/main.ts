@@ -216,6 +216,7 @@ import { uxr } from '../uix/screens/r-slots';
 import { uxo, type TitleCont } from '../uix/screens/o-slots';
 import { version } from '../../../package.json';
 import { uxLegacy, uxSetVol, uxSfx, uxSound, uxSoundInit, uxVol, type UxScene } from '../uix/sound';
+import { prefs as uxPrefs } from '../uix/prefs';
 import { boardDue, boardOf, boardQuarter, closeText } from './board';
 import { openBoard, type BoardHooks } from './boardui';
 import { selfDecideRows } from './headrun';
@@ -251,7 +252,7 @@ import { defaultName, fitName, NAME_MAX, nameWidth } from './disaster';
 import { actOf, FIRST_SKU, hlOf, keepMats, LEARN_TALK, LEARN_TIPS, pointOf, TRY_RP, TUT, TUT_DONE, TUT_END, tutFix, tutOf, type TutGo, type TutPage, type TutStep } from './tut';
 import { btn, h, heroIcon, heroName, matIcon, money, plain, rich, signed, skuIcon, skuName } from './ui';
 import { mapGesture } from './gesture';
-import { mapSetOn, openMapSet } from './mapsetui';
+import { MAPSET_ITEMS, mapSetLocked, mapSetOn, toggleMapSet } from './mapsetui';
 import { borderAt, crossRoute, tradeNeighbors } from './tariff';
 import { activeFeeds, feedNext, feedPrice, feedReady, feedRoute, feedSkus, weekPlan } from './feed';
 import { TRADE } from './data';
@@ -1041,10 +1042,11 @@ const SCREEN: Record<ScreenId, () => void> = {
   patent: () => openLegalScreen('patent'),
   suit: () => openLegalScreen('suit'),
   invest: () => openInvest(ctx),
-  settings: () => openSettings(),
-  mapset: () => openMapSet(ctx, () => (dirty = true)),
-  pace: () => openPace(),
-  save: () => openSaveMenu(),
+  settings: () => openSettings(setAt),
+  // 束 R（R6a）：地図・速さ・セーブは設定の一覧の窓（前のサブタブの key から来たら、その窓を開く）
+  mapset: () => openSettings('mapset'),
+  pace: () => openSettings('pace'),
+  save: () => openSettings('save'),
   trophy: () => openTrophies(ctx),
   budget: () => openBudget(ctx),
   test: () => TEST && openTest(),
@@ -1053,8 +1055,11 @@ const SCREEN: Record<ScreenId, () => void> = {
 function openDef(x: SubDef, part: ScreenId | null = null) {
   const parts = x.parts.filter((p) => p !== 'test' || TEST);
   if (x.key === 'settings' && TEST) parts.push('test');
+  setAt = x.key === 'settings' ? part : null;
   return openParts(ctx, x.name, parts, (p) => SCREEN[p](), part, !!tutStep());
 }
+/** 束 R（R6a）：設定の画面で、はじめに開く窓（前のサブタブ 地図・速さ・セーブ） */
+let setAt: ScreenId | null = null;
 /** 部門のサブタブ（経理が開いたら、決算書は経営企画から外す） */
 const subsOf = (m: Menu): Sub[] => subDefs(m, menuDepts(s)).map((x) => ({ key: x.key, name: x.name, short: x.short, note: x.note, needs: x.needs, def: x }));
 /** 部門の名前（タブ・マインちゃんの案内の「「物流」タブ」） */
@@ -4576,18 +4581,18 @@ function sysSheet(title: string, note: string, buttons: () => [string, () => voi
 
 /** 演出の強さの名前と説明（段 FX2） */
 const FX_LEVEL_NAME: Record<FxLevel, () => string> = { full: () => t('ふつう', 'Normal'), calm: () => t('控えめ', 'Subtle'), off: () => t('なし', 'Off') };
-const FX_LEVEL_NOTE: Record<FxLevel, () => string> = {
-  full: () => t('花火・紙吹雪・光', 'fireworks, confetti, sparkles'),
-  calm: () => t('花火・紙吹雪なし・光だけ小さく', 'no fireworks or confetti, small sparkles only'),
-  off: () => t('効果を出さない', 'no effects'),
-};
-function openSettings() {
-  // 段 UIX4r：スイッチ・つまみの設定の札（段 UIX5a で、前のキーの列の札は外した）
-  return openSettingsUx();
+
+function openSettings(at: ScreenId | null = null) {
+  // 段 UIX4r：スイッチ・つまみの設定の札（段 UIX5a で、前のキーの列の札は外した。束 R・R6a：行の一覧 → 説明の窓）
+  return openSettingsUx(at);
 }
 
-/** 段 UIX4r：設定の札（段 UIX5a まであった前のキーの列と同じ項目・同じ押した先。字の切り替えの代わりにスイッチ・つまみ・選びのキー） */
-function openSettingsUx() {
+/**
+ * 段 UIX4r：設定の札（段 UIX5a まであった前のキーの列と同じ項目・同じ押した先。字の切り替えの代わりにスイッチ・つまみ・選びのキー）。
+ * 束 R（R6a）：1 段目は行の一覧（ことば・案内・音・見え方・演出・地図・速さ・セーブ）。押すと、その設定の説明の窓。
+ * 地図の表示（mapsetui.ts）・進行速度・セーブは、前は別の部分（サブタブ）だった
+ */
+function openSettingsUx(at: ScreenId | null = null) {
   const done = () => renderAll();
   const crowd = (k: string) => {
     crowdLevel = Math.max(0, CROWD_LEVELS.findIndex((x) => x.key === k));
@@ -4596,33 +4601,31 @@ function openSettingsUx() {
     } catch {
       // 保存できなくても切り替える
     }
-    toast(t(`街の人通り：${CROWD_LEVELS[crowdLevel].name}（重いときは少なく）`, `Crowd: ${CROWD_LEVELS[crowdLevel].name} (lower it if the game feels slow)`));
+    toast(t(`人通り：${CROWD_LEVELS[crowdLevel].name}`, `Crowd: ${CROWD_LEVELS[crowdLevel].name}`));
     done();
   };
-  const v = uxVol();
+  let first = at === 'mapset' || at === 'pace' || at === 'save' ? at : null;
   openSheet(ctx, t('設定', 'Settings'), (body) => {
+    const v = uxVol();
+    const self = selfDecideRows(s, save).map((x) => ({ ...x, note: undefined }));
+    const pace = s.pace ?? 1;
     uxr.settings!(body, {
-      note: t('言語・マインちゃんの案内・音・街の人通りを切り替えます。', 'Language, Mine-chan’s guide, sound and crowd.'),
+      open: first,
       groups: [
         {
-          title: t('ことばと案内', 'Language and guide'),
+          id: 'lang',
+          title: t('ことば', 'Language'),
           ico: 'globe',
+          value: isEn ? 'English' : '日本語', // i18n-ja
+          rows: [{ k: 'seg', id: 'lang', label: t('言語', 'Language'), opts: [{ value: 'ja', label: '日本語' }, { value: 'en', label: 'English' }], value: isEn ? 'en' : 'ja', set: (x) => setLang(x === 'en' ? 'en' : 'ja') }], // i18n-ja
+        },
+        {
+          id: 'guide',
+          title: t('案内', 'Guide'),
+          ico: 'person',
+          on: guideOn,
+          lines: self.length ? [t('切にすると、小さな提案は部長が実行する。', 'When off, heads carry out small proposals.')] : undefined,
           rows: [
-            { k: 'seg', id: 'lang', label: t('言語', 'Language'), opts: [{ value: 'ja', label: '日本語' }, { value: 'en', label: 'English' }], value: isEn ? 'en' : 'ja', set: (x) => setLang(x === 'en' ? 'en' : 'ja') }, // i18n-ja
-            ...(platformOn()
-              ? [
-                  {
-                    k: 'key' as const,
-                    id: 'chat',
-                    label: t('全体チャットを開く', 'Open the chat'),
-                    note: t('bearko.games のみんなと話す（開いているあいだ時間は止まる）', 'Talk with everyone on bearko.games (time stops while it is open)'),
-                    fn: () => {
-                      closeSheet();
-                      openChat();
-                    },
-                  },
-                ]
-              : []),
             {
               k: 'switch',
               id: 'guide',
@@ -4638,39 +4641,20 @@ function openSettingsUx() {
                 done();
               },
             },
-            ...selfDecideRows(s, save),
-          ],
-        },
-        {
-          title: t('音', 'Sound'),
-          ico: 'note',
-          rows: [
-            { k: 'fader', id: 'bgm', label: 'BGM', value: v.bgm, max: 10, set: (n) => uxSetVol({ bgm: n }) },
-            { k: 'fader', id: 'se', label: t('効果音', 'Effects'), value: v.se, max: 10, set: (n) => (uxSetVol({ se: n }), uxSfx('deposit')) },
-            { k: 'fader', id: 'amb', label: t('環境音', 'Ambience'), value: v.amb ?? 6, max: 10, set: (n) => uxSetVol({ amb: n }) },
-            { k: 'switch', id: 'mute', label: t('消音', 'Mute'), value: v.mute, on: t('消音', 'Muted'), off: t('鳴らす', 'On'), set: (x) => uxSetVol({ mute: x }) },
-          ],
-        },
-        {
-          title: t('街と演出', 'Town and effects'),
-          ico: 'office',
-          rows: [
-            { k: 'seg', id: 'crowd', label: t('街の人通り', 'Crowd'), opts: CROWD_LEVELS.map((x) => ({ value: x.key, label: x.name })), value: CROWD_LEVELS[crowdLevel].key, set: crowd, note: t('重いときは少なく', 'Lower it if the game feels slow') },
-            {
-              k: 'seg',
-              id: 'fx',
-              label: t('演出', 'Effects'),
-              opts: FX_LEVELS.map((x) => ({ value: x, label: FX_LEVEL_NAME[x]() })),
-              value: fxLevel(),
-              set: (x) => {
-                const next = x as FxLevel;
-                setFxLevel(next);
-                toast(t(`演出：${FX_LEVEL_NAME[next]()}（${FX_LEVEL_NOTE[next]()}）`, `Effects: ${FX_LEVEL_NAME[next]()} (${FX_LEVEL_NOTE[next]()})`));
-                if (next !== 'off') fxAtEl('collect-burst', root.querySelector('.isl-sheet-body [data-set="fx"]'), { palette: FX_PAL.gold, dy: 30 });
-                done();
-              },
-              note: FX_LEVEL_NOTE[fxLevel()](),
-            },
+            ...self,
+            ...(platformOn()
+              ? [
+                  {
+                    k: 'key' as const,
+                    id: 'chat',
+                    label: t('全体チャット', 'Open the chat'),
+                    fn: () => {
+                      closeSheet();
+                      openChat();
+                    },
+                  },
+                ]
+              : []),
             ...(tutOf(s) < TUT_DONE
               ? [
                   {
@@ -4688,49 +4672,97 @@ function openSettingsUx() {
               : []),
           ],
         },
+        {
+          id: 'sound',
+          title: t('音', 'Sound'),
+          ico: 'note',
+          value: v.mute ? t('消音', 'Muted') : String(v.bgm),
+          rows: [
+            { k: 'fader', id: 'bgm', label: 'BGM', value: v.bgm, max: 10, set: (n) => uxSetVol({ bgm: n }) },
+            { k: 'fader', id: 'se', label: t('効果音', 'Effects'), value: v.se, max: 10, set: (n) => (uxSetVol({ se: n }), uxSfx('deposit')) },
+            { k: 'fader', id: 'amb', label: t('環境音', 'Ambience'), value: v.amb ?? 6, max: 10, set: (n) => uxSetVol({ amb: n }) },
+            { k: 'switch', id: 'mute', label: t('消音', 'Mute'), value: v.mute, on: t('消音', 'Muted'), off: t('鳴らす', 'On'), set: (x) => uxSetVol({ mute: x }) },
+          ],
+        },
+        { id: 'look', title: t('見え方', 'Display'), ico: 'eye', value: `${uxPrefs.text}%`, rows: [], more: (b) => ux.settings?.(b, 'look') },
+        {
+          id: 'fx',
+          title: t('演出', 'Effects'),
+          ico: 'star',
+          value: FX_LEVEL_NAME[fxLevel()](),
+          lines: [t('重いときは人通りを少なく。', 'If the game feels slow, lower the crowd.')],
+          rows: [
+            {
+              k: 'seg',
+              id: 'fx',
+              label: t('演出', 'Effects'),
+              opts: FX_LEVELS.map((x) => ({ value: x, label: FX_LEVEL_NAME[x]() })),
+              value: fxLevel(),
+              set: (x) => {
+                const next = x as FxLevel;
+                setFxLevel(next);
+                toast(t(`演出：${FX_LEVEL_NAME[next]()}`, `Effects: ${FX_LEVEL_NAME[next]()}`));
+                if (next !== 'off') fxAtEl('collect-burst', document.querySelector('.uxr-set-info [data-set="fx"]'), { palette: FX_PAL.gold, dy: 30 });
+                done();
+              },
+            },
+            { k: 'seg', id: 'crowd', label: t('人通り', 'Crowd'), opts: CROWD_LEVELS.map((x) => ({ value: x.key, label: x.name })), value: CROWD_LEVELS[crowdLevel].key, set: crowd },
+          ],
+          more: (b) => ux.settings?.(b, 'fx'),
+        },
+        {
+          id: 'mapset',
+          title: t('地図', 'Map'),
+          ico: 'compass',
+          rows: MAPSET_ITEMS.map((it) => ({
+            k: 'switch' as const,
+            id: `map-${it.key}`,
+            label: it.name(),
+            value: !mapSetLocked(s, it.key) && mapSetOn(s, it.key),
+            locked: mapSetLocked(s, it.key),
+            set: () => {
+              if (mapSetLocked(s, it.key)) return;
+              toggleMapSet(s, it.key);
+              save();
+              dirty = true;
+            },
+          })),
+        },
+        {
+          id: 'pace',
+          title: t('速さ', 'Speed'),
+          ico: 'ff',
+          value: t(`${pace} 倍`, `${pace}×`),
+          lines: [t('速くするには、経営の枝のスキルが要る。', 'Faster speeds need Operations skills.')],
+          rows: [
+            {
+              k: 'seg',
+              id: 'pace',
+              label: t('進行速度', 'Game speed'),
+              opts: PACES.map((x) => ({ value: String(x.v), label: x.v === 1 ? t('標準', 'Normal') : t(`${x.v} 倍`, `${x.v}×`) })),
+              value: String(pace),
+              lock: PACES.filter((x) => x.skill && !s.skills.includes(x.skill)).map((x) => String(x.v)),
+              onLock: () => toast(t('スキルツリー「経営」で解放', 'Unlock it in the Operations skills')),
+              set: (x) => {
+                s.pace = Number(x);
+                save();
+                done();
+              },
+            },
+          ],
+        },
+        {
+          id: 'save',
+          title: t('セーブ', 'Save'),
+          ico: 'book',
+          lines: [t('進み具合はこのブラウザに自動で残る。', 'Progress is saved in this browser automatically.')],
+          // 束 Q（R4-15）：会社が消える操作は、危ない操作の見た目（赤）。押すと確かめの窓
+          rows: [{ k: 'key', id: 'restart', label: t('最初から', 'Start over'), danger: true, confirm: t('いまの会社は消えます。', 'Your current company will be lost.'), fn: () => restart() }],
+        },
       ],
     });
-    ux.settings?.(body);
+    first = null;
   });
-}
-
-/** 進行速度：標準・1.5 倍・2 倍（スキルで選べるようになる） */
-function openPace() {
-  sysSheet(
-    t('進行速度', 'Game speed'),
-    t(`いまは ${s.pace ?? 1} 倍（1 日 ${(dayMs() / 1000).toFixed(1)} 秒・ひと月 ${Math.round((dayMs() * 30) / 1000)} 秒）。速くするには、スキルツリー（経営）の「業務の効率化」「業務の自動化」が要ります。⏩ はその場だけの早送りです。`, `Now ${s.pace ?? 1}× (a day is ${(dayMs() / 1000).toFixed(1)} s, a month ${Math.round((dayMs() * 30) / 1000)} s). Faster speeds need the Operations skills. ⏩ is a temporary fast-forward.`),
-    () =>
-      PACES.map((x): [string, () => void, string?] => {
-        const ok = !x.skill || s.skills.includes(x.skill);
-        return [
-          !ok ? t(`${x.v} 倍（スキルで解放）`, `${x.v}× (skill)`) : x.v === 1 ? t('標準', 'Normal') : t(`${x.v} 倍`, `${x.v}×`),
-          () => {
-            if (!ok) {
-              toast(t('スキルツリーの「経営」で解放できます', 'Unlock it in the Operations skills'));
-              return;
-            }
-            s.pace = x.v;
-            save();
-          },
-          x.v === (s.pace ?? 1) ? 'is-on' : '',
-        ];
-      }),
-  );
-}
-
-function openSaveMenu() {
-  sysSheet(t('セーブ', 'Save'), t('新天地 Lime で名を上げる社長の記録。進み具合はこのブラウザに自動で保存されます。', 'Your company’s record in the new land of Lime. Progress is saved in this browser automatically.'), () => [
-    [
-      t('最初から', 'Start over'),
-      () =>
-        modal(t('最初からやり直しますか？', 'Start over?'), t('いまの会社は消えます。', 'Your current company will be lost.'), [
-          [t('やり直す', 'Start over'), () => restart(), 'is-danger'],
-          [t('やめる', 'Cancel'), () => undefined],
-        ]),
-      // 束 Q（R4-15）：会社が消える操作は、危ない操作の見た目（赤・ほかのキーから離す。c-skin.css）
-      'is-danger',
-    ],
-  ]);
 }
 
 function restart() {
