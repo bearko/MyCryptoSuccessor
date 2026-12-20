@@ -1,0 +1,196 @@
+/**
+ * 束 Q（W3H）：詰まりと小さな不満を消す。
+ * B（軽い物）は推奨の付け直し（safeRec）。推奨を選び続ける 12 か月は tests/island-q-w3h-money.test.ts（重い）。
+ * A. お店が開いた日に、待機中のいちばん販売に向いている人が店員に付く（手引きのあいだ・待機中の人がいないときは付かない）
+ */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { aptitude } from '../src/island/p1/data';
+import { allowedDirs, assign, build, deserializeP1, freeRanked, myShops, newP1, step, type P1State } from '../src/island/p1/model';
+import { safeRec, type Choice } from '../src/island/p1/card';
+import { monthFixed, payThin } from '../src/island/p1/safepay';
+import { staffEmptyShops } from '../src/island/p1/sales';
+import { playTutorial } from '../scripts/island/weak';
+import { takeLight, type LessonItem } from '../src/island/p1/lessonq';
+
+function fresh(seed = 1): P1State {
+  const s = newP1(seed);
+  const e = playTutorial(s, () => undefined);
+  if (e) throw new Error(e);
+  for (const st of s.staff) st.resting = false;
+  s.money = 1e7;
+  return s;
+}
+function lot(s: P1State, id: string): [number, number, ReturnType<typeof allowedDirs>[number]] {
+  for (let j = 0; j < s.n; j++)
+    for (let i = 0; i < s.n; i++) {
+      const d = allowedDirs(s, id, i, j);
+      if (d.length) return [i, j, d[0]];
+    }
+  throw new Error('no lot');
+}
+/** 待機中の人を 2 人以上つくる（持ち場の人を外す） */
+function freeTwo(s: P1State) {
+  for (const st of s.staff) if (freeRanked(s, 'shop').length < 2 && st.task && st.task !== 'shop') assign(s, st.hero, null);
+}
+/** 工事が終わるまで進める（開いた日の結果） */
+function openIt(s: P1State, uid: number) {
+  for (let k = 0; k < 40; k++) {
+    const d = step(s);
+    if (d.finished.some((b) => b.uid === uid)) return d;
+  }
+  throw new Error('not finished');
+}
+
+describe('A：お店が開いた日に店員が付く', () => {
+  it('待機中の人がいれば、販売にいちばん向いている人が付く（知らせの元 clerked）', () => {
+    const s = fresh(1);
+    freeTwo(s);
+    const b = build(s, 'general_store', ...lot(s, 'general_store'));
+    if (typeof b === 'string') throw new Error(b);
+    // 工事中は付かない
+    expect(s.shops[b.uid]?.staff ?? null).toBeNull();
+    const d = openIt(s, b.uid);
+    // 開いた日の朝の待機中の人のうち、いちばん向いている人
+    const hero = s.shops[b.uid].staff;
+    expect(hero).not.toBeNull();
+    expect(d.clerked).toEqual([{ uid: b.uid, hero }]);
+    const best = Math.max(...s.staff.filter((x) => x.task == null && !x.resting).map((x) => aptitude(x.stats, 'shop')), 0);
+    expect(aptitude(s.staff.find((x) => x.hero === hero)!.stats, 'shop')).toBeGreaterThanOrEqual(best);
+  });
+  it('待機中の人がいなければ何もしない（「店員を置く」の手が残る）', () => {
+    const s = fresh(2);
+    for (const st of s.staff) if (st.task == null) st.resting = true;
+    const b = build(s, 'general_store', ...lot(s, 'general_store'));
+    if (typeof b === 'string') throw new Error(b);
+    // 休みを毎日戻されないように、工事のあいだ休ませ続ける
+    for (let k = 0; k < 40; k++) {
+      for (const st of s.staff) if (st.task == null) st.resting = true;
+      const d = step(s);
+      if (d.finished.some((x) => x.uid === b.uid)) {
+        expect(d.clerked ?? []).toEqual([]);
+        break;
+      }
+    }
+    expect(s.shops[b.uid].staff).toBeNull();
+  });
+  it('1 か月目の手引きのあいだは付かない', () => {
+    const s = fresh(3);
+    freeTwo(s);
+    s.tut = 40;
+    const b = build(s, 'general_store', ...lot(s, 'general_store'));
+    if (typeof b === 'string') throw new Error(b);
+    const d = openIt(s, b.uid);
+    expect(d.clerked ?? []).toEqual([]);
+    expect(s.shops[b.uid].staff).toBeNull();
+  });
+  it('「店員のいないお店に置く」と同じ並び（freeRanked）を使う', () => {
+    const s = fresh(1);
+    freeTwo(s);
+    const top = freeRanked(s, 'shop')[0].hero;
+    // 店員のいないお店を 1 つ作って、まとめて置く手で置く
+    const sh = myShops(s)[0];
+    const prev = s.shops[sh.uid].staff;
+    if (prev != null) assign(s, prev, null);
+    const top2 = freeRanked(s, 'shop')[0].hero;
+    const did = staffEmptyShops(s);
+    expect(did[0]?.hero).toBe(top2);
+    expect(typeof top).toBe('number');
+  });
+});
+
+// ---------------------------------------------------------------- B：推奨は、資金を危なくする手に付けない
+
+const r1mid = (): P1State => {
+  const raw = JSON.parse(readFileSync(new URL('./fixtures/save-w2c-r1mid.json', import.meta.url), 'utf8')) as Record<string, string>;
+  return deserializeP1(raw['mycryptoisland.p1.v2'])!;
+};
+describe('B：推奨の札と資金', () => {
+  it('寄付のカード：払うとひと月の費用を切るなら、寄付に推奨を付けない', () => {
+    const s = r1mid();
+    const cost = 2_000_000;
+    s.money = monthFixed(s) + cost - 1;
+    const xs: Choice[] = [
+      { act: { k: 'donate' }, est: 300_000, unit: 'tax', cost, rec: true },
+      { act: { k: 'open', to: 'tax' }, est: 100_000, unit: 'tax', cost: 0 },
+      { act: { k: 'skip' }, cost: 0 },
+    ];
+    expect(payThin(s, cost)).toBe(true);
+    // 「見送る」へ（画面を開くだけの手には付けない）
+    expect(safeRec(s, xs)).toBe(2);
+    // 余裕があれば寄付のまま
+    s.money += 10;
+    expect(safeRec(s, xs)).toBe(0);
+  });
+  it('見送ると止まったままのカードは、危ない手しか無ければ推奨なし', () => {
+    const s = r1mid();
+    s.money = monthFixed(s);
+    const xs: Choice[] = [
+      { act: { k: 'do', a: { k: 'part', uid: 1 } }, est: 5000, unit: 'G', cost: 1000, rec: true },
+      { act: { k: 'skip' }, cost: 0 },
+    ];
+    expect(safeRec(s, xs, true)).toBe(-1);
+    expect(safeRec(s, xs, false)).toBe(1);
+  });
+});
+
+describe('B：言い方とともに 1 つの決まり', () => {
+  it('確かめの 1 枚の「残る資金」の注は、カードの添え書き（thinNote）と同じ文・同じ決まり（m.thin ＝ payThin）', () => {
+    const mc = readFileSync(new URL('../src/island/uix/screens/moveconfirm.ts', import.meta.url), 'utf8');
+    const sp = readFileSync(new URL('../src/island/p1/safepay.ts', import.meta.url), 'utf8');
+    const pm = readFileSync(new URL('../src/island/p1/planmoves.ts', import.meta.url), 'utf8');
+    const q = "t('ひと月の費用を切ります', 'Below one month of costs')";
+    expect(mc).toContain(q);
+    expect(sp).toContain(q);
+    expect(mc).not.toContain('半分を切る');
+    expect(pm).toMatch(/payThin\(s, m\.cost\.money, m\.cost\.monthly\)\) m\.thin = true/);
+  });
+});
+
+// ---------------------------------------------------------------- C：教えのお知らせを短く・まとめる
+
+describe('C：教えのお知らせ', () => {
+  it('軽いお知らせが 2 つ以上たまっていたら、1 つにまとめる（場面にする教え・判断の一言は列に残す）', () => {
+    const q: LessonItem[] = [
+      { k: 'lesson', hero: 1 },
+      { k: 'call', hero: 9, win: null, call: 'x' },
+      { k: 'lesson', hero: 2 },
+      { k: 'lesson', hero: 3 },
+    ];
+    const light = (h: number) => h !== 3;
+    expect(takeLight(q, light)).toEqual([1, 2]);
+    expect(q.map((x) => x.hero)).toEqual([9, 3]);
+  });
+  it('軽いお知らせが 1 つだけ・先頭が場面の教えなら、まとめない', () => {
+    const q: LessonItem[] = [{ k: 'lesson', hero: 1 }, { k: 'lesson', hero: 2 }];
+    expect(takeLight(q, (h) => h === 1)).toBeNull();
+    expect(takeLight(q, (h) => h === 2)).toBeNull();
+    expect(q.length).toBe(2);
+  });
+  it('お知らせは 2 行まで：偉人の言葉を出さない・押すとその教えへ', () => {
+    const hero = readFileSync(new URL('../src/island/uix/screens/hero.ts', import.meta.url), 'utf8');
+    const pop = hero.slice(hero.indexOf('export function lessonPopUx'), hero.indexOf('export function lessonsPopUx'));
+    expect(pop).not.toContain('x.body');
+    expect(pop).toContain('教え「${x.name}」');
+    const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
+    expect(main).toContain('openLessons(ctx, hero)');
+    expect(main).toContain('takeLight(lessonQ');
+  });
+});
+
+describe('D：承認したときの一言が見える', () => {
+  it('「💬」の一言は、ためた知らせ・「（ほか N 件）」のまとめに入れず、カードが閉じた直後に最後の 1 つだけ短く出す', () => {
+    const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
+    const toastFn = main.slice(main.indexOf('function toast(text: string'), main.indexOf('function toastFx('));
+    // 先頭で一言を分ける（ためる列 cardToasts・発掘の列に入らない）
+    expect(toastFn.indexOf("text.startsWith('💬')")).toBeGreaterThan(-1);
+    expect(toastFn.indexOf("text.startsWith('💬')")).toBeLessThan(toastFn.indexOf('holdToasts()'));
+    // まとめの数に入れない
+    expect(toastFn).toContain('if (old.dataset.voice) continue;');
+    // カード・会話が閉じたら出す（最後の 1 つ：voicePend は上書き）・1.5〜2.5 秒
+    expect(main).toMatch(/function flushCardToasts\(\) \{\n  voiceFlush\(\);/);
+    const ms = Number(/const VOICE_MS = (\d+);/.exec(main)?.[1]);
+    expect(ms).toBeGreaterThanOrEqual(1500);
+    expect(ms).toBeLessThanOrEqual(2500);
+  });
+});

@@ -61,7 +61,7 @@ describe('切り替え：入のときだけ新しい画面に分かれる（切�
     const boot = src('uix/screens/h-boot.ts');
     only(src('p1/growthui.ts'), 'export function openGrowth(ctx: Ctx, focus?: number)', 'uxh.growth!(ctx, focus)');
     only(src('p1/growthui.ts'), 'export function playPromotion(root: HTMLElement, hero: number, from: HeroRarity, to: HeroRarity, done?: () => void)', 'uxh.promotion!(root, hero, from, to, done)');
-    only(src('p1/lessonui.ts'), 'export function openLessons(ctx: Ctx)', 'uxh.lessons!(ctx)');
+    only(src('p1/lessonui.ts'), 'export function openLessons(ctx: Ctx, focus?: number)', 'uxh.lessons!(ctx, focus)');
     only(src('p1/lessonui.ts'), 'export function lessonPopEl(hero: number, onOpen?: () => void): HTMLElement', 'uxh.lessonPop!(hero, onOpen)');
     only(src('p1/trophyui.ts'), 'export function openTrophies(ctx: Ctx)', 'uxh.trophies!(ctx)');
     only(src('p1/trophyui.ts'), 'export function trophyEl(d: TrophyDef): HTMLElement', 'uxh.trophyPop!(d)');
@@ -285,7 +285,8 @@ describe('ヒーローの人事票・育成・昇格・教え・組み合わせ�
   it('教えの図鑑：今と同じ窓の目印（.isl-modal.isl-ls-modal）・受け継いだ教え・まだの人。お知らせは .isl-toast.isl-ls-pop（帯の着せ替えが組み直さない）', () => {
     expect(HE).toContain("el('div.isl-modal.isl-ls-modal.uxh-lsm')");
     // 束 R（R4）：育成の上の小さな縦の棒（型ごとの数）はやめた。型ごとの数は教えの図鑑の行（R1）
-    expect(HE).toContain("el('div.isl-toast.isl-ls-pop.uxh-lspop', uxLamp('good', true)");
+    // 束 Q（W3H）：お知らせは複数行に書いた（2 行のお知らせ）。目印とランプが先頭なのは同じ
+    expect(HE).toMatch(/el\(\s*'div\.isl-toast\.isl-ls-pop\.uxh-lspop',\s*uxLamp\('good', true\)/);
     expect(src('uix/screens/c-dress.ts')).toContain("if (e.querySelector(':scope > .ux-lamp')) return;");
   });
 });

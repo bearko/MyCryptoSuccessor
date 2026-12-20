@@ -1,6 +1,6 @@
 /**
  * 段 S1：教えの画面（DOM）。決まりと文は lesson.ts（DOM なし）。
- * - 受け継いだときのお知らせ（画面の中の大事な知らせ。トーストの列に入れる：main.ts の lessonFlush）：ヒーローの顔・その人の言葉・「教え：○○を受け継いだ」・効き目。
+ * - 受け継いだときのお知らせ（画面の中の大事な知らせ。トーストの列に入れる：main.ts の lessonFlush）：2 行（顔・名前・教え「○○」／型の札・効き目）。2 つ以上たまったら「教えを N つ受け継いだ」の 1 つ。
  * - 人事 → ヒーローの育成の上に、受け継いだ数と型ごとの横棒の小さなカード（「教えの図鑑」を開く）。
  * - 教えの図鑑：型ごとの数の横棒（効き目の上限の線）・いまの効き目・受け継いだ教え・まだのヒーローのシルエット（いま会社にいる人）・残りの数。
  * - 提案書の「読みの確かさ」の横に、数字の教えで小さくなった誤差の札。
@@ -26,6 +26,10 @@ export function typeChip(k: LessonType, n?: number): HTMLElement {
 /** 受け継いだときのお知らせ（main.ts がトーストの列に入れる。押すと図鑑） */
 export function lessonPopEl(hero: number, onOpen?: () => void): HTMLElement {
   return uxh.lessonPop!(hero, onOpen);
+}
+/** 束 Q（W3H）：2 つ以上たまった教えを 1 つにまとめたお知らせ（押すと図鑑） */
+export function lessonsPopEl(heroes: number[], onOpen?: () => void): HTMLElement {
+  return uxh.lessonsPop ? uxh.lessonsPop(heroes, onOpen) : uxh.lessonPop!(heroes[0], onOpen);
 }
 
 /** 束 Q（W4T）：受け取る場面の、図鑑の頁がめくれる絵（新しい画面が無ければ null：軽いお知らせにする） */
@@ -79,9 +83,9 @@ export function lessonCard(ctx: Ctx, s: P1State): HTMLElement {
  * 教えの図鑑（人事 → 育成の小さなカード・お知らせから）。画面（シート）の中でなく、ほかの窓と同じ層の窓（.isl-modal）に出す：
  * スマホでシートの見出しの下に付く部門の帯（sticky）が、図鑑の上に重ならないように。✕・外を押す・Esc で閉じる（下の育成の画面はそのまま）
  */
-export function openLessons(ctx: Ctx) {
+export function openLessons(ctx: Ctx, focus?: number) {
   // 段 UIX3h：新しい画面（uix/screens/hero.ts）
-  return uxh.lessons!(ctx);
+  return uxh.lessons!(ctx, focus);
 }
 
 /** 提案書の「読みの確かさ」の横：数字の教えで小さくなった誤差の札（効いていなければ null） */

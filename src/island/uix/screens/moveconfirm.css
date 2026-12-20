@@ -31,6 +31,10 @@ html.is-uxc .uxb-mv-list > .uxb-mv-card:nth-child(n + 4) {
 html.is-uxc .uxb-mv-card .uxp-card-desc {
   white-space: normal;
 }
+/* 束 Q（W3H）：右下の選ぶ印（.uxp-card-lamp）に下の行の字が触れないよう、右に余白 */
+html.is-uxc .uxb-mv-card {
+  padding-right: 26px;
+}
 html.is-uxc .uxb-mv-pic {
   display: grid;
   place-items: center;

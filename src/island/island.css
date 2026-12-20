@@ -321,6 +321,14 @@ body.isl {
   font-weight: 700;
   animation: isl-toast 3.2s ease both;
 }
+/* 束 Q（W3H）：押せるお知らせ（開いた日に店員を置いた → そのお店の吹き出し） */
+#isl-ui .isl-toast.is-go {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
+  cursor: pointer;
+}
 @keyframes isl-toast {
   0% { opacity: 0; transform: translateY(-6px); }
   10%, 80% { opacity: 1; transform: none; }

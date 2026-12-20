@@ -30,7 +30,8 @@ import { headHooks, openDeleg, openProps } from './delegui';
 import { openHeadTalk } from './headtalkui';
 import { HEAD_OPEN_TALK, HEAD_PICK_TALK, headTalkDue, talkMode } from './headtalk';
 import { openTrophies, resetTrophyBook, syncTrophies, trophyEl, trophyTick } from './trophyui';
-import { callPopEl, hasLessonPage, lessonPageEl, lessonPopEl, openLessons } from './lessonui';
+import { callPopEl, hasLessonPage, lessonPageEl, lessonPopEl, lessonsPopEl, openLessons } from './lessonui';
+import { takeLight, type LessonItem } from './lessonq';
 import { loadLessons, lessonsLoaded, takeFresh } from './lesson';
 import { loadVoice, voiceReady } from './voice';
 import { judgeHit, lessonBig, lessonOk, lessonPageNo, lessonScene } from './lessonsay';
@@ -466,11 +467,36 @@ const cardToasts: [string, string | undefined][] = [];
 /** 会話・カードのあいだはトーストをためる（段 UI3：会話の箱・カードに重ねない。閉じたあとにまとめて出す。流れの案内のあいだは前のまま出さない） */
 const holdToasts = () => !!root.querySelector('.isl-cardm, .isl-talk');
 function flushCardToasts() {
+  voiceFlush();
   if (!cardToasts.length || holdToasts()) return;
   for (const [x, img] of cardToasts.splice(0)) toast(x, img);
 }
+/**
+ * 束 Q（W3H）：承認・却下のときのヒーローの一言（「💬 名前「…」」。p2ui.ts の sayToast）。
+ * ほかのお知らせの「（ほか N 件）」にまとめず、カード・会話が閉じた直後に 1 つだけ出す（続けて承認したら最後の 1 つ。2.2 秒）
+ */
+let voicePend: string | null = null;
+const VOICE_MS = 2200;
+function voiceFlush() {
+  if (!voicePend || holdToasts() || digOpen()) return;
+  const e = h('div', 'isl-toast is-voice', voicePend);
+  voicePend = null;
+  e.dataset.voice = '1';
+  e.style.animationDuration = `${VOICE_MS}ms`;
+  toasts.querySelector('.isl-toast.is-voice')?.remove();
+  toasts.append(e);
+  placeToasts();
+  setTimeout(() => e.remove(), VOICE_MS);
+}
+/** 束 Q（W3H）：押すと行き先へ連れていくお知らせ（文 → 行き先）。会話・カードのあいだにためて、あとで出したときも押せる */
+const toastGo = new Map<string, () => void>();
 /** お知らせを出す。出したトーストの要素を返す（ためたときは null。同じ文が続いたときは前のトースト） */
 function toast(text: string, img?: string): HTMLElement | null {
+  if (text.startsWith('💬')) {
+    voicePend = text;
+    voiceFlush();
+    return null;
+  }
   if (holdToasts()) {
     if (!cardToasts.some((x) => x[0] === text)) cardToasts.push([text, img]);
     if (cardToasts.length > 4) cardToasts.shift();
@@ -494,6 +520,7 @@ function toast(text: string, img?: string): HTMLElement | null {
   let more = 0;
   if (crowded)
     for (const old of [...toasts.children] as HTMLElement[]) {
+      if (old.dataset.voice) continue; // 束 Q（W3H）：承認の一言はまとめない
       more += 1 + Number(old.dataset.more ?? 0);
       old.remove();
     }
@@ -506,6 +533,12 @@ function toast(text: string, img?: string): HTMLElement | null {
     e.prepend(im);
   }
   e.dataset.text = text;
+  const go = toastGo.get(text);
+  if (go) {
+    toastGo.delete(text);
+    e.classList.add('is-go');
+    e.onclick = go;
+  }
   toasts.append(e);
   placeToasts();
   setTimeout(() => e.remove(), 3300);
@@ -5303,7 +5336,6 @@ function trophyFlush() {
  * 段 S1：受け継いだ教えのお知らせ（画面の中の大事な知らせ。1 つの教えで 1 回）。月の締めで s.lessons.fresh に入ったものを取り出し、
  * トロフィーと同じく、そのときのトースト・カード・会話・発掘画面が消えてから 1 つずつ（押すと教えの図鑑）
  */
-type LessonItem = { k: 'lesson'; hero: number } | { k: 'call'; hero: number; win: string | null; call: string };
 const lessonQ: LessonItem[] = [];
 let lessonWait = 0;
 let lessonMsDay = -1;
@@ -5355,11 +5387,15 @@ function lessonFlush() {
       });
     return;
   }
-  const it = lessonQ.shift()!;
-  const hero = it.hero;
   // 古いセーブを開いて前の節目のぶんを受け取ったときは、過ぎたこととして軽いお知らせだけ（時間を止めない）。
   // 束 Q（W5F・所見 W5Q1-07 の 12）：前は 1 つだけ大きく見せていたので、古いセーブを開くたびに「はじめての制覇、見事です」がまた出た
-  const late = it.k === 'lesson' && !!Object.values(s.lessons?.got ?? {}).find((g) => g.hero === hero)?.late;
+  const isLate = (h: number) => !!Object.values(s.lessons?.got ?? {}).find((g) => g.hero === h)?.late;
+  // 束 Q（W3H）：軽いお知らせが 2 つ以上たまっていたら 1 つにまとめる（p1/lessonq.ts）
+  const many = takeLight(lessonQ, (h) => isLate(h) || !(lessonBig(s) && hasLessonPage()));
+  if (many) return lessonShow(lessonsPopEl(many, () => openLessons(ctx)), 'lessons');
+  const it = lessonQ.shift()!;
+  const hero = it.hero;
+  const late = it.k === 'lesson' && isLate(hero);
   if (it.k === 'lesson' && lessonBig(s) && hasLessonPage() && !late) {
     // 受け取る場面：声と教えの文を読んでから会話の器へ（会話が閉じるまで、次のお知らせは待つ）
     s.lessons!.big = (s.lessons!.big ?? 0) + 1;
@@ -5379,17 +5415,15 @@ function lessonFlush() {
       });
     return;
   }
-  const e =
-    it.k === 'call'
-      ? callPopEl(hero, it.win, it.call)
-      : lessonPopEl(hero, () => {
-          e.remove();
-          openLessons(ctx);
-        });
-  e.dataset.text = `${it.k}:${hero}`;
+  lessonShow(it.k === 'call' ? callPopEl(hero, it.win, it.call) : lessonPopEl(hero, () => openLessons(ctx, hero)), `${it.k}:${hero}`, it.k === 'call');
+}
+/** 教えのお知らせを 1 つトーストの列に出して、6.5 秒後に次へ（押したら消して図鑑へ） */
+function lessonShow(e: HTMLElement, key: string, call = false) {
+  e.addEventListener('click', () => e.remove());
+  e.dataset.text = key;
   toasts.append(e);
   placeToasts();
-  sfx.play(it.k === 'call' ? 'check' : 'levelup');
+  sfx.play(call ? 'check' : 'levelup');
   lessonWait = window.setTimeout(() => {
     e.remove();
     lessonWait = 0;
@@ -6200,6 +6234,12 @@ function advance(days: number) {
       if (!stillMap()) buildFx.pop.set(b.uid, performance.now());
       news(t(`${bName(b)}が完成しました！`, `${bName(b)} is complete!`), { kind: 'build', group: 'built', name: bName(b) });
       sfx.play('done');
+    }
+    // 束 Q（W3H）：開いた日に店員を置いた：知らせ（押すとそのお店の吹き出し。替えるのは今の操作のまま）
+    for (const c of r.clerked ?? []) {
+      const msg = t(`${heroName(c.hero)}を店員に置きました`, `${heroName(c.hero)} now runs the shop`);
+      toastGo.set(msg, () => ctx.showShop?.(c.uid));
+      toast(msg);
     }
     // 段 FACTORY1a：建て替えが終わった日：形と台の数が替わる。キラキラと、足場が外れる土ぼこり・光（pixelfx。reduced-motion では光らない）
     for (const b of r.rebuilt ?? []) {
