@@ -101,6 +101,7 @@ export function missionsUx(ctx: Ctx) {
         onPick: (row) => {
           const w = uxInfo({
             from: row,
+            cls: 'is-tall',
             ico: st === 'done' ? 'trophy' : st === 'accepted' ? 'flag' : 'mail',
             title: m.title,
             lines: [m.text, ...(m.note && !st ? [m.note] : [])],

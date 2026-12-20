@@ -121,7 +121,7 @@ function taxScreen(ctx: Ctx, body: HTMLElement, hooks: { books?: () => void; ski
     const out: HTMLElement[] = [];
     const short = (n: number) => `${uxpShort(n)} G`;
     const rate = K.taxRate(s);
-    const info = (row: HTMLElement, o: Omit<Parameters<typeof uxInfo>[0], 'from'>) => uxInfo({ ...o, from: row });
+    const info = (row: HTMLElement, o: Omit<Parameters<typeof uxInfo>[0], 'from'>) => uxInfo({ cls: 'is-tall', ...o, from: row });
 
     // ---- いまの四半期と要点（税の見込み）
     const months = el('span.uxk-tx-months', { role: 'img', 'aria-label': t(`${now.inQ} か月目／3`, `Month ${now.inQ} of 3`) }, [1, 2, 3].map((m) => uxLamp(m < now.inQ ? 'good' : '', m <= now.inQ, m === now.inQ)));

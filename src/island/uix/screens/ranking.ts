@@ -160,7 +160,7 @@ function render(ctx: Ctx, body: HTMLElement) {
 
   // ---- 月の売上と、次の順位までの差（束 R・R6a：自社の行を押すと開く説明の窓へ）
   const meInfo = (row: HTMLElement) => {
-    const w = uxInfo({ from: row, ico: 'crown', title: me(), facts: [[t('月の売上', 'Monthly sales'), K.money(v.mine)], ...(v.gap && v.gap.kind !== 'next' ? [[t('2 位との差', 'Ahead of #2'), `+${K.money(v.gap.amount)}`] as [string, string]] : [])] });
+    const w = uxInfo({ from: row, cls: 'is-tall', ico: 'crown', title: me(), facts: [[t('月の売上', 'Monthly sales'), K.money(v.mine)], ...(v.gap && v.gap.kind !== 'next' ? [[t('2 位との差', 'Ahead of #2'), `+${K.money(v.gap.amount)}`] as [string, string]] : [])] });
     if (v.gap?.kind === 'next') {
       const g = uxpGap(v.mine, v.gap.top, { hint: t(`次の順位（${v.gap.n} 位）まで`, `to reach #${v.gap.n}`) });
       g.el.classList.add('uxk-rk-gap');
