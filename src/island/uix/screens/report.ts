@@ -683,7 +683,8 @@ function pageOne(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | n
           from: row,
           ico: 'truck',
           title: t('流れ', 'Flow'),
-          lines: [t(`${jamName}がいちばん細い`, `${jamName} is the narrowest`)],
+          // 束 Q（W3G）：棒のいちばん短い段と違うときは、わけを 1 文（monthsum.ts の flowWhy）
+          lines: [t(`${jamName}がいちばん細い`, `${jamName} is the narrowest`), ...(m.flowWhy ? [m.flowWhy] : [])],
           main: best ? { label: best.label, ico: best.prop ? 'note' : 'next', onPick: (i) => (i.drop(), best.fn()) } : undefined,
           side: at.scm != null ? { label: t('くわしく', 'Details'), onPick: toPage('scm') } : undefined,
         });
