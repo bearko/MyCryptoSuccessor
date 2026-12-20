@@ -528,6 +528,8 @@ export interface Flags {
   ffTaught?: boolean;
   /** チュートリアル：建ててもらう場所（工房とお店。運ぶ様子が見えるよう、少し離す） */
   spots?: Record<string, [number, number, Dir]>;
+  /** 束 Q（W5F）：開業準備のまま工房が無い町で、マインちゃんが空き地へ連れていった町の id（setupspot.ts の prepNudgeDue。町ごとに 1 回） */
+  prepNudge?: string;
   /** 段 FACTORY1a：建て替えで増えた作業台の番号（工房の画面で「NEW」を一度だけ出す。見たら消す） */
   facNew?: number[];
   /** 「人材の募集」を開放したあと、人事タブで人材登用のアンロックの演出を見た */
