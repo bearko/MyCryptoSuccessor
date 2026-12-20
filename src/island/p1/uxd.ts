@@ -337,6 +337,10 @@ export function propDecide(s: P1State, plan: Plan, M: PropModel) {
     rec: B.rec,
     why: B.why,
     storeName: s.storeName || '',
+    // 束 R（R9a）：1 枚目の結論（課題 1 行・提案 1 行・来月の利益）
+    issue: B.issue ? issueName(B.issue.key) : null,
+    what: M.what,
+    dProfit: B.dProfit,
   };
 }
 

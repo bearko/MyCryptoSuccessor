@@ -213,7 +213,8 @@ describe('提案書の画面（proposalui.ts）', () => {
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
     // 段 UIX5a：画面は新しい提案書（uix/screens/proposal.ts）だけ。決めるキーの帯は資料の外（下）
     const ux = readFileSync('src/island/uix/screens/proposal.ts', 'utf8');
-    expect(ux).toMatch(/head, el\('div\.uxd-prop-bar', strip, pageName\), screen, foot\)/);
+    // 束 R（R9a）：ページの札の帯はやめた（1 枚目に結論と決裁、根拠は行）
+    expect(ux).toMatch(/el\('div\.ux-screws'\), head, screen, foot\)/);
     expect(src).not.toContain('voiceQuip');
     expect(src).not.toContain('isl-prop-quip');
   });

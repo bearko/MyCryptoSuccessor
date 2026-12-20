@@ -140,10 +140,11 @@ describe('提案書：投影される資料・最後の 1 枚で承認のレバ�
     expect(U).toContain("can: () => !DC.block.length && !engaged");
     expect(U).toMatch(/o\.approve \?\? \(\(p: Plan\) => Q\.applyPlan\(ctx\.s\(\), p\)\)/);
     expect(U).toContain("close('ok');");
-    expect(U).toContain("kind: 'main', big: true, ico: 'next', cls: 'uxd-prop-next'");
+    // 束 R（R9a）：1 枚目に結論と決裁（レバー）。前のスライドは「根拠」の行 → 説明の窓（送らない）
+    expect(U).toContain("uxRow({ ico: 'doc', name: Q.SLIDE_NAME[x.id](), cls: 'uxd-pc-row'");
+    expect(U).toContain("info.body.append(el('div.uxd-prop-screen.is-slide', x.el));");
   });
-  it('動きを減らすと、ページはすぐ替わり・判のあとすぐ閉じる', () => {
-    expect(U).toContain('if (!isCalm()) {');
+  it('動きを減らすと、判のあとすぐ閉じる', () => {
     expect(U).toContain('later(isCalm() ? 60 : CLOSE_MS');
   });
 });
@@ -239,7 +240,7 @@ describe('仕上げ：続きの印・二重の情報・性格の札', () => {
   it('続きがあるときだけ「▼ 続き」（カードの送る箱・提案書のいまのページを見る）', () => {
     expect(src('uix/screens/d-kit.ts')).toContain('e.hidden = box.scrollTop + box.clientHeight >= box.scrollHeight - 4;');
     expect(src('uix/screens/card.ts')).toContain('more.watch(scroll);');
-    expect(src('uix/screens/proposal.ts')).toContain('more.watch(wraps[k]);');
+    expect(src('uix/screens/proposal.ts')).toContain('more.watch(screen);');
   });
   it('読みの確かさは計器だけ（下の帯に同じ ±N% を二重に出さない）', () => {
     expect(src('uix/screens/card.ts')).toContain('v.footNote && !v.star ?');
