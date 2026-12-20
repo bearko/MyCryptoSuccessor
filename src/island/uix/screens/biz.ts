@@ -472,7 +472,7 @@ export function openDataUx(ctx: Ctx) {
             if (r.known < 1) facts.push([t('認知', 'Known'), `${Math.round(r.known * 100)}%`]);
             const w = info(row, {
               title: r.p.name,
-              lines: [r.need ? B.needText(r.need, s) : t('作れる（技・開発は要らない）。', 'You can make it (no skill or dev needed).'), t('初めて売った月から 4 か月は、どの会社も真似できない。', 'No rival can copy it for 4 months from the first sale.')],
+              lines: [r.need ? B.needText(r.need, s) : t('作れる（技・開発は要らない）。', 'You can make it (no skill or dev needed).'), t('初めて売った月から 4 か月はどの会社も真似できない。', 'No rival can copy it for 4 months from the first sale.')],
               facts,
               main: r.need ? undefined : { label: t('工房で作る', 'Make it'), ico: 'hammer', onPick: (i) => (i.drop(), B.makeInWorkshop(ctx, r.p.key)) },
             });
