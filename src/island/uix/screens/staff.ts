@@ -293,10 +293,13 @@ function slotEl(s: P1State, o: { label: string; task: Task; hero: number | null;
 let justHired: { hero: number; from: DOMRect | null; ghost: HTMLElement | null; fee: number } | null = null;
 /** 手引き（買う人を雇う段）で、おすすめの人の説明の窓をもう開いたか（開き直すと、また開く） */
 let recShown = false;
+/** 束 Q（W5F）：「次の一手」（都で 2 人を雇う）から開いた：先頭の候補の説明の窓をはじめから開く（「雇う」が見える） */
+let focusOne = false;
 
-export function openHireUx(ctx: Ctx, opts: { charisma?: boolean } = {}) {
+export function openHireUx(ctx: Ctx, opts: { charisma?: boolean; focus?: boolean } = {}) {
   justHired = null;
   recShown = false;
+  focusOne = !!opts.focus;
   keepOpen(ctx, t('人材登用', 'Recruiting'), (c, body) => hireScreen(c, body, opts));
 }
 
@@ -305,7 +308,7 @@ export function openHireUx(ctx: Ctx, opts: { charisma?: boolean } = {}) {
  * 候補の行を押すと説明の窓（大きい顔・能力の縦の棒・契約金と月給の表・主のキー「雇う」）。キーは窓の下に最初から見えている。
  * 手引きの「買う人を雇おう」では、調達にいちばん向いている人の説明の窓をはじめから開いておく（押す回数は今と同じ 1 回）
  */
-function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
+function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean; focus?: boolean }) {
   const root = el('div.uxh-hr');
   const tipBox = el('div.uxh-tip');
   const page = el('div.uxh-page');
@@ -372,6 +375,11 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
       recShown = true;
       const r = cands[0];
       requestAnimationFrame(() => r.isConnected && candInfo(ctx, recBuy, true, r));
+    } else if (focusOne && pool.length) {
+      // 束 Q（W5F）：「次の一手」から開いた：先頭の候補の説明の窓（「雇う」は窓の下に最初から見える）
+      focusOne = false;
+      const r = cands[0];
+      requestAnimationFrame(() => r.isConnected && candInfo(ctx, pool[0], false, r));
     }
 
     if (motion) enter(cands);

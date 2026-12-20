@@ -55,7 +55,7 @@ describe('切り替え：入のときだけ新しい画面に分かれる（切�
     // 関数の本体は「（コメント 1 行）＋差し込み口を呼んで返す」だけ
     const only = (code: string, head: string, call: string) => expect(code, head).toMatch(new RegExp(`${esc(head)} \\{\\n(?:  //[^\\n]*\\n)?  return ${esc(call)};\\n\\}`));
     only(SCREENS, 'export function openStaff(ctx: Ctx)', 'uxh.staff!(ctx)');
-    only(SCREENS, 'export function openHire(ctx: Ctx, opts: { charisma?: boolean } = {})', 'uxh.hire!(ctx, opts)');
+    only(SCREENS, 'export function openHire(ctx: Ctx, opts: { charisma?: boolean; focus?: boolean } = {})', 'uxh.hire!(ctx, opts)');
     only(HRUI, 'export function openCharisma(ctx: Ctx)', 'uxh.charisma!(ctx)');
     only(HRUI, 'export function openPayroll(ctx: Ctx)', 'uxh.payroll!(ctx)');
     const boot = src('uix/screens/h-boot.ts');

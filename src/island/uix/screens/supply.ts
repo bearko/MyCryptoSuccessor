@@ -625,8 +625,10 @@ function build(ctx: Ctx) {
       const c = cols[k];
       const look = lampLook(is[k].lamp);
       c.lamp.className = `ux-lamp${look.kind ? ' ux-lamp--' + look.kind : ''} is-on${look.blink ? ' is-blink' : ''}`;
-      setText(c.word, B.LAMP_NAME[is[k].lamp]);
-      c.word.className = `uxb-flow-word is-${is[k].lamp}`;
+      // 束 Q（W3G）：① 調達を手で絞っている（売れる数に合わせ中）：棒は短いが詰まりではない、と列の字で言う
+      const cut = k === 'buy' && B.buyCut(caps);
+      setText(c.word, cut ? t('絞り中', 'Throttled') : B.LAMP_NAME[is[k].lamp]);
+      c.word.className = `uxb-flow-word is-${cut ? 'ok' : is[k].lamp}`;
       c.key.classList.toggle('is-bn', k === bn);
       c.key.classList.toggle('is-stop', caps[k].stopped);
       c.jam.hidden = k !== bn;
@@ -635,7 +637,7 @@ function build(ctx: Ctx) {
       c.odo.el.hidden = caps[k].stopped;
       c.stop.hidden = !caps[k].stopped;
       if (!caps[k].stopped) c.odo.set(caps[k].perMonth, { dur: grown ? 500 : 900, onTick: () => uxSfx('tick') });
-      c.key.setAttribute('aria-label', B.STAGE[k].n + ' ' + B.STAGE[k].name + t('：', ': ') + B.LAMP_NAME[is[k].lamp] + t('・', ', ') + (caps[k].stopped ? t('止まっている', 'Stopped') : t(`ひと月 ${caps[k].perMonth} 個`, `${caps[k].perMonth} per month`)) + (k === bn ? t('・詰まり', ', jam') : ''));
+      c.key.setAttribute('aria-label', B.STAGE[k].n + ' ' + B.STAGE[k].name + t('：', ': ') + (k === 'buy' && B.buyCut(caps) ? t('売れる数に合わせて絞り中', 'throttled to sales') : B.LAMP_NAME[is[k].lamp]) + t('・', ', ') + (caps[k].stopped ? t('止まっている', 'Stopped') : t(`ひと月 ${caps[k].perMonth} 個`, `${caps[k].perMonth} per month`)) + (k === bn ? t('・詰まり', ', jam') : ''));
       // ベルト：点の数が変わったときだけ作り直す（流れを切らない）
       if (c.dots !== dots[k]) {
         c.dots = dots[k];
