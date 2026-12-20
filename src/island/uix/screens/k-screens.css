@@ -63,6 +63,9 @@ html.is-uxc #isl-ui .uxk-rk-unit {
 }
 html.is-uxc #isl-ui .uxk-rk-plate.is-none .uxk-rk-num {
   color: #3d4468;
+  /* 束 R（R9c）：「--」は字の箱を窓（4rem）の中に収める（字が 4.6rem あり、字の箱が上の「エリア」の札に重なっていた） */
+  line-height: 3.5rem;
+  align-self: center;
 }
 html.is-uxc #isl-ui .uxk-rk-plate.is-top .uxk-rk-num {
   color: var(--ux-amber);
@@ -916,6 +919,14 @@ html.is-uxc #isl-ui .uxk-bd-dept {
   background: var(--ux-k2);
   box-shadow: inset 0 0 0 2px var(--ux-k0), inset 6px 0 0 0 var(--c), inset 8px 4px 0 0 var(--ux-k4), inset -4px -4px 0 0 var(--ux-k1);
 }
+/* 束 R（R9c）：説明の窓の中では板を詰める（送らないと「次の施策」が見えなかった：日本語 470 > 464・英語も同じ） */
+html.is-uxc #isl-ui .uxk-bd-info .uxk-bd-dept {
+  gap: 6px;
+  padding: 6px 8px 8px 12px;
+}
+html.is-uxc #isl-ui .uxk-bd-info .uxk-bd-row {
+  padding-top: 6px;
+}
 html.is-uxc #isl-ui .uxk-bd-dept.is-nohead {
   background: #1b1f33;
 }
@@ -1382,8 +1393,19 @@ html.is-uxc #isl-ui .uxk-iv-info .uxp-card.uxk-iv-card.has-right {
 html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-right {
   grid-column: auto;
 }
-html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-right > .ux-key {
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-right > .ux-key,
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-side > .ux-key {
   min-width: 88px;
+}
+/* 束 R（R9c）：値段を「買う」の上に（右の列を縦に） */
+html.is-uxc #isl-ui .uxk-iv-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+html.is-uxc #isl-ui .uxk-iv-side > .uxk-iv-price {
+  line-height: 1.1;
 }
 html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-pic {
   width: 40px;
@@ -1393,7 +1415,7 @@ html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-pic > canvas {
   width: 24px;
   height: 24px;
 }
-html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-foot .uxp-price .ux-num {
+html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxk-iv-side .uxp-price .ux-num {
   font-size: 1.25rem;
 }
 html.is-uxc #isl-ui .uxk-iv-info .uxk-iv-card .uxp-card-pic {

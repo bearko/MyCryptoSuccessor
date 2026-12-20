@@ -545,7 +545,7 @@ function build(ctx: Ctx) {
     tabs = uxpTabs<BuyTab>(
       [
         { key: 'mats', label: t('素材', 'Materials'), pane: matHost },
-        { key: 'orders', label: t('注文中', 'On order'), pane: orders.el, dot: s().orders?.length ? s().orders!.length : false },
+        { key: 'orders', label: t('注文中', 'Orders'), pane: orders.el, dot: s().orders?.length ? s().orders!.length : false },
         { key: 'auto', label: t('買い付け', 'Buyer'), pane: auto.el },
       ],
       { flow: true, cls: 'uxb-buy-tabs' },
