@@ -47,6 +47,8 @@ export interface MonthSum {
   flow: FlowSum[];
   /** 課題の段（赤く・数字を大きく） */
   jam: Stage;
+  /** 束 Q（W3G）：棒のいちばん短い段と細い段が違う月の、わけの 1 文 */
+  flowWhy: string | null;
   did: string[];
   didMore: number;
   goal: { streak: number; need: number; got: number; all: number; present: boolean; done: boolean };
@@ -63,20 +65,20 @@ export interface MonthNote {
   /** 押すキーの字と行き先の鍵（画面の側が開く：'surplus'） */
   key?: { label: string; go: string };
 }
+/**
+ * 束 Q（W3G）：棒（今月の実績）がいちばん短い段と、詰まり（能力で見る）の段が違う月の、わけの 1 文（棒と言い方をそろえる）。
+ * ① 調達：手で絞っている（売れる数に合わせ中）か、手元の素材を使った月。ほかの段：棒は実績・詰まりは能力。同じなら null
+ */
+export function flowWhy(s: P1State, r: Report, jam: Stage, latest: boolean): string | null {
+  if (!r.flow) return null;
+  const f = flowSum(s, r, false);
+  const low = [...f].sort((a, b) => a.got - b.got)[0];
+  if (!low || low.stage === jam || f.some((x) => x.stage === jam && x.got <= low.got)) return null;
+  if (low.stage === 'buy') return latest && buyCut(stageCaps(s)) ? t('① 調達は売れる数に合わせて絞り中です', '① Buying is throttled to match sales') : t('① 調達が少ないのは、手元の素材を使ったから', '① Less bought: stored materials were used');
+  return t(`棒は今月の実績。細い所は能力で見ています`, 'Bars = this month; the jam is by capacity');
+}
 /** 束 Q（W3A）：月次報告の 1 枚に行を足す口（ほかの束も、ここへ関数を 1 つ足す） */
-const JAM_NAME = (k: Stage) => ({ buy: t('① 調達', '① Buy'), craft: t('② 製造', '② Craft'), haul: t('③ 物流', '③ Haul'), sell: t('④ 販売', '④ Sell') })[k];
 export const monthNoteHooks: ((s: P1State, r: Report, latest: boolean) => MonthNote | null)[] = [
-  // 束 Q（W3G）：棒（今月の実績）がいちばん短い段と、詰まり（能力で見る）の段が違う月は、そのわけを 1 行で（棒と言い方をそろえる）。
-  // ① 調達：手で絞っている（売れる数に合わせ中）か、手元の素材を使った月。ほかの段：棒は実績・詰まりは能力
-  (s, r, latest) => {
-    const jam = r.stall?.stage ?? r.bottleneck;
-    if (!jam || !r.flow) return null;
-    const f = flowSum(s, r, false);
-    const low = [...f].sort((a, b) => a.got - b.got)[0];
-    if (!low || low.stage === jam || f.some((x) => x.stage === jam && x.got <= low.got)) return null;
-    if (low.stage === 'buy') return latest && buyCut(stageCaps(s)) ? { text: t('① 調達は売れる数に合わせて絞り中（詰まりではない）', '① Buying is throttled to sales (not a jam)'), tone: 'even' } : { text: t('① 調達が少ないのは、手元の素材を使ったから', '① Less bought: stored materials were used'), tone: 'even' };
-    return { text: t(`棒は今月の実績、詰まりは能力（${JAM_NAME(jam)}）で見ています`, `Bars = this month; the jam (${JAM_NAME(jam)}) is by capacity`), tone: 'even' };
-  },
   (s, r) => {
     const x = landslideNote(r, s);
     return x ? { label: t('圧勝', 'Landslide'), text: x, tone: 'good' } : null;
@@ -223,6 +225,7 @@ export function monthSum(s: P1State, r: Report, prev: Report | null, jam: Stage)
     news: newsLine(rank, why),
     flow: flowSum(s, r, latest),
     jam,
+    flowWhy: flowWhy(s, r, jam, latest),
     did: [...handDid(r), ...didLines(s, r, 3)], // 束 Q（W3C）：任せた人の 1 行を先頭に
     didMore: Math.max(0, didCount(r) - 3),
     goal: { streak: Math.min(streak, TOP_STREAK), need: TOP_STREAK, got: gl?.got ?? 0, all: gl?.all ?? 0, present, done },

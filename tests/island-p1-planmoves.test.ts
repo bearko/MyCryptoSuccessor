@@ -909,7 +909,7 @@ describe('束 Q（W3G）：調達の段・アンコモン以上の町の手（�
 });
 
 describe('束 Q（W3G）：調達を手で絞っているとき、棒と「詰まり」の言い方をそろえる', () => {
-  it('手で決めた量で絞った ① 調達は「絞り中」（buyCut）。詰まりの判定は別の段・月次報告に「絞り中（詰まりではない）」の 1 行', async () => {
+  it('手で決めた量で絞った ① 調達は「絞り中」（buyCut）。詰まりの判定は別の段・月次報告の流れの窓に「絞り中」の 1 文', async () => {
     const { buyCut, jamOf, stageCaps: caps } = await import('../src/island/p1/model');
     const { monthSum } = await import('../src/island/p1/monthsum');
     const s = fresh();
@@ -921,14 +921,14 @@ describe('束 Q（W3G）：調達を手で絞っているとき、棒と「詰�
     const r = { ...s.reports[s.reports.length - 1], flow: { bought: 0, made: 50, hauled: 50, sold: 50 }, bottleneck: jamOf(s) } as Report;
     s.reports[s.reports.length - 1] = r;
     const m = monthSum(s, r, null, jamOf(s));
-    expect(m.notes.some((x) => x.text.includes('絞り中'))).toBe(true);
+    expect(m.flowWhy).toContain('絞り中');
     // 自動の量に戻せば、印は出ない。棒の ① 調達がいちばん短いままなら「手元の素材を使ったから」の 1 行
     for (const o of procMats(s)) setProcQty(s, o.m, null as unknown as number);
     expect(buyCut(caps(s))).toBe(false);
     const m2 = monthSum(s, r, null, jamOf(s));
-    expect(m2.notes.some((x) => x.text.includes('手元の素材'))).toBe(true);
+    expect(m2.flowWhy).toContain('手元の素材');
     // 詰まりの段の棒がいちばん短ければ、1 行は出ない
     const r3 = { ...r, flow: { bought: 999, made: 1, hauled: 999, sold: 999 }, bottleneck: 'craft' } as Report;
-    expect(monthSum(s, r3, null, 'craft').notes.some((x) => x.text.includes('絞り中') || x.text.includes('手元の素材') || x.text.includes('棒は'))).toBe(false);
+    expect(monthSum(s, r3, null, 'craft').flowWhy).toBeNull();
   });
 });
