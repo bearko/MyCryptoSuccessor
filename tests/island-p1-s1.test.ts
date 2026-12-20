@@ -83,7 +83,7 @@ describe('教えのデータ（scripts/heroes/build.mjs・lessons.mjs）', () =>
   it('レプリカはオリジナルと同じ教え（同じ人物なので、どちらかで 1 つ）', () => {
     expect(lessonTypeOf(15001)).toBe(lessonTypeOf(5001));
     expect(lessonText(15001)?.name).toBe(lessonText(5001)?.name);
-    expect(lessonText(2001)?.body).toBe('既存の数字は怪しい。自分たちで測り直そう。');
+    expect(lessonText(2001)?.body).toBe('今ある数字は怪しいです。自分たちで測り直しましょう。');
   });
 });
 
