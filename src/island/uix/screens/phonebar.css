@@ -390,9 +390,12 @@ html.is-uxc #isl-ui.uxm-on .uxm-fresh-tag {
 }
 html.is-uxc #isl-ui.uxm-on .uxm-fresh-t {
   min-width: 0;
+  max-height: 42px;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
+  /* 束 R（R9a）：右端で消さずに 2 行まで（1 行 = 21px） */
+  white-space: normal;
+  line-height: 21px;
+  overflow-wrap: anywhere;
 }
 html.is-uxc #isl-ui.uxm-on.uxm-fresh .uxm-act-l {
   visibility: hidden;

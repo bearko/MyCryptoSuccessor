@@ -174,6 +174,17 @@ export function installLegacy() {
       const hud = (ui.querySelector('.uxm-hud') ?? ui.querySelector('.isl-hud'))?.getBoundingClientRect();
       if (hud && hud.height) top = hud.bottom + 6;
     }
+    // 束 R（R9a）：画面（札）を開いているあいだは、札の題とタブ（サブタブ）の下から出す（題を隠さない）
+    const sheet = ui.querySelector<HTMLElement>(':scope > .isl-sheet');
+    if (sheet) {
+      const box = sheet.getBoundingClientRect();
+      let low = 0;
+      for (const x of sheet.querySelectorAll<HTMLElement>('.isl-sheet-head, .isl-subs, .isl-sheet-box > .isl-dband')) {
+        const r = x.getBoundingClientRect();
+        if (r.height && r.top < box.top + 200) low = Math.max(low, r.bottom);
+      }
+      if (low) top = Math.max(top, low + 6);
+    }
     // 段 UIX4a：選ぶ引き出しが開いているときは、その見出し（名前と ✕）に重ねない
     const head = document.querySelector('.uxp-drawer:not(.is-out) .uxp-drawer-head')?.getBoundingClientRect();
     const h = ui.querySelector<HTMLElement>(':scope > .isl-toasts')?.offsetHeight ?? 0;

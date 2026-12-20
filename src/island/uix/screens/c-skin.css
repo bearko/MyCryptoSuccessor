@@ -989,6 +989,10 @@ html.is-uxc #isl-ui .isl-site {
 html.is-uxc #isl-ui :is(.isl-site-head, .isl-site-row) > b {
   white-space: nowrap;
 }
+/* 束 R（R9a）：暗い札の上の赤い数字（自社の店と取り合い）は明るい赤で 4.5:1 以上 */
+html.is-uxc #isl-ui .isl-site-row.is-bad > b {
+  color: #ff8a90;
+}
 html.is-uxc #isl-ui :is(.isl-site-head small, .isl-site-row, .isl-cv-bullet) {
   font-size: 1rem;
   line-height: 1.4;

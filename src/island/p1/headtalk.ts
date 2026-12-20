@@ -77,19 +77,22 @@ interface TalkDef {
 export const TALK_DEFS: Partial<Record<DeptId, TalkDef>> = {
   hr: {
     topics: [
-      { id: 'hire', label: () => t('採用の状況', 'Hiring') },
-      { id: 'org', label: () => t('組織のこと', 'The organization') },
+      { id: 'hire', label: () => t('採用', 'Hiring') },
+      { id: 'org', label: () => t('組織', 'Organization') },
     ],
     detail: 'staff',
   },
 };
-/** 話題の選択肢（2〜4） */
+/**
+ * 話題の選択肢（2〜3）。束 R（R9a）：1 度に出す話題は 3 つまで。部長がいるときは〔確認事項 N〕・採用・組織の順で、
+ * 「任せ方」は組織の話題の中（optList の org）へ移した
+ */
 export function topicsOf(s: P1State, d: DeptId, mode: TalkMode = talkMode(s, d) ?? 'mine'): Topic[] {
   const n = checkItems(s, d).length;
-  const check: Topic[] = n ? [{ id: 'check', label: t(`今月の確認事項（${n}）`, `To confirm (${n})`), n }] : [];
+  const check: Topic[] = n ? [{ id: 'check', label: t(`確認事項 ${n}`, `To confirm ${n}`), n }] : [];
   if (mode === 'mine') return [{ id: 'pick', label: t('任せる人を選ぶ', 'Pick someone to run it') }, ...check, { id: 'self', label: t('自分で決める', 'I’ll do it myself') }];
   const def = TALK_DEFS[d];
-  return [...(def?.topics ?? []).map((x) => ({ id: x.id, label: x.label() })), ...check, { id: 'deleg', label: t('任せ方を変える', 'Change who runs it') }];
+  return [...check, ...(def?.topics ?? []).map((x) => ({ id: x.id, label: x.label() }))];
 }
 /** 詳しい画面（サブタブの key） */
 export const detailOf = (d: DeptId) => TALK_DEFS[d]?.detail ?? '';
@@ -120,7 +123,7 @@ export function heroLine(hero: number, core: string): string {
 }
 
 /** 部長がいないときのマインちゃんの一言（仕様のとおり） */
-export const MINE_NO_HEAD = () => t('部長がいないから、細かいことも全部あなたが決めることになるよ。任せる人を選ぶ？', 'With no head here, every small decision is yours. Want to pick someone to run it?');
+export const MINE_NO_HEAD = () => t('部長がいないと、細かいことも全部あなたが決めるの。任せる人を選ぶ？', 'With no head here, every small decision is yours. Pick someone to run it?');
 
 /** 会話を開いたときのひと言（部長：用件を聞く・確認したいことがあれば件数） */
 export function openLine(s: P1State, d: DeptId): string {

@@ -4,13 +4,13 @@
  * 下の一行（読みの確かさ ★・あと何件）。出ているあいだは時間が止まり（.isl-modal）、選ぶ以外の操作はできない（暗幕）。
  * 計算と文は card.ts（DOM なし）。仕様は docs/ISLAND_PHASE1.md「提案・報告のカード」。
  */
+import { goneToast } from './gonetoast';
 import { t } from '../../i18n';
 import {
   approveCard,
   planOfChoice,
   PROPOSAL_SRC,
   choiceText,
-  goneLine,
   staleCard,
   chooseCard,
   markSeen,
@@ -131,7 +131,7 @@ export function showCard(ctx: Ctx, c: Card, hooks: CardHooks) {
   // 段 UI7h：開く前に同じ判断でもう一度見る。推奨が承認にならなくなっていたら、見せずに取り下げ（理由の一行）
   const g = staleCard(s, c);
   if (g) {
-    ctx.toast(`🗂 ${goneLine(g)}`);
+    ctx.toast(goneToast(g));
     ctx.save();
     hooks.done();
     return;

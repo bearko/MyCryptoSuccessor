@@ -175,7 +175,10 @@ export function buildHud(host: UxmHost) {
     if (kids.length < 2) return false;
     const top = kids[0].offsetTop;
     const name = tSector.face.querySelector('b');
-    return kids.some((x) => x.offsetTop > top + 4) || (!!name && name.scrollWidth > name.clientWidth + 1);
+    // 束 R（R9a）：スマホは印の列が 1 段で横に送る形なので、列が箱からはみ出すかも見る（はみ出した札は右端の影で字が薄くなる）
+    const box = tags.parentElement;
+    const over = !!box && getComputedStyle(box).overflowX !== 'visible' && box.scrollWidth > box.clientWidth + 1;
+    return kids.some((x) => x.offsetTop > top + 4) || (!!name && name.offsetWidth > 0 && name.scrollWidth > name.clientWidth + 1) || over;
   };
   function fitTags() {
     const key = [tSector, tGoal, tJam, tEv, tInbox, tFlame].map((x) => (x.box.hidden ? '' : x.key)).join('~') + `|${innerWidth}|${document.documentElement.className}`;
@@ -184,9 +187,11 @@ export function buildHud(host: UxmHost) {
       fitRaf = 0;
       fitKey = key;
       // 1 段目：飾りの絵（町の札のピン）をたたむ。2 段目：添えの言葉をたたむ
-      tags.classList.remove('is-snug', 'is-tight');
+      tags.classList.remove('is-snug', 'is-tight', 'is-min');
       if (wraps()) tags.classList.add('is-snug');
       if (wraps()) tags.classList.add('is-tight');
+      // 3 段目（束 R・R9a）：町の札は格の字（R など）だけにする（町の名前は押した先のランドマップで見える）
+      if (wraps()) tags.classList.add('is-min');
     });
   }
 

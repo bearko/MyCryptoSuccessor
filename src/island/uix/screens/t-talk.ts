@@ -13,12 +13,13 @@ import { uxIcon } from '../icons';
 import { uxBubble, uxKey, uxLamp, uxLever, uxTape } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
-import { uxpBars, uxpCard, uxpEmpty, uxpGap, uxpHead, uxpPaper, uxpRow, uxpStamp, uxpStat } from '../sparts';
+import { uxpEmpty, uxpGap, uxpHead, uxpPaper, uxpRow, uxpStamp, uxpStat } from '../sparts';
 import type { TapeKind } from '../parts';
 import { dFace, dIco, dRich, dStars, dText, INK, LITE } from './d-kit';
 import { face, rankChip, rarTag } from './h-kit';
 import { moraleTag } from './hr';
 import { MINE_VOICE, richParts, voiceOf } from './talk';
+import { uxInfo, uxRow, uxRows } from '../win';
 import { T } from './t-deps';
 import './t-talk.css';
 import type { HtCall, HtOpt } from '../../p1/headtalkui';
@@ -69,38 +70,16 @@ const line = (icon: string | HTMLElement, text: Kid, cls = '') => el(`p.uxt-line
 function summary(c: HtCall): HTMLElement[] {
   const s = c.ctx.s();
   const v = T.htSummary(s, c.dept, c.mode);
-  const out: HTMLElement[] = [];
-  // 部長のウィットの一言（あいさつのときだけ。今は会話の箱の上の一行）
-  if (c.quip) out.push(el('p.uxt-quip.uxt-quip-top', `— ${dText(c.quip)}`));
-  // 束 R（R4）：数字の札は 3 つ（待機中・士気の平均・辞めたい）。人数・給料・候補・カリスマ・先月の一行は、人事の画面のタブで見られるので出さない
-  out.push(
+  // 束 R（R9a）：はじめは数字の札 3 つ（待機中・士気の平均・辞めたい）だけ。部長のひと言は下の吹き出し 1 つ（上の一言はやめた）。
+  // 回している業務は「組織 → 任せ方」、部長の候補は「任せる人を選ぶ」の引き出しで見る
+  return [
     el(
       'div.uxp-stats.uxt-stats',
       stat(t('待機中', 'Idle'), v.idle, { key: 'idle', unit: t('人', ''), tone: v.idle ? 'amber' : '' }),
       stat(t('士気の平均', 'Avg morale'), v.avg, { key: 'avg' }),
       stat(t('辞めたい', 'Want to quit'), v.quit, { key: 'quit', unit: t('人', ''), tone: v.quit ? 'bad' : '' }),
     ),
-  );
-  if (v.duties) out.push(...duties(v.duties));
-  if (v.heads) {
-    const D = T.DEPT[c.dept];
-    out.push(uxpHead(b(t(`${D.name}部長の候補`, `Candidates for ${D.name} head`)), { kind: 'dark', ico: 'people' }));
-    const list = el('div.uxp-list.uxt-list');
-    for (const x of v.heads) {
-      list.append(
-        uxpCard({
-          pic: face(x.hero, 48),
-          name: el('span.uxt-name', b(x.name), dStars(x.star, null)),
-          desc: el('span.uxt-tags', el(`span.uxt-q.is-${x.q >= 0.85 ? 'good' : 'amber'}`, x.qText), gradeTag(x.grade)),
-          cls: 'uxt-cand',
-          attrs: { 'data-hero': String(x.hero) },
-        }),
-      );
-    }
-    if (!v.heads.length) list.append(uxpEmpty(t('いま任せられる人はいない', 'No one can head this right now'), { ico: 'people' }));
-    out.push(list);
-  }
-  return out;
+  ];
 }
 /** 部長が回している業務（行。束 R・R4：業務の名前だけ。説明の段落はやめた） */
 function duties(list: { icon: string; name: string; note: string }[]): HTMLElement[] {
@@ -129,50 +108,51 @@ function hire(c: HtCall): HTMLElement[] {
     );
     out.push(box);
   }
-  out.push(uxpHead(b(t(`雇える候補（${v.pool.length}）`, `Candidates (${v.pool.length})`)), { kind: 'dark', ico: 'hire' }));
-  const list = el('div.uxp-list.uxt-list');
-  for (const x of v.pool) {
-    list.append(
-      uxpCard({
-        pic: face(x.hero, 48),
-        name: el('span.uxt-name', b(x.name), rarTag(x.rarity)),
-        desc: el('span.uxt-tags', el('span.uxt-best', el('span', x.best.name), rankChip(x.best.apt)), gradeTag(x.grade)),
-        foot: el('span.uxt-wage', ico('coin'), el('span', t(`月給 ${T.money(x.wage)}`, `${T.money(x.wage)}/mo`))),
-        cls: 'uxt-cand',
-        attrs: { 'data-hero': String(x.hero) },
-      }),
-    );
-  }
-  if (!v.pool.length) list.append(uxpEmpty(t('いまは候補がいない', 'No candidates now'), { ico: 'people', sub: t('毎月入れ替わる', 'They change monthly') }));
-  out.push(list, line('crown', dText(v.charisma)));
+  // 束 R（R9a）：候補は行（顔・名前・月給）。向き・史実の適性・レア度は、行を押した説明の窓へ。カリスマの一行はサブタブ「登用」で見る
+  out.push(uxpHead(b(t(`候補 ${v.pool.length}`, `Candidates ${v.pool.length}`)), { kind: 'dark', ico: 'hire' }));
+  const rows = v.pool.map((x) =>
+    uxRow({
+      ico: face(x.hero, 40),
+      name: x.name,
+      value: T.money(x.wage),
+      cls: 'uxt-cand',
+      attrs: { 'data-hero': String(x.hero) },
+      onPick: (row) =>
+        uxInfo({
+          from: row,
+          ico: face(x.hero, 64),
+          title: x.name,
+          facts: [
+            [t('レア度', 'Rarity'), rarTag(x.rarity)],
+            [t('向き', 'Best at'), el('span.uxt-best', el('span', x.best.name), rankChip(x.best.apt))],
+            ...(x.grade ? [[t('史実', 'History'), gradeTag(x.grade)!] as [string, HTMLElement]] : []),
+            [t('月給', 'Wage'), T.money(x.wage)],
+          ],
+        }),
+    }),
+  );
+  out.push(rows.length ? uxRows(rows) : uxpEmpty(t('いまは候補がいない', 'No candidates now'), { ico: 'people', sub: t('毎月入れ替わる', 'They change monthly') }));
   return out;
 }
 
 function org(c: HtCall): HTMLElement[] {
   const v = T.htOrg(c.ctx.s());
-  const box = el('div.uxt-org');
-  for (const d of v.depts) {
-    const r = el(
-      `div.uxt-orgrow${d.has ? '.is-has' : ''}`,
-      { 'data-dept': d.dept },
-      el('span.uxt-org-d', dIco(d.icon), b(d.name)),
-      el('span.uxt-org-h', d.lock ? ico('lock') : d.has ? uxLamp('good', true) : uxLamp(''), el('span', dText(d.head))),
-      el('span.uxt-org-n', d.leaders ? el('span', t(`リーダー ${d.leaders.n}/${d.leaders.of}`, `Leaders ${d.leaders.n}/${d.leaders.of}`)) : null, el('span', t(`持ち場 ${d.posts}`, `Posts ${d.posts}`))),
-    );
-    r.style.setProperty('--d', d.color);
-    box.append(r);
-  }
-  const out: HTMLElement[] = [uxpHead(b(t('組織（本社）', 'Organization (head office)')), { kind: 'dark', ico: 'people' }), box];
-  out.push(uxpHead(b(t('気にかけたい人', 'People to watch')), { kind: 'dark', ico: 'heart' }));
-  if (v.people.length) {
-    // 士気（0〜100）の縦の棒：辞めたいは赤・待機中は琥珀
-    out.push(uxpBars(v.people.map((p) => ({ label: p.name, value: Math.round(p.st.morale ?? 70), text: String(Math.round(p.st.morale ?? 70)), kind: p.quit ? 'bad' : p.idle ? 'main' : '' })), { max: 100, height: 120, cls: 'uxt-bars' }).el);
-    const list = el('div.uxt-people');
-    for (const p of v.people)
-      list.append(el('div.uxt-person', { 'data-hero': String(p.hero) }, face(p.hero, 40), el('span.uxt-person-b', b(p.name), moraleTag(p.st), p.quit ? uxTape(b(t('辞めたい', 'Wants to quit')), 'amber') : p.idle ? uxTape(b(t('待機中', 'Idle')), 'dark') : null)));
-    out.push(list);
-  } else out.push(uxpEmpty(t('ヒーローがいません。', 'No heroes yet.'), { ico: 'people' }));
-  return out;
+  // 束 R（R9a）：気にかけたい人の行（顔・名前・士気・印）だけ。部門ごとの部長・リーダー・持ち場は「組織図」の画面で見る
+  const out: HTMLElement[] = [uxpHead(b(t('気にかけたい人', 'People to watch')), { kind: 'dark', ico: 'heart' })];
+  if (!v.people.length) return [...out, uxpEmpty(t('ヒーローがいません。', 'No heroes yet.'), { ico: 'people' })];
+  const state = (p: (typeof v.people)[number]) => (p.quit ? t('辞めたい', 'Wants to quit') : p.idle ? t('待機中', 'Idle') : t('持ち場', 'At post'));
+  const rows = v.people.map((p) => {
+    const m = Math.round(p.st.morale ?? 70);
+    return uxRow({
+      ico: face(p.hero, 40),
+      name: p.name,
+      value: m,
+      lamp: p.quit ? { kind: 'bad', on: true, text: t('辞めたい', 'Quit') } : p.idle ? { kind: '', on: true, text: t('待機', 'Idle') } : null,
+      attrs: { 'data-hero': String(p.hero) },
+      onPick: (row) => uxInfo({ from: row, ico: face(p.hero, 64), title: p.name, facts: [[t('士気', 'Morale'), moraleTag(p.st)], [t('いま', 'Now'), state(p)]] }),
+    });
+  });
+  return [...out, uxRows(rows)];
 }
 
 function deleg(c: HtCall): HTMLElement[] {
@@ -248,7 +228,7 @@ function mineImg(): HTMLImageElement {
 function topicHead(c: HtCall): HTMLElement {
   const D = T.DEPT[c.dept];
   // 部長がいないときは、今の会話の箱の肩書き（「人事・部長はいません」）をここに
-  const name = c.topic === 'hire' ? t('採用の状況', 'Hiring') : c.topic === 'org' ? t('組織のこと', 'The organization') : c.topic === 'deleg' ? t('任せ方', 'Who runs it') : c.mode === 'head' ? t(`${D.name}のいま`, `${D.name} now`) : t(`${D.name}・部長はいません`, `${D.name} · no head`);
+  const name = c.topic === 'hire' ? t('採用', 'Hiring') : c.topic === 'org' ? t('組織', 'Organization') : c.topic === 'deleg' ? t('任せ方', 'Who runs it') : c.mode === 'head' ? t(`${D.name}のいま`, `${D.name} now`) : t('部長なし', 'No head');
   return uxpHead(b(name), { kind: 'amber', ico: c.topic === 'hire' ? 'hire' : c.topic === 'deleg' ? 'cycle' : 'people' });
 }
 
