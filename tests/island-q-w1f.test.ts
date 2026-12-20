@@ -172,7 +172,7 @@ describe('R7 の付録：保存できないときは知らせる', () => {
   it('save() の失敗は 30 秒に 1 回まで、次の番でお知らせを出す', () => {
     const main = readFileSync(new URL('../src/island/p1/main.ts', import.meta.url), 'utf8');
     const f = main.slice(main.indexOf('function save() {'), main.indexOf('let saveFailed = 0;'));
-    expect(f).toMatch(/catch \{[\s\S]*if \(now - saveFailed > 30000\) setTimeout\(\(\) => toast\(t\('保存できませんでした/);
+    expect(f).toMatch(/catch \{[\s\S]*if \(now - saveFailed > 30000\) setTimeout\(\(\) => toast\(t\('保存できません。/);
   });
 });
 

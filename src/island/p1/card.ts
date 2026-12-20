@@ -2003,23 +2003,23 @@ export function coreOfCard(s: P1State, c: Card, pick?: number): SummaryCore | nu
     case 'sell': {
       const pct = Math.round(i.share * 100);
       const why = sellCause(c, act);
-      const ev = i.pile >= unitsX(10) ? t(`来店はお客様全体の[[ ${pct}%]]にとどまり、工房には[[ ${i.pile} 個]]の在庫が滞留しています。${loss}`, `Only [[${pct}%]] of customers come in, and [[${i.pile}]] items sit in the workshop.${loss}`) : t(`来店はお客様全体の[[ ${pct}%]]にとどまっています。${loss}`, `Only [[${pct}%]] of customers come in.${loss}`);
-      const cause = i.pile >= unitsX(10) ? t(`製造や輸送ではなく、[[${why}]]が原因と考えます。`, `Not crafting or hauling: the cause is [[${why}]].`) : t(`製造と輸送は追いついており、[[${why}]]が原因と考えます。`, `Crafting and hauling keep up; the cause is [[${why}]].`);
+      const ev = i.pile >= unitsX(10) ? t(`来店はお客様の[[ ${pct}%]]だけで、工房に在庫が[[ ${i.pile} 個]]たまっています。${loss}`, `Only [[${pct}%]] of customers come in, and [[${i.pile}]] items sit in the workshop.${loss}`) : t(`来店はお客様の[[ ${pct}%]]にとどまっています。${loss}`, `Only [[${pct}%]] of customers come in.${loss}`);
+      const cause = i.pile >= unitsX(10) ? t(`製造や輸送ではなく、[[${why}]]が原因と考えます。`, `Not crafting or hauling: the cause is [[${why}]].`) : t(`製造と輸送は足りており、[[${why}]]が原因と考えます。`, `Crafting and hauling keep up; the cause is [[${why}]].`);
       return mk(bn('sell'), ev, cause);
     }
     case 'craft': {
       const ev = t(`作業台で作れるのは月[[ ${i.n} 個]]までです。${loss}`, `The benches make at most [[${i.n}]] a month.${loss}`);
-      const cause = person || limit === 'people' ? t('作業台はあるのに[[職人の人員]]が足りないことが原因です。', 'The cause is [[too few crafters]] for the benches we have.') : t('職人の手は足りており、[[作業台と設備の数]]が上限になっていることが原因です。', 'The cause is [[the number of benches and equipment]] at its limit.');
+      const cause = person || limit === 'people' ? t('作業台はあるのに、[[職人]]が足りないのが原因です。', 'The cause is [[too few crafters]] for the benches we have.') : t('職人は足りており、[[作業台と設備の数]]が原因です。', 'The cause is [[the number of benches and equipment]] at its limit.');
       return mk(bn('craft'), ev, cause);
     }
     case 'buy': {
       const ev = t(`集まる素材は月[[ ${i.n} 個]]ぶんです。${loss}`, `Materials cover only [[${i.n}]] a month.${loss}`);
-      const cause = limit === 'room' ? t('倉庫が埋まっていて[[置き場所]]が無いことが原因です。', 'The cause is [[no storage space]]: the warehouse is full.') : person ? t('[[調達係の人員]]が足りないことが原因です。', 'The cause is [[too few buyers]].') : t('調達係の能力とパネルで決まる[[調達の処理能力]]が上限になっていることが原因です。', 'The cause is [[buying capacity]], set by buyer skill and panels, at its limit.');
+      const cause = limit === 'room' ? t('倉庫が埋まり、[[置き場所]]が無いのが原因です。', 'The cause is [[no storage space]]: the warehouse is full.') : person ? t('[[調達係]]が足りないのが原因です。', 'The cause is [[too few buyers]].') : t('[[調達の処理能力]]が上限に達しているのが原因です。', 'The cause is [[buying capacity]], set by buyer skill and panels, at its limit.');
       return mk(bn('buy'), ev, cause);
     }
     case 'haul': {
       const ev = t(`運べるのは月[[ ${i.n} 個]]までです。${loss}`, `We can haul only [[${i.n}]] a month.${loss}`);
-      const cause = person || limit === 'people' ? t('[[運ぶ人員]]が足りないことが原因です。', 'The cause is [[too few haulers]].') : t('[[荷車と設備]]の処理量が上限になっていることが原因です。', 'The cause is [[carts and equipment]] at their limit.');
+      const cause = person || limit === 'people' ? t('[[運ぶ人]]が足りないのが原因です。', 'The cause is [[too few haulers]].') : t('[[荷車と設備]]が上限に達しているのが原因です。', 'The cause is [[carts and equipment]] at their limit.');
       return mk(bn('haul'), ev, cause);
     }
     case 'idle': {
@@ -2028,11 +2028,11 @@ export function coreOfCard(s: P1State, c: Card, pick?: number): SummaryCore | nu
       // 束 Q（W1A）：原因の文は、いま見せている選択肢（対応）に合わせる。前は、見込みのいちばん大きい選択肢の種類（i.what）で書いていたので、
       // 原因「荒れ地には出土品が眠っており…」→ 対応「チラシ配り」のように、つながらないカードが出た（所見 R1 の付録）
       const what = ch.kind === 'ad' ? 'ad' : ch.kind === 'permit' ? 'permit' : person ? 'assign' : i.what;
-      const cause = what === 'assign' ? t(`[[${STAGE_PLAIN[st]()}]]に人員を足せば処理量が伸びるのに、空いた手が活きていないことが原因です。`, `Adding people to [[${STAGE_PLAIN[st]()}]] would lift throughput, yet my hands go unused.`) : what === 'ad' ? t('売り場には集客の余地があり、手の空いた人員を[[宣伝]]に回せると考えます。', 'The shops have room to draw more customers, and I can run an [[ad]].') : t('荒れ地には出土品が眠っており、手の空いた人員を[[発掘]]に回せると考えます。', 'Finds sleep in the wasteland, and I can [[dig]].');
+      const cause = what === 'assign' ? t(`[[${STAGE_PLAIN[st]()}]]に人を足せば伸びるのに、空いた手が使われていないのが原因です。`, `Adding people to [[${STAGE_PLAIN[st]()}]] would lift throughput, yet my hands go unused.`) : what === 'ad' ? t('売り場には集客の余地があり、わたしを[[宣伝]]に回せると考えます。', 'The shops have room to draw more customers, and I can run an [[ad]].') : t('荒れ地には出土品が眠っており、わたしを[[発掘]]に回せると考えます。', 'Finds sleep in the wasteland, and I can [[dig]].');
       return mk(bn(st), ev, cause);
     }
     case 'hire': {
-      const cause = t(`${STAGE_PLAIN[i.stage]()}の担当が足りず、処理量が[[人員]]で頭打ちになっていることが原因です。`, `The cause is [[staffing]]: too few people on ${STAGE_PLAIN[i.stage]()} cap the throughput.`);
+      const cause = t(`${STAGE_PLAIN[i.stage]()}の担当が足りず、[[人手]]で頭打ちなのが原因です。`, `The cause is [[staffing]]: too few people on ${STAGE_PLAIN[i.stage]()} cap the throughput.`);
       return mk(bn(i.stage), loss, cause);
     }
     case 'head': {
@@ -2040,7 +2040,7 @@ export function coreOfCard(s: P1State, c: Card, pick?: number): SummaryCore | nu
       const what = L ? t(`[[${issueNm(L.key)}]]が課題になっています。`, `The issue is [[${issueNm(L.key)}]].`) : t('打てる手があります。', 'There is a move to make.');
       // 根拠：流れの課題は処理量と制約の 1 文（一覧の note は画面の表の書き方なので、そのまま文に入れない）
       const ev = L ? (isFlowKey(L.key) ? t(`いまの処理量は月[[ ${Math.round(L.now)} 個]]です。${loss}`, `Throughput is [[${Math.round(L.now)}]]/mo.${loss}`) : L.key === 'store' ? t(`倉庫は[[ ${Math.round(L.now)}%]]まで埋まっています。${loss}`, `Storage is [[${Math.round(L.now)}%]] full.${loss}`) : t(`${emNums(L.note)}。${loss}`, `${emNums(L.note)}.${loss}`)) : '';
-      const cause = p?.unit === 'ad' ? t('売り場の集客に余地があり、[[宣伝の期待効果]]が費用を上回ると考えます。', 'The shops can draw more customers, and the [[expected ad effect]] beats its cost.') : p?.unit === 'finds' ? t(`この荒れ地に出土品が[[ ${p.dig?.finds ?? 0} 個]]ほど眠っていると考えます。`, `About [[${p.dig?.finds ?? 0}]] finds sleep in this wasteland.`) : p?.unit === 'share' ? t('この場所の需要に対して売り場が足りないことが原因です。', 'The cause is too few shops for the demand here.') : p?.unit === 'legal' ? t('権利を押さえていないため、[[真似される]]おそれがあることが原因です。', 'The cause is unsecured rights: copies could appear.') : L?.limit ? t(`処理量が[[${limitWord(L.limit)}]]で頭打ちになっていることが原因です。`, `The cause is throughput capped by [[${limitWord(L.limit)}]].`) : t('伸ばせる処理量がまだ残っていると考えます。', 'There is throughput left to gain.');
+      const cause = p?.unit === 'ad' ? t('売り場の集客に余地があり、[[宣伝の効果]]が費用を上回ると考えます。', 'The shops can draw more customers, and the [[expected ad effect]] beats its cost.') : p?.unit === 'finds' ? t(`この荒れ地に出土品が[[ ${p.dig?.finds ?? 0} 個]]ほど眠っていると考えます。`, `About [[${p.dig?.finds ?? 0}]] finds sleep in this wasteland.`) : p?.unit === 'share' ? t('この場所の需要に、売り場が足りないのが原因です。', 'The cause is too few shops for the demand here.') : p?.unit === 'legal' ? t('権利を押さえておらず、[[真似される]]おそれがあるのが原因です。', 'The cause is unsecured rights: copies could appear.') : L?.limit ? t(`処理量が[[${limitWord(L.limit)}]]で頭打ちなのが原因です。`, `The cause is throughput capped by [[${limitWord(L.limit)}]].`) : t('伸ばせる処理量がまだ残っていると考えます。', 'There is throughput left to gain.');
       return mk(what, ev, cause);
     }
     case 'stall': {
@@ -2053,13 +2053,13 @@ export function coreOfCard(s: P1State, c: Card, pick?: number): SummaryCore | nu
       const what = i.pct >= 100 ? t('倉庫が[[いっぱい]]になっています。', 'Storage is [[full]].') : t(`倉庫が[[ ${i.pct}%]]まで埋まっています。`, `Storage is [[${i.pct}%]] full.`);
       const when = F?.days != null ? t(`このペースだと[[${whenFull(F.days)}]]あふれます。`, ` At this pace it fills [[${whenFull(F.days)}]].`) : '';
       const ev = `${when}${loss}` || t(`素材[[ ${i.mats} 個]]・商品[[ ${i.goods} 個]]です。`, `[[${i.mats}]] materials and [[${i.goods}]] goods.`);
-      const cause = pm > 0 ? t(`倉庫の中身が月に[[ +${pm} 個]]増えており、調達が売れる数を上回っていることが原因です。`, `Storage grows by [[+${pm}]]/mo: buying outpaces sales.`) : t('調達が売れる数を上回っていることが原因です。', 'Buying outpaces sales.');
+      const cause = pm > 0 ? t(`倉庫の中身が月に[[ +${pm} 個]]増えています。調達が売れる数を上回っているのが原因です。`, `Storage grows by [[+${pm}]]/mo: buying outpaces sales.`) : t('調達が売れる数を上回っているのが原因です。', 'Buying outpaces sales.');
       const ask2 = ask ?? { move: t('いまはこのまま様子を見ること', 'keeping as is for now'), cost: '', effect: t('来月の報告での見直し', 'a review in next month’s report') };
       return mk(what, ev, cause, ask2);
     }
     case 'staff': {
-      const ev = t(`先月は[[ ${i.off} 日]]、店長が休む日にお店を回す人がいませんでした。`, `Last month, on [[${i.off} days]] nobody ran the shop when the manager rested.`);
-      const cause = t(`従業員が[[ ${SELF_RUN.min} 人]]未満だと、休む日にお店を開けられないことが原因です。`, `With fewer than [[${SELF_RUN.min}]] staff the shop can’t open on rest days.`);
+      const ev = t(`先月は店長の休みで[[ ${i.off} 日]]閉店しました。`, `Last month, on [[${i.off} days]] nobody ran the shop when the manager rested.`);
+      const cause = t(`従業員が[[ ${SELF_RUN.min} 人]]未満なのが原因です。`, `With fewer than [[${SELF_RUN.min}]] staff the shop can’t open on rest days.`);
       return mk(t('お店の自走ができていません。', 'The shop can’t run on its own.'), ev, cause);
     }
     case 'budget': {
@@ -2068,7 +2068,7 @@ export function coreOfCard(s: P1State, c: Card, pick?: number): SummaryCore | nu
       const B = deptBudget(s, d);
       const what = a.why === 'over' ? t('次の施策が予算に収まっていません。', 'The next move does not fit the budget.') : a.why === 'spent' ? t('今月の予算を使い切っています。', 'This month’s budget is spent.') : a.why === 'labor' ? t('人手が足りず、施策を打てていません。', 'We are short of hands, so moves wait.') : t('予算の中で打てる手が無くなっています。', 'The budget covers no move.');
       const ev = a.why === 'over' ? t(`次の施策に予算から[[ ${g(a.cost ?? 0)}]]が要ります。`, `The next move needs [[${g(a.cost ?? 0)}]] from the budget.`) : a.why === 'spent' ? t(`今月の予算は[[ ${g(amountOf(s, d))}]]です。`, `This month’s budget is [[${g(amountOf(s, d))}]].`) : a.why === 'labor' ? t(`足りない人手は[[ ${a.need ?? 0} 人日]]です。`, `We are [[${a.need ?? 0} person-days]] short.`) : t(`[[${B.dry ?? 0} か月]]、成果が出ていません。`, `For [[${B.dry ?? 0} months]] nothing could run.`);
-      const cause = a.why === 'labor' ? t('従業員の上限が低く、[[労力]]が施策に追いつかないことが原因です。', 'The cause is a low staff cap: [[labor]] can’t keep up with the moves.') : t('打てる手の費用に対して[[予算の枠]]が小さいことが原因です。', 'The cause is a [[budget cap]] too small for the moves available.');
+      const cause = a.why === 'labor' ? t('従業員の上限が低く、[[人手]]が施策に追いつかないのが原因です。', 'The cause is a low staff cap: [[labor]] can’t keep up with the moves.') : t('打てる手の費用より、[[予算の枠]]が小さいのが原因です。', 'The cause is a [[budget cap]] too small for the moves available.');
       return mk(what, ev, cause);
     }
     default:
