@@ -29,6 +29,13 @@ export function changeRows<T extends { warn?: boolean }>(ch: readonly T[], max =
   const ord = [...ch.filter((c) => c.warn), ...ch.filter((c) => !c.warn)];
   return { rows: ord.slice(0, max), more: Math.max(0, ord.length - max) };
 }
+/**
+ * 題と同じことを言うだけの行は出さない：変わることが 1 行だけで、止まる行でもなく、額が「いま払う」と同じなら、題と額の行で足りる
+ * （例：題「南の荒れ地の発掘許可を申請する」＋行「南の荒れ地の発掘許可を申請する 2,000 G」）
+ */
+export function plainOnly<T extends { warn?: boolean; cost?: string }>(rows: readonly T[], pay: string): boolean {
+  return rows.length === 1 && !rows[0].warn && (!rows[0].cost || rows[0].cost === pay);
+}
 /** 札の言葉：先頭＝選んである手／別の道（alts）／ほかの手 */
 export const moveTag = (k: number, alts: number) => (k === 0 ? t('この案', 'This plan') : k <= alts ? t('別の道', 'Another way') : t('ほかの手', 'Other move'));
 /** 実行のキーの字（費用を入れる）。実行できない手は、行き先 */
@@ -97,7 +104,7 @@ export function openMoveConfirmUx(ctx: Ctx, moves: Move[], hooks: { run: (m: Mov
     const kids: (Node | null)[] = [];
     const ch = changeRows(B.moveChanges(s, m));
     kids.push(el('b.uxb-mv-title', { 'data-title': m.id }, m.title));
-    if (ch.rows.length) {
+    if (ch.rows.length && !(ch.more === 0 && plainOnly(ch.rows, B.costText(m)))) {
       const rows = el('div.uxb-mv-rows');
       for (const c of ch.rows) rows.append(el(`div.uxb-mv-row${c.warn ? '.is-warn' : ''}`, { 'data-warn': c.warn ? '1' : '0' }, c.warn ? bIcon('warn', { scale: 1 }) : bIcon('next', { scale: 1, color: '#97a1cf' }), el('span.uxb-mv-row-t', c.text), c.cost ? el('span.uxb-mv-row-c', c.cost) : null));
       if (ch.more) rows.append(el('div.uxb-mv-row.is-more', el('span'), el('span.uxb-mv-row-t', t(`ほか ${ch.more} 件`, `${ch.more} more`)), null));
