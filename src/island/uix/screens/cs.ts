@@ -140,6 +140,11 @@ export function openInboxUx(ctx: Ctx, hooks: CsHooks = {}) {
   /** 返事を送ったあと、片付くのを待っている問い合わせ（その間は描き直さない） */
   let busy = false;
   const picked = new Map<number, ReplyKind>();
+  /**
+   * 束 Q（W6T）：開いたときは、いちばん上の問い合わせの説明の窓を開いておく（おすすめの返事が選ばれていて、主のキー 1 つで送れる。
+   * 事業 → CS →「返事を送る」の 3 押し）。開いたあとの描き直しでは開き直さない
+   */
+  let autoOpen = true;
   sheet(ctx, t('問い合わせ', 'Inquiries'), null, 'uxb-inbox', (host, s) => {
     const C = B.csOf(s);
     const v = B.satOf(s);
@@ -172,6 +177,15 @@ export function openInboxUx(ctx: Ctx, hooks: CsHooks = {}) {
     else list.append(uxRows(rows));
     host.append(list);
     if (hooks.skills) host.append(key(t('CS のパネル', 'Support panels'), () => hooks.skills!(), { ico: 'star', kind: 'weak' }));
+    if (autoOpen && C.inbox.length && rows[0] && B.csOn(s)) {
+      autoOpen = false;
+      const q0 = C.inbox[0];
+      const r0 = rows[0];
+      requestAnimationFrame(() => {
+        if (!r0.isConnected || openInfo() || !ctx.s().cs?.inbox.some((x) => x.id === q0.id)) return;
+        openReply(ctx.s(), q0, r0, true, q0.key ? (B.PRODUCT[q0.key]?.name ?? '') : t('お店', 'Shop'));
+      });
+    }
     // 描き直しで行を作り直したとき、開いている説明の窓の行を新しい行へ
     const op = openInfo();
     if (op?.from && !op.from.isConnected && op.from.dataset.inquiry) op.setFrom(host.querySelector<HTMLElement>(`[data-inquiry="${op.from.dataset.inquiry}"]`));
