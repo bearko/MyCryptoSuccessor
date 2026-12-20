@@ -1492,7 +1492,7 @@ export const SKILLS: Skill[] = [
   { id: 'manual', branch: 'people', name: t('マニュアル整備', 'Work manuals'), note: t('全員の適性 +3（すべての仕事）', 'Everyone’s aptitude +3 (all jobs)'), cost: 4000, requires: ['hire'] },
   { id: 'shift', branch: 'people', name: t('シフト制の導入', 'Shift system'), note: t('働くときのスタミナの消耗 −20%', 'Stamina drain while working −20%'), cost: 5000, requires: ['lounge'] },
   { id: 'slots', branch: 'people', name: t('採用枠の拡大', 'More openings'), note: t('雇える候補 3 → 4 人', 'Hiring candidates 3 → 4'), cost: 7000, requires: ['hire'] },
-  { id: 'ojt', branch: 'people', name: t('OJT', 'On-the-job training'), note: t('担当に効く能力が月に +1（上限 100）', 'The stat each job uses +1 a month (max 100)'), cost: 6000, requires: ['manual'] },
+  { id: 'ojt', branch: 'people', name: t('OJT', 'On-the-job training'), note: t('担当に要る能力が月に +1（上限 100）', 'The stat each job uses +1 a month (max 100)'), cost: 6000, requires: ['manual'] },
   { id: 'incentive', branch: 'people', name: t('インセンティブ', 'Incentives'), note: t('集客力 +5%・給料 +10%', 'Pull +5%; wages +10%'), cost: 5000, requires: ['manual'] },
   { id: 'welfare', branch: 'people', name: t('福利厚生', 'Benefits'), note: t('休むと戻るスタミナ +50%・給料 +5%', 'Rest recovers 50% more stamina; wages +5%'), cost: 6000, requires: ['shift'] },
   { id: 'b_scout', branch: 'people', name: t('憧れの職場', 'Dream employer'), note: t('雇える候補が 5 人に（アンコモンも来る）', 'Recruiting shows 5 candidates (Uncommons too)'), cost: 12000, requires: ['slots'], brand: 60, tier: 'U' },
@@ -1608,7 +1608,7 @@ const LEVELS: Record<string, Partial<Skill>> = {
   manual: { show: [nm_(FX_LABEL.apt, 3)] },
   shift: { show: [dn_(STAM_, 0.2)] },
   slots: { max: 2, up: [{ kind: 'wage', v: 0.05 }] },
-  ojt: { max: 3, show: [nm_(t('担当に効く能力（月に）', 'Job stat (a month)'), 1, true)] },
+  ojt: { max: 3, show: [nm_(t('担当に要る能力（月に）', 'Job stat (a month)'), 1, true)] },
   incentive: { show: [up_(PULL_, 0.05)] },
   welfare: { show: [up_(FX_LABEL.rest, 0.5)] },
   b_scout: { max: 2, up: [{ kind: 'apt', v: 2 }] },
@@ -2327,7 +2327,7 @@ export const CS_SKILLS: Skill[] = [
   { id: 'cs_center', branch: 'shop', tier: 'U', name: t('サポートセンター', 'Support center'), note: t('問い合わせの 30% を自動で受ける（出来 75%）', 'Answers 30% of inquiries on its own (75% quality)'), cost: 16000, show: [{ label: t('自動で受ける割合', 'Auto-handled'), v: 0.3, unit: '%', at: [0.3, 0.4, 0.5, 0.6, 0.7], bare: true }] },
   { id: 'cs_faq', branch: 'shop', tier: 'U', name: t('FAQ（よくある質問）', 'FAQ page'), note: t('届く問い合わせ −30%（よくある質問は自分で調べてもらう）', 'Inquiries −30% (customers find common answers themselves)'), cost: 0, requires: ['cs_center'] },
   { id: 'cs_policy', branch: 'shop', tier: 'U', name: t('返品の決まり', 'Return policy'), note: t('返金の費用 −40%・返事の期限 14 → 21 日', 'Refunds cost 40% less; reply deadline 14 → 21 days'), cost: 0, requires: ['cs_center'] },
-  { id: 'cs_survey', branch: 'shop', tier: 'U', name: t('満足度の調査', 'Satisfaction survey'), note: t('合う返事の満足度 +30%・来店への効き ×1.5', 'Satisfaction from a fitting reply +30%; its effect on visits ×1.5'), cost: 0, requires: ['cs_faq'] },
+  { id: 'cs_survey', branch: 'shop', tier: 'U', name: t('満足度の調査', 'Satisfaction survey'), note: t('合う返事の満足度 +30%・来店への効果 ×1.5', 'Satisfaction from a fitting reply +30%; its effect on visits ×1.5'), cost: 0, requires: ['cs_faq'] },
 ];
 /** カスタマーサポートのお金パネル（Lv1〜5） */
 export const CS_MONEY = ['cs_center'];
@@ -2757,7 +2757,7 @@ export const DUTIES: DutyDef[] = [
   { id: 'swap', dept: 'hr', icon: '🔁', name: t('配置換え', 'Staffing'), note: t('空いた持ち場に、待機中の人を回す。', 'Moves free heroes into empty posts.'), miss: t('空き', 'Vacant') },
   { id: 'rest', dept: 'hr', icon: '😴', name: t('休ませる（交代）', 'Rest & cover'), note: t('休む人の持ち場を、待機中の人で埋める。', 'Covers resting heroes’ posts with free heroes.'), miss: t('止まった', 'Stopped') },
   { id: 'dig', dept: 'rnd', icon: '⛏', name: t('荒れ地の採掘', 'Wasteland digging'), note: t('掘らない日に、許可のある荒れ地を少しずつ掘る。', 'Digs permitted wastelands a little on idle days.'), miss: t('掘った', 'Dug') },
-  { id: 'ads', dept: 'marketing', icon: '📣', name: t('宣伝の出し直し', 'Ad renewals'), note: t('切れた宣伝を、費用より効くなら出し直す。', 'Re-runs expired ads when they pay off.'), miss: t('切れていた', 'Lapsed') },
+  { id: 'ads', dept: 'marketing', icon: '📣', name: t('宣伝の出し直し', 'Ad renewals'), note: t('切れた宣伝を、費用に見合うなら出し直す。', 'Re-runs expired ads when they pay off.'), miss: t('切れていた', 'Lapsed') },
   { id: 'vacant', dept: 'sales', icon: '🏚', name: t('空き店舗に入る', 'Take vacancies'), note: t('他社が抜けた空き店舗に、シェアが伸びるなら入る。', 'Moves into vacated rival stores when it grows your share.'), miss: t('空いたまま', 'Left empty') },
   // 段 G：カスタマーサポート
   { id: 'reply', dept: 'support', icon: '🎧', name: t('問い合わせの返事', 'Answering inquiries'), note: t('問い合わせに、合う返事を選んで返す。', 'Answers inquiries with the reply that fits.'), miss: t('期限切れ', 'Expired') },
@@ -2894,7 +2894,7 @@ export const POLICIES: PolicyDef[] = [
   { id: 'growth', kind: 'corp', dept: 'strategy', icon: '📈', name: t('成長重視（長期）', 'Growth (long term)'), note: t('成長戦略：目先が赤字でも、1 年で取り戻せる投資を先に打つ', 'Growth strategy: invest now if it pays back within a year'), fx: [{ k: 'demand', v: 0.03 }], w: W7.growth, themes: ['sell', 'people'], open: { k: 'start' } },
   { id: 'brand', kind: 'corp', dept: 'marketing', icon: '★', name: t('ブランド重視', 'Brand first'), note: t('ブランド・エクイティ：名前そのものを会社の財産として育てる', 'Brand equity: grow the name itself as a company asset'), fx: [{ k: 'brand', v: 1.5 }], w: W7.brand, themes: ['brand'], open: { k: 'start' } },
   { id: 'people', kind: 'corp', dept: 'hr', icon: '😊', name: t('人を大事に（士気）', 'People first (morale)'), note: t('人的資本経営：働く人を費用でなく資本とみて、士気と育成に投資する', 'Human-capital management: treat staff as capital, invest in morale and growth'), fx: [{ k: 'morale', v: 3 }], w: W7.people, themes: ['morale', 'workplace'], open: { k: 'start' } },
-  { id: 'customer', kind: 'corp', dept: 'support', icon: '🤝', name: t('お客様第一（満足度）', 'Customers first'), note: t('顧客満足経営：お客様の満足を、いちばんの物差しにする', 'Customer-satisfaction management: make satisfaction the main yardstick'), fx: [{ k: 'pull', v: 0.0225 }], w: W7.customer, themes: ['sat', 'sell'], open: { k: 'start' } },
+  { id: 'customer', kind: 'corp', dept: 'support', icon: '🤝', name: t('お客様第一（満足度）', 'Customers first'), note: t('顧客満足経営：お客様の満足をいちばんの物差しにする', 'Customer-satisfaction management: make satisfaction the main yardstick'), fx: [{ k: 'pull', v: 0.0225 }], w: W7.customer, themes: ['sat', 'sell'], open: { k: 'start' } },
   { id: 'research', kind: 'corp', dept: 'rnd', icon: '🔬', name: t('研究重視', 'Research first'), note: t('研究開発型経営：研究に投じて、他社にない技で勝つ', 'R&D-led management: invest in research to win with unique skills'), fx: [{ k: 'rp', v: 0.09 }], w: W7.research, themes: ['rp'], open: { k: 'start' } },
   // ---- 全社方針：Common の石板
   { id: 'empower', kind: 'corp', dept: 'hr', icon: '🙌', name: t('権限委譲', 'Empowerment'), note: t('現場に決める力を渡し、任された人が自分で考えて速く動く', 'Hand decisions to the front line so people think and act fast'), fx: [{ k: 'apt', v: 1.5 }], w: { short: 0.4, long: 0.6, morale: 1, sat: 0.4, brand: 0.3, rp: 0.3 }, themes: ['people', 'morale'], open: { k: 'tablet', ids: ['tab_c1'] } },
@@ -2918,7 +2918,7 @@ export const POLICIES: PolicyDef[] = [
   { id: 'dx', kind: 'dept', dept: 'systems', icon: '💻', name: t('DX（デジタル・トランスフォーメーション）', 'Digital transformation'), note: t('帳簿と仕事の流れをデジタルでそろえ、仕組みごと変える', 'Unify records and workflows digitally and change how work is done'), fx: [{ k: 'procCap', v: 0.075 }], w: wOf('long', 1), themes: ['flow', 'store'], open: { k: 'tablet', ids: ['tab_u3a', 'tab_u3b'] } },
   // ---- 事業別：R&D
   { id: 'openInnov', kind: 'dept', dept: 'rnd', icon: '🔓', name: t('オープン・イノベーション', 'Open innovation'), note: t('社内だけで抱えず、外の知恵と組んで研究を速める', 'Team up with outside know-how instead of researching alone'), fx: [{ k: 'rp', v: 0.09 }], w: wOf('rp'), themes: ['rp'], open: { k: 'panel', id: 'pol_rd' } },
-  { id: 'stageGate', kind: 'dept', dept: 'rnd', icon: '🚪', name: t('ステージゲート法', 'Stage-gate'), note: t('研究を段に分け、門ごとに続けるか止めるかを決める', 'Split research into stages and decide go or stop at each gate'), fx: [{ k: 'dig.mat', v: 0.09 }], w: wOf('rp'), themes: ['rp'], open: { k: 'tablet', ids: ['tab_u5a', 'tab_u5b'] } },
+  { id: 'stageGate', kind: 'dept', dept: 'rnd', icon: '🚪', name: t('ステージゲート法', 'Stage-gate'), note: t('研究を段階に分け、関門ごとに続けるかを決める', 'Split research into stages and decide go or stop at each gate'), fx: [{ k: 'dig.mat', v: 0.09 }], w: wOf('rp'), themes: ['rp'], open: { k: 'tablet', ids: ['tab_u5a', 'tab_u5b'] } },
   { id: 'designThinking', kind: 'dept', dept: 'rnd', icon: '💡', name: t('デザイン思考', 'Design thinking'), note: t('使う人の暮らしを見て、困りごとから品を考える', 'Watch how people live and design from their problems'), fx: [{ k: 'known', v: 0.09 }], w: wOf('rp'), themes: ['rp', 'sat'], open: { k: 'tablet', ids: ['tab_e2a', 'tab_e2b'] } },
   // ---- 事業別：人事
   { id: 'teal', kind: 'dept', dept: 'hr', icon: '🍃', name: t('ティール組織', 'Teal organization'), note: t('上からの指示でなく、一人ひとりが目的に沿って自分で決める', 'People decide for themselves by the purpose, not by orders from above'), fx: [{ k: 'morale', v: 3 }], w: wOf('morale'), themes: ['morale'], open: { k: 'panel', id: 'pol_hr' } },
@@ -2929,7 +2929,7 @@ export const POLICIES: PolicyDef[] = [
   { id: 'workLife', kind: 'dept', dept: 'general', icon: '🌙', name: t('ワーク・ライフ・バランス', 'Work-life balance'), note: t('働く日と休む日を決めて守る。よく休んだ人ほど、よく働く', 'Set and keep work and rest days — the well-rested work best'), fx: [{ k: 'rest', v: 0.09 }], w: wOf('morale'), themes: ['workplace'], open: { k: 'tablet', ids: ['tab_r3a', 'tab_r3b'] } },
   // ---- 事業別：カスタマーサポート
   { id: 'custSuccess', kind: 'dept', dept: 'support', icon: '🏆', name: t('カスタマーサクセス', 'Customer success'), note: t('問い合わせを待つだけでなく、お客様がうまく使えるよう先に動く', 'Don’t just wait for questions — help customers succeed first'), fx: [{ k: 'sat', v: 0.225 }], w: wOf('sat'), themes: ['sat'], open: { k: 'panel', id: 'pol_cs' } },
-  { id: 'serviceProfit', kind: 'dept', dept: 'support', icon: '🔗', name: t('サービス・プロフィット・チェーン', 'Service-profit chain'), note: t('働く人が満ちれば、お客様が満ち、売上が続く。そのつながりを育てる', 'Happy staff make happy customers, and lasting sales — grow that chain'), fx: [{ k: 'pull', v: 0.015 }], w: wOf('sat'), themes: ['sat', 'morale'], open: { k: 'tablet', ids: ['tab_r2a', 'tab_r2b'] } },
+  { id: 'serviceProfit', kind: 'dept', dept: 'support', icon: '🔗', name: t('サービス・プロフィット・チェーン', 'Service-profit chain'), note: t('働く人が満足すればお客様も満足し、売上が続く。そのつながりを育てる', 'Happy staff make happy customers, and lasting sales — grow that chain'), fx: [{ k: 'pull', v: 0.015 }], w: wOf('sat'), themes: ['sat', 'morale'], open: { k: 'tablet', ids: ['tab_r2a', 'tab_r2b'] } },
   // ---- 事業別：経理
   { id: 'zeroBased', kind: 'dept', dept: 'accounting', icon: '0️⃣', name: t('ゼロベース予算', 'Zero-based budgeting'), note: t('去年の額を引き継がず、毎年ゼロから要る費用だけを積む', 'Don’t roll last year over — rebuild every cost from zero each year'), fx: [{ k: 'upkeep', v: 0.06 }], w: wOf('short', 0.8), themes: ['cost'], open: { k: 'panel', id: 'pol_ac' } },
   { id: 'abc', kind: 'dept', dept: 'accounting', icon: '🧮', name: t('活動基準原価計算（ABC）', 'Activity-based costing'), note: t('仕事ごとの手間を数え、本当に高くついているところを見つける', 'Count the effort of each activity to find what truly costs the most'), fx: [{ k: 'matPrice', v: 0.03 }], w: wOf('short', 0.8), themes: ['cost'], open: { k: 'tablet', ids: ['tab_e3a', 'tab_e3b'] } },
