@@ -288,7 +288,7 @@ export function stockMsg(p: StockPlan, key: string): string {
     : t(`${p.shop}の棚 ${p.shelf} 段目に「${nm}」が並びます`, `${nm} goes on shelf ${p.shelf} of ${p.shop}`);
   if (p.bench == null) return shelf;
   const bench = p.later
-    ? t(`作業台 ${p.bench} は、いまのロットが終わったら「${nm}」に切り替わります`, `Bench ${p.bench} switches to ${nm} after the current lot`)
+    ? t(`作業台 ${p.bench} はいまのロットが終わったら「${nm}」に切り替わります`, `Bench ${p.bench} switches to ${nm} after the current lot`)
     : t(`作業台 ${p.bench} を「${nm}」に切り替えました`, `Switched bench ${p.bench} to ${nm}`);
   return `${shelf} / ${bench}`;
 }

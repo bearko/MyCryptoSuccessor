@@ -439,7 +439,7 @@ export function goodsReason(s: P1State, g: SellInfo['goods'][number]): string {
     case 'saturated':
       return t(`他社 ${rivals} 社が扱っていて飽和（集客力 ×${MARKET.saturated}）。棚を増やしても伸びません。別の商品と入れ替えを。`, `${rivals} rivals sell it: saturated (pull ×${MARKET.saturated}). Swap it for another item.`);
     case 'known':
-      return t(`まだ知られていません（認知 ${pct(g.known)}）。並べている日と宣伝で育ちます。`, `Not well known yet (${pct(g.known)}). It grows on shelves and with ads.`);
+      return t(`まだ知られていません（認知 ${pct(g.known)}）。並べた日数と宣伝で育ちます。`, `Not well known yet (${pct(g.known)}). It grows on shelves and with ads.`);
     case 'far':
       return t(`お客さんの ${pct(g.far)} が、この商品を並べているどのお店からも遠い。離れた家の近くのお店にも並べましょう。`, `${pct(g.far)} of customers are far from every shop stocking it. Stock it at a shop near them.`);
     case 'rival':

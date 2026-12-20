@@ -687,7 +687,7 @@ const dateText = h('span');
 const monthBar = h('div', 'isl-month');
 const monthFill = h('i');
 monthBar.append(monthFill);
-/** 段 UX1（A-1）：月末ポーズ（計画中）のあいだ、日付の札に「⏸ 計画中 — ▶ で N 月へ」の 1 行 */
+/** 段 UX1（A-1）：月末ポーズ（計画中）のあいだ、日付の札に「⏸ 計画中。▶ で N 月へ」の 1 行 */
 const datePlan = h('small', 'isl-date-plan');
 datePlan.hidden = true;
 statDate.append(dateText, datePlan, monthBar);
@@ -989,11 +989,11 @@ function renderHud() {
   if (last) setHtml(statRank, `<small>${lr}</small><b>${t(`${last.rank} 位`, `#${last.rank}`)}</b>`);
   const d = date(s);
   dateText.textContent = dayLabel();
-  // 段 UX1（A-1）：月末ポーズ（計画中）は、日付の下に「⏸ 計画中 — ▶ で N 月へ」（date() は次の月の 1 日を返す）
+  // 段 UX1（A-1）：月末ポーズ（計画中）は、日付の下に「⏸ 計画中。▶ で N 月へ」（date() は次の月の 1 日を返す）
   const planOn = !!s.monthPause && !s.digRun;
   datePlan.hidden = !planOn;
   if (planOn) {
-    const txt = midMonth(d) ? t('計画中 — ▶ でつづける', 'Planning — ▶ resumes') : d ? t(`計画中 — ▶ で ${d.month} 月へ`, `Planning — ▶ starts M${d.month}`) : t('計画中 — ▶ で次の月へ', 'Planning — ▶ starts next month');
+    const txt = midMonth(d) ? t('計画中。▶ でつづける', 'Planning — ▶ resumes') : d ? t(`計画中。▶ で ${d.month} 月へ`, `Planning — ▶ starts M${d.month}`) : t('計画中。▶ で次の月へ', 'Planning — ▶ starts next month');
     if (datePlan.textContent !== txt) datePlan.textContent = txt;
   }
   // 月の進み：開店後は締めまでの日数、開店前は（最初の締めまでが決まっていないので）空
