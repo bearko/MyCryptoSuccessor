@@ -57,6 +57,9 @@ html.is-uxc .uxb-flow-st {
   white-space: nowrap;
 }
 html.is-uxc .uxb-flow-word {
+  /* 束 R（R9a）：キーの面（明るい紺）の上では赤・琥珀の字が薄いので、黒い下地に乗せる */
+  padding: 0 4px;
+  background: var(--ux-k0);
   color: var(--ux-good);
   text-shadow: none;
 }
@@ -97,11 +100,13 @@ html.is-uxc .uxb-flow-jam {
   left: 50%;
   top: 4px;
   transform: translate3d(-50%, 0, 0);
+  outline: 2px solid transparent;
+  /* 束 R（R9a）：またたきは字を薄くせず、外の枠で（字のコントラストは保つ） */
   animation: uxb-jam 1.2s steps(2, end) infinite;
 }
 @keyframes uxb-jam {
-  0% { opacity: 1; }
-  50% { opacity: 0.55; }
+  0% { outline-color: var(--ux-paper); }
+  50% { outline-color: transparent; }
 }
 html.is-uxc .uxb-flow-n {
   display: flex;

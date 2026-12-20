@@ -6,6 +6,7 @@
  * 承認すると会社のハンコ（店の名前の赤い丸印）を押す演出（pixelfx の collect-burst を印の位置で。docs/ISLAND_FX.md）のあと、
  * plan.ts の applyPlan で一気に変更し、まとめをトーストで出す。計算は plan.ts（DOM なし）。
  */
+import { goneToast } from './gonetoast';
 import { t } from '../../i18n';
 import { assetUrl, drawRef } from '../../render/images';
 import raw from '../../generated/catalog.json';
@@ -25,7 +26,7 @@ import { pickMake } from './stockui';
 import { craftable } from './orders';
 import { btn, extImage, h, money, rich, signCls, signed, skuIcon } from './ui';
 import { uxd } from '../uix/screens/d-slots';
-import { cardInbox, goneLine, inTutorial, speechText, withdrawCard, type Speech } from './card';
+import { cardInbox, inTutorial, speechText, withdrawCard, type Speech } from './card';
 import { goodsName } from './moves';
 import { actName } from './deleg';
 
@@ -154,7 +155,7 @@ export function propModel(ctx: Ctx, plan: Plan, o: ProposalOpts = {}) {
   // 段 UI9：社長の前に出る提案書は、チュートリアル以外、必ず「推奨＝承認」。開いた時点で承認でなくなっていたら、見せずに取り下げる（理由の一行）
   if (B.rec !== 'ok' && !o.force && !inTutorial(s)) {
     const g = withdrawCard(s, o.card ?? -1, plan.acts[0] ?? { k: 'skill', id: '' }, B.no);
-    if (g) ctx.toast(`🗂 ${goneLine(g)}`);
+    if (g) ctx.toast(goneToast(g));
     ctx.sfx?.('tap');
     o.done?.('gone');
     return null;

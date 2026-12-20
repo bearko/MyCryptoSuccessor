@@ -237,7 +237,8 @@ html.is-uxc .uxw-dg-fold { display: none; }
     display: flex;
     align-items: center;
     gap: 6px;
-    min-height: 28px;
+    /* 束 R（R9a）：押せる物は見た目も 44px（前は 28px の帯に、44px の当たりを重ねていた） */
+    min-height: 44px;
     margin: 0;
     padding: 0 8px;
     border: 0;

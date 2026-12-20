@@ -242,10 +242,11 @@ html.is-uxc .uxp-dot {
   flex: none;
 }
 html.is-uxc .uxp-dot-n {
+  /* 束 R（R9a）：字（数字の書体 28px）の高さに面を合わせる（面より字がはみ出して、地の色の上に乗っていた） */
+  display: inline-block;
   padding: 0 4px;
-  min-width: 1.1rem;
-  min-height: 1.1rem;
-  line-height: 1.1rem;
+  min-width: 1.25rem;
+  line-height: 1.15;
   background: var(--ux-bad);
   color: var(--ux-ink);
   font-size: var(--ux-n15);
@@ -758,7 +759,10 @@ html.is-uxc .uxp-bar-l {
   min-height: 1.5rem;
   max-width: 100%;
   overflow: hidden;
-  white-space: nowrap;
+  /* 束 R（R9a）：列より長い名前（「よろず屋 1」）は切らずに 2 行へ */
+  white-space: normal;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
   color: var(--ux-k5);
   text-align: center;
 }
@@ -990,4 +994,9 @@ html.is-uxc:lang(en) .uxp-bars.is-many .uxp-bar-l {
 html.is-uxc:lang(en) .uxp-head-note {
   white-space: normal;
   line-height: 1.2;
+}
+
+/* 束 R（R9a）：タブの数の印の字は、押していないタブの字の色（淡い紺）を受け継がない（赤い面の上で墨の色） */
+html.is-uxc .ux-tab .uxp-dot > b.uxp-dot-n {
+  color: var(--ux-ink);
 }

@@ -234,7 +234,8 @@ export function installPop(host: UxmHost) {
       bubble = uxBubble({
         face: m.face ?? undefined,
         name,
-        role: m.who?.role,
+        // 束 R（R9a）：建物の名前は下の段に出るので、肩書きの頭の「よろず屋の」は外す（名札を 1 行に収める）
+        role: m.who?.role?.replace(t(`${shown}の`, `${shown} `), '') || m.who?.role,
         voice: m.who ? voiceOf(m.who.name) : undefined,
         lines: m.lines,
         onClose: () => legacyX?.click(),

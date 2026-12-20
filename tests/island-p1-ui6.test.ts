@@ -91,16 +91,16 @@ describe('会話で動かす部門（talkMode）', () => {
     expect(topicsOf(s, 'hr').map((x) => x.id)).toEqual(['pick', 'self']);
   });
 
-  it('部長がいるとき：話題は 2〜4（採用の状況・組織のこと・〔今月の確認事項（N）〕・任せ方を変える）。セリフは 60 字まで', () => {
+  it('部長がいるとき：話題は 2〜3（〔確認事項 N〕・採用・組織。任せ方は組織の中）。セリフは 60 字まで', () => {
     const s = town();
     hrOpen(s);
     add(s, 2044);
     expect(setHead(s, 'hr', 2044)).toBeNull();
     expect(talkMode(s, 'hr')).toBe('head');
     const ts = topicsOf(s, 'hr');
-    expect(ts.map((x) => x.id)).toEqual(['hire', 'org', 'deleg']);
+    expect(ts.map((x) => x.id)).toEqual(['hire', 'org']);
     expect(ts.length).toBeGreaterThanOrEqual(2);
-    expect(ts.length).toBeLessThanOrEqual(4);
+    expect(ts.length).toBeLessThanOrEqual(3);
     all60([openLine(s, 'hr'), topicLine(s, 'hr', 'hire'), topicLine(s, 'hr', 'org'), topicLine(s, 'hr', 'deleg'), doneLine(s, 'hr'), laterLine(s, 'hr', 3)]);
     // 史実の調査のあるヒーロー（ソクラテス）は社長の呼び方で
     expect(openLine(s, 'hr').startsWith('社長')).toBe(true);
@@ -136,8 +136,8 @@ describe('今月の確認事項（話題の中で順に）', () => {
     const xs = checkItems(s, 'hr');
     expect(xs.map((x) => x.k)).toEqual(['card', 'prop']);
     const ts = topicsOf(s, 'hr');
-    expect(ts.map((x) => x.id)).toEqual(['hire', 'org', 'check', 'deleg']);
-    expect(ts.find((x) => x.id === 'check')!.label).toContain('（2）');
+    expect(ts.map((x) => x.id)).toEqual(['check', 'hire', 'org']);
+    expect(ts.find((x) => x.id === 'check')!.label).toContain('2');
     // 部長が話す：ほかのヒーローの話は「〇〇から相談が届いている」
     expect(itemLine(s, 'hr', xs[0])).toContain('明智光秀');
     all60(xs.map((x) => itemLine(s, 'hr', x)));
