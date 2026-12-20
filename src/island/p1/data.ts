@@ -1430,19 +1430,19 @@ export const SKILLS: Skill[] = [
   { id: 'pop', branch: 'shop', name: t('手書き POP', 'Handwritten POP cards'), note: t('新商品の認知の育ち +50%', 'New items get known 50% faster'), cost: 3000, requires: ['display'] },
   { id: 'golden', branch: 'shop', name: t('ゴールデンゾーンの棚割', 'Golden-zone planogram'), note: t('各お店の 1 番目の棚（主力商品）の売り場の強さ +12%', 'Pull +12% for each shop’s first shelf (main product)'), cost: 6000, requires: ['vmd'] },
   { id: 'set', branch: 'shop', name: t('セット販売', 'Bundle sales'), note: t('2 種類以上並べているお店の商品の値段 +5%', 'Prices +5% at shops stocking 2+ kinds'), cost: 7000, requires: ['golden'] },
-  { id: 'point', branch: 'shop', name: t('ポイントカード', 'Loyalty cards'), note: t('他社の反撃の効き目が半分（他社の売り場の強さ ×1.25 → ×1.12）', 'Rival counterattacks hit half as hard (rival pull ×1.25 → ×1.12)'), cost: 8000, requires: ['pop'] },
-  { id: 'hours', branch: 'shop', name: t('営業時間の延長', 'Longer opening hours'), note: t(`棚に並べる数 +${unitsX(2)}／日（お店ごと）・店員のスタミナの消耗 +20%`, `Shelve +${unitsX(2)} a day per shop; clerks tire 20% faster`), cost: 4500, requires: ['display'] },
+  { id: 'point', branch: 'shop', name: t('ポイントカード', 'Loyalty cards'), note: t('他社の反撃が半分（売り場の強さ ×1.25 → ×1.12）', 'Rival counterattacks halved (pull ×1.25 → ×1.12)'), cost: 8000, requires: ['pop'] },
+  { id: 'hours', branch: 'shop', name: t('営業時間の延長', 'Longer opening hours'), note: t(`並べる数 +${unitsX(2)}／日・店員の消耗 +20%`, `Shelve +${unitsX(2)} a day per shop; clerks tire 20% faster`), cost: 4500, requires: ['display'] },
   { id: 'shop2', branch: 'shop', name: t('輸入品店', 'Import store'), note: t('棚 2 の輸入品店を建てられる（売り場の強さ ×1.15）', 'Unlocks the import store (2 shelves, pull ×1.15)'), cost: 6000, requires: ['host'] },
-  { id: 'shop3', branch: 'shop', name: t('ブティック', 'Boutique'), note: t('売り場が強いブティックを建てられる（棚 2・売り場の強さ ×1.35）', 'Unlocks the boutique (2 shelves, pull ×1.35)'), cost: 14000, requires: ['shop2'] },
+  { id: 'shop3', branch: 'shop', name: t('ブティック', 'Boutique'), note: t('ブティックを建てられる（棚 2・売り場 ×1.35）', 'Unlocks the boutique (2 shelves, pull ×1.35)'), cost: 14000, requires: ['shop2'] },
   { id: 'b_sign', branch: 'shop', name: t('ブランドの看板', 'Brand signboards'), note: t('すべてのお店の売り場の強さ +25%', 'All shops’ pull +25%'), cost: 12000, requires: ['host'], brand: 30, tier: 'U', emblem: 1 },
   { id: 'order', branch: 'shop', name: t('客注・取り寄せ', 'Special orders'), note: t('自社のお店に来るお客さん +10%（エリアの需要 +10%）', 'Customers at your shops +10% (area demand +10%)'), cost: 15000, requires: ['set'], tier: 'U' },
   { id: 'fair', branch: 'shop', name: t('季節の催事', 'Seasonal fairs'), note: t('宣伝の費用 −30%・効き目 +10%', 'Ads cost 30% less and work 10% better'), cost: 12000, requires: ['point'], tier: 'U' },
   { id: 'b_premium', branch: 'shop', name: t('プレミアム価格', 'Premium pricing'), note: t('すべての商品の値段 +15%', 'All prices +15%'), cost: 30000, requires: ['shop3', 'b_sign'], brand: 80, tier: 'R' },
   { id: 'concierge', branch: 'shop', name: t('接客の匠', 'Master hosts'), note: t('すべてのお店の売り場の強さ +20%', 'All shops’ pull +20%'), cost: 40000, requires: ['b_sign'], tier: 'R', emblem: 3 },
-  { id: 'd_shop', branch: 'shop', name: t('名物店主', 'Famous shopkeeper'), note: t('選んだ 1 軒の売り場の強さ +40%（お店の画面で選ぶ。替えられる）', 'One chosen shop’s pull +40% (pick it in the shop screen; you can switch)'), cost: 0, big: true },
+  { id: 'd_shop', branch: 'shop', name: t('名物店主', 'Famous shopkeeper'), note: t('お店の画面で選んだ 1 軒の売り場の強さ +40%', 'Pull +40% at one shop you pick in the shop screen'), cost: 0, big: true },
   // ---------------------------------------------------------------- ② 製造
   { id: 'jig', branch: 'craft', name: t('段取りの改善', 'Better setups'), note: t('クラフトの日数 −20%', 'Crafting −20% days'), cost: 4000 },
-  { id: 'pot', branch: 'craft', name: t('魔法の釜', 'Magic pot'), note: t('「商品開発」でアンコモンを開発できる（作るには製造の適性 31 以上の職人）', 'Develop Uncommons in Product development (crafting them needs aptitude 31+)'), cost: 10000 },
+  { id: 'pot', branch: 'craft', name: t('魔法の釜', 'Magic pot'), note: t('「商品開発」でアンコモンを開発できる', 'Develop Uncommons in Product development'), cost: 10000 },
   { id: 'five_s', branch: 'craft', name: t('5S（整理・整頓）', '5S (sort and tidy)'), note: t('クラフトの日数 −5%・職人のスタミナの消耗 −10%', 'Crafting −5% days; crafters tire 10% slower'), cost: 3000 },
   { id: 'jig2', branch: 'craft', name: t('型の工夫', 'Better molds'), note: t('クラフトの日数 −15%', 'Crafting −15% days'), cost: 7000, requires: ['jig'] },
   { id: 'lot', branch: 'craft', name: t('ロットの改善', 'Bigger lots'), note: t(`基礎の商品（技なし）の 1 ロット +${unitsX(1)} 個`, `Basic goods (no craft skill) +${unitsX(1)} per lot`), cost: 6000, requires: ['jig'] },
@@ -1467,9 +1467,9 @@ export const SKILLS: Skill[] = [
   { id: 'lane', branch: 'logi', name: t('関所の優先レーン', 'Priority border lane'), note: t('関税 さらに −2 ポイント・境界の外を歩く日数 −20%', 'Duty another −2 points; days walked outside the border −20%'), cost: 60000, requires: ['fleet'], tier: 'R' },
   { id: 'd_logi', branch: 'logi', name: t('配送センター', 'Distribution center'), note: t('運ぶ日数 −30%', 'Hauling −30% days'), cost: 0, big: true },
   // ---------------------------------------------------------------- ① 調達
-  { id: 'route_cloth', branch: 'buy', name: t('布のルート', 'Cloth route'), note: t('布を買えるようになる', 'Lets you buy cloth'), cost: 2000 },
-  { id: 'route_paper', branch: 'buy', name: t('紙のルート', 'Paper route'), note: t('紙を買えるようになる', 'Lets you buy paper'), cost: 2000, requires: ['route_cloth'] },
-  { id: 'route_gem', branch: 'buy', name: t('宝石のルート', 'Gem route'), note: t('宝石を買えるようになる', 'Lets you buy gems'), cost: 6000, requires: ['route_paper'] },
+  { id: 'route_cloth', branch: 'buy', name: t('布のルート', 'Cloth route'), note: t('布を買える', 'Lets you buy cloth'), cost: 2000 },
+  { id: 'route_paper', branch: 'buy', name: t('紙のルート', 'Paper route'), note: t('紙を買える', 'Lets you buy paper'), cost: 2000, requires: ['route_cloth'] },
+  { id: 'route_gem', branch: 'buy', name: t('宝石のルート', 'Gem route'), note: t('宝石を買える', 'Lets you buy gems'), cost: 6000, requires: ['route_paper'] },
   { id: 'bulk', branch: 'buy', name: t('まとめ買い', 'Bulk buying'), note: t('素材の値段 −15%', 'Materials −15%'), cost: 4000 },
   { id: 'stock1', branch: 'buy', name: t('調達枠の拡大', 'Bigger buying quota'), note: t('月の調達の上限 +30%', 'Monthly buying limit +30%'), cost: 3000 },
   { id: 'stock2', branch: 'buy', name: t('大口契約', 'Bulk contracts'), note: t('月の調達の上限 +60%', 'Monthly buying limit +60%'), cost: 8000, requires: ['stock1', 'bulk'] },
@@ -1479,20 +1479,20 @@ export const SKILLS: Skill[] = [
   { id: 'eye', branch: 'buy', name: t('目利き', 'Sharp eye'), note: t('調達ランクの経験 +50%', 'Buying rank exp +50%'), cost: 2500, requires: ['stock1'] },
   // 段 UI5a：調達の定員（1 人がスタミナ切れで休んでも調達を止めない）。RP は決め打ち（ほかの研究パネルの値段を動かさない：UI5_RP）。
   // 2 枚目（Uncommon・3 人まで）は、スキルツリーの線の交わりが 4 か所以上増えるので見送った（つながりの見直しのあとで）
-  { id: 'relief', branch: 'buy', name: t('調達の交代要員', 'Relief buyer'), note: t('調達係の定員 +1（2 人目は、1 人目が休む日に代わりに買い付けへ）', 'Buyer slots +1 (the 2nd buyer goes when the 1st rests)'), cost: 0, requires: ['stock2'] },
+  { id: 'relief', branch: 'buy', name: t('調達の交代要員', 'Relief buyer'), note: t('調達係 +1 人（1 人目が休む日に代わる）', 'Buyer slots +1 (the 2nd buyer goes when the 1st rests)'), cost: 0, requires: ['stock2'] },
   { id: 'scoutmap', branch: 'buy', name: t('開拓の手引き', 'Scouting guide'), note: t('ルートの開拓の日数 −40%', 'Scouting −40% days'), cost: 3000, requires: ['route_paper'] },
-  { id: 'abc', branch: 'buy', name: t('ABC 分析', 'ABC analysis'), note: t('調達係の買う量を消費にぴったり合わせる（買いすぎなし）・素材の値段 −5%', 'Buyers match purchases to use (no overbuying); materials −5%'), cost: 4000, requires: ['stock1'] },
+  { id: 'abc', branch: 'buy', name: t('ABC 分析', 'ABC analysis'), note: t('買う量を消費に合わせる・素材の値段 −5%', 'Buyers match purchases to use; materials −5%'), cost: 4000, requires: ['stock1'] },
   { id: 'contract', branch: 'buy', name: t('長期契約', 'Long-term contract'), note: t('素材の値段 −5%（値段の変動が入ったら 6 か月固定）', 'Materials −5% (locks prices for 6 months once prices fluctuate)'), cost: 10000, requires: ['bulk2'], tier: 'U', emblem: 1 },
   { id: 'b_partner', branch: 'buy', name: t('指名の取引先', 'Preferred supplier'), note: t('素材の値段 −15%・月の調達の上限 +50%', 'Materials −15%, monthly buying limit +50%'), cost: 15000, requires: ['bulk2'], brand: 50, tier: 'U' },
   { id: 'direct', branch: 'buy', name: t('産地との直接取引', 'Direct sourcing'), note: t('素材の値段 −10%・月の調達の上限 +50%', 'Materials −10%, monthly buying limit +50%'), cost: 35000, requires: ['contract'], tier: 'R', emblem: 3 },
   { id: 'd_buy', branch: 'buy', name: t('商社との提携', 'Trading-house alliance'), note: t('すべての素材のルートが開く・素材の値段 −10%', 'Opens every material route; materials −10%'), cost: 0, big: true },
   // ---------------------------------------------------------------- 人材
-  { id: 'hire', branch: 'people', name: t('人材の募集', 'Recruiting'), note: t('ヒーローを雇えるようになる（候補 3 人・毎月入れ替わる）', 'Hire heroes (3 candidates, refreshed monthly)'), cost: 3000 },
+  { id: 'hire', branch: 'people', name: t('人材の募集', 'Recruiting'), note: t('ヒーローを雇える（候補 3 人・毎月入れ替わる）', 'Hire heroes (3 candidates, refreshed monthly)'), cost: 3000 },
   { id: 'lounge', branch: 'people', name: t('休憩室', 'Lounge'), note: t('スタミナの回復 +50%', 'Stamina recovers 50% faster'), cost: 2500 },
   { id: 'manual', branch: 'people', name: t('マニュアル整備', 'Work manuals'), note: t('全員の適性 +3（すべての仕事）', 'Everyone’s aptitude +3 (all jobs)'), cost: 4000, requires: ['hire'] },
   { id: 'shift', branch: 'people', name: t('シフト制の導入', 'Shift system'), note: t('働くときのスタミナの消耗 −20%', 'Stamina drain while working −20%'), cost: 5000, requires: ['lounge'] },
   { id: 'slots', branch: 'people', name: t('採用枠の拡大', 'More openings'), note: t('雇える候補 3 → 4 人', 'Hiring candidates 3 → 4'), cost: 7000, requires: ['hire'] },
-  { id: 'ojt', branch: 'people', name: t('OJT', 'On-the-job training'), note: t('担当のある人の、担当に効く能力が月に +1（PHY・INT・AGI。上限 100）', 'Assigned staff gain +1 a month in the stat their job uses (PHY/INT/AGI, max 100)'), cost: 6000, requires: ['manual'] },
+  { id: 'ojt', branch: 'people', name: t('OJT', 'On-the-job training'), note: t('担当に効く能力が月に +1（上限 100）', 'The stat each job uses +1 a month (max 100)'), cost: 6000, requires: ['manual'] },
   { id: 'incentive', branch: 'people', name: t('インセンティブ', 'Incentives'), note: t('売り場の強さ +5%・給料 +10%', 'Pull +5%; wages +10%'), cost: 5000, requires: ['manual'] },
   { id: 'welfare', branch: 'people', name: t('福利厚生', 'Benefits'), note: t('休むと戻るスタミナ +50%・給料 +5%', 'Rest recovers 50% more stamina; wages +5%'), cost: 6000, requires: ['shift'] },
   { id: 'b_scout', branch: 'people', name: t('憧れの職場', 'Dream employer'), note: t('雇える候補が 5 人に（アンコモンも来る）', 'Recruiting shows 5 candidates (Uncommons too)'), cost: 12000, requires: ['slots'], brand: 60, tier: 'U' },
@@ -1501,8 +1501,8 @@ export const SKILLS: Skill[] = [
   { id: 'headhunt', branch: 'people', name: t('ヘッドハンティング', 'Headhunting'), note: t('雇える候補にレアのヒーローが 1 人来る', 'One Rare hero joins the hiring candidates'), cost: 40000, requires: ['b_scout'], tier: 'R', emblem: 3 },
   { id: 'd_people', branch: 'people', name: t('カリスマ採用', 'Star recruiter'), note: t('雇うときの能力 +20%（PHY・INT・AGI。上限 100）', 'New hires’ stats +20% (PHY/INT/AGI, max 100)'), cost: 0, big: true },
   // ---------------------------------------------------------------- 経営
-  { id: 'pace1', branch: 'ops', name: t('業務の効率化', 'Streamlined operations'), note: t('ゲームの進行速度を 1.5 倍にできる（システム → 進行速度）', 'Lets you run the game at 1.5× (System → Game speed)'), cost: 4000 },
-  { id: 'pace2', branch: 'ops', name: t('業務の自動化', 'Automated operations'), note: t('ゲームの進行速度を 2 倍にできる（システム → 進行速度）', 'Lets you run the game at 2× (System → Game speed)'), cost: 12000, requires: ['pace1'] },
+  { id: 'pace1', branch: 'ops', name: t('業務の効率化', 'Streamlined operations'), note: t('進行速度 1.5 倍を選べる', 'Game speed 1.5× becomes available'), cost: 4000 },
+  { id: 'pace2', branch: 'ops', name: t('業務の自動化', 'Automated operations'), note: t('進行速度 2 倍を選べる', 'Game speed 2× becomes available'), cost: 12000, requires: ['pace1'] },
   { id: 'budget', branch: 'ops', name: t('予算管理', 'Budgeting'), note: t('建物の維持費 −10%', 'Building upkeep −10%'), cost: 4000 },
   { id: 'pdca', branch: 'ops', name: t('月次 PDCA', 'Monthly PDCA'), note: t('月次報告に来月の見込み（売上・利益）が出る', 'Monthly reports show next month’s forecast (sales, profit)'), cost: 5000, requires: ['budget'] },
   { id: 'b_ads', branch: 'ops', name: t('ブランド広告', 'Brand advertising'), note: t('宣伝の効き目 ×1.5・ブランド力が月に +2', 'Ads 1.5× as strong; brand +2 a month'), cost: 10000, requires: ['pace1'], brand: 40, tier: 'U' },
@@ -1510,16 +1510,16 @@ export const SKILLS: Skill[] = [
   { id: 'holding', branch: 'ops', name: t('持株会社', 'Holding company'), note: t('マネージャーのセクタの利益 +10%', 'Managed sectors’ profit +10%'), cost: 40000, requires: ['pr'], tier: 'R', emblem: 3 },
   { id: 'd_ops', branch: 'ops', name: t('ブランド戦略室', 'Brand strategy office'), note: t('ブランド力の効き目 ×2（売り場の強さ 最大 +30% → +60%）', 'Brand effect ×2 (pull bonus cap +30% → +60%)'), cost: 0, big: true },
   // ---------------------------------------------------------------- システム
-  { id: 'pos', branch: 'sys', name: t('POS レジ', 'POS registers'), note: t('市場データに商品ごとの「きのう売れた数」が出る・売り場の強さ +3%', 'Market data shows yesterday’s sales per item; pull +3%'), cost: 5000 },
+  { id: 'pos', branch: 'sys', name: t('POS レジ', 'POS registers'), note: t('市場データに「きのう売れた数」・売り場の強さ +3%', 'Market data shows yesterday’s sales per item; pull +3%'), cost: 5000 },
   { id: 'auto_order', branch: 'sys', name: t('自動発注（EDI）', 'Auto-ordering (EDI)'), note: t('調達係の買い付けが毎日届く（往復なし）・注文の納期 −50%', 'Buyer purchases arrive daily (no round trip); order lead time −50%'), cost: 8000, requires: ['pos'] },
   { id: 'inventory', branch: 'sys', name: t('在庫管理システム', 'Inventory system'), note: t(`お店の裏 +${unitsX(10)}・工房の物置 +20`, `Backrooms +${unitsX(10)}; workshop stockroom +20`), cost: 6000, requires: ['pos'] },
   // 段 L0：序盤の手を減らす仕組み（リーダー・部長の代わりに、自分で取って回す。数字は L0_AUTO の 1 か所）
-  { id: 'auto_proc', branch: 'sys', name: t('調達の自動化', 'Auto-procurement'), note: t('調達の品目を作業台に合わせて自動でそろえ、素材が切れそうなら問屋に注文する', 'Keeps purchase items in step with the benches and orders lots before materials run out'), cost: 6000, requires: ['auto_order'] },
-  { id: 'auto_lineup', branch: 'sys', name: t('製造計画の自動化', 'Auto-production plan'), note: t('作業台の作るものを売れ筋に合わせて自動で切り替え（棚の品ぞろえも合わせる）、止まった作業台も素材が届けば再開する', 'Switches each bench to what sells (and the shelves with it) and restarts stalled benches once materials arrive'), cost: 6000, requires: ['inventory'] },
-  { id: 'auto_rest', branch: 'sys', name: t('勤務シフトの自動化', 'Auto-shift cover'), note: t('休む職人・店員の持ち場に待機中の人を自動で入れて、止まった作業台・お店をすぐ再開する（戻ったら返す）', 'Puts a free hero in for a resting crafter or clerk so the bench or shop restarts at once (hands it back on return)'), cost: 6000, requires: ['auto_lineup'] },
+  { id: 'auto_proc', branch: 'sys', name: t('調達の自動化', 'Auto-procurement'), note: t('素材を作業台に合わせて自動で注文する', 'Orders materials to match the benches automatically'), cost: 6000, requires: ['auto_order'] },
+  { id: 'auto_lineup', branch: 'sys', name: t('製造計画の自動化', 'Auto-production plan'), note: t('作るものを売れ筋に合わせて自動で切り替える', 'Switches benches to what sells automatically'), cost: 6000, requires: ['inventory'] },
+  { id: 'auto_rest', branch: 'sys', name: t('勤務シフトの自動化', 'Auto-shift cover'), note: t('休んだ人の持ち場に、待機中の人を自動で入れる', 'Puts a free hero in for anyone resting, automatically'), cost: 6000, requires: ['auto_lineup'] },
   { id: 'erp', branch: 'sys', name: t('ERP', 'ERP'), note: t('全段の「ひと月に流せる数」+5%（調達・製造・物流・販売）', 'Every stage’s monthly flow +5% (buy, craft, haul, sell)'), cost: 20000, requires: ['auto_order', 'inventory'], tier: 'U', emblem: 1 },
   { id: 'dyn', branch: 'sys', name: t('ダイナミックプライシング', 'Dynamic pricing'), note: t('需要が供給より多い商品（扱う他社が 1 社以下）の値段 +8%', 'Prices +8% where demand beats supply (1 rival or fewer)'), cost: 18000, requires: ['pos'], tier: 'U' },
-  { id: 'flow', branch: 'sys', name: t('人流解析', 'Foot-traffic analytics'), note: t('建てるときにお客さんの多い区画（上位 20%）が光る・売り場の強さ +5%', 'Busiest blocks (top 20%) glow when placing; pull +5%'), cost: 15000, requires: ['inventory'], tier: 'U' },
+  { id: 'flow', branch: 'sys', name: t('人流解析', 'Foot-traffic analytics'), note: t('客の多い区画が光る・売り場の強さ +5%', 'Busiest blocks glow when placing; pull +5%'), cost: 15000, requires: ['inventory'], tier: 'U' },
   { id: 'forecast', branch: 'sys', name: t('需要予測 AI', 'Demand-forecast AI'), note: t('新商品の認知が 30% → 50% から始まる', 'New items start 50% known instead of 30%'), cost: 40000, requires: ['erp'], tier: 'R', emblem: 3 },
   { id: 'ec', branch: 'sys', name: t('EC サイト', 'Online store'), note: t('遠いお客さんも買う（自社のお店の届き方が最低 25%）', 'Far customers buy too (your shops reach at least 25%)'), cost: 45000, requires: ['dyn'], tier: 'R' },
   { id: 'd_sys', branch: 'sys', name: t('基幹システム刷新', 'Core system overhaul'), note: t('全段の「ひと月に流せる数」+10%（調達・製造・物流・販売）', 'Every stage’s monthly flow +10% (buy, craft, haul, sell)'), cost: 0, big: true },
@@ -1531,7 +1531,7 @@ export const SKILLS: Skill[] = [
   { id: 't_clay', branch: 'tech', name: t('陶芸の技', 'Pottery'), note: t('モアイ・日本人形を作れる', 'Lets you make Moai and Japanese Dolls'), cost: 5000, train: 10 },
   { id: 't_textile', branch: 'tech', name: t('織物の技', 'Weaving'), note: t('リボン・ハットを作れる', 'Lets you make Ribbons and Hats'), cost: 6000, train: 12 },
   { id: 't_jewel', branch: 'tech', name: t('宝飾の技', 'Jewelcraft'), note: t('オルゴールを作れる', 'Lets you make Music Boxes'), cost: 12000, train: 20, requires: ['t_metal'] },
-  { id: 't_master', branch: 'tech', name: t('匠の技', 'Master craft'), note: t('技が要る商品の売り場の強さ +15%（技を 3 つ取ると開放できる）', 'Pull +15% for goods that need a craft skill (unlock after any 3 craft skills)'), cost: 15000, anyOf: { ids: ['t_wood', 't_paper', 't_metal', 't_glass', 't_clay', 't_textile', 't_jewel'], n: 3 } },
+  { id: 't_master', branch: 'tech', name: t('匠の技', 'Master craft'), note: t('技の要る商品の売り場の強さ +15%', 'Pull +15% for goods that need a craft skill'), cost: 15000, anyOf: { ids: ['t_wood', 't_paper', 't_metal', 't_glass', 't_clay', 't_textile', 't_jewel'], n: 3 } },
   { id: 't_rare', branch: 'tech', name: t('レアの技', 'Rare craft'), note: t('レアの商品を作れる（準備中）', 'Lets you make Rare goods (coming soon)'), cost: 50000, requires: ['t_master'], tier: 'U', emblem: 1, soon: true },
 ];
 
@@ -1650,12 +1650,12 @@ SKILLS.push(...OUTER_SKILLS);
 for (const k of OUTER_SKILLS) {
   if (k.id === 'e_ops_1') {
     delete k.fx;
-    k.note = t('買収の提示を相手が受ける見込み +4%（M&A の交渉術。Lv ごとに +25%）', 'Odds a rival accepts your acquisition offer +4% (M&A negotiation; +25% per Lv)');
+    k.note = t('買収の提示が通る見込み +4%（Lv ごとに +25%）', 'Odds an acquisition offer is accepted +4% (+25% per Lv)');
     k.show = [{ label: t('買収の提示を受ける見込み', 'Offer acceptance odds'), v: 0.04, unit: '%' }];
   }
   if (k.id === 'e_tech_2') {
     delete k.fx;
-    k.note = t('M&A で買った店から引き継ぐ商売（相手のエクステ以外の売上）+10%（職人の工房ごと引き継ぐ）', 'Business carried over from stores bought through M&A (the rival’s non-extension sales) +10% (the artisans come with the studio)');
+    k.note = t('買った店から引き継ぐ売上 +10%', 'Sales carried over from bought stores +10%');
   }
 }
 
@@ -2141,8 +2141,8 @@ export const crewPaceText = () => (DT.crewDay >= 1 ? t(`1 日 ${DT.crewDay} 打`
 const at1 = <T,>(xs: T[], id: string): T => xs[rl(id) - 1];
 const at0 = <T,>(xs: T[], id: string): T => xs[rl(id)];
 const pct = (v: number) => Math.round(v * 100);
-const lampHint = (id: string) => (rl(id) >= 5 ? t(`・お題の気配（金色のにじみ）と石板が さらに ${DT.hint} 枚先から`, `; target glow and tablets ${DT.hint} more layers ahead`) : rl(id) >= 4 ? t(`・お題の気配（金色のにじみ）が さらに ${DT.hint} 枚先から`, `; target glow ${DT.hint} more layers ahead`) : '');
-const routeTxt = (id: string) => (rl(id) >= 5 ? t('お題の気配のある層・研究 Lv の低いエクステを優先し、出土品の重なりを避ける', 'toward hidden targets and low-research finds, avoiding maxed finds') : rl(id) >= 3 ? t('お題の気配のある層・研究 Lv の低いエクステを優先', 'toward hidden targets and low-research finds') : t('お題の気配のある層を優先', 'toward hidden targets'));
+const lampHint = (id: string) => (rl(id) >= 5 ? t(`・お題と石板の気配も`, `; target and tablet glow too`) : rl(id) >= 4 ? t(`・お題の気配も`, `; target glow too`) : '');
+const routeTxt = (id: string) => (rl(id) >= 5 ? t('お題と低い研究 Lv を優先・重なりを避ける', 'toward hidden targets and low-research finds, avoiding maxed finds') : rl(id) >= 3 ? t('お題と低い研究 Lv を優先', 'toward hidden targets and low-research finds') : t('お題の気配のある層を優先', 'toward hidden targets'));
 export const DIG_SKILLS: Skill[] = [
   // Common の区画（根もと）
   dig_('dig_ext', t('発掘の追加申請', 'Extra dig time'), t(`1 回の発掘作業 +${at1(DT.ext, 'dig_ext')} 秒（15 → ${15 + at1(DT.ext, 'dig_ext')} 秒）`, `Each dig run +${at1(DT.ext, 'dig_ext')} s (15 → ${15 + at1(DT.ext, 'dig_ext')} s)`), { fx: [{ kind: 'dig.sec', v: DT.ext[0], at: DT.ext }] }),
@@ -2152,19 +2152,19 @@ export const DIG_SKILLS: Skill[] = [
       { kind: 'dig.crit', v: DT.crit[1], at: DT.crit },
     ],
   }),
-  dig_('dig_speed', t('手早い掘り方', 'Quick swings'), t(`なぞって掘るときに打つ間隔 170 → ${170 - at1(DT.repeat, 'dig_speed')} ms`, `Strike interval while digging 170 → ${170 - at1(DT.repeat, 'dig_speed')} ms`), { requires: ['dig_power'], fx: [{ kind: 'dig.repeat', v: DT.repeat[0], at: DT.repeat }] }),
-  dig_('dig_reach', t('広く掘る', 'Wide digging'), t(`打ったマスの隣（${REACH_DIR[at1(DT.reachDir, 'dig_reach')]}）の、いまの層にも力の ${pct(at1(DT.reach, 'dig_reach'))}%（はがれたら中身も出る）`, `${pct(at1(DT.reach, 'dig_reach'))}% of each strike also hits the neighbours (${REACH_DIR[at1(DT.reachDir, 'dig_reach')]}) on the current layer (their contents come out too)`), {
+  dig_('dig_speed', t('手早い掘り方', 'Quick swings'), t(`打つ間隔 170 → ${170 - at1(DT.repeat, 'dig_speed')} ms`, `Strike interval while digging 170 → ${170 - at1(DT.repeat, 'dig_speed')} ms`), { requires: ['dig_power'], fx: [{ kind: 'dig.repeat', v: DT.repeat[0], at: DT.repeat }] }),
+  dig_('dig_reach', t('広く掘る', 'Wide digging'), t(`隣のマス（${REACH_DIR[at1(DT.reachDir, 'dig_reach')]}）にも力の ${pct(at1(DT.reach, 'dig_reach'))}%`, `${pct(at1(DT.reach, 'dig_reach'))}% of each strike also hits the neighbours (${REACH_DIR[at1(DT.reachDir, 'dig_reach')]})`), {
     requires: ['dig_speed'],
     fx: [{ kind: 'dig.reach', v: DT.reach[0], at: DT.reach }],
     // 段 DIG3：スキルツリーの札に「範囲：3 マス → 5 マス」（なぞって掘るときの点線の枠の広さ）
     show: [dShow(t('効く範囲', 'Cells hit'), DT.reachDir.map((d) => t(`${REACH_N[d]} マス`, `${REACH_N[d]} cells`))), dShow(t('力が届く向き', 'Directions'), DT.reachDir.map((d) => REACH_DIR[d]))],
   }),
   // 段 DIG3：貫通（打った力が層の硬さを超えたぶんを、下の層へ持ち越す）。Common の枝・広く掘るの先
-  dig_('dig_pierce', t('貫通', 'Pierce'), t(`打った力が層の硬さを超えたぶんの ${pct(at1(DT.pierce, 'dig_pierce'))}% を、同じマスの下の層へ持ち越す（奥まで一気に）`, `${pct(at1(DT.pierce, 'dig_pierce'))}% of the power left over after a layer breaks carries into the next layer of that cell`), {
+  dig_('dig_pierce', t('貫通', 'Pierce'), t(`硬さを超えた力の ${pct(at1(DT.pierce, 'dig_pierce'))}% を下の層へ持ち越す`, `${pct(at1(DT.pierce, 'dig_pierce'))}% of the power left over after a layer breaks carries into the next layer of that cell`), {
     requires: ['dig_reach'],
     fx: [{ kind: 'dig.pierce', v: DT.pierce[0], at: DT.pierce }],
   }),
-  dig_('dig_lamp', t('発掘のランタン', 'Dig lantern'), t(`ひびの隙間から、奥に埋まっているものがうっすら見える（ふだんは いまの層だけ → ${at1(DT.lamp, 'dig_lamp')} 枚手前から）${lampHint('dig_lamp')}`, `Faintly glimpse finds deeper in (normally only the current layer → ${at1(DT.lamp, 'dig_lamp')} layer(s) ahead)${lampHint('dig_lamp')}`), {
+  dig_('dig_lamp', t('発掘のランタン', 'Dig lantern'), t(`奥に埋まった物が ${at1(DT.lamp, 'dig_lamp')} 枚手前から見える${lampHint('dig_lamp')}`, `Glimpse buried finds ${at1(DT.lamp, 'dig_lamp')} layer(s) ahead${lampHint('dig_lamp')}`), {
     requires: ['dig_ext'],
     show: [dShow(t('見え始める深さ', 'Sight'), lvTxt((v) => t(`${v} 枚手前から`, `${v} layer(s) ahead`), DT.lamp)), dShow(t('お題の気配', 'Target hints'), [t('なし', 'none'), t('なし', 'none'), t('なし', 'none'), t(`さらに ${DT.hint} 枚先から`, `${DT.hint} more layers`), t(`さらに ${DT.hint} 枚先から（石板も）`, `${DT.hint} more layers (tablets too)`)])],
   }),
@@ -2177,11 +2177,11 @@ export const DIG_SKILLS: Skill[] = [
     show: [dShow(t('研究 Lv の上限', 'Research cap'), DT.cap.slice(1).map((n) => t(`Lv${n}`, `Lv${n}`))), dShow(t('深い層の倍率', 'Depth multiplier'), DT.deepMul.slice(1).map((m) => (m ? `×${m}` : t('なし', 'none'))))],
   }),
   // 段 DIG3：爆弾は地中に埋まっている（荒れ地ごとに一定数。掘り出すと爆発して、まわりの層を一度にはがす。費用なし）。Lv0 でも 1 個
-  dig_('dig_blast', t('発破', 'Blasting'), t(`荒れ地ごとに地中に埋まっている爆弾 1 → ${at1(DT.bombs, 'dig_blast')} 個（掘り出すと爆発して、まわり ${at1(DT.blastSize, 'dig_blast')} × ${at1(DT.blastSize, 'dig_blast')} の層を ${at1(DT.power, 'dig_blast')} 枚一度にはがす・硬さに関係なく・費用なし）`, `Bombs buried in each wasteland 1 → ${at1(DT.bombs, 'dig_blast')} (dig one up and it blasts ${at1(DT.power, 'dig_blast')} layer(s) off the ${at1(DT.blastSize, 'dig_blast')} × ${at1(DT.blastSize, 'dig_blast')} around it, however hard, for free)`), {
+  dig_('dig_blast', t('発破', 'Blasting'), t(`埋まった爆弾 1 → ${at1(DT.bombs, 'dig_blast')} 個（まわり ${at1(DT.blastSize, 'dig_blast')} × ${at1(DT.blastSize, 'dig_blast')} を ${at1(DT.power, 'dig_blast')} 枚はがす・費用なし）`, `Bombs buried in each wasteland 1 → ${at1(DT.bombs, 'dig_blast')} (dig one up and it blasts ${at1(DT.power, 'dig_blast')} layer(s) off the ${at1(DT.blastSize, 'dig_blast')} × ${at1(DT.blastSize, 'dig_blast')} around it, however hard, for free)`), {
     requires: ['dig_power'],
     show: [dShow(t('埋まっている数', 'Bombs buried'), DT.bombs.map((v) => t(`${v} 個`, `${v}`))), dShow(t('威力', 'Power'), DT.power.map((v) => t(`${v} 枚`, `${v} layer(s)`))), dShow(t('範囲', 'Range'), DT.blastSize.map((v) => `${v} × ${v}`))],
   }),
-  dig_('dig_drill', t('掘削ドリル', 'Drill'), t(`押したマス 1 つを奥へ ${at1(DT.drill, 'dig_drill')} 層一気にはがす。1 回ごとに燃料代 ${DT.drillFuel.toLocaleString('en-US')} G`, `Peel ${at1(DT.drill, 'dig_drill')} layers off the tapped cell at once. ${DT.drillFuel.toLocaleString('en-US')} G fuel each time`), {
+  dig_('dig_drill', t('掘削ドリル', 'Drill'), t(`マス 1 つを ${at1(DT.drill, 'dig_drill')} 層はがす（燃料代 ${DT.drillFuel.toLocaleString('en-US')} G）`, `Peel ${at1(DT.drill, 'dig_drill')} layers off one cell (${DT.drillFuel.toLocaleString('en-US')} G fuel)`), {
     requires: ['dig_blast'],
     show: [dShow(t('奥へ', 'Deeper by'), lvTxt((v) => t(`${v} 層`, `${v} layers`), DT.drill))],
   }),
@@ -2190,29 +2190,29 @@ export const DIG_SKILLS: Skill[] = [
     show: [dShow(t('発掘隊の上限', 'Crew limit'), DT.office.slice(1).map((n) => t(`${n} 人`, `${n}`)))],
   }),
   // 段 DIG3：発掘隊はシャドーヒーロー（名前のない隊員）。このパネルの段で 人数（＝段。役所の上限まで）・1 打の強さ・行動規則
-  dig_('dig_crew', t('発掘隊の手際', 'Skilled crew'), t(`発掘隊（名前のない隊員）が作業のあいだ 1 人 ${crewPaceText()} ぶん手伝う：隊員 ${rl('dig_crew')} 人・1 打の強さ +${pct(at1(DT.crew, 'dig_crew'))}%・行動規則「${CREW_RULE[rl('dig_crew')]}」`, `A crew of nameless diggers helps ${crewPaceText()} each while you dig: ${rl('dig_crew')} diggers, strike power +${pct(at1(DT.crew, 'dig_crew'))}%, behaviour “${CREW_RULE[rl('dig_crew')]}”`), {
+  dig_('dig_crew', t('発掘隊の手際', 'Skilled crew'), t(`隊員 ${rl('dig_crew')} 人・1 打 +${pct(at1(DT.crew, 'dig_crew'))}%・「${CREW_RULE[rl('dig_crew')]}」`, `Dig crew of ${rl('dig_crew')}, strike +${pct(at1(DT.crew, 'dig_crew'))}%, “${CREW_RULE[rl('dig_crew')]}”`), {
     requires: ['dig_office'],
     fx: [{ kind: 'dig.crew', v: DT.crew[0], at: DT.crew }],
     show: [dShow(t('隊員の数', 'Diggers'), [1, 2, 3, 4, 5].map((n) => t(`${n} 人`, `${n}`))), dShow(t('行動規則', 'Behaviour'), CREW_RULE.slice(1))],
   }),
   // Uncommon の外周
   dig_('u_dig_ext2', t('長期の発掘許可', 'Long-term dig permit'), t(`1 回の発掘作業 さらに +${at1(DT.ext2, 'u_dig_ext2')} 秒（最大 ${DT.maxSec} 秒）`, `Each dig run +${at1(DT.ext2, 'u_dig_ext2')} s more (max ${DT.maxSec} s)`), { tier: 'U', emblem: 1, requires: ['dig_ext'], reqLv: { dig_ext: 5 }, fx: [{ kind: 'dig.sec', v: DT.ext2[0], at: DT.ext2 }] }),
-  dig_('u_dig_auto', t('発掘隊の常駐（自動化）', 'Standing dig crew'), t(`作業していない日も、許可のある荒れ地を発掘隊が掘る（作業中の速さの ${pct(at1(DT.auto, 'u_dig_auto'))}%）。出土品・RP・研究は手で掘ったのと同じ。スタミナは減る`, `On days you are not digging, the crew digs permitted wastelands (${pct(at1(DT.auto, 'u_dig_auto'))}% of the in-run pace). Finds, RP and research count the same. They tire`), {
+  dig_('u_dig_auto', t('発掘隊の常駐（自動化）', 'Standing dig crew'), t(`作業のない日も発掘隊が掘る（速さ ${pct(at1(DT.auto, 'u_dig_auto'))}%）`, `The crew digs on idle days too (${pct(at1(DT.auto, 'u_dig_auto'))}% pace)`), {
     tier: 'U',
     emblem: 2,
     requires: ['dig_crew'],
     reqLv: { dig_crew: 3 },
     show: [dShow(t('作業していない日の速さ', 'Pace on idle days'), DT.auto.map((v) => t(`作業中の ${Math.round(v * 100)}%`, `${Math.round(v * 100)}% of in-run`)))],
   }),
-  dig_('u_dig_power2', t('重機の貸し出し', 'Heavy machinery'), t(`1 打の強さ さらに +${at1(DT.power2, 'u_dig_power2')}。Uncommon の硬い層も楽に`, `Strike power +${at1(DT.power2, 'u_dig_power2')} more. Makes Uncommon’s hard layers easy`), { tier: 'U', requires: ['dig_power'], reqLv: { dig_power: 5 }, fx: [{ kind: 'dig.power', v: DT.power2[0], at: DT.power2 }] }),
-  dig_('u_dig_route', t('常駐の段取り', 'Crew planning'), t(`常駐で打つマスの選び方を賢く（${routeTxt('u_dig_route')}）・常駐の速さ +${pct(at1(DT.autoSpeed, 'u_dig_route'))}%`, `Smarter targets for the standing crew (${routeTxt('u_dig_route')}); standing pace +${pct(at1(DT.autoSpeed, 'u_dig_route'))}%`), {
+  dig_('u_dig_power2', t('重機の貸し出し', 'Heavy machinery'), t(`1 打の強さ さらに +${at1(DT.power2, 'u_dig_power2')}`, `Strike power +${at1(DT.power2, 'u_dig_power2')} more`), { tier: 'U', requires: ['dig_power'], reqLv: { dig_power: 5 }, fx: [{ kind: 'dig.power', v: DT.power2[0], at: DT.power2 }] }),
+  dig_('u_dig_route', t('常駐の段取り', 'Crew planning'), t(`常駐の速さ +${pct(at1(DT.autoSpeed, 'u_dig_route'))}%（${routeTxt('u_dig_route')}）`, `Smarter targets for the standing crew (${routeTxt('u_dig_route')}); standing pace +${pct(at1(DT.autoSpeed, 'u_dig_route'))}%`), {
     tier: 'U',
     requires: ['u_dig_auto'],
     fx: [{ kind: 'dig.autoSpeed', v: DT.autoSpeed[0], at: DT.autoSpeed }],
     show: [dShow(t('マスの選び方', 'Targeting'), [t('お題の気配を優先', 'targets first'), t('お題の気配を優先', 'targets first'), t('＋研究 Lv の低いもの', '+ low research'), t('＋研究 Lv の低いもの', '+ low research'), t('＋重なりを避ける', '+ avoid maxed')])],
   }),
   // 段 DIG3：隊員はシャドーヒーローでスタミナが無いので、交代制は「常駐で働く日の打つ数 +15%／Lv」に
-  dig_('u_dig_relay', t('常駐の交代制', 'Crew shifts'), t(`交代で休みながら掘るので、常駐で働く日の打つ数 +${pct(at1(DT.relay, 'u_dig_relay'))}%`, `Working in shifts, the standing crew strikes +${pct(at1(DT.relay, 'u_dig_relay'))}% more on idle days`), { tier: 'U', requires: ['u_dig_auto'], fx: [{ kind: 'dig.relay', v: DT.relay[0], at: DT.relay }] }),
+  dig_('u_dig_relay', t('常駐の交代制', 'Crew shifts'), t(`常駐で働く日の打つ数 +${pct(at1(DT.relay, 'u_dig_relay'))}%`, `The standing crew strikes +${pct(at1(DT.relay, 'u_dig_relay'))}% more on idle days`), { tier: 'U', requires: ['u_dig_auto'], fx: [{ kind: 'dig.relay', v: DT.relay[0], at: DT.relay }] }),
   dig_('u_dig_mat', t('素材の選り分け', 'Material sorting'), t(`掘り出した素材 +${pct(at1(DT.mat, 'u_dig_mat'))}%（端数は持ち越し）`, `Materials dug up +${pct(at1(DT.mat, 'u_dig_mat'))}% (fractions carry over)`), { tier: 'U', fx: [{ kind: 'dig.mat', v: DT.mat[0], at: DT.mat }] }),
 ];
 SKILLS.push(...DIG_SKILLS);
@@ -2242,9 +2242,9 @@ const inf_ = (id: string, kind: InfKind, name: string, note: string, requires: s
  * 開く条件：対応する発掘のパネルを最大 Lv（速さ＝手早い掘り方 Lv5・力＝重機の貸し出し Lv5・範囲＝発破 Lv5 と掘削ドリル Lv5）
  */
 export const INF_SKILLS: Skill[] = [
-  inf_('u_dig_speed_inf', 'speed', t('発掘の速さ ∞', 'Dig speed ∞'), t(`打つ間隔をさらに短く（Lv ごとに約 −${Math.round(DI.speed * 100)}%。上がるほど少しずつ鈍くなる・${DI.minMs} ms まで）。Lv の上限なし・研究ポイントで上げる`, `Strike interval even shorter (about −${Math.round(DI.speed * 100)}% per level, tapering; down to ${DI.minMs} ms). No level cap · paid in RP`), ['dig_speed']),
-  inf_('u_dig_power_inf', 'power', t('掘る力 ∞', 'Dig power ∞'), t(`1 打の強さ ×（1 ＋ 約 ${Math.round(DI.power * 100)}%／Lv。上がるほど少しずつ鈍くなる）。Lv の上限なし・研究ポイントで上げる`, `Strike power × (1 + about ${Math.round(DI.power * 100)}% per level, tapering). No level cap · paid in RP`), ['u_dig_power2']),
-  inf_('u_dig_reach_inf', 'reach', t('掘る範囲 ∞', 'Dig reach ∞'), t(`爆弾の爆発が 1 回り大きく・ドリルが 1 層深くなる確率 +約 ${Math.round(DI.reach * 100)}%／Lv（上がるほど少しずつ鈍くなる。100% を超えたぶんは もう 1 つ）。Lv の上限なし・研究ポイントで上げる`, `Chance for a blast one size bigger and a drill one layer deeper +about ${Math.round(DI.reach * 100)}% per level (tapering; past 100% adds another). No level cap · paid in RP`), ['dig_blast', 'dig_drill']),
+  inf_('u_dig_speed_inf', 'speed', t('発掘の速さ ∞', 'Dig speed ∞'), t(`打つ間隔 Lv ごとに約 −${Math.round(DI.speed * 100)}%（${DI.minMs} ms まで）`, `Strike interval about −${Math.round(DI.speed * 100)}% per level (down to ${DI.minMs} ms)`), ['dig_speed']),
+  inf_('u_dig_power_inf', 'power', t('掘る力 ∞', 'Dig power ∞'), t(`1 打の強さ Lv ごとに約 +${Math.round(DI.power * 100)}%`, `Strike power about +${Math.round(DI.power * 100)}% per level`), ['u_dig_power2']),
+  inf_('u_dig_reach_inf', 'reach', t('掘る範囲 ∞', 'Dig reach ∞'), t(`爆弾とドリルが 1 回り大きくなる確率 Lv ごとに約 +${Math.round(DI.reach * 100)}%`, `Chance of a bigger blast and deeper drill about +${Math.round(DI.reach * 100)}% per level`), ['dig_blast', 'dig_drill']),
 ];
 /**
  * 研究への寄付（お金パネル。発掘の枝の根もとの近く）：押すたびに G を払って RP を受け取る（回数の上限なし。値段は donateCost で上がる）。
@@ -2255,7 +2255,7 @@ export const DONATE: Skill = {
   branch: 'dig',
   donate: true,
   name: t('研究への寄付', 'Research donation'),
-  note: t(`国の研究所に寄付して、研究ポイントを受け取る（1 回 ${DB.rp} RP。押すたびに寄付の額が ×${DB.grow} ずつ上がる・回数の上限なし）`, `Donate to the national institute for research points (${DB.rp} RP each; each donation costs ×${DB.grow} more · no limit)`),
+  note: t(`寄付して 1 回 ${DB.rp} RP（額は回ごとに ×${DB.grow}）`, `Donate for ${DB.rp} RP each (each costs ×${DB.grow} more)`),
   cost: DB.cost,
 };
 /**
@@ -2263,12 +2263,12 @@ export const DONATE: Skill = {
  * 研究パネル 2 枚（立地調査・ドミナント出店）・お金パネル 4 枚（SALES_MONEY。Lv1〜5）
  */
 export const SALES_SKILLS: Skill[] = [
-  { id: 'sa_survey', branch: 'sales', tier: 'R', name: t('立地調査', 'Site survey'), note: t('営業の画面の「出店の候補地」と、お店を置くときの下見に、取れる取り分の予測（％）が出る', 'Shows the predicted share (%) at candidate sites and when placing a shop'), cost: 0 },
-  { id: 'sa_local', branch: 'sales', tier: 'R', name: t('地域密着', 'Local roots'), note: t('Rare の町の自社のお店の引き +10%（商圏の取り分が増える）', 'Your shops’ pull in Rare towns +10% (bigger trade-area share)'), cost: 60000, requires: ['sa_survey'], show: [{ label: t('自社の店の引き', 'Your store pull'), v: 0.1, unit: '%' }] },
-  { id: 'sa_dominant', branch: 'sales', tier: 'R', name: t('ドミナント出店', 'Dominant clustering'), note: t(`同じ町の自社のお店どうしの商圏が重なっても取り合わない（重なった所のお客さんは、自社の店の引きの合計で選ぶ。ふだんは引きの ${Math.round(SALES1.overlap * 100)}% だけ足し合わせる）`, `Your shops in the same town stop competing where their trade areas overlap (customers there weigh your shops’ full combined pull; normally only ${Math.round(SALES1.overlap * 100)}% of it adds up)`), cost: 0, requires: ['sa_survey'] },
+  { id: 'sa_survey', branch: 'sales', tier: 'R', name: t('立地調査', 'Site survey'), note: t('出店の候補地に、取れる取り分の予測が出る', 'Shows the predicted share at candidate sites'), cost: 0 },
+  { id: 'sa_local', branch: 'sales', tier: 'R', name: t('地域密着', 'Local roots'), note: t('Rare の町の自社の店の引き +10%', 'Your shops’ pull in Rare towns +10%'), cost: 60000, requires: ['sa_survey'], show: [{ label: t('自社の店の引き', 'Your store pull'), v: 0.1, unit: '%' }] },
+  { id: 'sa_dominant', branch: 'sales', tier: 'R', name: t('ドミナント出店', 'Dominant clustering'), note: t(`自社の店どうしで商圏を取り合わない（ふだんは ${Math.round(SALES1.overlap * 100)}%）`, `Your shops stop competing for overlapping areas (normally ${Math.round(SALES1.overlap * 100)}%)`), cost: 0, requires: ['sa_survey'] },
   { id: 'sa_road', branch: 'sales', tier: 'R', name: t('ロードサイド', 'Roadside stores'), note: t('Rare の町の自社のお店の商圏（お客さんが来る距離）+15%', 'Your shops’ trade-area reach in Rare towns +15%'), cost: 90000, requires: ['sa_local'], show: [{ label: t('商圏の距離', 'Reach'), v: 0.15, unit: '%' }] },
   { id: 'sa_nego', branch: 'sales', tier: 'R', name: t('撤退の交渉', 'Exit negotiations'), note: t('撤退した店の跡（空き店舗）に自社が入る費用 −20%', 'Moving into a vacant store costs 20% less'), cost: 80000, requires: ['sa_dominant'], show: [{ label: t('空き店舗に入る費用', 'Vacant-store cost'), v: 0.2, unit: '%', down: true }] },
-  { id: 'sa_edge', branch: 'sales', tier: 'R', name: t('差別化の売り場', 'Differentiated floors'), note: t('Rare の町の他社の店の引き −6%（商品と売り場で差をつけ、他社のお客さんを奪う）', 'Rival stores’ pull in Rare towns −6% (stand out to win their customers)'), cost: 130000, requires: ['sa_road'], show: [{ label: t('他社の店の引き', 'Rival store pull'), v: 0.06, unit: '%', down: true }] },
+  { id: 'sa_edge', branch: 'sales', tier: 'R', name: t('差別化の売り場', 'Differentiated floors'), note: t('Rare の町の他社の店の引き −6%', 'Rival stores’ pull in Rare towns −6%'), cost: 130000, requires: ['sa_road'], show: [{ label: t('他社の店の引き', 'Rival store pull'), v: 0.06, unit: '%', down: true }] },
 ];
 /** 営業のお金パネル（Lv1〜5） */
 export const SALES_MONEY = ['sa_local', 'sa_road', 'sa_nego', 'sa_edge'];
@@ -2279,10 +2279,10 @@ SKILLS.push(...SALES_SKILLS);
  * 研究パネルの RP は決め打ち（HR_RP）：ほかの人材の枝の研究パネルの値段を動かさない（段 E2 の前と同じ値段）
  */
 export const HR_SKILLS: Skill[] = [
-  { id: 'hr_talk', branch: 'people', name: t('面談', 'One-on-ones'), note: t('「辞めたい」の予告が 30 → 45 日に・引き止めの面談で上がる士気 +15 → +25', '“Wants to quit” notice 30 → 45 days; a stay talk lifts morale +15 → +25'), cost: 0, requires: ['ojt'] },
+  { id: 'hr_talk', branch: 'people', name: t('面談', 'One-on-ones'), note: t('辞める予告 30 → 45 日・面談の士気 +15 → +25', '“Wants to quit” notice 30 → 45 days; a stay talk lifts morale +15 → +25'), cost: 0, requires: ['ojt'] },
   { id: 'hr_career', branch: 'people', name: t('キャリアの道すじ', 'Career paths'), note: t('昇進・昇格・レベルアップで上がる士気 +50%', 'Morale from promotions, rank-ups and level-ups +50%'), cost: 4500, requires: ['incentive'], show: [{ label: t('昇進・昇格・レベルアップの士気', 'Morale from promotions and level-ups'), v: 0.5, unit: '%' }] },
-  { id: 'hr_brand', branch: 'people', tier: 'U', name: t('採用ブランド', 'Employer brand'), note: t('カリスマ度 +5（良いヒーローが来る会社として知られる。雇えるレアリティが上がる）', 'Charisma +5 (known as a great place to work; higher rarities can be hired)'), cost: 0, requires: ['b_scout'] },
-  { id: 'hr_paytable', branch: 'people', tier: 'U', name: t('給与テーブル', 'Pay scale'), note: t('給与が相場どおりか上の人の士気の目標 +4（Lv ごとに +25%）', 'Morale target +4 for heroes paid at or above market (+25% per Lv)'), cost: 18000, requires: ['mgr'], show: [{ label: t('相場どおりか上の人の士気', 'Morale at or above market'), v: 4, unit: '' }] },
+  { id: 'hr_brand', branch: 'people', tier: 'U', name: t('採用ブランド', 'Employer brand'), note: t('カリスマ度 +5（雇えるレアリティが上がる）', 'Charisma +5 (higher rarities can be hired)'), cost: 0, requires: ['b_scout'] },
+  { id: 'hr_paytable', branch: 'people', tier: 'U', name: t('給与テーブル', 'Pay scale'), note: t('相場以上の給与の人の士気の目標 +4', 'Morale target +4 for heroes paid at or above market'), cost: 18000, requires: ['mgr'], show: [{ label: t('相場どおりか上の人の士気', 'Morale at or above market'), v: 4, unit: '' }] },
 ];
 /** 人事のお金パネル（Lv1〜5） */
 export const HR_MONEY = ['hr_career', 'hr_paytable'];
@@ -2298,10 +2298,10 @@ SKILLS.push(...HR_SKILLS);
  */
 export const ACCT_SKILLS: Skill[] = [
   { id: 'ac_advisor', branch: 'ops', tier: 'U', name: t('税理士の顧問', 'Tax advisor'), note: t('節税の上限（差し引ける額）が四半期の利益の 50% → 60% に', 'Tax-saving cap rises from 50% to 60% of quarterly profit'), cost: 0 },
-  { id: 'ac_deprec', branch: 'ops', tier: 'U', name: t('減価償却', 'Depreciation'), note: t('設備投資（建てる・設備・お金パネル）の差し引き 30% → 36%（Lv ごとに +25%）', 'Capex deduction 30% → 36% (+25% per Lv)'), cost: 24000, requires: ['ac_advisor'], show: [{ label: t('設備投資の差し引き', 'Capex deduction'), v: 0.06, unit: '%' }] },
-  { id: 'ac_rnd', branch: 'ops', tier: 'U', name: t('研究開発の税制', 'R&D tax credit'), note: t('研究開発（研究への寄付・発掘許可・商品開発）の差し引き 50% → 80%', 'R&D deduction (donations, dig permits, product development) 50% → 80%'), cost: 0, requires: ['ac_advisor'] },
+  { id: 'ac_deprec', branch: 'ops', tier: 'U', name: t('減価償却', 'Depreciation'), note: t('設備投資の差し引き 30% → 36%（Lv ごとに +25%）', 'Capex deduction 30% → 36% (+25% per Lv)'), cost: 24000, requires: ['ac_advisor'], show: [{ label: t('設備投資の差し引き', 'Capex deduction'), v: 0.06, unit: '%' }] },
+  { id: 'ac_rnd', branch: 'ops', tier: 'U', name: t('研究開発の税制', 'R&D tax credit'), note: t('研究開発の差し引き 50% → 80%', 'R&D deduction 50% → 80%'), cost: 0, requires: ['ac_advisor'] },
   { id: 'ac_cost', branch: 'ops', tier: 'U', name: t('材料費の分析', 'Material cost analysis'), note: '', cost: 30000, requires: ['ac_advisor'], fx: [{ kind: 'matPrice', v: 0.04 }] },
-  { id: 'ac_carry', branch: 'ops', tier: 'U', name: t('繰越の損失', 'Loss carryforward'), note: t('赤字の四半期の損失を、4 四半期まで繰り越して利益から差し引ける（立ち上げの赤字のあとの税が軽い）', 'A loss-making quarter’s loss is carried forward up to 4 quarters (lighter tax after a loss-making start)'), cost: 0, requires: ['ac_deprec'] },
+  { id: 'ac_carry', branch: 'ops', tier: 'U', name: t('繰越の損失', 'Loss carryforward'), note: t('赤字を 4 四半期まで繰り越して差し引ける', 'Losses carry forward up to 4 quarters'), cost: 0, requires: ['ac_deprec'] },
   { id: 'ac_upkeep', branch: 'ops', tier: 'U', name: t('経費の見直し', 'Expense review'), note: '', cost: 42000, requires: ['ac_cost'], fx: [{ kind: 'upkeep', v: 0.06 }] },
 ];
 /** 経理のお金パネル（Lv1〜5） */
@@ -2324,10 +2324,10 @@ SKILLS.push(...ACCT_SKILLS, ...GA_SKILLS);
  * 研究パネルの RP は決め打ち（CSM_RP）：ほかの販売の枝の研究パネルの値段を動かさない
  */
 export const CS_SKILLS: Skill[] = [
-  { id: 'cs_center', branch: 'shop', tier: 'U', name: t('サポートセンター', 'Support center'), note: t('届いた問い合わせの 30% をセンターが自動で受ける（出来 75%。Lv ごとに +10%）', 'The center answers 30% of new inquiries on its own (75% quality; +10% per Lv)'), cost: 16000, show: [{ label: t('自動で受ける割合', 'Auto-handled'), v: 0.3, unit: '%', at: [0.3, 0.4, 0.5, 0.6, 0.7], bare: true }] },
+  { id: 'cs_center', branch: 'shop', tier: 'U', name: t('サポートセンター', 'Support center'), note: t('問い合わせの 30% を自動で受ける（出来 75%）', 'Answers 30% of inquiries on its own (75% quality)'), cost: 16000, show: [{ label: t('自動で受ける割合', 'Auto-handled'), v: 0.3, unit: '%', at: [0.3, 0.4, 0.5, 0.6, 0.7], bare: true }] },
   { id: 'cs_faq', branch: 'shop', tier: 'U', name: t('FAQ（よくある質問）', 'FAQ page'), note: t('届く問い合わせ −30%（よくある質問は自分で調べてもらう）', 'Inquiries −30% (customers find common answers themselves)'), cost: 0, requires: ['cs_center'] },
   { id: 'cs_policy', branch: 'shop', tier: 'U', name: t('返品の決まり', 'Return policy'), note: t('返金の費用 −40%・返事の期限 14 → 21 日', 'Refunds cost 40% less; reply deadline 14 → 21 days'), cost: 0, requires: ['cs_center'] },
-  { id: 'cs_survey', branch: 'shop', tier: 'U', name: t('満足度の調査', 'Satisfaction survey'), note: t('合う返事で上がる顧客満足度 +30%・満足度が来店に効く分 ×1.5（何がお客さんに響くかが分かる）', 'Satisfaction from a fitting reply +30%; satisfaction’s effect on visits ×1.5 (learn what customers value)'), cost: 0, requires: ['cs_faq'] },
+  { id: 'cs_survey', branch: 'shop', tier: 'U', name: t('満足度の調査', 'Satisfaction survey'), note: t('合う返事の満足度 +30%・来店への効き ×1.5', 'Satisfaction from a fitting reply +30%; its effect on visits ×1.5'), cost: 0, requires: ['cs_faq'] },
 ];
 /** カスタマーサポートのお金パネル（Lv1〜5） */
 export const CS_MONEY = ['cs_center'];
@@ -2337,8 +2337,8 @@ export const CS_MONEY = ['cs_center'];
  */
 export const MKT_SKILLS: Skill[] = [
   { id: 'mk_research', branch: 'shop', tier: 'U', name: t('市場調査の部署', 'Research desk'), note: t('市場の見通しが 1 → 2 か月先まで・他社の売れ筋が見える', 'Market outlook 1 → 2 months ahead; shows rivals’ best-sellers'), cost: 0 },
-  { id: 'mk_forecast', branch: 'shop', tier: 'U', name: t('需要の読み', 'Demand modeling'), note: t('市場の見通しが 3 か月先まで・他社が真似してくる時期の予報が見える', 'Market outlook 3 months ahead; forecasts when rivals will copy your goods'), cost: 0, requires: ['mk_research'] },
-  { id: 'mk_press', branch: 'shop', tier: 'U', name: t('プレスリリース', 'Press releases'), note: t('広報で良いニュースを出したときのブランド力 +30%（Lv ごとに +25%）', 'Brand gained from good-news releases +30% (+25% per Lv)'), cost: 18000, requires: ['mk_research'], show: [{ label: t('良いニュースのブランド力', 'Brand from good news'), v: 0.3, unit: '%' }] },
+  { id: 'mk_forecast', branch: 'shop', tier: 'U', name: t('需要の読み', 'Demand modeling'), note: t('見通しが 3 か月先まで・他社が真似する時期が見える', 'Market outlook 3 months ahead; forecasts when rivals will copy your goods'), cost: 0, requires: ['mk_research'] },
+  { id: 'mk_press', branch: 'shop', tier: 'U', name: t('プレスリリース', 'Press releases'), note: t('良いニュースのブランド力 +30%（Lv ごとに +25%）', 'Brand gained from good-news releases +30% (+25% per Lv)'), cost: 18000, requires: ['mk_research'], show: [{ label: t('良いニュースのブランド力', 'Brand from good news'), v: 0.3, unit: '%' }] },
   { id: 'mk_crisis', branch: 'shop', tier: 'U', name: t('危機管理の手引き', 'Crisis manual'), note: t('火消しの効き目 ×1.5・お詫びの告知の費用 −50%', 'Damage control ×1.5; apology notices cost 50% less'), cost: 0, requires: ['mk_press'] },
   { id: 'mk_ci', branch: 'shop', tier: 'U', name: t('コーポレートアイデンティティ', 'Corporate identity'), note: t('企業の格を決めるブランド力 +10%（Lv ごとに +25%）', 'Brand counted for your company standing +10% (+25% per Lv)'), cost: 30000, requires: ['mk_press'], show: [{ label: t('格のブランド力', 'Brand for standing'), v: 0.1, unit: '%' }] },
 ];
@@ -2414,7 +2414,7 @@ export const LEGAL = {
  * M&A の交渉術は経営企画の「M&A 部門」（e_ops_1）が受け持つ（上の見直し）
  */
 export const LEGAL_SKILLS: Skill[] = [
-  { id: 'lg_template', branch: 'legal', tier: 'E', name: t('契約の雛形', 'Contract templates'), note: t('M&A と仕入れの契約で、通せる条項 +1（有利な条項を選びやすい）', 'One more clause in M&A and supply deals (easier to get favorable terms)'), cost: 0 },
+  { id: 'lg_template', branch: 'legal', tier: 'E', name: t('契約の雛形', 'Contract templates'), note: t('M&A と仕入れの契約で通せる条項 +1', 'One more clause in M&A and supply deals'), cost: 0 },
   { id: 'lg_patent', branch: 'legal', tier: 'E', name: t('特許の事務所', 'Patent office'), note: t(`特許の期間 +${LEGAL.patent.office} か月（Lv ごとに +25%）・審査の日数 −25%`, `Patents last ${LEGAL.patent.office} more months (+25% per Lv); exams 25% faster`), cost: 160000, requires: ['lg_template'], show: [{ label: t('特許の期間（か月）', 'Patent term (months)'), v: LEGAL.patent.office, unit: '' }] },
   { id: 'lg_dd', branch: 'legal', tier: 'E', name: t('調査の目利き', 'Due-diligence eye'), note: t(`M&A の調査で「訴えの種」まで見える・調査の日数 −${Math.round(LEGAL.ma.ddFast * 100)}%`, `M&A due diligence also finds pending claims; ${Math.round(LEGAL.ma.ddFast * 100)}% faster`), cost: 0, requires: ['lg_template'] },
   { id: 'lg_counsel', branch: 'legal', tier: 'E', name: t('顧問弁護士', 'Legal counsel'), note: t(`裁判の勝ちの見込み +${Math.round(LEGAL.suit.counsel * 100)}%（Lv ごとに +25%）`, `Odds of winning a trial +${Math.round(LEGAL.suit.counsel * 100)}% (+25% per Lv)`), cost: 240000, requires: ['lg_dd'], show: [{ label: t('裁判の勝ちの見込み', 'Trial win odds'), v: LEGAL.suit.counsel, unit: '%' }] },
@@ -2432,16 +2432,16 @@ SKILLS.push(...LEGAL_SKILLS);
  * どれも C・U の外ではないので、100% の「C・U の取れるパネル」の数は変わらない。開く方針は POLICIES の open.panel
  */
 export const POL_SKILLS: Skill[] = [
-  { id: 'pol_mk', branch: 'shop', tier: 'R', deptLv: 8, name: t('経営方針：STP', 'Policy: STP'), note: t('マーケの事業別の方針「STP マーケティング」が選べるようになる', 'Unlocks the Marketing policy “STP marketing”'), cost: 0, requires: ['r_shop_2'] },
-  { id: 'pol_lg', branch: 'tech', tier: 'R', deptLv: 8, name: t('経営方針：TQM', 'Policy: TQM'), note: t('物流の事業別の方針「TQM（総合的品質管理）」が選べるようになる', 'Unlocks the Logistics policy “TQM”'), cost: 0, requires: ['r_tech_1'] },
-  { id: 'pol_sy', branch: 'sys', tier: 'R', deptLv: 8, name: t('経営方針：アジャイル', 'Policy: Agile'), note: t('システムの事業別の方針「アジャイル開発」が選べるようになる', 'Unlocks the Systems policy “Agile development”'), cost: 0, requires: ['ec'] },
-  { id: 'pol_rd', branch: 'ops', tier: 'R', deptLv: 8, name: t('経営方針：オープン・イノベーション', 'Policy: Open innovation'), note: t('R&D の事業別の方針「オープン・イノベーション」が選べるようになる', 'Unlocks the R&D policy “Open innovation”'), cost: 0, requires: ['u_dig_auto'] },
-  { id: 'pol_hr', branch: 'people', tier: 'R', deptLv: 8, name: t('経営方針：ティール組織', 'Policy: Teal organization'), note: t('人事の事業別の方針「ティール組織」が選べるようになる', 'Unlocks the HR policy “Teal organization”'), cost: 0, requires: ['r_people_1'] },
-  { id: 'pol_ga', branch: 'people', tier: 'R', deptLv: 6, name: t('経営方針：ウェルビーイング', 'Policy: Well-being'), note: t('総務の事業別の方針「ウェルビーイング経営」が選べるようになる', 'Unlocks the General Affairs policy “Well-being management”'), cost: 0, requires: ['r_people_5'] },
-  { id: 'pol_cs', branch: 'shop', tier: 'R', deptLv: 5, name: t('経営方針：カスタマーサクセス', 'Policy: Customer success'), note: t('カスタマーサポートの事業別の方針「カスタマーサクセス」が選べるようになる', 'Unlocks the Support policy “Customer success”'), cost: 0, requires: ['cs_center'] },
-  { id: 'pol_ac', branch: 'ops', tier: 'R', deptLv: 5, name: t('経営方針：ゼロベース予算', 'Policy: Zero-based budgeting'), note: t('経理の事業別の方針「ゼロベース予算」が選べるようになる', 'Unlocks the Accounting policy “Zero-based budgeting”'), cost: 0, requires: ['ac_cost'] },
-  { id: 'pol_sa', branch: 'sales', tier: 'E', deptLv: 6, name: t('経営方針：インサイド・セールス', 'Policy: Inside sales'), note: t('営業の事業別の方針「インサイド・セールス」が選べるようになる', 'Unlocks the Sales policy “Inside sales”'), cost: 0, requires: ['sa_edge'] },
-  { id: 'pol_le', branch: 'legal', tier: 'E', ring: 'R', deptLv: 4, name: t('経営方針：コンプライアンス', 'Policy: Compliance'), note: t('法務の事業別の方針「コンプライアンス経営」が選べるようになる', 'Unlocks the Legal policy “Compliance management”'), cost: 0, requires: ['lg_template'] },
+  { id: 'pol_mk', branch: 'shop', tier: 'R', deptLv: 8, name: t('経営方針：STP', 'Policy: STP'), note: t('マーケの方針「STP マーケティング」を選べる', 'Unlocks the Marketing policy “STP marketing”'), cost: 0, requires: ['r_shop_2'] },
+  { id: 'pol_lg', branch: 'tech', tier: 'R', deptLv: 8, name: t('経営方針：TQM', 'Policy: TQM'), note: t('物流の方針「TQM（総合的品質管理）」を選べる', 'Unlocks the Logistics policy “TQM”'), cost: 0, requires: ['r_tech_1'] },
+  { id: 'pol_sy', branch: 'sys', tier: 'R', deptLv: 8, name: t('経営方針：アジャイル', 'Policy: Agile'), note: t('システムの方針「アジャイル開発」を選べる', 'Unlocks the Systems policy “Agile development”'), cost: 0, requires: ['ec'] },
+  { id: 'pol_rd', branch: 'ops', tier: 'R', deptLv: 8, name: t('経営方針：オープン・イノベーション', 'Policy: Open innovation'), note: t('R&D の方針「オープン・イノベーション」を選べる', 'Unlocks the R&D policy “Open innovation”'), cost: 0, requires: ['u_dig_auto'] },
+  { id: 'pol_hr', branch: 'people', tier: 'R', deptLv: 8, name: t('経営方針：ティール組織', 'Policy: Teal organization'), note: t('人事の方針「ティール組織」を選べる', 'Unlocks the HR policy “Teal organization”'), cost: 0, requires: ['r_people_1'] },
+  { id: 'pol_ga', branch: 'people', tier: 'R', deptLv: 6, name: t('経営方針：ウェルビーイング', 'Policy: Well-being'), note: t('総務の方針「ウェルビーイング経営」を選べる', 'Unlocks the General Affairs policy “Well-being management”'), cost: 0, requires: ['r_people_5'] },
+  { id: 'pol_cs', branch: 'shop', tier: 'R', deptLv: 5, name: t('経営方針：カスタマーサクセス', 'Policy: Customer success'), note: t('カスタマーサポートの方針「カスタマーサクセス」を選べる', 'Unlocks the Support policy “Customer success”'), cost: 0, requires: ['cs_center'] },
+  { id: 'pol_ac', branch: 'ops', tier: 'R', deptLv: 5, name: t('経営方針：ゼロベース予算', 'Policy: Zero-based budgeting'), note: t('経理の方針「ゼロベース予算」を選べる', 'Unlocks the Accounting policy “Zero-based budgeting”'), cost: 0, requires: ['ac_cost'] },
+  { id: 'pol_sa', branch: 'sales', tier: 'E', deptLv: 6, name: t('経営方針：インサイド・セールス', 'Policy: Inside sales'), note: t('営業の方針「インサイド・セールス」を選べる', 'Unlocks the Sales policy “Inside sales”'), cost: 0, requires: ['sa_edge'] },
+  { id: 'pol_le', branch: 'legal', tier: 'E', ring: 'R', deptLv: 4, name: t('経営方針：コンプライアンス', 'Policy: Compliance'), note: t('法務の方針「コンプライアンス経営」を選べる', 'Unlocks the Legal policy “Compliance management”'), cost: 0, requires: ['lg_template'] },
 ];
 /** 段 K の経営方針のパネルの id（枝の幅の余り・RP の割り振り・自動プレイの研究の並びに入れない） */
 export const POL_PANELS = POL_SKILLS.map((k) => k.id);
