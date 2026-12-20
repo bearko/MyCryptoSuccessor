@@ -506,7 +506,7 @@ export const EV_TEXT: Record<EvKind, EvText> = {
     icon: '🏷',
     title: () => t('卸問屋の大安売り', 'Wholesaler clearance'),
     say: () => t('卸問屋が[[素材の大安売り]]をしています。どう仕入れましょう？', 'the wholesaler is running a [[materials clearance]] — how do we buy'),
-    opts: { bulk: { icon: '📦', label: () => t('まとめて仕入れる', 'Buy in bulk') }, deal: { icon: '🧾', label: () => t('長い取引の約束をする', 'Sign a longer deal') }, watch: { icon: '👀', label: () => t('いつもどおり', 'Business as usual') } },
+    opts: { bulk: { icon: '📦', label: () => t('まとめて仕入れる', 'Buy in bulk') }, deal: { icon: '🧾', label: () => t('長期契約を結ぶ', 'Sign a longer deal') }, watch: { icon: '👀', label: () => t('いつもどおり', 'Business as usual') } },
   },
   idea: {
     icon: '💡',
@@ -549,7 +549,7 @@ export const EV_TEXT: Record<EvKind, EvText> = {
   matrise: {
     icon: '📈',
     title: () => t('{m}の値上がり', '{m} prices are rising'),
-    say: () => t('[[{m}]]の値段が、3 週間ほど上がるそうです', '[[{m}]] will cost more for about three weeks'),
+    say: () => t('[[{m}]]の値段が 3 週間ほど上がるそうです', '[[{m}]] will cost more for about three weeks'),
     opts: { regular: { icon: '🤝', label: () => t('なじみの問屋に頼む', 'Ask our regular supplier') }, other: { icon: '🔁', label: () => t('別の問屋から仕入れる', 'Buy from another supplier') }, bear: { icon: '😣', label: () => t('我慢して買う', 'Pay up') } },
   },
   breakdown: {

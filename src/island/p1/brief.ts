@@ -947,12 +947,12 @@ export function valuesOf(s: P1State, p: Plan, o: { base?: P1State; after?: P1Sta
   const longAft = (P ? sum(P.after) - fixed * M - cost.money : aft.profit + set1.profit * (M - 1) - cost.money) + remote;
   const longWhy = (P
     ? projWhy(P, M)
-    : t(`長期：1 か月目 ＋ 落ち着いた月の利益 × ${M - 1} − 導入。宣伝は 1 か月目だけ`, `Long: month 1 + settled monthly profit × ${M - 1} − setup. Ads only in month 1`)) + (remote ? t(`。任せた町の粗利の伸び ${Math.round(remote).toLocaleString('en-US')} G を足す`, `; plus ${Math.round(remote).toLocaleString('en-US')} G gross from delegated towns`) : '');
+    : t(`長期：1 か月目 ＋ 2 か月目からの月の利益 × ${M - 1} − 導入費用。宣伝は 1 か月目だけ`, `Long: month 1 + settled monthly profit × ${M - 1} − setup. Ads only in month 1`)) + (remote ? t(`。任せた町の粗利の伸び ${Math.round(remote).toLocaleString('en-US')} G を足す`, `; plus ${Math.round(remote).toLocaleString('en-US')} G gross from delegated towns`) : '');
   list.push({ key: 'long', now: longNow, after: longAft, d: longAft - longNow, why: longWhy });
   if (B.morale != null && morale1 != null && Math.abs(morale1 - B.morale) >= 0.5) list.push({ key: 'morale', now: B.morale, after: morale1, d: morale1 - B.morale, why: t('士気：全員の目指す値の平均。給与・職場・役目で決まる', 'Morale: average target, set by pay, workplace and roles') });
   if (B.sat != null && sat1 != null && Math.abs(sat1 - B.sat) >= 0.5) {
     const r = [...s.reports].reverse().find((x) => x.cs);
-    list.push({ key: 'sat', now: B.sat, after: sat1, d: sat1 - B.sat, why: t(`満足度：落ち着く先。先月の問い合わせ ${r?.cs?.got ?? 0} 件と自動の割合から`, `Satisfaction: where it settles, from last month’s ${r?.cs?.got ?? 0} inquiries and auto-handling`) });
+    list.push({ key: 'sat', now: B.sat, after: sat1, d: sat1 - B.sat, why: t(`満足度：このまま続いたときの値。先月の問い合わせ ${r?.cs?.got ?? 0} 件と自動で受けた割合から`, `Satisfaction: where it settles, from last month’s ${r?.cs?.got ?? 0} inquiries and auto-handling`) });
   }
   if (Math.abs(brand1 - B.brand) >= 0.5 || adBrand > 0) list.push({ key: 'brand', now: B.brand * M, after: brand1 * M + adBrand, d: (brand1 - B.brand) * M + adBrand, why: t(`ブランド：月の増加 ${sn(B.brand)} → ${sn(brand1)} × ${M} か月`, `Brand: monthly gain ${sn(B.brand)} → ${sn(brand1)} × ${M}`) + (adBrand ? t(` ＋ 宣伝の期間の終わりに +${adBrand}`, ` + ${adBrand} when the ad ends`) : '') });
   const rpNow = B.rp * M;
@@ -1000,7 +1000,7 @@ function toMonth(m: PMonth, st: P1State): Month {
 }
 /** 長期の注記（月ごとに数えたとき） */
 function projWhy(P: Proj, M: number): string {
-  const bits: string[] = [t(`長期：${M} か月の利益の合計 − 導入`, `Long: ${M} months of profit − setup`)];
+  const bits: string[] = [t(`長期：${M} か月の利益の合計 − 導入費用`, `Long: ${M} months of profit − setup`)];
   if (P.jam0) bits.push(P.out0 != null ? t(`このままだと倉庫があふれて作業台が止まり、在庫は ${P.out0} か月目に売り切れる`, `As is, storage stays full, benches stop, and stock runs out in month ${P.out0}`) : t('このままだと倉庫があふれて作業台が止まり、お店は在庫だけを売る', 'As is, storage stays full, benches stop, and shops sell only stock'));
   if (P.jam0 && !P.jam1) bits.push(t(`承認後は置き場所が ${Math.round(P.room)} 個空き、調達と製造が戻る`, `After approval, ${Math.round(P.room)} spaces free up and buying and crafting resume`));
   if (P.jam0 && P.jam1) bits.push(t('承認後も倉庫はあふれたまま', 'Storage stays full even after approval'));
@@ -1181,7 +1181,7 @@ export function bgOf(s: P1State, p: Plan, b: Pick<Brief, 'now' | 'vals' | 'theme
       // 置き場所
       if (th === 'store') {
         const cap = poolCap(s);
-        out.push(t(`置き場所 ${Math.round((poolUsed(s) / Math.max(1, cap)) * 100)}%（${poolUsed(s)} / ${cap} 個）— 倉庫の数字`, `Storage ${Math.round((poolUsed(s) / Math.max(1, cap)) * 100)}% (${poolUsed(s)} / ${cap}) — warehouse`));
+        out.push(t(`使用率 ${Math.round((poolUsed(s) / Math.max(1, cap)) * 100)}%（${poolUsed(s)} / ${cap} 個）— 倉庫の数字`, `Storage ${Math.round((poolUsed(s) / Math.max(1, cap)) * 100)}% (${poolUsed(s)} / ${cap}) — warehouse`));
         // 段 UI7f：月の増え方（月末の記録の実績か、先月の流れの数）と、あふれる先
         const F = storeFc(s);
         if (F.src !== 'none') {
