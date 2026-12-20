@@ -23,7 +23,7 @@ import { effectDone, image, loading, pick, waterFrame, type Camera, type Effect 
 import { cells, type Dir } from '../sim';
 import { FX_LEVELS, FX_PAL, clearFx, fxAtEl, fxLevel, fxStats, playFx, rampOf, setFxEnabled, setFxLevel, warmFx, type FxLevel } from '../fx/layer';
 import type { FxId } from '../fx/registry.js';
-import { BRAND, BUILD_CATS, DAY_BASE_MS, MATS, MISSIONS, P1_BUILDINGS, rewardText, P1B, PACES, PRODUCT, SIDE, SKILL, TIERS, LEGAL_INTRO, skuParts, STORE, DEPT, PASSIVES, PROMO_ITEM, PROMO_ITEMS, HERO_RARITY, MORALE, type PromoItem, type DeptGroup, type DeptId, type Mat, type Tier, SALES_INTRO, ACCT_INTRO, CS_INTRO, rpCost } from './data';
+import { DEPT_SKILLS, BRAND, BUILD_CATS, DAY_BASE_MS, MATS, MISSIONS, P1_BUILDINGS, rewardText, P1B, PACES, PRODUCT, SIDE, SKILL, TIERS, LEGAL_INTRO, skuParts, STORE, DEPT, PASSIVES, PROMO_ITEM, PROMO_ITEMS, HERO_RARITY, MORALE, type PromoItem, type DeptGroup, type DeptId, type Mat, type Tier, SALES_INTRO, ACCT_INTRO, CS_INTRO, rpCost } from './data';
 import { deptLevel, deptNews, menuDepts, menuLayout, nextMark } from './dept';
 import { bandText } from './deleg';
 import { headHooks, openDeleg, openProps } from './delegui';
@@ -134,6 +134,7 @@ import {
   hqOpen,
   openHQ,
 } from './model';
+import { PREP_NUDGE, placeStart, prepNudgeDue, setupSpot } from './setupspot';
 import type { LevelUp } from './hero';
 import { openMuseum } from './museumui';
 import { along, newAnim, type Walker } from './anim';
@@ -233,7 +234,7 @@ import { daySlicer } from './dayslice';
 import { openBooks, openBrand, openLand, openRankUp, startMove } from './landui';
 import { pendingReset, rankUpTier } from './reset';
 import { CAPITAL_ID, TASK_OF, buildFlagship, aidTowns, capitalCleared, capitalLine, ensureCapital, inCapital, unseenReports } from './capital';
-import { openCapital, openCapitalQuake } from './capitalui';
+import { CAP_GO, openCapital, openCapitalQuake } from './capitalui';
 import { playDisaster } from './disaster';
 import { markSeen as storyMark, seenList, storyBefore, storyClear, storyDue, storyEmit, storyHooks, storyLoaded, storyNext, storyReady, storyTaken, chapterName, sceneOf, allScenes, storySeen, type StoryEvent, type StoryPage, type StoryScene } from './story';
 import { finaleDebug, finaleInit, finaleReplay, isFinScene, startFinale } from './finaleui';
@@ -244,7 +245,8 @@ import { STRIP, corners, overviewScale, worldOf } from './worldrender';
 import { landCleared, letterLockOf, letterLocked, moveTo as moveSector, playable } from './land';
 import { prologueStage, PRO_SCENE } from './prologue';
 import { awayMark, hasBuyer, learnDue, learnOn, learnPart, nextStep, welcomeText, type AwayMark, type NextGo, type NextStep } from './nextstep';
-import { planRev } from './planmoves';
+import { planMoves, planRev } from './planmoves';
+import { capTaskGo, placeIdle } from './capgo';
 import { defaultName, fitName, NAME_MAX, nameWidth } from './disaster';
 import { actOf, FIRST_SKU, hlOf, keepMats, LEARN_TALK, LEARN_TIPS, pointOf, TRY_RP, TUT, TUT_DONE, TUT_END, tutFix, tutOf, type TutGo, type TutPage, type TutStep } from './tut';
 import { btn, h, heroIcon, heroName, matIcon, money, plain, rich, signed, skuIcon, skuName } from './ui';
@@ -322,7 +324,7 @@ function save() {
     // 保存できなくても遊べる。失敗しているあいだは 30 秒に 1 回まで知らせる（束 Q：R7 の付録・保存先がいっぱい／使えない）
     // 起動のとちゅう（お知らせの箱を作る前）でも落ちないように、次の番で出す
     const now = Date.now();
-    if (now - saveFailed > 30000) setTimeout(() => toast(t('保存できませんでした（端末の保存先がいっぱいか、使えない設定です）。このまま遊ぶと、閉じたときに進んだ分が消えます', 'Could not save (device storage is full or blocked). Progress may be lost when you close the game')));
+    if (now - saveFailed > 30000) setTimeout(() => toast(t('保存できません。閉じると進んだ分が消えます', 'Could not save. Progress will be lost when you close the game')));
     if (now - saveFailed > 30000) saveFailed = now;
   }
 }
@@ -556,7 +558,9 @@ const ctx: Ctx = {
   toast,
   build: (id, at) => {
     closeSheet();
-    startPlacing(id, at ? { at } : {});
+    // 束 Q（W5F・所見 W5Q2-05）：置くモードは置けるマスから（最初の工房・お店は手引きと同じ場所。前は地図のまん中＝建物の上で始まった）
+    const sp = placeStart(s, id, at, centerCell());
+    startPlacing(id, sp ? { at: [sp[0], sp[1]], dir: sp[2] } : {});
   },
   rebuild: () => startRebuild(),
   tip: (screen) => tutTip(screen),
@@ -1011,7 +1015,12 @@ const SCREEN: Record<ScreenId, () => void> = {
   side: () => openSide(ctx),
   growth: () => openGrowth(ctx),
   // 人材登用の画面は「候補の一覧 → カリスマ（経営者の部分に 1 つだけ）」の順（カリスマの札が 2 回出ないように）
-  hire: () => openHire(ctx, { charisma: false }),
+  hire: () => {
+    // 束 Q（W5F）：都の 2 幕の行（都で 2 人を雇う）から開いたときは、めくってある札の「雇う」まで送る
+    const focus = hireFocus;
+    hireFocus = false;
+    return openHire(ctx, { charisma: false, focus });
+  },
   pay: () => openPayroll(ctx),
   notes: () => openNotes(ctx),
   dev: () => openDev(ctx),
@@ -1226,10 +1235,10 @@ function openSub(x: Sub, part: ScreenId | null = null) {
   if (x.needs === 'land' && !s.land) return toast(t('ランドのふちの関所を開くと使えます', 'Open the gate at the edge of the land first'));
   if (x.needs === 'tree' && !myWorkshop(s) && !s.land) return needWs();
   if (x.needs === 'budget' && !budgetOpen(s)) return toast(budgetWaitText(s) ?? t('Rare の町に出店すると開きます', 'Opens once you open in a Rare town'));
-  if (x.needs === 'museum' && !museumOpen(s)) return toast(t('遺物の展示館を建てると開けます（復興した土地に。経営企画 → 建築）', 'Build the relic museum first (on revived land: Strategy → Build)'));
+  if (x.needs === 'museum' && !museumOpen(s)) return toast(t('遺物の展示館を建てると開けます', 'Build the relic museum first'));
   if (x.needs === 'hire' && !s.skills.includes('hire')) {
     sfx.play('error');
-    return toast(t('スキルツリーの「人材の募集」を研究すると使えます', 'Research Recruiting in the skill tree first'));
+    return toast(t('研究「人材の募集」で使えます', 'Research Recruiting in the skill tree first'));
   }
   if (hireUnlocking) return;
   sub = x.key;
@@ -1540,7 +1549,7 @@ function openBuildSheet() {
         seen.push(...fresh);
         save();
         sfx.play('levelup');
-        for (const id of fresh) toast(t(`「${BUILD_CATS.find((c) => c.id === id)?.name}」の建物が建てられるようになりました！`, `New buildings available: ${BUILD_CATS.find((c) => c.id === id)?.name}!`));
+        for (const id of fresh) toast(t(`「${BUILD_CATS.find((c) => c.id === id)?.name}」が建てられます！`, `New buildings available: ${BUILD_CATS.find((c) => c.id === id)?.name}!`));
       }
       const cat = BUILD_CATS.find((c) => c.id === buildCat)!;
       const cards = cat.ids
@@ -1619,15 +1628,21 @@ function startRebuild() {
 function mapSpotNow(): [number, number, Dir] | null {
   if (placing) return null;
   const st = tutStep();
-  if (!st?.spot || introPending() || root.querySelector('.isl-talk')) return null;
-  return tutSpot(s, st.spot);
+  if (introPending() || root.querySelector('.isl-talk')) return null;
+  if (st?.spot) return tutSpot(s, st.spot);
+  // 束 Q（W5F・所見 W5Q2-05）：手引きのあとも、最初の工房（都など）は同じ光る空き地。押すと、そのマスから置くモード
+  const nx = nextNow();
+  return setupSpot(s, nx?.go?.k === 'move' ? nx.go.move.id : null);
 }
 /** 光る空き地を押した：その場で建てる（工房は待たずに建つ・2 秒の演出。お店は工事を ⏩ で進める）。押した所が違えば false */
 function quickBuild(i: number, j: number): boolean {
   const sp = mapSpotNow();
-  const id = tutStep()?.spot;
-  if (!sp || !id) return false;
+  const tid = tutStep()?.spot;
+  const id = tid ?? 'workshop';
+  if (!sp) return false;
   if (!cells(DEF[id], sp[0], sp[1], sp[2]).some(([x, y]) => Math.abs(x - i) <= 1 && Math.abs(y - j) <= 1)) return false;
+  // 手引きのあとの光る空き地（W5F）：その場で建てずに、そのマスから置くモード（費用と工事の日数は確かめてから）
+  if (!tid) return (startPlacing(id, { at: [sp[0], sp[1]], dir: sp[2] }), true);
   const r = build(s, id, sp[0], sp[1], sp[2]);
   if (typeof r === 'string') {
     toast(errOf(id, r));
@@ -1785,7 +1800,7 @@ function tryPlace() {
     const e = startUp(s, placing.i, placing.j, placing.dir);
     if (e) toast(t('建て替えられません', 'Can’t rebuild'));
     else {
-      toast(t(`${from}を${upLabel(lv)}に建て替え始めました（${FACTORY.days[lv]} 日・そのあいだも作り続けます）`, `Rebuilding ${from} into a ${upLabel(lv)} (${FACTORY.days[lv]} days; it keeps working meanwhile)`));
+      toast(t(`${upLabel(lv)}へ建て替え中（${FACTORY.days[lv]} 日）`, `Rebuilding ${from} into a ${upLabel(lv)} (${FACTORY.days[lv]} days; it keeps working meanwhile)`));
       setTimeout(() => sfx.play('place'), 120);
       placing = null;
       save();
@@ -2132,7 +2147,7 @@ setOpenGuard((title) => {
 /** 発掘作業のあいだに、ほかの操作をしようとした */
 function busyDig() {
   sfx.play('error');
-  toast(t('発掘中はあとで（「発掘を終える」で町に戻る）', 'Not while digging (press “Stop digging” to return)'));
+  toast(t('発掘を終えてから使えます', 'Not while digging (press “Stop digging” to return)'));
 }
 
 /** 荒れ地 k のまんなか（マスの座標） */
@@ -2180,8 +2195,8 @@ function startDig(k: number) {
     sfx.play('error');
     if (r === 'no-permit') toast(t('この荒れ地は、まだ発掘許可がありません', 'No dig permit for this wasteland yet'));
     else if (r === 'done') toast(t('この荒れ地は掘りきった', 'This wasteland is fully dug'));
-    else if (r === 'no-site' && k === DUNGEON) toast(t('このセクタには、まだダンジョンが見つかっていない', 'No dungeon found in this sector yet'));
-    else if (r === 'deep') toast(t('ここから下は深い層の許可が要る（スキル → 発掘の「深い層の許可」）', 'Deeper layers need a permit (Skills → Digging: Deep-layer permit)'));
+    else if (r === 'no-site' && k === DUNGEON) toast(t('ダンジョンはまだ見つかっていません', 'No dungeon found in this sector yet'));
+    else if (r === 'deep') toast(t('ここから下は「深い層の許可」が要ります', 'Deeper layers need the Deep-layer permit'));
     return;
   }
   // 束 Q（W2A・R3-17）：残り時間は最初の 1 打から減る
@@ -2277,8 +2292,8 @@ function digHit(hits: DigHit[]) {
   const all = hits.flatMap((x) => [x, ...(x.extra ?? [])]);
   if (!all.some((x) => x.done)) return;
   if (s.digRun?.site === DUNGEON) toast(t('ダンジョンの壁を掘りきった！', 'You dug out the whole dungeon wall!'));
-  else if (all.some((x) => x.dungeon)) toast(t('この荒れ地は掘りきった！ 底にダンジョンの入り口が…！', 'This wasteland is fully dug! A dungeon entrance lies beneath…!'));
-  else toast(t('この荒れ地は掘りきった！ 町に戻ると復興するよ', 'This wasteland is fully dug! It will be revived back in town'));
+  else if (all.some((x) => x.dungeon)) toast(t('掘りきった！ 底にダンジョンの入り口が…！', 'This wasteland is fully dug! A dungeon entrance lies beneath…!'));
+  else toast(t('掘りきった！ 町に戻ると復興するよ', 'This wasteland is fully dug! It will be revived back in town'));
   sfx.play('win');
   finishDig();
 }
@@ -2304,8 +2319,8 @@ function townFxNow() {
   sfx.play(fx0.kind === 'dungeon' ? 'mining' : 'levelup');
   const name = wasteName(s.sector ?? 'c1', fx0.site);
   setTimeout(() => {
-    if (fx0.kind === 'dungeon') toast(t(`⛏ ${name}の底に、ダンジョンの入り口が見つかった！`, `⛏ A dungeon entrance beneath the ${name}!`));
-    else toast(t(`🌱 ${name}が復興した！ 住民が増えた（家 +${fx0.homes}）`, `🌱 The ${name} is revived! More residents (homes +${fx0.homes})`));
+    if (fx0.kind === 'dungeon') toast(t(`⛏ ${name}の底にダンジョンの入り口！`, `⛏ A dungeon entrance beneath the ${name}!`));
+    else toast(t(`🌱 ${name}が復興！ 家 +${fx0.homes}`, `🌱 The ${name} is revived! More residents (homes +${fx0.homes})`));
     sfx.play('win', 0.7);
   }, 1500);
   setTimeout(() => {
@@ -3435,7 +3450,41 @@ function nextGo(g: NextGo | null) {
     return;
   }
   if (g.k === 'surplus') return void surplusOpen();
+  if (g.k === 'capTask') return capTaskOpen(g.dept);
+  if (g.k === 'capIdle') {
+    const did = placeIdle(s);
+    toast(did.length ? did.join(t(' ／ ', ' / ')) : t('いまは打てない手でした', 'That move is not possible now'));
+    save();
+    renderAll();
+  }
 }
+/** 束 Q（W5F・所見 W5Q2-06）：都の 2 幕の「社長の手」の画面へ（次の一手の行・都の札の行から。p1/capgo.ts） */
+let hireFocus = false;
+function capTaskOpen(d: DeptId) {
+  closeSheet();
+  capTaskGo(d, {
+    sub: (m, key) => {
+      // （画面は後から読むことがあるので、印は開いたときに消す）
+      hireFocus = m === 'hr' && key === 'hire';
+      goSub(m, key);
+    },
+    build: (id) => ctx.build?.(id),
+    policy: () => openPolicyView(ctx),
+    panel: () => {
+      const k = DEPT_SKILLS.general.find((x) => !has(s, x.id));
+      if (!k) return false;
+      openSkills(ctx, k.id);
+      return true;
+    },
+    dig: () => {
+      const mv = planMoves(s, 6).find((m) => m.id === 'dig' || m.go?.k === 'site');
+      if (mv) return openMove(ctx, mv, () => renderAll());
+      goSub('rnd', 'notes');
+    },
+  });
+}
+CAP_GO.task = (d) => capTaskOpen(d);
+CAP_GO.move = (m) => openMove(ctx, m, () => renderAll());
 /** 束 Q（W3A）：余った資金の行き先の 1 枚（p1/surplusui.ts。月次報告の行のキーからも：notego.ts） */
 function surplusOpen() {
   openSurplus(ctx, {
@@ -3580,8 +3629,18 @@ spotEl.addEventListener('click', (e) => {
   const sp = mapSpotNow();
   if (sp) quickBuild(sp[0], sp[1]);
 });
+/** 束 Q（W5F）：手引きのあとの光る空き地へ、カメラを 1 回寄せた（町とマス） */
+let setupSeen = '';
 function updateSpot() {
   const sp = mapSpotNow();
+  // 手引きのあとの光る空き地（都の最初の工房）は、出たときに 1 回だけカメラを寄せる（前は地図の端で半分隠れていた）
+  if (sp && !tutStep()?.spot && !tween) {
+    const k = `${s.sector ?? ''}:${sp[0]}:${sp[1]}`;
+    if (k !== setupSeen) {
+      setupSeen = k;
+      tweenTo(sp[0], sp[1]);
+    }
+  }
   // カメラが動いているあいだは出さない（押すつもりの所から逃げない）
   setHidden(spotEl, !sp || sheetOpen() || !!tween);
   if (!sp || spotEl.hidden) return;
@@ -5217,7 +5276,6 @@ const lessonQ: LessonItem[] = [];
 let lessonWait = 0;
 let lessonMsDay = -1;
 let lessonTextTried = false;
-let lessonLateShown = false;
 /** 束 Q（W4T。R8-14）：月の締めを見分ける鍵（町と報告の数。開いた直後は知らせない） */
 let lessonCallKey = '';
 function lessonCheck() {
@@ -5267,10 +5325,10 @@ function lessonFlush() {
   }
   const it = lessonQ.shift()!;
   const hero = it.hero;
-  // 古いセーブを開いて前の節目のぶんをまとめて受け取ったときは、大きく見せるのは 1 つだけ（続けて時間を止めない）
+  // 古いセーブを開いて前の節目のぶんを受け取ったときは、過ぎたこととして軽いお知らせだけ（時間を止めない）。
+  // 束 Q（W5F・所見 W5Q1-07 の 12）：前は 1 つだけ大きく見せていたので、古いセーブを開くたびに「はじめての制覇、見事です」がまた出た
   const late = it.k === 'lesson' && !!Object.values(s.lessons?.got ?? {}).find((g) => g.hero === hero)?.late;
-  if (it.k === 'lesson' && lessonBig(s) && hasLessonPage() && !(late && lessonLateShown)) {
-    if (late) lessonLateShown = true;
+  if (it.k === 'lesson' && lessonBig(s) && hasLessonPage() && !late) {
     // 受け取る場面：声と教えの文を読んでから会話の器へ（会話が閉じるまで、次のお知らせは待つ）
     s.lessons!.big = (s.lessons!.big ?? 0) + 1;
     save();
@@ -5454,11 +5512,18 @@ function deptTalk() {
     talk(HEAD_OPEN_TALK(hd).map((text) => ({ text })), t('組織図を開く', 'Open the org chart'), () => goSub('hr', 'org'));
     return;
   }
+  // 束 Q（W5F・所見 W5Q2-05）：開業準備のまま 30 日たっても工房が無い：マインちゃんが 1 回だけ空き地へ連れていく
+  if (prepNudgeDue(s) && !talkWaits(uiNow()) && !needsIntro(s) && !pendingReset(s) && !placing) {
+    s.flags.prepNudge = s.sector ?? 'c1';
+    save();
+    talk([{ text: PREP_NUDGE() }], t('ここに建てる', 'Build here'), () => ctx.build?.('workshop'));
+    return;
+  }
   const k = deptTalkNext(s, uiNow(), { intro: needsIntro(s), reset: !!pendingReset(s) });
   // 段 K2：2 つ目からの「全社方針の枠 +1」は、マインちゃんでなくトーストで知らせる（到着の案内・災害の演出・移動が終わってから。1 回ずつ）
   if (!k && s.flags.polSlotTalk && !talkWaits(uiNow()) && !needsIntro(s) && !pendingReset(s) && tutOf(s) >= TUT_DONE && slotNews(s)) {
     save();
-    toast(t('🎁 全社方針の枠 +1 が受け取れます（経営企画 → 経営方針）', '🎁 A free +1 company-policy slot is ready (Strategy → Policies)'));
+    toast(t('🎁 全社方針の枠 +1（経営方針で受け取る）', '🎁 A free +1 company-policy slot is ready (Strategy → Policies)'));
   }
   if (!k) return;
   s.flags.talkDay = s.day;
@@ -6142,7 +6207,7 @@ function advance(days: number) {
     // 法務（段 H2）：M&A の話の進み・特許の審査が終わった
     if (r.legal) for (const x of legalToasts(r.legal)) news(x);
     // 外交（段 UI4）：使者の依頼がそろった・期限が切れた
-    for (const q of r.diplo?.done ?? []) diploFx(toast(t(`🌐 ${landDef(q.land).name}の依頼を届けた！ +${q.reward.toLocaleString('en-US')} G・研究 +${q.rp} RP・仲 ${Math.round(relOf(s, q.land))}`, `🌐 Delivered ${landDef(q.land).name}’s request! +${q.reward.toLocaleString('en-US')} G, +${q.rp} RP, relations ${Math.round(relOf(s, q.land))}`)));
+    for (const q of r.diplo?.done ?? []) diploFx(toast(t(`🌐 ${landDef(q.land).name}に届けた！ +${q.reward.toLocaleString('en-US')} G・+${q.rp} RP`, `🌐 Delivered ${landDef(q.land).name}’s request! +${q.reward.toLocaleString('en-US')} G, +${q.rp} RP, relations ${Math.round(relOf(s, q.land))}`)));
     for (const q of r.diplo?.late ?? []) news(t(`${landDef(q.land).name}の依頼が期限切れ…仲が下がった（${Math.round(relOf(s, q.land))}）`, `${landDef(q.land).name}’s request expired… relations fell (${Math.round(relOf(s, q.land))})`), { kind: 'trouble', group: 'late', name: landDef(q.land).name });
     for (const g of r.grew) news(t(`${heroName(g.hero)}の ${g.stat.toUpperCase()} が 1 上がりました（バイトの経験）`, `${heroName(g.hero)}’s ${g.stat.toUpperCase()} rose by 1 (part-time work)`), { kind: 'hr', group: 'grew', name: heroName(g.hero) });
     if (r.procLv) {
@@ -6249,13 +6314,13 @@ function advance(days: number) {
 function hrNews(x: HrDay) {
   if (x.charisma) {
     const c = x.charisma;
-    if (c.cap) toast(t(`👑 カリスマ度 ${c.from} → ${c.to}！ ${HERO_RARITY[c.cap].name}のヒーローを雇えるようになった`, `👑 Charisma ${c.from} → ${c.to}! You can now hire ${HERO_RARITY[c.cap].name} heroes`));
+    if (c.cap) toast(t(`👑 ${HERO_RARITY[c.cap].name}のヒーローを雇えます！`, `👑 Charisma ${c.from} → ${c.to}! You can now hire ${HERO_RARITY[c.cap].name} heroes`));
     else news(t(`👑 カリスマ度 ${c.from} → ${c.to}`, `👑 Charisma ${c.from} → ${c.to}`), { kind: 'hr' });
     if (c.cap) sfx.play('levelup');
   }
   for (const id of x.want) {
     const st = s.staff.find((y) => y.hero === id);
-    toast(t(`😣 ${heroName(id)}が「辞めたい」と言っている（あと ${st ? quitLeft(s, st) : 0} 日）。人事 → 給与・労務で引き止めよう`, `😣 ${heroName(id)} wants to quit (in ${st ? quitLeft(s, st) : 0} days). Talk them round in HR → Pay & welfare`));
+    toast(t(`😣 ${heroName(id)}が辞めたいそうです（あと ${st ? quitLeft(s, st) : 0} 日）`, `😣 ${heroName(id)} wants to quit (in ${st ? quitLeft(s, st) : 0} days). Talk them round in HR → Pay & welfare`));
     sfx.play('error');
   }
   for (const id of x.stay) news(t(`🙂 ${heroName(id)}が思いとどまってくれた`, `🙂 ${heroName(id)} decided to stay`), { kind: 'hr', group: 'stay', name: heroName(id) });
@@ -6314,7 +6379,7 @@ function reportNews(rep: NonNullable<ReturnType<typeof step>['report']>) {
     const fresh = cr.got - cr.auto;
     if (fresh > 0) news(t(`🎧 問い合わせが ${fresh} 件届いた（カスタマーサポート → 問い合わせ）`, `🎧 ${fresh} new inquir${fresh > 1 ? 'ies' : 'y'} (Customer Support → Inquiries)`));
     if (cr.ignited) {
-      toast(t('🔥 炎上！ 来店とブランド力が下がった。広報の火消しと、合う返事で早くおさまる', '🔥 Backlash! Visits and brand are down. Damage control and fitting replies cool it'));
+      toast(t('🔥 炎上！ 来店とブランド力が下がった', '🔥 Backlash! Visits and brand are down'));
       sfx.play('error');
     } else if (cr.warn && !s.cs?.warn?.done) toast(cr.warn === 'out' ? t('⚠ 炎上のおそれ：品切れが続いている。今月も続くと炎上（顧客満足度の画面で手を打てる）', '⚠ Backlash risk: sell-outs keep happening. Another month and it blows up (act from Satisfaction)') : t('⚠ 炎上のおそれ：問い合わせを放っておいた。今月も続くと炎上（顧客満足度の画面で手を打てる）', '⚠ Backlash risk: ignored inquiries. Another month and it blows up (act from Satisfaction)'));
   }
@@ -6358,8 +6423,8 @@ function companyNews(c: NonNullable<ReturnType<typeof step>['company']>) {
     const rv = x.revive;
     if (rv) {
       if (rv.fixed) news(t(`${name}：${rv.fixed} 軒を直した（${rv.all - rv.left} / ${rv.all} 軒）`, `${name}: rebuilt ${rv.fixed} (${rv.all - rv.left} / ${rv.all})`), { kind: 'build', group: 'revive', name, value: rv.fixed });
-      if (rv.left === 0 && rv.fixed) toast(t(`🎉 ${name}の復興が終わった！${rv.refund ? `（残りの支援金 ${money(rv.refund)} は本社へ）` : ''}`, `🎉 ${name} is fully rebuilt!${rv.refund ? ` (${money(rv.refund)} of funds returned)` : ''}`));
-      else if (rv.out) toast(t(`🏚 ${name}：支援金が尽きた（ランドマップから追加で送れる）`, `🏚 ${name}: recovery funds ran out (send more from the land map)`));
+      if (rv.left === 0 && rv.fixed) toast(t(`🎉 ${name}の復興が終わった！${rv.refund ? `（${money(rv.refund)} は本社へ）` : ''}`, `🎉 ${name} is fully rebuilt!${rv.refund ? ` (${money(rv.refund)} of funds returned)` : ''}`));
+      else if (rv.out) toast(t(`🏚 ${name}：支援金が尽きた`, `🏚 ${name}: recovery funds ran out (send more from the land map)`));
       const g = Object.entries(rv.grow);
       const ups = g.map(([k, v]) => `${k.toUpperCase()} +${v}`).join(t('・', ' · '));
       if (g.length && x.hero != null) news(t(`${heroName(x.hero)}が復興の担当で成長！ ${ups}`, `${heroName(x.hero)} grew leading the rebuild! ${ups}`), { kind: 'hr' });
@@ -6668,7 +6733,7 @@ function startPlay() {
     tween = { x0: cam.x, y0: cam.y, x1: at.x, y1: at.y, z0: cam.zoom, z1, t0: performance.now(), dur: calmNow() ? 1 : 1200 };
   }
   // 読めなかったセーブの知らせ（束 Q・R7-03）は、題の画面を抜けて地図が見えてから
-  if (brokenSave) setTimeout(() => toast(t('前のセーブを読めなかったので、新しく始めました（前のセーブは控えに残してあります）', 'Could not read your previous save, so a new game started (a backup of it was kept)')), 600);
+  if (brokenSave) setTimeout(() => toast(t('セーブを読めず、新しく始めました（控えはあります）', 'Could not read your previous save, so a new game started (a backup of it was kept)')), 600);
   renderAll();
   firstOpen();
   welcomeBack();

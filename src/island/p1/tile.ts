@@ -115,7 +115,7 @@ function ruinPop(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): H
     }),
   );
   body.append(row);
-  if (lock === 'money') body.append(h('small', 'isl-warn', t(`あと ${money(cost - s.money)}`, `${money(cost - s.money)} short`)));
+  if (lock === 'money') body.append(h('small', 'isl-warn', t(`あと ${money(cost - s.money)} 足りません`, `${money(cost - s.money)} short`)));
   if (lock === 'limit') body.append(h('small', 'isl-warn', t('工房は 1 つまで。取り壊して空き地に', 'Only one workshop. Clear this lot')));
   // 全部修繕
   const all = repairAllCost(s);
@@ -597,7 +597,7 @@ function chiefPop(s: P1State, body: HTMLElement, hooks: TileHooks): HTMLElement 
   acts.append(go);
   body.append(acts);
   if (lock === 'not-yet') body.append(h('small', 'isl-warn', res ? t(`お題がそろい、この町の出土品 ${res.need} 種をこの町で ${res.dug} 個ずつ掘り出したら発表できる（お題 あと ${n - a} つ・出土品 ${res.have} / ${res.need} 種）`, `Present once all targets are found and ${res.need} of this town’s finds are dug ${res.dug}× here (targets ${n - a} to go · finds ${res.have} / ${res.need})`) : t(`お題がそろったら発表できる（あと ${n - a} つ）`, `Present once all targets are found (${n - a} to go)`)));
-  else if (lock === 'research' && res) body.append(h('small', 'isl-warn', t(`🔒 発表には、この町の出土品 ${res.need} 種を、この町で ${res.dug} 個ずつ掘り出そう（いま ${res.have} / ${res.need} 種）。同じ遺物を掘り重ねよう`, `🔒 To present, dig up ${res.need} of this town’s finds ${res.dug}× each here (now ${res.have} / ${res.need}). Dig the same relics again`)));
+  else if (lock === 'research' && res) body.append(h('small', 'isl-warn', t(`🔒 出土品 ${res.need} 種を ${res.dug} 個ずつ（いま ${res.have} / ${res.need} 種）`, `🔒 Dig ${res.need} finds ${res.dug}× each (now ${res.have} / ${res.need})`)));
   else if (lock === 'done') body.append(h('small', 'isl-dim', t('このセクタの研究成果は発表済み。', 'Findings already presented here.')));
   return body;
 }

@@ -324,15 +324,19 @@ let flipped: number | null = null;
 let justHired: { hero: number; from: DOMRect | null; ghost: HTMLElement | null; fee: number } | null = null;
 /** 前に描いたときの候補の並び（候補が替わったら、めくり直す） */
 let pool0 = '';
+/** 束 Q（W5F・所見 W5Q2-06）：いまめくった札（描き直したあと「雇う」のキーが見える所まで送る。前は画面の下に出て、2 回なぞらないと見えなかった） */
+let flipTo: number | null = null;
 
-export function openHireUx(ctx: Ctx, opts: { charisma?: boolean } = {}) {
+export function openHireUx(ctx: Ctx, opts: { charisma?: boolean; focus?: boolean } = {}) {
   flipped = null;
   justHired = null;
   pool0 = '';
+  // 束 Q（W5F）：「次の一手」（都で 2 人を雇う）から開いたときは、めくってある札の「雇う」まで送る（-1 ＝ めくってある札）
+  flipTo = opts.focus ? -1 : null;
   keepOpen(ctx, t('人材登用', 'Recruiting'), (c, body) => hireScreen(c, body, opts));
 }
 
-function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
+function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean; focus?: boolean }) {
   const root = el('div.uxh-hr');
   const tipBox = el('div.uxh-tip');
   const page = el('div.uxh-page');
@@ -386,6 +390,12 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
     for (const id of pool) list.append(candCard(ctx, s, id, id === recBuy));
     if (pool.length) out.push(el('section.uxh-sec', sect(t(`候補（${pool.length}）`, `Candidates (${pool.length})`), 'hire', { kind: 'dark', note: t('押すと、めくれて人事票', 'Tap to turn over') }), list));
     page.replaceChildren(...out);
+    if (flipTo != null) {
+      const key = list.querySelector<HTMLElement>(`.uxh-cand[data-hero="${flipTo === -1 ? flipped : flipTo}"] .uxh-hire`);
+      flipTo = null;
+      // めくった札は大きくなる（顔の絵・人事票の棒）。形が落ち着いてから送る（すぐに送ると、まだ小さい札の位置で止まり、キーが画面の下に残った）
+      if (key) setTimeout(() => key.isConnected && key.scrollIntoView({ block: 'nearest', behavior: isCalm() ? 'auto' : 'smooth' }), 260);
+    }
 
     if (motion) enter([...list.querySelectorAll<HTMLElement>('.uxh-cand')]);
     // ---- 雇った：札が名簿へ飛んで入り、名簿の顔に「採用」が打たれる。契約金は資金から金貨が飛ぶ
@@ -429,6 +439,7 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean }) {
     const flip = () => {
       if (flipped === id) return;
       flipped = id;
+      flipTo = id;
       uxSfx('page', { step: 3 });
       // めくる：札が横に縮んで、裏（人事票）が出る（4 段）
       const after = () => H.after(ctx);
