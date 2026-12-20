@@ -3291,21 +3291,21 @@ export interface Invest {
  * 建物はセクタごとなので、新しいセクタでは入れ直す（タオックスで育てた設備をそのまま持ち込めない）。値段は以前のスキルと同じ
  */
 export const INVESTS: Invest[] = [
-  { id: 'shelves', kind: 'shop', name: t('棚を増やす', 'More shelves'), note: t('このお店の棚 +1（1 段ごと。別の商品を並べると売上が増える）', 'This shop’s shelves +1 per level (a different item adds sales)'), cost: [3000, 9000] },
-  { id: 'sign', kind: 'shop', name: t('看板を出す', 'Signboard'), note: t('このお店の売り場の強さ +10%（1 段ごと）', 'This shop’s pull +10% per level'), cost: [2000, 4000, 8000] },
-  { id: 'staffroom', kind: 'shop', name: t('アルバイトの控室', 'Part-timer room'), note: t('このお店のアルバイトの上限 +2', 'This shop can take 2 more part-timers'), cost: [2500] },
+  { id: 'shelves', kind: 'shop', name: t('棚を増やす', 'More shelves'), note: t('棚 +1（1 段ごと）', 'Shelves +1 per level'), cost: [3000, 9000] },
+  { id: 'sign', kind: 'shop', name: t('看板を出す', 'Signboard'), note: t('売り場の強さ +10%（1 段ごと）', 'Pull +10% per level'), cost: [2000, 4000, 8000] },
+  { id: 'staffroom', kind: 'shop', name: t('アルバイトの控室', 'Part-timer room'), note: t('アルバイトの上限 +2', '2 more part-timers'), cost: [2500] },
   { id: 'fixtures', kind: 'shop', name: t('陳列の什器', 'Display fixtures'), note: t('棚に並べる速さ +30%（1 段ごと）', 'Shelving speed +30% per level'), cost: [2500, 5000] },
   { id: 'backroom', kind: 'shop', name: t('裏の倉庫を広げる', 'Bigger backroom'), note: t(`裏に置ける数 +${unitsX(20)}（1 段ごと）`, `Backroom +${unitsX(20)} per level`), cost: [1500, 3000, 4000] },
-  { id: 'bench', kind: 'workshop', name: t('作業台を増やす', 'More workbenches'), note: t('作業台 +1（1 段ごと。2 段目は作業場を広げて、クラフトの日数 −20% も）', 'Workbench +1 per level (level 2 also widens the floor and cuts crafting days by 20%)'), cost: [5000, 22000] },
-  { id: 'carts', kind: 'workshop', name: t('荷車を増やす', 'More carts'), note: t('運搬係 1 人が同時に出せる便 +1（1 段ごと）', 'Each hauler runs one more trip at once per level'), cost: [3000, 7000] },
+  { id: 'bench', kind: 'workshop', name: t('作業台を増やす', 'More workbenches'), note: t('作業台 +1（2 段目はクラフトの日数 −20% も）', 'Workbench +1 per level (level 2 also cuts crafting days by 20%)'), cost: [5000, 22000] },
+  { id: 'carts', kind: 'workshop', name: t('荷車を増やす', 'More carts'), note: t('運搬係が同時に出せる便 +1（1 段ごと）', 'Each hauler runs one more trip at once per level'), cost: [3000, 7000] },
   { id: 'truck', kind: 'workshop', name: t('小型トラック', 'Small truck'), note: t('積める数 ×2.5・運ぶ速さ ×1.5', 'Load ×2.5, hauling speed ×1.5'), cost: [8000] },
   { id: 'stockroom', kind: 'workshop', name: t('物置の整理', 'Tidy stockroom'), note: t('工房の物置 +40 個', 'Workshop stockroom +40'), cost: [2500] },
   { id: 'tools', kind: 'workshop', name: t('道具の新調', 'New tools'), note: t('クラフトの日数 −10%（1 段ごと）', 'Crafting −10% days per level'), cost: [3000, 6000, 12000] },
   { id: 'breakroom', kind: 'workshop', name: t('職人の休憩所', 'Crafters’ break room'), note: t('工房で働く人のスタミナの消耗 −30%', 'Crafters lose 30% less stamina'), cost: [2500] },
   // 段 UI5d：倉庫の強化（1 棟を段で。倉庫が乱立しないように）。1 個あたりの値段は建てる（4,000 G で +200 ＝ 20 G・毎月 600 G）と同じくらいで、維持費のぶん少し得
-  { id: 'rack', kind: 'warehouse', name: t('倉庫の強化（高い棚）', 'Warehouse upgrade (tall racks)'), note: t('この倉庫の置き場所 +100 個（1 段ごと・維持費は増えない）', 'This warehouse holds 100 more per level (no extra upkeep)'), cost: [2000, 2500, 3000] },
+  { id: 'rack', kind: 'warehouse', name: t('倉庫の強化（高い棚）', 'Warehouse upgrade (tall racks)'), note: t('置き場所 +100 個（1 段ごと・維持費そのまま）', 'Holds 100 more per level (same upkeep)'), cost: [2000, 2500, 3000] },
   // 段 UI5d：物流拠点の保管の強化（拠点の置き場所 +75 個／段）
-  { id: 'dock', kind: 'depot', name: t('拠点の保管棚', 'Hub storage racks'), note: t('この物流拠点の置き場所 +75 個（1 段ごと・維持費は増えない）', 'This hub holds 75 more per level (no extra upkeep)'), cost: [1500, 2000] },
+  { id: 'dock', kind: 'depot', name: t('拠点の保管棚', 'Hub storage racks'), note: t('置き場所 +75 個（1 段ごと・維持費そのまま）', 'Holds 75 more per level (same upkeep)'), cost: [1500, 2000] },
   // 遺物の展示館（発掘 v2 の 4 段目）：展示の枠 4 → 8・12・16
   { id: 'hall', kind: 'museum', name: t('展示室の増築', 'Gallery extension'), note: t('展示の枠 +4（4 → 8・12・16）', 'Display slots +4 (4 → 8, 12, 16)'), cost: DIG_BALANCE.museum.expand },
   // 発掘の道具（ツルハシの新調・ランタン・発破の道具）は、発掘 v2 の 2 段目でスキルツリーの「発掘」の枝へ移した（DIG_PANELS。古いセーブは版 4 で移す）
