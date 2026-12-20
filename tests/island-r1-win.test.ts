@@ -42,11 +42,16 @@ describe('説明の窓の文の決まり（2 文まで・1 文 30 字まで）',
 });
 
 describe('置き場所（DOM なしの芯）', () => {
-  it('PC：一覧の右に空きがあれば右に並べ、無ければ画面の右端に重ねる', () => {
+  it('PC：一覧の右に空きがあれば右、無ければ左、どちらも無ければ画面の右端に重ねる', () => {
     expect(INFO_SIDE_AT).toBe(900);
     expect(sidePlace({ left: 50, right: 810 }, 1280)).toEqual({ left: 818, width: 400 });
     expect(sidePlace({ left: 50, right: 1000 }, 1280)).toEqual({ left: 872, width: 400 });
     expect(sidePlace({ left: 0, right: 0 }, 300)).toEqual({ left: 8, width: 284 });
+    // 右に空きが無く、札の左に空きがあれば左に並べる（札が右寄りの画面）
+    expect(sidePlace({ left: 500, right: 1100 }, 1280)).toEqual({ left: 92, width: 400 });
+    expect(sidePlace({ left: 360, right: 1100 }, 1280)).toEqual({ left: 8, width: 344 });
+    // 左も 320px に足りなければ、今までどおり右端に重ねる
+    expect(sidePlace({ left: 300, right: 1100 }, 1280)).toEqual({ left: 872, width: 400 });
   });
   it('スマホ：選んだ行が説明の窓に隠れるときだけ、隠れない所まで一覧を送る', () => {
     expect(keepVisible(300, 500)).toBe(0);
