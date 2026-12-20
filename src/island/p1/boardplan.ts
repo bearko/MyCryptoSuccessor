@@ -57,7 +57,7 @@ export interface CoSlack {
 
 // ---------------------------------------------------------------- 名前
 
-export const STAGE_JA: Record<Stage, () => string> = { buy: () => t('調達', 'buying'), craft: () => t('製造', 'crafting'), haul: () => t('輸送', 'hauling'), sell: () => t('販売', 'selling') };
+export const STAGE_JA: Record<Stage, () => string> = { buy: () => t('調達', 'buying'), craft: () => t('製造', 'crafting'), haul: () => t('物流', 'hauling'), sell: () => t('販売', 'selling') };
 const g = (v: number) => `${Math.round(v).toLocaleString('en-US')} G`;
 const n1 = (v: number) => (v >= 10 ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
 const nm = (id: string) => SKILL[id]?.name ?? id;

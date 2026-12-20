@@ -874,8 +874,8 @@ export function planRows(s: P1State, p: Plan, after = afterOf(s, p)): { rows: Ro
   // 段 UI7d：変わる段（スライドの「影響の地図」）
   return { rows, unchanged, touched: (['buy', 'craft', 'haul', 'sell'] as Stage[]).filter((x) => touched.has(x)) };
 }
-const STAGE_JA: Record<Stage, () => string> = { buy: () => t('調達', 'Buying'), craft: () => t('製造', 'Crafting'), haul: () => t('輸送', 'Hauling'), sell: () => t('販売', 'Selling') };
-const TASK_JA = (k: string) => ({ craft: t('製造', 'crafting'), transport: t('輸送', 'hauling'), buy: t('調達', 'buying'), shop: t('販売', 'selling'), dig: t('発掘', 'digging'), intel: t('調査', 'research') } as Record<string, string>)[k] ?? k;
+const STAGE_JA: Record<Stage, () => string> = { buy: () => t('調達', 'Buying'), craft: () => t('製造', 'Crafting'), haul: () => t('物流', 'Hauling'), sell: () => t('販売', 'Selling') };
+const TASK_JA = (k: string) => ({ craft: t('製造', 'crafting'), transport: t('運搬', 'hauling'), buy: t('調達', 'buying'), shop: t('販売', 'selling'), dig: t('発掘', 'digging'), intel: t('調査', 'research') } as Record<string, string>)[k] ?? k;
 const actLabel = (a: PropAct): string => {
   switch (a.k) {
     case 'permit':

@@ -77,7 +77,7 @@ function firstMoveOf(s: P1State): Move | null {
   const tag = FIRST_TAG();
   const base = { cost: { money: 0, rp: 0, monthly: 0 }, units: 0, size: null, trade: [] as string[], src: 'first' as const };
   if (id === 'ad')
-    return { ...base, id: 'first:ad', stage: 'sell', title: t(`${tag}：宣伝を 1 回打つ`, `${tag}: run one ad`), why: t('お客が足りない月は宣伝が効くよ。町を歩く人が増えるのが見えるの', 'When shoppers run short, ads help. Watch more people walk the streets'), go: { k: 'screen', id: 'ads' } };
+    return { ...base, id: 'first:ad', stage: 'sell', title: t(`${tag}：宣伝を 1 回打つ`, `${tag}: run one ad`), why: t('お客さんが足りない月は宣伝が効くよ。町を歩く人が増えるのが見えるの', 'When shoppers run short, ads help. Watch more people walk the streets'), go: { k: 'screen', id: 'ads' } };
   if (id === 'shop2') {
     const c = P1B.general_store;
     return {

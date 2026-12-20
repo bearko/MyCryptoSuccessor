@@ -1896,7 +1896,7 @@ export function sayOf(s: P1State, c: Card, pick?: number): string {
 export type Speech = Spoken;
 /** 数字（「月 −12,000 G」「18 日後」「57 個」「10%」）を [[ ]] で囲む */
 export const emNums = (x: string) => x.replace(/((?:月 )?[+−-]?\d[\d,.]*(?: ?(?:G|RP|日後|日|個|%|か月|人))?)/g, '[[$1]]');
-const STAGE_PLAIN: Record<Stage, () => string> = { buy: () => t('調達', 'buying'), craft: () => t('製造', 'crafting'), haul: () => t('輸送', 'hauling'), sell: () => t('販売', 'selling') };
+const STAGE_PLAIN: Record<Stage, () => string> = { buy: () => t('調達', 'buying'), craft: () => t('製造', 'crafting'), haul: () => t('物流', 'hauling'), sell: () => t('販売', 'selling') };
 /** カードの課題（作ったときの一覧から） */
 const coIssueOf = (c: Pick<Card, 'iss' | 'issues'>): CoIssue | undefined => (c.iss ? c.issues?.find((x) => x.key === c.iss!.key) : undefined);
 /** 放置したときの 1 行（数字に色・文の形）。無ければ空 */
@@ -2032,7 +2032,7 @@ export function coreOfCard(s: P1State, c: Card, pick?: number): SummaryCore | nu
       const pct = Math.round(i.share * 100);
       const why = sellCause(c, act);
       const ev = i.pile >= unitsX(10) ? t(`来店はお客様の[[ ${pct}%]]だけで、工房に在庫が[[ ${i.pile} 個]]たまっています。${loss}`, `Only [[${pct}%]] of customers come in, and [[${i.pile}]] items sit in the workshop.${loss}`) : t(`来店はお客様の[[ ${pct}%]]にとどまっています。${loss}`, `Only [[${pct}%]] of customers come in.${loss}`);
-      const cause = i.pile >= unitsX(10) ? t(`製造や輸送ではなく、[[${why}]]が原因と考えます。`, `Not crafting or hauling: the cause is [[${why}]].`) : t(`製造と輸送は足りており、[[${why}]]が原因と考えます。`, `Crafting and hauling keep up; the cause is [[${why}]].`);
+      const cause = i.pile >= unitsX(10) ? t(`製造や物流ではなく、[[${why}]]が原因と考えます。`, `Not crafting or hauling: the cause is [[${why}]].`) : t(`製造と物流は足りており、[[${why}]]が原因と考えます。`, `Crafting and hauling keep up; the cause is [[${why}]].`);
       return mk(bn('sell'), ev, cause);
     }
     case 'craft': {
@@ -2110,7 +2110,7 @@ const issueNm = (k: IssueKey) => {
     case 'craft':
       return t('製造のボトルネック', 'the crafting bottleneck');
     case 'haul':
-      return t('輸送のボトルネック', 'the hauling bottleneck');
+      return t('物流のボトルネック', 'the hauling bottleneck');
     case 'sell':
       return t('販売のボトルネック', 'the selling bottleneck');
     case 'store':
@@ -2380,7 +2380,7 @@ function choiceText0(s: P1State, c: Card, ch: Choice): { icon: string; label: st
         case 'ad':
           return { icon: '📣', label: t(`「${ADS.find((x) => x.id === p.id)?.name ?? p.id}」を出そう`, `Run ${ADS.find((x) => x.id === p.id)?.name ?? p.id}`), sub: t(`${g(ch.cost)}・期間で ${sgn(est)} G（費用込み）`, `${g(ch.cost)} · ${sgn(est)} G over the run, net`) };
         case 'assign':
-          return { icon: '🙋', label: p.hero === c.hero ? t(`わたしを${TASK_NM[p.task]?.() ?? ''}に回して`, `Put me on ${TASK_NM[p.task]?.() ?? ''}`) : t(`${heroNm(p.hero)}を${TASK_NM[p.task]?.() ?? ''}に`, `Put ${heroNm(p.hero)} on ${TASK_NM[p.task]?.() ?? ''}`), sub: [FREE(), unitsTxt].filter(Boolean).join(SEP()) + net };
+          return { icon: '🙋', label: p.hero === c.hero ? t(`わたしを${TASK_NM[p.task]?.() ?? ''}に`, `Put me on ${TASK_NM[p.task]?.() ?? ''}`) : t(`${heroNm(p.hero)}を${TASK_NM[p.task]?.() ?? ''}に`, `Put ${heroNm(p.hero)} on ${TASK_NM[p.task]?.() ?? ''}`), sub: [FREE(), unitsTxt].filter(Boolean).join(SEP()) + net };
         case 'hire': {
           // 段 UI7g：契約金（1 回）と月給。どの持ち場に就くか
           const job = TASK_NM[p.task]?.() ?? '';
@@ -2435,7 +2435,7 @@ function choiceText0(s: P1State, c: Card, ch: Choice): { icon: string; label: st
       return { icon: a.r === 'swap' ? '🎁' : a.r === 'refund' ? '💴' : '🙇', label: nm, sub };
     }
     case 'apologize':
-      return { icon: '🙇', label: t('お詫びの告知を出す', 'Post an apology'), sub: t(`${g(ch.cost)} ・ この予告からは炎上しない`, `${g(ch.cost)} · this warning won’t blow up`) };
+      return { icon: '🙇', label: t('お詫びの告知を出す', 'Post an apology'), sub: t(`${g(ch.cost)} ・ 今回の炎上を防ぐ`, `${g(ch.cost)} · this warning won’t blow up`) };
     case 'talk':
       return { icon: '☕', label: t('面談する', 'Have a talk'), sub: t(`士気 +${Math.round(est)}（予告 1 回に 1 度）`, `Morale +${Math.round(est)} (once per notice)`) };
     case 'raise':

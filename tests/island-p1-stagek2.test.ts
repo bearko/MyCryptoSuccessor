@@ -113,7 +113,7 @@ describe('全社方針の枠：ランクアップの特別なパネル（無償�
     expect(deptTalkNext(s, { ...freeUi(), disaster: true }, { intro: false, reset: false })).toBeNull();
     expect(deptTalkNext(s, freeUi(), { intro: false, reset: true })).toBeNull();
     for (const x of SLOT_TALK(2)) expect(talkLen(x)).toBeLessThanOrEqual(TALK_MAX);
-    expect(SLOT_TALK(2)[0]).toContain('全社方針をもう 1 つ掲げられます');
+    expect(SLOT_TALK(2)[0]).toContain('全社方針をもう 1 つ掲げられるよ');
     s.flags.polSlotTalk = true;
     expect(slotNews(s)).toBe(true);
     expect(slotNews(s)).toBe(false);
