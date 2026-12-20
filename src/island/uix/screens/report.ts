@@ -1448,7 +1448,7 @@ function scmPlan(ctx: Ctx, s: P1State, r: Report, hooks: ReportHooks, bn: Stage)
     best = { label: t('自分で改善する', 'Fix it yourself'), fn: () => (D.closeSheet(), D.openMove(ctx, mv)) };
   } else if (r.stall) {
     const why = D.stallSay(r.stall.stage, r.stall.why);
-    hint.append(rich(t(`[[${D.STAGE_NAME[bn]}]]が課題あり。${why.replace(/^\[\[[^\]]*\]\]が止まっている。/, '')}。`, `[[${D.STAGE_NAME[bn]}]] needs attention. ${why}.`)));
+    hint.append(rich(t(`[[${D.STAGE_NAME[bn]}]]が課題あり。${why.replace(/^\[\[[^\]]*\]\]が止まっています。/, '')}。`, `[[${D.STAGE_NAME[bn]}]] needs attention. ${why}.`)));
   } else {
     // 課題ありの段の打ち手のうち、見込み（+N 個／月）のいちばん大きいもの。④ 販売は moves.ts の bestSell
     const sm = bn === 'sell' && D.myShops(s).length ? D.bestSell(s) : null;
@@ -1668,7 +1668,7 @@ export function openDigSummaryUx(ctx: Ctx, sum: DigSummary, hooks: DigSummaryHoo
         const tw = bn !== 'sell' || D.myShops(s).length ? D.whatIf(s, bn).find((w) => w.ok) : undefined;
         const up = tw ? D.moveUp(ctx, s, tw) : null;
         const hint = el('p.uxs-rp-hint');
-        if (sum.latest.stall) hint.append(rich(t(`[[${D.STAGE_NAME[bn]}]]が課題あり。${D.stallSay(sum.latest.stall.stage, sum.latest.stall.why).replace(/^\[\[[^\]]*\]\]が止まっている。/, '')}`, `[[${D.STAGE_NAME[bn]}]] needs attention. ${D.stallSay(sum.latest.stall.stage, sum.latest.stall.why)}`)));
+        if (sum.latest.stall) hint.append(rich(t(`[[${D.STAGE_NAME[bn]}]]が課題あり。${D.stallSay(sum.latest.stall.stage, sum.latest.stall.why).replace(/^\[\[[^\]]*\]\]が止まっています。/, '')}`, `[[${D.STAGE_NAME[bn]}]] needs attention. ${D.stallSay(sum.latest.stall.stage, sum.latest.stall.why)}`)));
         else if (up && tw) hint.append(rich(t(`[[${D.STAGE_NAME[bn]}]]が課題あり。改善案：[[${up.label}]]（+${Math.round(tw.units)} 個／月）`, `[[${D.STAGE_NAME[bn]}]] needs attention. Fix: [[${up.label}]] (+${Math.round(tw.units)} / mo)`)));
         else hint.append(rich(t(`[[${D.STAGE_NAME[bn]}]]が課題あり。${D.STAGE_HINT_SHORT[bn]}`, `[[${D.STAGE_NAME[bn]}]] needs attention. ${D.STAGE_HINT_SHORT[bn]}`)));
         kids.push(line(el('span.ux-rl-k', t('いまの課題', 'Current issue')), el('span.uxs-rp-tag', t('KPI ③', 'KPI 3'))), line(hint));

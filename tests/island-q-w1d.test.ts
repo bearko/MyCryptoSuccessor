@@ -139,17 +139,21 @@ describe('作られるセリフの活用（「要ります」→「要りる」�
       expect(plainStem(st, true), st).toBe(neg);
     }
   });
-  it('部長の語尾：「要ります」が「要る」になり、「要りる」が出ない', () => {
+  it('部長の語尾（束 R：ヒーローは丁寧語のまま。ため口になるのはマインちゃんだけ）：「要ります」→ マインちゃん「要る」・「要りる」が出ない', () => {
     const x = '次の施策に予算から 187,500 G が要ります。';
     for (const reg of ['assert', 'terse', 'rough', 'genki', 'tosa'] as const) {
       const v = voiceSentence(x, reg);
       expect(v, reg).not.toContain('要りる');
-      expect(v, reg).toContain('要る');
+      expect(v, reg).toContain('要ります');
     }
-    expect(voiceSentence('在庫が足りません。', 'terse')).toBe('在庫が足りない。');
-    expect(voiceSentence('人手が要りません。', 'rough')).toBe('人手が要らねえ。');
-    expect(voiceSentence('売上が上がります。', 'terse')).toBe('売上が上がる。');
-    expect(voiceSentence('来月にはあふれます。', 'assert')).toBe('来月にはあふれる。');
+    expect(voiceSentence(x, 'mine')).toContain('要る');
+    expect(voiceSentence(x, 'mine')).not.toContain('要りる');
+    expect(voiceSentence('在庫が足りません。', 'terse')).toBe('在庫が足りません。');
+    expect(voiceSentence('人手が要りません。', 'mine')).toBe('人手が要らないよ！');
+    expect(voiceSentence('売上が上がります。', 'rough')).toBe('売上が上がりますぜ。');
+    expect(voiceSentence('来月にはあふれます。', 'assert')).toBe('来月にはあふれますぞ。');
+    expect(voiceSentence('作業中にひらめきました。', 'mine')).toBe('作業中にひらめいたよ！');
+    expect(voiceSentence('どう使いましょう？', 'mine')).toBe('どう使おう？');
   });
 });
 

@@ -212,14 +212,17 @@ export function lineOf(hero: number | null | undefined, scene: Scene, salt = 0):
 
 /** [[ ]] を除いた字数 */
 const len = (x: string) => [...x.replace(/\[\[|\]\]/g, '')].length;
+/** 社長への呼びかけ（束 R：従業員は「社長」だけ。声のデータに「社長様」「殿」「大将」などが残っていても「社長」と出す） */
+export const CALL = () => t('社長', 'Chief');
 /**
- * カードの課題のセリフ（UI1）：「社長の呼び方、＋ 課題 ＋ 。」。CARD.sayMax 字を超えたら呼び方を落とす。声が無ければ null（いまの型）
+ * カードの課題のセリフ（UI1）：「社長、＋ 課題 ＋ 。」。課題は丁寧語の文（2 文まで）。CARD.sayMax 字を超えたら呼びかけを落とす。声が無ければ null（いまの型）
  */
 export function voiceSay(hero: number | null | undefined, core: string): string | null {
   const v = voiceOf(hero);
   if (!v) return null;
-  const a = `${v.to}、${core}。`;
-  return len(a) <= CARD.sayMax ? a : `${core}。`;
+  const end = /[。！？]$/.test(core) ? '' : '。';
+  const a = `${CALL()}、${core}${end}`;
+  return len(a) <= CARD.sayMax ? a : `${core}${end}`;
 }
 /** ウィットの一言の種類（persona.ts の QuipCat と同じ） */
 type Cat = 'sell' | 'craft' | 'buy' | 'idle' | 'head' | 'cs' | 'flame' | 'rally' | 'quit' | 'tax';

@@ -195,7 +195,7 @@ describe('8 割の倉庫：あふれる先の損を見積もり、グラフを�
 
 describe('提案書の「いま」の一言は、その提案書の手に合わせる（倉庫・在庫の提案）', () => {
   /** 一言の手：倉庫・拠点の手・いまの素材で作る・売りさばく・このまま */
-  const kindOf = (say: string) => (say.includes('いまの素材で作') ? 'useup' : say.includes('売りさばこう') ? 'clear' : /(倉庫|拠点)[^。]*(強化|建て)/.test(say) ? 'store' : say.includes('このまま') ? 'skip' : 'other');
+  const kindOf = (say: string) => (say.includes('いまの素材で作') ? 'useup' : say.includes('売りさばき') ? 'clear' : /(倉庫|拠点)[^。]*(強化|建て)/.test(say) ? 'store' : say.includes('このまま') ? 'skip' : 'other');
   const actKind = (a: PropAct) => (storeAct(a) ? 'store' : a.k === 'useup' ? 'useup' : a.k === 'clear' ? 'clear' : 'other');
   it('8 割で増えている倉庫・素材で埋まった倉庫・売れ残りの商品で埋まった倉庫：選択肢ごとの一言の手 ＝ 提案書の承認事項の手。開かないときの一言は推奨の手', () => {
     EVENT_OFF.on = true;

@@ -27,7 +27,7 @@ import { amountOf, budgetDepts, budgetOpen, deptBudget, restOf } from './budget'
 import { cardInbox, shownRec } from './card';
 import { adRemoteGain, goodsName } from './moves';
 import { heroSay, say as toneSay, toneOf, type Tone } from './persona';
-import { voiceOf, voiceSay } from './voice';
+import { voiceSay } from './voice';
 import { projNeeded, projOf, type PMonth, type Proj } from './proj';
 import { storeFc, whenFull } from './storefc';
 import { actKind, isFlowKey, issueName, issuesOf, solvedBy, type CoIssue } from './issues';
@@ -324,14 +324,15 @@ function askWhat(s: P1State, p: Plan, gr: { act: number; at: number[]; kind: Ask
 
 /** 口調の型ごとの言い回し：主な手・同じ部門のもう 1 つの手・ほかの部門に頼む手 */
 const PITCH: Record<Tone, { up: (m: string) => string; main: (x: string) => string; also: (y: string) => string; ask: (y: string, d: string) => string; full: (w: string) => string }> = {
+  // 束 R：社長に話すので、どの型も丁寧語（型の色は言い回しで出す）
   polite: { up: (m) => `${m}が上がります。`, main: (x) => `${x}をしましょう。`, also: (y) => `${y}も進めたいです。`, ask: (y, d) => `${y}は${d}にお願いしたいです。`, full: (w) => `このペースだと${w}あふれます。` }, // i18n-ja
-  warrior: { up: (m) => `${m}が上がるぞ。`, main: (x) => `${x}で攻めるべし。`, also: (y) => `${y}も手配いたす。`, ask: (y, d) => `${y}は${d}に頼み申す。`, full: (w) => `このままでは${w}あふれるぞ。` }, // i18n-ja
-  leader: { up: (m) => `${m}を上げる。`, main: (x) => `${x}を打つべきだ。`, also: (y) => `${y}も進める。`, ask: (y, d) => `${y}は${d}に任せたい。`, full: (w) => `このペースなら${w}あふれる。` }, // i18n-ja
+  warrior: { up: (m) => `${m}が上がります。`, main: (x) => `${x}で攻めましょう。`, also: (y) => `${y}も手配いたします。`, ask: (y, d) => `${y}は${d}に頼みます。`, full: (w) => `このままでは${w}あふれますぞ。` }, // i18n-ja
+  leader: { up: (m) => `${m}を上げます。`, main: (x) => `${x}を打つべきです。`, also: (y) => `${y}も進めます。`, ask: (y, d) => `${y}は${d}に任せたいです。`, full: (w) => `このペースなら${w}あふれます。` }, // i18n-ja
   scholar: { up: (m) => `${m}が向上します。`, main: (x) => `${x}が最善です。`, also: (y) => `${y}も併せて行います。`, ask: (y, d) => `${y}は${d}に依頼します。`, full: (w) => `このペースでは${w}あふれる計算です。` }, // i18n-ja
-  cheer: { up: (m) => `${m}が上がるよ！`, main: (x) => `${x}をやろうよ！`, also: (y) => `${y}もね！`, ask: (y, d) => `${y}は${d}にお願い！`, full: (w) => `このままだと${w}あふれちゃう！` }, // i18n-ja
+  cheer: { up: (m) => `${m}が上がります！`, main: (x) => `${x}をやりましょう！`, also: (y) => `${y}もです。`, ask: (y, d) => `${y}は${d}にお願いします。`, full: (w) => `このままだと${w}あふれます！` }, // i18n-ja
   merchant: { up: (m) => `${m}が伸びますよ。`, main: (x) => `${x}で稼ぎましょう。`, also: (y) => `${y}も仕込みます。`, ask: (y, d) => `${y}は${d}に頼みます。`, full: (w) => `このペースだと${w}あふれますよ。` }, // i18n-ja
-  easy: { up: (m) => `${m}が上がるねえ。`, main: (x) => `${x}、やってみようかねえ。`, also: (y) => `${y}もねえ。`, ask: (y, d) => `${y}は${d}に任せようかねえ。`, full: (w) => `このままだと${w}あふれるねえ。` }, // i18n-ja
-  quiet: { up: (m) => `${m}、上がる。`, main: (x) => `${x}を推す。`, also: (y) => `${y}も。`, ask: (y, d) => `${y}は${d}へ依頼。`, full: (w) => `${w}あふれる。` }, // i18n-ja
+  easy: { up: (m) => `${m}が上がりますねえ。`, main: (x) => `${x}、やってみましょうか。`, also: (y) => `${y}もです。`, ask: (y, d) => `${y}は${d}に任せましょう。`, full: (w) => `このままだと${w}あふれますねえ。` }, // i18n-ja
+  quiet: { up: (m) => `${m}が上がります。`, main: (x) => `${x}を推します。`, also: (y) => `${y}もです。`, ask: (y, d) => `${y}は${d}へ依頼します。`, full: (w) => `${w}あふれます。` }, // i18n-ja
 };
 /**
  * 段 UI7e：推奨が「見送る」のときの言い回し（シゴデキの原則：自分の見積もりで損になる手を「最善」と勧めない）。
@@ -339,13 +340,13 @@ const PITCH: Record<Tone, { up: (m: string) => string; main: (x: string) => stri
  */
 const PITCH_NO: Record<Tone, { no: (x: string) => string; alt: (x: string, y: string) => string }> = {
   polite: { no: (x) => `${x}は見送りましょう。`, alt: (x, y) => `${x}より、${y}を先にしましょう。` }, // i18n-ja
-  warrior: { no: (x) => `${x}は見送るべし。`, alt: (x, y) => `${x}より、${y}を先にすべし。` }, // i18n-ja
-  leader: { no: (x) => `${x}は見送る。`, alt: (x, y) => `${x}より、${y}を打つべきだ。` }, // i18n-ja
+  warrior: { no: (x) => `${x}は見送るべきです。`, alt: (x, y) => `${x}より、${y}を先にすべきです。` }, // i18n-ja
+  leader: { no: (x) => `${x}は見送ります。`, alt: (x, y) => `${x}より、${y}を打つべきです。` }, // i18n-ja
   scholar: { no: (x) => `${x}は見送りが妥当です。`, alt: (x, y) => `${x}より、${y}が最善です。` }, // i18n-ja
-  cheer: { no: (x) => `${x}は、今回はやめとこう！`, alt: (x, y) => `${x}より、${y}をやろうよ！` }, // i18n-ja
+  cheer: { no: (x) => `${x}は、今回はやめておきましょう！`, alt: (x, y) => `${x}より、${y}をやりましょう！` }, // i18n-ja
   merchant: { no: (x) => `${x}は割に合いません。見送りましょう。`, alt: (x, y) => `${x}より、${y}で稼ぎましょう。` }, // i18n-ja
-  easy: { no: (x) => `${x}は見送ろうかねえ。`, alt: (x, y) => `${x}より、${y}を先にしようかねえ。` }, // i18n-ja
-  quiet: { no: (x) => `${x}は見送る。`, alt: (x, y) => `${x}より、${y}を推す。` }, // i18n-ja
+  easy: { no: (x) => `${x}は見送りましょうかねえ。`, alt: (x, y) => `${x}より、${y}を先にしましょうか。` }, // i18n-ja
+  quiet: { no: (x) => `${x}は見送ります。`, alt: (x, y) => `${x}より、${y}を推します。` }, // i18n-ja
 };
 /**
  * 段 UI7e：推奨が「見送る」の提案書の要約の一言（「倉庫の強化より、手持ちの素材での製造を先にしましょう。」「宣伝は見送りましょう。」）。
@@ -359,7 +360,7 @@ export function pitchNo(hero: number | null, acts: PropAct[], dept: DeptId | nul
   if (isEn) return alt ? `Rather than ${x}, let’s go for ${actNoun(alt)}.` : `I’d pass on ${x} for now.`;
   const T = PITCH_NO[hero != null ? toneOf(hero) : 'polite'];
   const body = alt ? T.alt(x, actNoun(alt)) : T.no(x);
-  const to = hero == null ? '社長' : (voiceOf(hero)?.to ?? null); // i18n-ja
+  const to = '社長'; // i18n-ja（束 R：呼びかけはだれでも「社長」）
   if (to && plen(`${to}、${body}`) <= PITCH_AIM) return `${to}、${body}`;
   if (plen(body) <= PITCH_MAX) return body;
   const one = T.no(x);
@@ -428,8 +429,7 @@ export function pitchOf(hero: number | null, acts: PropAct[], dept: DeptId | nul
   // 段 UI7f：倉庫の提案は、あふれる先の見込み（「このペースだと 3 か月後にあふれます。」）を頭に
   const up = (full ? T.full(full) : '') + (lead ? T.up(lead) : '');
   const body = `${up}${first}${second}`;
-  // 呼び方：史実の調査のあるヒーローはその人の呼び方（「殿」「社長」）。マインちゃんは「社長」
-  const to = hero == null ? '社長' : (voiceOf(hero)?.to ?? null); // i18n-ja
+  const to = '社長'; // i18n-ja（束 R：呼びかけはだれでも「社長」）
   // 呼び方は短いときだけ（25 字前後に）。長ければ呼び方 → 2 つ目の手 → 指標の頭の順に落とす
   if (to && plen(`${to}、${body}`) <= PITCH_AIM) return `${to}、${body}`;
   if (plen(body) <= PITCH_MAX) return body;
@@ -1220,26 +1220,26 @@ export function sayOfTheme(s: P1State, p: Plan, b: Pick<Brief, 'vals' | 'theme'>
       const now = moraleNow(s);
       const quit = wantsToQuit(s).length;
       const tired = fatigueAvg(s);
-      if (b.theme === 'workplace' && tired > 0.6) core = t(`みんな疲れがたまっている。疲れは[[ ${n(tired * 100)}%]]`, `everyone is worn out ([[${n(tired * 100)}%]] fatigue)`);
-      else if (quit > 0) core = t(`辞めたいと言う人が[[ ${quit} 人]]いて、士気の平均は[[ ${now}]]`, `[[${quit}]] want to quit, and average morale is [[${now}]]`);
-      else if (mo) core = t(`士気の平均は ${now}。職場を整えれば目指す値が[[ ${n(mo.now)} → ${n(mo.after)}]]に上がる`, `average morale is [[${now}]]. A better workplace lifts the target [[${n(mo.now)} → ${n(mo.after)}]]`);
-      else core = t(`士気の平均は[[ ${now}]]`, `average morale is [[${now}]]`);
+      if (b.theme === 'workplace' && tired > 0.6) core = t(`皆の疲れが[[ ${n(tired * 100)}%]]までたまっています`, `everyone is worn out ([[${n(tired * 100)}%]] fatigue)`);
+      else if (quit > 0) core = t(`辞めたい人が[[ ${quit} 人]]います。士気の平均は[[ ${now}]]です`, `[[${quit}]] want to quit, and average morale is [[${now}]]`);
+      else if (mo) core = t(`士気の平均は[[ ${now}]]です。職場を整えれば、目指す値が[[ ${n(mo.now)} → ${n(mo.after)}]]に上がります`, `average morale is [[${now}]]. A better workplace lifts the target [[${n(mo.now)} → ${n(mo.after)}]]`);
+      else core = t(`士気の平均は[[ ${now}]]です`, `average morale is [[${now}]]`);
       break;
     }
     case 'sat': {
       const m = mval(b, 'sat');
       const v = n(s.cs?.sat ?? CS.start);
-      core = m ? t(`顧客満足度は ${v}。手を打てば[[ ${n(m.after)}]]まで上がる`, `satisfaction is [[${v}]]; this lifts it to [[${n(m.after)}]]`) : t(`顧客満足度は[[ ${v}]]`, `satisfaction is [[${v}]]`);
+      core = m ? t(`顧客満足度は[[ ${v}]]です。手を打てば[[ ${n(m.after)}]]まで上がります`, `satisfaction is [[${v}]]; this lifts it to [[${n(m.after)}]]`) : t(`顧客満足度は[[ ${v}]]です`, `satisfaction is [[${v}]]`);
       break;
     }
     case 'brand': {
       const m = mval(b, 'brand');
-      core = m ? t(`ブランド力は ${n(s.brand ?? 0)} で、月に[[ ${sn(m.now / POLICY.months)}]]しか伸びていない`, `the brand is at [[${n(s.brand ?? 0)}]] and grows only [[${sn(m.now / POLICY.months)}]] a month`) : t(`ブランド力は[[ ${n(s.brand ?? 0)}]]`, `the brand is at [[${n(s.brand ?? 0)}]]`);
+      core = m ? t(`ブランド力は[[ ${n(s.brand ?? 0)}]]で、月に[[ ${sn(m.now / POLICY.months)}]]しか伸びていません`, `the brand is at [[${n(s.brand ?? 0)}]] and grows only [[${sn(m.now / POLICY.months)}]] a month`) : t(`ブランド力は[[ ${n(s.brand ?? 0)}]]です`, `the brand is at [[${n(s.brand ?? 0)}]]`);
       break;
     }
     case 'rp': {
       const m = mval(b, 'rp');
-      core = t(`研究ポイントは月[[ ${n((m?.now ?? 0) / POLICY.months)} RP]]ほどしか入っていない`, `we earn only about [[${n((m?.now ?? 0) / POLICY.months)} RP]] a month`);
+      core = t(`研究ポイントは月[[ ${n((m?.now ?? 0) / POLICY.months)} RP]]ほどしか入っていません`, `we earn only about [[${n((m?.now ?? 0) / POLICY.months)} RP]] a month`);
       break;
     }
     default:
