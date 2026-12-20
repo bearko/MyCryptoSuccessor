@@ -115,6 +115,10 @@ export interface CapitalState {
   quake?: boolean;
   /** 3 幕の月の結果を、札で見せた数（duel.log の長さ。増えていたら、月の締めのあとに札を開く） */
   logSeen?: number;
+  /** 束 Q（W3H の 5 回目）：社長が「王者に挑む」を押した（2 幕の信用がそろっていれば、次の締めから 3 幕） */
+  go?: boolean;
+  /** 束 Q（W3H の 5 回目）：信用がそろってから、準備のために 3 幕を待った月の数 */
+  wait?: number;
 }
 export const newCapital = (day: number): CapitalState => ({ act: 1, at: day, actAt: day, tasks: {} });
 /** いま都にいる */
@@ -573,12 +577,25 @@ export function capitalMonth(s: P1State, r: Pick<Report, 'revenue' | 'area'>): D
       d.move = moveAt(s.seed, d.try, d.round);
       d.card = null;
     }
-  } else if (c.act === 2 && tasksDone(c) >= CAPITAL.tasks) {
+  } else if (c.act === 2 && tasksDone(c) >= CAPITAL.tasks && (c.go || capRatio(r) >= CAP_READY || (c.wait = (c.wait ?? 0) + 1) > CAP_HOLD)) {
     c.act = 3;
     c.actAt = s.day;
     startDuel(s, c, 0);
   }
   return log;
+}
+/**
+ * 束 Q（W3H の 5 回目）：3 幕は、都の売上が王者（いちばん売れている他社）の CAP_READY に届いてから（「効く」カード ×1.15 で並ぶ所）。
+ * 届く前でも、社長が「王者に挑む」を押せば挑める（c.go）。押さずに CAP_HOLD か月たてば、届いていなくても始まる（止めたままにしない）。
+ * 王者の売上・カードの倍率・声援は変えない（並べる順と、始めるきっかけだけ）
+ */
+export const CAP_READY = 0.85;
+export const CAP_HOLD = 6;
+/** 都の売上 ÷ 王者の売上（締めの記録から。王者がいなければ 1） */
+export function capRatio(r: Pick<Report, 'revenue' | 'area'> | undefined): number {
+  if (!r?.area) return 0;
+  const top = r.area.filter((x) => !x.me).reduce((a, x) => Math.max(a, x.sales), 0);
+  return top > 0 ? r.revenue / top : 1;
 }
 /** 3 幕の残りの月（いまの 3 か月の中で） */
 export const roundsLeft = (d: CapDuel) => CAPITAL.duel.rounds - d.wins - d.losses;

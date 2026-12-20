@@ -1733,6 +1733,8 @@ export const legalLog = () => ({ ...lgLog });
 function capitalPlace(s: P1State, c: Ctx, acts: Action[], budget: number, reserve: number) {
   const cap = s.capital;
   if (!cap || !inCapital(s) || cap.act >= 4) return;
+  // 束 Q（W3H の 5 回目）：自動プレイの方針は、信用がそろったらすぐ「王者に挑む」を押す（前と同じく、次の締めから 3 幕）
+  cap.go = true;
   if (!flagshipOf(s) && budget >= (P1B[FLAGSHIP]?.cost ?? 0) + reserve) acts.push({ kind: 'build', what: FLAGSHIP, run: () => buildFlagship(s) });
   if (cap.act === 2 && c.policy !== 'rta') {
     for (const def of DEPTS) {

@@ -4,8 +4,11 @@
  * 本体（main.ts）は画面を開く手だけを渡す（ここは画面の DOM を持たない）。
  */
 import type { DeptId } from './data';
-import type { P1State } from './model';
-import { idleBatchMove, planMoves, runMove, runnable, type Move } from './planmoves';
+import type { P1State, Stage } from './model';
+import { t } from '../../i18n';
+import { CAPITAL } from './data';
+import { CAPITAL_ID, CAP_READY, capRatio, tasksDone } from './capital';
+import { idleBatchMove, planMoves, runMove, runnable, widenMove, type Move } from './planmoves';
 
 /**
  * 都の止まっている所（作業台に職人がいない・調達係がいない・お店に人がいない）へ、手空きの人を置く手（その場で打てる・費用なし）。
@@ -66,4 +69,55 @@ export function capTaskGo(d: DeptId, h: CapGoHands): void {
     case 'accounting':
       return h.sub('accounting', 'books');
   }
+}
+
+/**
+ * 束 Q（W3H の 5 回目）：都の準備。2 幕の信用がそろって、まだ「王者に挑む」を押していないあいだ、都の売上が王者の CAP_READY に届くまで、
+ * 工程を太くする手（作る力 → 調達 → 売り場。planmoves.ts の widenMove）を出す。資金が大きく余っていれば（1 億 G をこえる）、
+ * 同じ見方の手を CAP_BUNDLE 回続けて打つ 1 手（月 2 手でも準備が進むように）。なぜの 1 行は「王者まで売上あと N%」
+ */
+export const CAP_BUNDLE = 3;
+/**
+ * 準備の 1 手：案内の並び（止まっている所 → 1 位との差を縮める手 → 細い工程の手）の先頭のうち、その場で打てて手元が薄くならない物。
+ * 無ければ、処理量のいちばん小さい工程を太くする手（widenMove）
+ */
+function prepOne(s: P1State, why: string): Move | null {
+  const ok = (x: Move) => runnable(x) && !x.thin && x.cost.money <= s.money && x.cost.rp <= (s.rp ?? 0);
+  // 止まっている所（置き場所がいっぱい・人がいない ほか）を先に
+  const stop = planMoves(s, 8).find((x) => x.src === 'stall' && ok(x));
+  if (stop) return { ...stop, why };
+  // 先月の流れで、実際に細い所：作った数が売れた数に届かない → 作る力（作業台・工房）、作った物が余る → 売り場
+  const f = s.reports[s.reports.length - 1]?.flow;
+  const first: Stage[] = f && f.made < f.sold * 1.05 ? ['craft', 'buy', 'sell'] : ['sell', 'craft', 'buy'];
+  const m = widenMove(s, why, first);
+  if (m) return { ...m, why };
+  const n = planMoves(s, 8).find((x) => ok(x) && x.id !== 'dig' && x.id !== 'present' && x.src !== 'goal');
+  return n ? { ...n, why } : null;
+}
+export function capPrepMove(s: P1State): Move | null {
+  const c = s.capital;
+  if (!c || s.tier !== 'L' || (s.sector ?? 'c1') !== CAPITAL_ID || c.act !== 2 || c.go || tasksDone(c) < CAPITAL.tasks) return null;
+  const r = capRatio(s.reports[s.reports.length - 1]);
+  if (r >= CAP_READY) return null;
+  const why = t(`王者まで売上あと ${Math.max(1, Math.round((1 - r) * 100))}%`, `${Math.max(1, Math.round((1 - r) * 100))}% behind the champion in sales`);
+  const m = prepOne(s, why);
+  if (!m) return null;
+  if (s.money <= 1e8) return { ...m, why };
+  return {
+    ...m,
+    id: 'cap:prep',
+    why,
+    title: t(`王者に備えて、工程をまとめて太くする`, `Ready for the champion: widen several stages`),
+    run: (x) => {
+      const did: string[] = [];
+      for (let k = 0; k < CAP_BUNDLE; k++) {
+        const y = k === 0 ? m : prepOne(x, why);
+        if (!y) break;
+        const r2 = runMove(x, y);
+        if (!r2.ok) break;
+        did.push(...r2.did);
+      }
+      return did.length ? { ok: true, did } : { ok: false, err: 'gone', did };
+    },
+  };
 }

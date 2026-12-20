@@ -4649,6 +4649,9 @@ export function step(s: P1State): DayResult {
       // （先に並んだ素材だけで物置が埋まり、無い素材が買えずに工房が止まらないように。計測 trade1b の 100% のシード 7 で、
       // グリーン・マウスで木材・ガラス・鉄が物置を埋め、布・紙・宝石が買えずに 120 か月止まった）
       const short = wants.reduce((a, x) => a + Math.floor(x.want), 0) > free0 && wants.some((x) => x.want >= 1 && x.have < 1);
+      // 束 Q（W3H の 5 回目）：欲しい量の合計が置き場所の空きを超えるときは、手元の日数の少ない素材から買う
+      //（前は素材の並びの順に買い、鉄・宝石で物置が埋まって、紙・布が無く作業台が止まった：都の 3 幕の前に 3 か月）
+      if (wants.reduce((a, x) => a + Math.floor(x.want), 0) > free0) wants.sort((a, b) => a.have / Math.max(1e-9, a.daily) - b.have / Math.max(1e-9, b.daily));
       for (const { m, src, daily, want } of wants) {
         let n = Math.floor(want);
         s.proc.carry[m] = want - n;
