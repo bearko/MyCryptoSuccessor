@@ -476,7 +476,7 @@ export function applyPlan(s: P1State, p: Plan): PlanRes {
           core++;
           did.push(
             sl.running
-              ? t(`作業台 ${st.slot + 1} は、いまのロットのあと${goodsName(st.x)}に`, `Bench ${st.slot + 1} switches to ${goodsName(st.x)} after this lot`)
+              ? t(`作業台 ${st.slot + 1} はいまのロットのあと${goodsName(st.x)}に`, `Bench ${st.slot + 1} switches to ${goodsName(st.x)} after this lot`)
               : t(`作業台 ${st.slot + 1} で${goodsName(st.x)}${sl.worker != null ? `（担当 ${heroNm(sl.worker)}）` : ''}`, `Bench ${st.slot + 1} makes ${goodsName(st.x)}${sl.worker != null ? ` (${heroNm(sl.worker)})` : ''}`),
           );
         } else sl.repeat = true;

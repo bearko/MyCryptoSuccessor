@@ -44,7 +44,7 @@ export function openSignUx(v: SignView): HTMLElement {
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') ok.click();
   });
-  const plate = el('div.uxq-sign-plate.ux-plate', el('div.ux-screws'), uxTape(t('看板', 'Sign'), 'amber'), el('p.uxq-sign-say', t('まずは看板。この名前を、国じゅうに轟かせるんだからね。', 'First, our sign. This is the name the whole land will know.')), pic, input, hint, ok);
+  const plate = el('div.uxq-sign-plate.ux-plate', el('div.ux-screws'), uxTape(t('看板', 'Sign'), 'amber'), el('p.uxq-sign-say', t('まずは看板。この名前を国じゅうに轟かせるんだからね。', 'First, our sign. This is the name the whole land will know.')), pic, input, hint, ok);
   m.append(plate);
   v.root.append(m);
   return m;

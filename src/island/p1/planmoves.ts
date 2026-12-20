@@ -705,7 +705,7 @@ function fromSell(s: P1State, m: SellMove, src: Move['src'], why: string): Move 
       if (shopsEnough(s)) return null;
       const at = m.at;
       const ok = canBuild(s, 'general_store');
-      const mv = mk({ ...base, id: 'build:general_store', title: myShops(s).length >= 2 ? t('次のお店を建てる', 'Build another shop') : t('2 軒目のお店を建てる', 'Build a 2nd shop'), cost: { money: m.cost, rp: 0, monthly: m.monthly }, trade: [t('近いお店どうしは、お客さんを取り合います', 'Shops close together share customers'), t(`毎月 ${g(m.monthly)}（維持費と売り場の人）`, `${g(m.monthly)}/mo (upkeep and floor staff)`), ...clerkNote(s)], go: { k: 'build', id: 'general_store', ...(at ? { at } : {}) } });
+      const mv = mk({ ...base, id: 'build:general_store', title: myShops(s).length >= 2 ? t('次のお店を建てる', 'Build another shop') : t('2 軒目のお店を建てる', 'Build a 2nd shop'), cost: { money: m.cost, rp: 0, monthly: m.monthly }, trade: [t('近いお店どうしはお客さんを取り合います', 'Shops close together share customers'), t(`毎月 ${g(m.monthly)}（維持費と売り場の人）`, `${g(m.monthly)}/mo (upkeep and floor staff)`), ...clerkNote(s)], go: { k: 'build', id: 'general_store', ...(at ? { at } : {}) } });
       if (ok !== null && ok !== 'money') mv.block = t('いまは建てられません', 'Can’t build now');
       else if (s.money < m.cost) mv.block = t(`資金があと ${g(m.cost - s.money)} 足りません`, `${g(m.cost - s.money)} short`);
       return mv;
@@ -755,7 +755,7 @@ function shelfMoves(s: P1State, why: string, bal: GoodsBal[]): Move[] {
     out.push(
       withPlan(
         s,
-        mk({ id: `stock:${key}@${b.uid}`, src: 'jam', stage: 'sell', why, units: gn.units, size: sizeOf(s, gn.units), ...(pile ? { pri: true } : {}), title: t(`${shop}に棚を 1 段足して「${nm}」も並べる`, `Add a shelf at ${shop} and stock ${nm} too`), trade: [t(`「${nm}」は、もう作っています（工房に ${r.at} 個）。売る棚が増えます`, `${nm} is already being made (${r.at} at the workshop). It gets one more shelf to sell from`)] }),
+        mk({ id: `stock:${key}@${b.uid}`, src: 'jam', stage: 'sell', why, units: gn.units, size: sizeOf(s, gn.units), ...(pile ? { pri: true } : {}), title: t(`${shop}に棚を 1 段足して「${nm}」も並べる`, `Add a shelf at ${shop} and stock ${nm} too`), trade: [t(`「${nm}」はもう作っています（工房に ${r.at} 個）。売る棚が増えます`, `${nm} is already being made (${r.at} at the workshop). It gets one more shelf to sell from`)] }),
         stockPlanOf(s, { k: 'stock', uid: b.uid, key, rar: rar as 'C' | 'U', idx: -1, add: true }, [], null),
       ),
     );
@@ -1033,7 +1033,7 @@ function routeMove(s: P1State, src: Move['src'], why?: string): Move | null {
   if (hero != null && days > 0) {
     const st = staffOf(s, hero);
     const d = Math.max(1, Math.round(days / Math.max(0.2, st ? speed(st, 'explore', s) : 1)));
-    return { ...withPlan(s, mk({ ...base, title: t(`${nm}のルートを開拓する`, `Scout a ${nm} route`), trade: [t(`待機中の${heroNm(hero)}が、およそ ${d} 日で開きます（費用なし）`, `Idle ${heroNm(hero)} opens it in about ${d} days (free)`)] }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'explore', target: m } }])), free: true };
+    return { ...withPlan(s, mk({ ...base, title: t(`${nm}のルートを開拓する`, `Scout a ${nm} route`), trade: [t(`待機中の${heroNm(hero)}がおよそ ${d} 日で開きます（費用なし）`, `Idle ${heroNm(hero)} opens it in about ${d} days (free)`)] }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'explore', target: m } }])), free: true };
   }
   return null;
 }
@@ -1072,7 +1072,7 @@ export function upgradeMove(s: P1State, src: Move['src'], why: string): Move | n
     // 効き目は売れる数の増え（引き寄せる力のぶん）。売上は単価のぶん、さらに増える（文に書く）
     const units = Math.max(unitsX(1), sellOf(c.x) * (UNCOMMON.pull - 1));
     const base = { src, stage: 'sell' as const, why, units, size: sizeOf(s, units) };
-    const trade = [t(`アンコモンは単価が ${UNCOMMON.price} 倍、お客さんを引き寄せる力が ${UNCOMMON.pull} 倍です`, `Uncommons sell for ${UNCOMMON.price}× and draw ${UNCOMMON.pull}× the customers`)];
+    const trade = [t(`アンコモンは単価が ${UNCOMMON.price} 倍、集客力が ${UNCOMMON.pull} 倍です`, `Uncommons sell for ${UNCOMMON.price}× and draw ${UNCOMMON.pull}× the customers`)];
     if (s.dev.includes(key)) {
       if (auto || ![null, 'mats', 'full'].includes(craftCheck(s, xu, c.w))) continue;
       return withPlan(s, mk({ ...base, id: `upgrade:${key}`, title: t(`「${nmC}」をアンコモンに替える`, `Make ${nmC} Uncommon`), trade: [...trade, t(`コモンの「${nmC}」は、在庫を売り切ったら棚から消えます`, `The Common ${nmC} leaves the shelves once sold out`)] }), manual([{ k: 'make', slot: c.k, x: xu }, ...ordersFor(s, xu)]));
@@ -1121,7 +1121,7 @@ export function lineMove(s: P1State, src: Move['src'], why: string): Move | null
   if (need?.kind === 'tech') {
     const k = SKILL[need.skill];
     if (!k || s.training || skillLock(s, k) !== null) return null;
-    return withPlan(s, mk({ ...base, id: `line:${key}`, title: t(`技「${k.name}」を身につける`, `Learn ${k.name}`), trade: [ready, t('職人がひとり、修行のあいだ作業台を離れます', 'One crafter leaves the bench while training')] }), planOf(s, [{ k: 'skill', id: need.skill }]));
+    return withPlan(s, mk({ ...base, id: `line:${key}`, title: t(`技「${k.name}」を身につける`, `Learn ${k.name}`), trade: [ready, t('職人が 1 人、修行のあいだ作業台を離れます', 'One crafter leaves the bench while training')] }), planOf(s, [{ k: 'skill', id: need.skill }]));
   }
   if (need?.kind === 'route') {
     const chain = routeChain(s, need.mat);
@@ -1148,7 +1148,7 @@ export function lineMove(s: P1State, src: Move['src'], why: string): Move | null
     const months = Math.floor(o.all / Math.max(unitsX(1), o.sell));
     return withPlan(
       s,
-      mk({ ...base, id: `make:${key}`, title: t(`作業台 ${k + 1} を「${goodsName(xu)}」に`, `Bench ${k + 1} → ${goodsName(xu)}`), ...(sole ? { stops: o.x } : {}), trade: [t(`この町で月 ${Math.round(est)} 個ほど売れる見込みです`, `About ${Math.round(est)} a month could sell here`), sole ? t(`「${a}」は在庫が ${o.all} 個（約 ${months} か月ぶん）あります。売り切るまで棚に並びます`, `${a}: ${o.all} in stock (about ${months} months). It stays on shelves until sold out`) : t(`「${a}」は、ほかの台で作り続けます`, `${a} keeps being made on another bench`)] }),
+      mk({ ...base, id: `make:${key}`, title: t(`作業台 ${k + 1} を「${goodsName(xu)}」に`, `Bench ${k + 1} → ${goodsName(xu)}`), ...(sole ? { stops: o.x } : {}), trade: [t(`この町で月 ${Math.round(est)} 個ほど売れる見込みです`, `About ${Math.round(est)} a month could sell here`), sole ? t(`「${a}」は在庫が ${o.all} 個（約 ${months} か月ぶん）あります。売り切るまで棚に並びます`, `${a}: ${o.all} in stock (about ${months} months). It stays on shelves until sold out`) : t(`「${a}」はほかの台で作り続けます`, `${a} keeps being made on another bench`)] }),
       manual([{ k: 'make', slot: k, x: xu }, ...ordersFor(s, xu)], [], sole ? { drop: o.x } : {}),
     );
   }
@@ -1193,7 +1193,7 @@ function spreadMove(s: P1State, src: Move['src'], why: string, bal: GoodsBal[]):
         size: sizeOf(s, u),
         title: t(`作業台 ${k + 1} を「${a}」から「${b}」に替える`, `Switch bench ${k + 1} from ${a} to ${b}`),
         ...(sole ? { stops: over.x } : {}),
-        trade: [sole ? t(`「${a}」は在庫が ${over.all} 個（約 ${Math.floor(months(over))} か月ぶん）あります。売り切るまで棚に並びます`, `${a}: ${over.all} in stock (about ${Math.floor(months(over))} months). It stays on shelves until sold out`) : t(`「${a}」は、ほかの台で作り続けます`, `${a} keeps being made on another bench`)],
+        trade: [sole ? t(`「${a}」は在庫が ${over.all} 個（約 ${Math.floor(months(over))} か月ぶん）あります。売り切るまで棚に並びます`, `${a}: ${over.all} in stock (about ${Math.floor(months(over))} months). It stays on shelves until sold out`) : t(`「${a}」はほかの台で作り続けます`, `${a} keeps being made on another bench`)],
       }),
       manual([{ k: 'make', slot: k, x: need.x }, ...ordersFor(s, need.x)], [], sole ? { drop: over.x } : {}),
     );
@@ -1221,7 +1221,7 @@ function starveMove(s: P1State, bal: GoodsBal[]): Move | null {
   }
   if (!steps.length) return null;
   const nm = goodsName(low.x);
-  const why = bk.on ? t(`「${nm}」が品切れ間近です（買い付けは、工房にたまった品 ${bk.waiting} 個で止まっています）`, `${nm} is about to sell out (buying is paused by ${bk.waiting} goods waiting at the workshop)`) : t(`「${nm}」が品切れ間近です（調達係が休んでいます）`, `${nm} is about to sell out (the buyer is resting)`);
+  const why = bk.on ? t(`「${nm}」が品切れ間近です（買い付けは工房にたまった品 ${bk.waiting} 個で止まっています）`, `${nm} is about to sell out (buying is paused by ${bk.waiting} goods waiting at the workshop)`) : t(`「${nm}」が品切れ間近です（調達係が休んでいます）`, `${nm} is about to sell out (the buyer is resting)`);
   return withPlan(s, mk({ id: `order:${skuParts(low.x)[0]}`, src: 'stall', stage: 'buy', why, units: Math.min(low.sell, low.make), size: sizeOf(s, Math.min(low.sell, low.make)), title: t(`「${nm}」の素材を問屋に注文する`, `Order materials for ${nm} from the wholesaler`), trade: [t('問屋への注文は、買い付けが止まっているあいだも届きます', 'Wholesale orders arrive even while buying is paused')] }), manual(steps));
 }
 
@@ -1421,7 +1421,7 @@ function stallMoves(s: P1State, st: Stall | null, bal: () => GoodsBal[], sells: 
   }
   // 手空きの人がいて、人のいない持ち場がある（着いた月・雇ったあと）：置く（費用なし）
   if (!out.length && idle(s).length) {
-    const why = t('手の空いている人がいます', 'Someone is idle');
+    const why = t('待機中の人がいます', 'Someone is idle');
     if (!buyersOf(s).length) add(personMove(s, 'buy', 'stall', why, 0));
     else if (s.slots.some((sl) => sl.worker == null)) add(personMove(s, 'craft', 'stall', why, 0));
     else if (!s.staff.some((x) => x.task === 'transport') && myShops(s).length) add(personMove(s, 'haul', 'stall', why, 0));
@@ -1983,3 +1983,40 @@ function rematch(s: P1State) {
   const need = procNeed(s, goodsBalance(s));
   for (const o of procMats(s)) if (need[o.m] != null) setProcQty(s, o.m, need[o.m]!);
 }
+
+// ---------------------------------------------------------------- 束 Q（W6T）：地図の吹き出しの主のキー（popkey.ts）が使う手
+// 行（次の一手）と同じ関数で、同じ人・同じ品を選ぶ（新しい選び方は作らない）。ここは入口だけ。
+
+/** 作業台 slot に人を置く手：待機中の人（idleFor）→ いなければ雇える候補（hireFor）。行の「待機中の◯◯を作業台 N の職人に置く」と同じ */
+export const benchPersonMove = (s: P1State, slot: number): Move | null => personMove(s, 'craft', 'stall', stallWhy({ stage: 'craft', why: 'noworker' }), 0, slot);
+/** 作業台 slot の作る物を決める手（makeForFree）。行の「作業台 N で「◯◯」を作る」と同じ */
+export function benchMakeMove(s: P1State, slot: number): Move | null {
+  const steps = makeForFree(s, slot);
+  const x = (steps[0] as Extract<Step, { k: 'make' }> | undefined)?.x;
+  if (!x) return null;
+  return withPlan(s, mk({ id: 'make:first', src: 'stall', stage: 'craft', why: stallWhy({ stage: 'craft', why: 'nomake' }), title: t(`作業台 ${slot + 1} で「${goodsName(x)}」を作る`, `Make ${goodsName(x)} on bench ${slot + 1}`) }), manual(steps));
+}
+/** お店 uid に店員を置く手：待機中の人（idleFor）→ いなければ「店員を雇う」（人材登用へ。clerkMove と同じ） */
+export function shopClerkMove(s: P1State, uid: number): Move | null {
+  const sh = s.shops[uid];
+  if (!sh || sh.staff != null) return null;
+  const nm = shopNm(s, uid);
+  const base = { src: 'stall' as const, stage: 'sell' as const, why: t(`${nm}の売り場に人がいません（お店が閉まっています）`, `${nm} has nobody on the floor (the shop is closed)`) };
+  const hero = idleFor(s, 'shop');
+  if (hero != null) return { ...withPlan(s, mk({ ...base, id: 'assign:shop', title: t(`待機中の${heroNm(hero)}を${nm}の店員に置く`, `Put idle ${heroNm(hero)} on the floor at ${nm}`) }), manual([{ k: 'act', a: { k: 'assign', hero, task: 'shop', target: uid } }])), free: true };
+  const cand = hireFor(s, 'shop');
+  if (cand == null) return null;
+  const wage = Math.round(wageOf(cand) * wageMul(s));
+  return mk({ ...base, id: 'hire:shop', title: t('店員を雇う', 'Hire a clerk'), cost: { money: signFee(s, cand), rp: 0, monthly: wage }, trade: [t(`毎月 ${g(wage)}（月給）`, `${g(wage)}/mo salary`)], go: { k: 'screen', id: 'hire', task: 'shop' } });
+}
+/** 置き場所を広げる手（storeMove：倉庫の強化・倉庫を建てる） */
+export const storeFixMove = (s: P1State): Move | null => storeMove(s, 'stall', stallWhy({ stage: 'buy', why: 'full' }));
+/** ルートの無い素材で止まっている作業台：ルートを開く手（routeMove） */
+export const routeFixMove = (s: P1State): Move | null => routeMove(s, 'stall');
+/** 素材 m を 1 ロット注文する手（scm.ts の markMove と同じ中身） */
+export function matOrderMove(s: P1State, m: Mat): Move {
+  const mv = withPlan(s, mk({ id: `order:${m}`, src: 'stall', stage: 'buy', why: t('素材が切れそうです', 'Materials are running low'), title: t(`素材「${MATS[m].name}」を ${LOT} 個、問屋に注文する`, `Order ${LOT} ${MATS[m].name} from the wholesaler`) }), manual([{ k: 'order', m, lots: 1 }]));
+  return mv;
+}
+/** 状態の印と、手を実行した回数（popkey.ts が、同じ状態の描き直しで計算し直さないために使う） */
+export const planStateKey = (s: P1State) => `${keyOf(s)}#${rev}`;

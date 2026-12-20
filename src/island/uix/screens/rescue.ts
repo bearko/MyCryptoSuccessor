@@ -66,7 +66,7 @@ export function openRescueUx(ctx: Ctx, v: RescueView) {
             `If funds are below ${B.money(-v.bridgeAt)} at month end, the land’s bridge fund resets them to 0 G (once in this town).`,
           )
         : t(
-            "この町の支度金は、もう出ている。",
+            "この町の支度金はもう出ている。",
             "The bridge fund for this town has been used.",
           ),
     ),

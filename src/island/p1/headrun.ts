@@ -137,7 +137,7 @@ function averted(src: CardSrc, fix: AutoRec['fix']): string {
     case 'staff':
       return t('売り場に人がいない日があったので', 'A shop had days with no one at the counter, so');
     case 'cs':
-      return t('お客さんの問い合わせが来ていたので', 'A customer had written in, so');
+      return t('お客様の問い合わせが来ていたので', 'A customer had written in, so');
     case 'flame':
       return t('炎上しかけていたので', 'A backlash was brewing, so');
     case 'rally':
@@ -203,7 +203,7 @@ export function selfDecideRows(s: P1State, save: () => void): { k: 'switch'; id:
       id: 'selfDecide',
       label: t('小さな提案も自分で決める', 'Decide small proposals myself'),
       value: !!s.flags.selfDecide,
-      note: t('切：資金の 1% 未満で予算の内の手は、部長が実行して月次報告で知らせる', 'Off: heads carry out moves under 1% of funds and within budget, and report monthly'),
+      note: t('切：資金の 1% 未満で予算内の手は、部長が実行して月次報告で知らせる', 'Off: heads carry out moves under 1% of funds and within budget, and report monthly'),
       set: (x) => {
         s.flags.selfDecide = x || undefined;
         save();

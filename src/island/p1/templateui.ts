@@ -94,7 +94,7 @@ function planView(s: P1State, steps: TplStep[]) {
   const rows: { text: string; cost: string | null }[] = [];
   for (const x of steps) {
     if (later.has(x) || x.k === 'worker') continue;
-    const text = x.k === 'make' ? t(`作業台 ${x.slot + 1}：${pname(x.x)}（手の空いた職人）`, `Bench ${x.slot + 1}: ${pname(x.x)} (a free crafter)`) : stepText(x);
+    const text = x.k === 'make' ? t(`作業台 ${x.slot + 1}：${pname(x.x)}（待機中の職人）`, `Bench ${x.slot + 1}: ${pname(x.x)} (a free crafter)`) : stepText(x);
     rows.push({ text, cost: 'cost' in x && x.cost ? g(x.cost) : x.k === 'part' ? t(`毎月 ${g(x.monthly)}`, `${g(x.monthly)}/mo`) : null });
   }
   const builds = steps.filter((x) => x.k === 'build');

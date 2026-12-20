@@ -13,8 +13,9 @@ import { DUNGEON, dungeonDepth, museumMarks, museumOpen, museumSlots, museumValu
 import { pickExt, pickHero } from './heroui';
 import { ackOf, benchToChange, craftable, directOrder, fieldPick, inTut, mainCands, ordersOf, shelfPicks, swapGain, weakShelf, type Order, type OrderBox } from './orders';
 import { stockMsg, stockPlan } from './moves';
-import { moveOfPlan } from './planmoves';
-import { openMove } from './scm';
+import { moveOfPlan, runMove } from './planmoves';
+import { moveGo, openMove } from './scm';
+import { popKeyOf, type PopKey } from './popkey';
 import { propsOpen } from './stage';
 import { uxb } from '../uix/screens/b-slots';
 import { execute, quality, type PropAct } from './deleg';
@@ -50,7 +51,7 @@ function vacantPop(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks):
     meta([
       [t('費用', 'Cost'), money(vacantCost(s))],
       [t('工期', 'Work'), t(`${RARE_AREA.vacant.days} 日`, `${RARE_AREA.vacant.days} days`)],
-      [t('ほかの他社が入るまで', 'Until a rival moves in'), rh.by <= 1 ? t('次の締めで入る', 'At the next close') : rh.from <= 1 ? t(`次の締めから（${rh.by} か月までに必ず）`, `From next close (within ${rh.by} mo)`) : t(`${rh.from} か月後から（${rh.by} か月までに必ず）`, `From ${rh.from} mo (within ${rh.by} mo)`)],
+      [t('別の会社が入るまで', 'Until a rival moves in'), rh.by <= 1 ? t('次の締めで入る', 'At the next close') : rh.from <= 1 ? t(`次の締めから（${rh.by} か月までに必ず）`, `From next close (within ${rh.by} mo)`) : t(`${rh.from} か月後から（${rh.by} か月までに必ず）`, `From ${rh.from} mo (within ${rh.by} mo)`)],
     ]),
   );
   if (surveyed(s)) body.append(h('p', 'isl-good', t(`シェアの予測：この店 ${pct(areaShares(s, [{ i: b.i, j: b.j, w: newStorePull(s) }]).extra[0])}`, `Share forecast: ${pct(areaShares(s, [{ i: b.i, j: b.j, w: newStorePull(s) }]).extra[0])} for this store`)));
@@ -312,14 +313,14 @@ function runOrder(ctx: Ctx, box: OrderBox, o: Order, b: PBuilding, hooks: TileHo
       if (o.k === 'staff') {
         const n = Math.max(sh.part + 1, SELF_RUN.min);
         act = { k: 'staff', uid, n };
-        say = sh.part >= SELF_RUN.min ? t(`いまの従業員は[[ ${sh.part} 人]]。もう 1 人いると、混む日も回せます`, `We have [[${sh.part} staff]]. One more handles the rush`) : t(`わたしが休む日は、[[従業員 ${SELF_RUN.min} 人]]いれば店を開けておけます`, `With [[${SELF_RUN.min} staff]], the shop stays open on my days off`);
+        say = sh.part >= SELF_RUN.min ? t(`従業員はいま[[ ${sh.part} 人]]です。もう 1 人いると、混む日も回せます`, `We have [[${sh.part} staff]]. One more handles the rush`) : t(`わたしが休む日は、[[従業員 ${SELF_RUN.min} 人]]いれば店を開けておけます`, `With [[${SELF_RUN.min} staff]], the shop stays open on my days off`);
       } else {
         const pick = o.k === 'field' || o.inv === 'shelves' ? fieldPick(s, uid) : null;
         if (pick) {
           const [key, rar] = skuParts(pick.x);
           const free = sh.shelves.indexOf(null);
           act = { k: 'stock', uid, key, rar: rar as 'C' | 'U', idx: pick.add ? -1 : free, add: pick.add, ...(pick.make != null ? { make: pick.make } : {}) };
-          say = t(`お客さんから「[[${skuName(pick.x)}]]は無いの？」とよく聞かれます。月[[ +${Math.round(pick.units)} 個]]は売れそうです`, `Customers keep asking for [[${skuName(pick.x)}]]. About [[+${Math.round(pick.units)}]] a month would sell`);
+          say = t(`お客様から「[[${skuName(pick.x)}]]は無いの？」とよく聞かれます。月[[ +${Math.round(pick.units)} 個]]は売れそうです`, `Customers keep asking for [[${skuName(pick.x)}]]. About [[+${Math.round(pick.units)}]] a month would sell`);
         } else if (o.inv) {
           act = { k: 'invest', id: o.inv, uid };
           say = t(`[[${INVEST[o.inv]?.name ?? o.inv}]]で、月[[ +${Math.round(o.units ?? 0)} 個]]ほど売れるようになります`, `[[${INVEST[o.inv]?.name ?? o.inv}]] would sell about [[+${Math.round(o.units ?? 0)}]] more a month`);
@@ -471,6 +472,37 @@ export function runOrderOf(ctx: Ctx, b: PBuilding, k: Order['k'], hooks: Pick<Ti
   return true;
 }
 
+/**
+ * 束 Q（W6T）：吹き出しの主のキー「いま要る手」（popkey.ts）。押すとその場で実行（お金・人を雇う手は確かめの 1 枚）。
+ * 実行したら知らせ 1 行と、吹き出しの描き直し。店員を雇う手は人材登用へ
+ */
+function runPopKey(ctx: Ctx, pk: PopKey, hooks: TileHooks) {
+  const m = pk.move;
+  if (!m.plan && m.go) {
+    hooks.close();
+    return moveGo(ctx, m.go);
+  }
+  if (pk.confirm) return openMove(ctx, m, () => hooks.redraw());
+  const r = runMove(ctx.s(), m);
+  if (!r.ok) {
+    ctx.sfx?.('error');
+    ctx.toast(t('いまは打てない手でした', 'That move is not possible now'));
+    return hooks.redraw();
+  }
+  ctx.sfx?.('tap');
+  ctx.toast(pk.done);
+  ctx.save();
+  ctx.refresh();
+  hooks.redraw();
+}
+/** 主のキー（いま要る手）。data-need：吹き出しの器（uix/screens/pop.ts）が「開く」と並べる目印 */
+function popKeyBtn(ctx: Ctx, pk: PopKey, hooks: TileHooks): HTMLButtonElement {
+  const bt = btn(pk.label, () => runPopKey(ctx, pk, hooks), 'is-on');
+  bt.dataset.need = pk.kind;
+  bt.dataset.why = pk.why;
+  return bt;
+}
+
 /** 吹き出しのいちばん上：担当のヒーローの顔・名前・肩書き・ひと言と、指示のボタン（見込みつき） */
 function orderBox(ctx: Ctx, b: PBuilding, hooks: TileHooks): HTMLElement | null {
   const s = ctx.s();
@@ -527,8 +559,15 @@ export function tileContent(ctx: Ctx, i: number, j: number, hooks: TileHooks): {
       body.append(h('p', '', DESC.wholesale));
       const trip = s.buyTrip;
       if (trip) body.append(h('p', 'isl-dim', t(`${heroName(trip.hero)}が買い付け中（あと ${trip.left} 日）。`, `${heroName(trip.hero)} is on a buying trip (${trip.left} days left).`)));
+      // 束 Q（W6T）：素材が切れそうなら、主のキー「◯◯を 1 ロット注文」と弱いキー「調達を開く」
+      const pk = popKeyOf(s, b);
+      if (pk) {
+        const row = h('div', 'isl-row isl-pop-acts');
+        row.append(popKeyBtn(ctx, pk, hooks), btn(t('調達を開く', 'Open buying'), () => openBuy(ctx)));
+        body.append(row);
+      }
       // 指示の箱があれば「調達を開く」はその中（同じボタンを 2 つ出さない）
-      if (!ob) {
+      else if (!ob) {
         const row = h('div', 'isl-row');
         row.append(btn(t('調達を開く', 'Open buying'), () => openBuy(ctx), 'is-on'));
         body.append(row);
@@ -850,14 +889,18 @@ function mine(ctx: Ctx, b: PBuilding, body: HTMLElement, hooks: TileHooks): HTML
   }
 
   const acts = h('div', 'isl-row isl-pop-acts');
-  if (kind === 'warehouse') acts.append(btn(t('調達を開く', 'Open buying'), () => openBuy(ctx), 'is-on'));
+  // 束 Q（W6T）：いま要る手があれば主のキーに。今の「開く」は横の弱いキーに残す（手引きのあいだは出さない：popKeyOf が null）
+  const pk = ctx.step?.() ? null : popKeyOf(s, b);
+  if (pk) acts.append(popKeyBtn(ctx, pk, hooks));
+  const on = pk ? '' : 'is-on';
+  if (kind === 'warehouse') acts.append(btn(t('調達を開く', 'Open buying'), () => openBuy(ctx), on));
   else if (kind === 'museum') acts.append(btn(t('🏛 展示を見る', '🏛 View exhibits'), () => hooks.museum?.(), `is-on ${museumOpen(s) && !(s.museum?.items ?? []).some((x) => x != null) ? 'is-guide' : ''}`));
   // 段 TRADE1b：物流拠点には「お店を開く」を出さない（拠点の中の画面は無い。輸入は上の「📦 輸入」）
   else if (kind !== 'depot') {
     // チュートリアル：建物の中の画面は、ここから開くと覚えてもらう
     const step = ctx.step?.();
     const guide = step === 'craft' && kind === 'workshop';
-    acts.append(btn(kind === 'workshop' ? (b.lv ? t(`${bName(b)}を開く`, `Open ${bName(b)}`) : t('工房を開く', 'Open workshop')) : t('お店を開く', 'Open shop'), () => (kind === 'workshop' ? openWorkshop(ctx) : openShop(ctx, b.uid)), guide ? 'is-on is-guide' : 'is-on'));
+    acts.append(btn(kind === 'workshop' ? (b.lv ? t(`${bName(b)}を開く`, `Open ${bName(b)}`) : t('工房を開く', 'Open workshop')) : t('お店を開く', 'Open shop'), () => (kind === 'workshop' ? openWorkshop(ctx) : openShop(ctx, b.uid)), guide ? 'is-on is-guide' : on));
   }
   const mv = btn(t(`移転 ${money(moveCost(b))}`, `Move ${money(moveCost(b))}`), () => hooks.move(b.uid), 'isl-pop-move');
   // 段 FACTORY1a：建て替えの途中は移転しない

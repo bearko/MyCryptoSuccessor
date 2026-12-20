@@ -166,7 +166,7 @@ function promoText(s: P1State, st: Staff): string {
   const e = H.promoLock(st, s.heroItems);
   const next = H.promoItemOf(st);
   if (e === 'top') return t('最高のレアリティです', 'Highest rarity');
-  if (e === 'born') return t('これ以上は、生まれつきの Legendary だけ', 'Only born-Legendary heroes go further');
+  if (e === 'born') return t('これ以上は生まれつきの Legendary だけ', 'Only born-Legendary heroes go further');
   if (e === 'cap') return t(`Lv ${H.capOf(st)} に届くと昇格できます`, `Reach Lv ${H.capOf(st)} to promote`);
   if (e === 'item' && next) return t(`「${H.PROMO_ITEM[next].name}」が要ります（いま 0）`, `Needs a ${H.PROMO_ITEM[next].name} (you have 0)`);
   return next ? t(`「${H.PROMO_ITEM[next].name}」を 1 つ使って ${H.HERO_RARITY[next].name} へ`, `Use a ${H.PROMO_ITEM[next].name} → ${H.HERO_RARITY[next].name}`) : '';
@@ -251,7 +251,7 @@ function dexInfo(s: P1State, row: HTMLElement) {
     cls: 'is-tall',
     ico: 'people',
     title: t('組み合わせ図鑑', 'Pairings'),
-    lines: [t('史実でつながる人が、同じ会社や町にそろうと見つかる。', 'Found when historically linked heroes work together.')],
+    lines: [t('史実でつながる人が同じ会社や町にそろうと見つかる。', 'Found when historically linked heroes work together.')],
     facts: [[t('見つけた', 'Found'), `${found.length} / ${H.DUOS.length}`]],
     from: row,
   });

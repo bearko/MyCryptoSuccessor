@@ -216,7 +216,7 @@ export function rpStackUx(s: P1State): HTMLElement {
     chart.append(el(`span.uxh-rp-col${i === months.length - 1 ? '.is-now' : ''}`, el('span.ux-num.uxh-rp-v', `${Math.round(tot(m.v))}`), el('span.uxh-rp-plot', bar), el('span.uxh-rp-m', m.name)));
   });
   const leg = el('div.uxh-rp-leg', H.RP_SRCS.map((k) => el('span.uxh-rp-key', el(`i.uxh-rp-sw${RP_PAT[k] ? '.is-' + RP_PAT[k] : ''}`, { style: { backgroundColor: col(k) } }), el('span', H.rpSrcName(k)))));
-  const box = el('div.uxh-rp.isl-r2-box', sect(t('月の研究ポイントの入り方', 'Monthly RP by source'), 'bars', { kind: 'dark' }), chart, leg, el('p.uxh-dim', t(`毎月：追試 +${H.retestRp(s)} RP・展示館 +${H.museumRp(s)} RP`, `Monthly: follow-ups +${H.retestRp(s)} RP · museum +${H.museumRp(s)} RP`)));
+  const box = el('div.uxh-rp.isl-r2-box', sect(t('月の研究ポイントの内訳', 'Monthly RP by source'), 'bars', { kind: 'dark' }), chart, leg, el('p.uxh-dim', t(`毎月：追試 +${H.retestRp(s)} RP・展示館 +${H.museumRp(s)} RP`, `Monthly: follow-ups +${H.retestRp(s)} RP · museum +${H.museumRp(s)} RP`)));
   if (!isCalm()) requestAnimationFrame(() => requestAnimationFrame(() => chart.classList.add('is-grown')));
   else chart.classList.add('is-grown');
   return box;

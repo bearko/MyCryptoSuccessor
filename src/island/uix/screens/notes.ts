@@ -77,7 +77,7 @@ export function notesUx(body: HTMLElement, v: NotesView) {
       name: t('研究ポイント', 'Research points'),
       cls: 'uxnt-rp',
       onPick: (row) => {
-        const info = uxInfo({ title: t('研究ポイントの入り方', 'RP by source'), from: row, cls: 'uxnt-chart is-tall' });
+        const info = uxInfo({ title: t('研究ポイントの内訳', 'RP by source'), from: row, cls: 'uxnt-chart is-tall' });
         info.body.append(v.rpStack());
       },
     }),
