@@ -619,11 +619,17 @@ function pageOne(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | n
   const digits = Math.max(7, String(Math.round(Math.max(0, r.revenue))).length);
   const odo = new Odo({ digits, size: '', value: api.instant() ? r.revenue : 0, cls: 'ux-odo--paper' });
   const pct = vsPct(r.revenue, prev?.revenue);
+  // 束 Q（W5F・所見 W5Q2-07）：都の 3 幕の月は、順位の所に王者との勝ち数（「王者に勝った（3 幕 2 勝）」）。都の売上の順位は「順位」の窓の 1 行目へ。
+  // 前は、王者に勝って都を制覇した月も「エリア 5 位」と出て、何に勝ったのかが分からなかった
+  const duel = latest && r.duel && s.capital?.duel ? { win: r.duel.win, wins: s.capital.duel.wins, won: !!s.capital.won } : null;
+  const duelSay = duel ? (duel.won ? t(`王者に勝った（3 幕 ${duel.wins} 勝）`, `Beat the champion (Act 3: ${duel.wins} wins)`) : duel.win ? t(`今月は王者に勝ち（3 幕 ${duel.wins} 勝）`, `Beat the champion this month (Act 3: ${duel.wins} wins)`) : t(`今月は王者に負け（3 幕 ${duel.wins} 勝）`, `Lost to the champion this month (Act 3: ${duel.wins} wins)`)) : '';
   rows.push(
     el(
-      `div.ux-rl.uxs-one-top.is-rk-${rk.tone}`,
+      `div.ux-rl.uxs-one-top.is-rk-${duel ? (duel.win ? 'good' : 'bad') : rk.tone}`,
       { 'data-one': 'rank' },
-      el('span.uxs-one-rk', { 'aria-label': t(`エリア ${rk.now} 位`, `Area #${rk.now}`) }, el('span.uxs-one-rkl', num(String(rk.now), 'uxs-one-rkn'), el('span', t('位', ''))), moved ? el(`span.uxs-one-mv.is-${mv0}`, sIcon(mv0 === 'up' ? 'up' : 'down', { color: mv0 === 'up' ? '#7fe0a4' : '#ff8b93', scale: 1 }), num(String(moved))) : null),
+      duel
+        ? el('span.uxs-one-rk', { 'aria-label': duelSay, title: duelSay }, el('span.uxs-one-rkl', num(String(duel.wins), 'uxs-one-rkn'), el('span', t('勝', 'W'))))
+        : el('span.uxs-one-rk', { 'aria-label': t(`エリア ${rk.now} 位`, `Area #${rk.now}`) }, el('span.uxs-one-rkl', num(String(rk.now), 'uxs-one-rkn'), el('span', t('位', ''))), moved ? el(`span.uxs-one-mv.is-${mv0}`, sIcon(mv0 === 'up' ? 'up' : 'down', { color: mv0 === 'up' ? '#7fe0a4' : '#ff8b93', scale: 1 }), num(String(moved))) : null),
       el(
         'div.uxs-one-money',
         { 'data-one': 'sales' },
@@ -702,7 +708,7 @@ function pageOne(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | n
   list.push(
     uxRow({
       ico: inkIcon('crown', 2),
-      name: t('順位', 'Rank'),
+      name: duel ? duelSay : t('順位', 'Rank'),
       attrs: { 'data-one': 'rankrow' },
       onPick: (row) => {
         // 上から 4 社と自社（5 行まで）
@@ -711,7 +717,7 @@ function pageOne(api: PageApi, ctx: Ctx, s: P1State, r: Report, prev: Report | n
           from: row,
           ico: 'crown',
           title: t('順位', 'Rank'),
-          lines: [rk.next ? t(`${rk.next.rank} 位まで あと ${D.money(rk.next.gap)}`, `${D.money(rk.next.gap)} to #${rk.next.rank}`) : rk.lead != null ? t(`2 位に ${D.money(rk.lead)} の差`, `${D.money(rk.lead)} ahead of #2`) : ''].filter(Boolean),
+          lines: [duel ? t(`都の売上：エリア ${rk.now} 位`, `Capital sales: area #${rk.now}`) : '', rk.next ? t(`${rk.next.rank} 位まで あと ${D.money(rk.next.gap)}`, `${D.money(rk.next.gap)} to #${rk.next.rank}`) : rk.lead != null ? t(`2 位に ${D.money(rk.lead)} の差`, `${D.money(rk.lead)} ahead of #2`) : ''].filter(Boolean),
           facts: pick.map(({ x, k }) => [`${k + 1}. ` + (x.me ? t('自社', 'You') : x.name), D.money(x.sales)] as const),
           side: at.rank != null ? { label: t('くわしく', 'Details'), onPick: toPage('rank') } : undefined,
         });
