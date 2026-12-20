@@ -204,14 +204,6 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     ],
   },
   diplo: { notes: NOTE },
-  tax: {
-    notes: NOTE,
-    lists: [{ item: '.uxk-tx-page > .uxk-sec:not(.uxk-tx-head)', head: ':first-child', keep: 9 }],
-    calmText: (host) => {
-      const tip = host.querySelector('.uxk-tx-tip');
-      return tip ? txt(tip).split('。')[0] + t('。', '.') : null;
-    },
-  },
   ranking: { notes: NOTE },
   pr: { notes: NOTE, lists: [{ item: '.uxb-news', keep: 2 }] },
   ads: {

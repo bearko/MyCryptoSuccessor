@@ -1228,3 +1228,28 @@ html.is-uxc #isl-ui .uxk-bk-detail .uxk-bk-row.is-total {
   border-top: 2px solid #f4ecd4;
   box-shadow: 0 -6px 0 -4px #f4ecd4;
 }
+
+/* 税と節税（束 R・R6a）：要点の行・説明の窓の表 */
+html.is-uxc #isl-ui .uxk-tx-close > b {
+  color: var(--ux-paper);
+}
+html.is-uxc #isl-ui .uxk-tx-big {
+  color: var(--ux-amber);
+}
+html.is-uxc #isl-ui .uxk-tx-head .uxp-stamp {
+  flex: none;
+}
+html.is-uxc #isl-ui .uxk-tx-rows .uxk-bk-row.is-head .uxp-row-k,
+html.is-uxc #isl-ui .uxk-tx-rows .uxk-bk-row.is-sum .uxp-row-k,
+html.is-uxc #isl-ui .uxk-tx-rows .uxk-bk-row.is-total .uxp-row-k {
+  color: #f4ecd4;
+  text-shadow: none;
+  font-weight: 700;
+}
+html.is-uxc #isl-ui .uxk-tx-rows .uxk-bk-row.is-total {
+  border-top: 2px solid #f4ecd4;
+}
+html.is-uxc #isl-ui .uxk-bk-big .uxp-num-u {
+  font-size: 1rem;
+  color: var(--ux-k5);
+}
