@@ -86,3 +86,39 @@ describe('従業員の言葉：画面の文', () => {
     for (const [id, v] of voices) for (const x of Object.values(v.l).flat()) expect(x, id).not.toMatch(NG);
   });
 });
+
+/**
+ * 束 R（R9b）：マインちゃんは、ずっと「あなた」と呼ぶ。「社長」と呼ぶのは、終章の最後の 1 行だけ（scenes-fin.ts の「行こう。——社長。」）。
+ * 途中の一言（方針の枠・方針を聞く）が「社長、…」になっていて、最後の 1 行の重みを消していた。
+ */
+describe('マインちゃんの呼び方', () => {
+  const P1 = join(__dirname, '..', 'src', 'island', 'p1');
+  const read = (f: string) => readFileSync(join(P1, f), 'utf8');
+  /** t('…' の 1 つ目（日本語）だけを抜く */
+  const jaOf = (src: string) => [...src.matchAll(/\bt\(\s*(?:'((?:\\.|[^'\\\n])*)'|`((?:\\.|[^`\\])*)`)\s*,/g)].map((m) => m[1] ?? m[2] ?? '');
+
+  it('マインちゃんだけが話すファイル（mine.ts・tut.ts）に「社長」が無い', () => {
+    for (const f of ['mine.ts', 'tut.ts']) {
+      const hit = jaOf(read(f)).filter((x) => x.includes('社長'));
+      expect(hit, f).toEqual([]);
+    }
+  });
+
+  it('方針のマインちゃんの一言（KNOW_TALK・SLOT_TALK・askLine）に「社長」が無い', () => {
+    const src = read('policy.ts');
+    for (const name of ['KNOW_TALK', 'SLOT_TALK', 'askLine']) {
+      const i = src.indexOf(`export const ${name}`);
+      expect(i, name).toBeGreaterThan(-1);
+      const line = src.slice(i, src.indexOf('\n', i));
+      expect(jaOf(line).length, name).toBeGreaterThan(0);
+      for (const x of jaOf(line)) expect(x, name).not.toContain('社長');
+    }
+  });
+
+  it('物語の場面で、マインちゃんが「社長」と言うのは終章の 1 行だけ', () => {
+    const files = [...readdirSync(join(P1, 'scenes')).map((f) => join('scenes', f)), 'scenes-fin.ts', 'scenes-pro.ts'].filter((f) => f.endsWith('.ts'));
+    const hit: string[] = [];
+    for (const f of files) for (const m of read(f).matchAll(/\bmine\(\s*t\(\s*(?:'((?:\\.|[^'\\\n])*)'|`((?:\\.|[^`\\])*)`)/g)) if ((m[1] ?? m[2] ?? '').includes('社長')) hit.push(`${f}: ${m[1] ?? m[2]}`);
+    expect(hit).toEqual(['scenes-fin.ts: 行こう。——社長。']);
+  });
+});

@@ -32,7 +32,7 @@ function preface(g: Pick<LessonGot, 'via' | 'ms'> | null): string {
   const k = g?.via === 'ms' ? (g.ms ?? '') : (g?.via ?? 'meet');
   switch (k) {
     case 'conquer':
-      return t('はじめての制覇、見事です。わたしの流儀を一つ、社長に預けます。', 'Your first conquest — well done. Let me leave you one of my ways of working.');
+      return t('はじめての制覇、お見事です。わたしの流儀を一つ、社長に預けます。', 'Your first conquest — well done. Let me leave you one of my ways of working.');
     case 'lead':
       return t('チームを任されたからには、わたしの流儀も一つ預けます。', 'You trusted me with a team. In return, here is one of my ways of working.');
     case 'head':
@@ -94,7 +94,7 @@ export function judgeHit(s: P1State, r: Report | undefined, skip: number[] = [])
   const hero = best.hero;
   const k = (s.day + hero) % 3;
   const call = [
-    t('あの場で首を縦に振ったのは社長です。次も任せてもらいます。', 'You were the one who said yes. Leave the next one to me too.'),
+    t('あの場で首を縦に振ったのは社長です。次もお任せください。', 'You were the one who said yes. Leave the next one to me too.'),
     t('読みが当たったのは、決めた社長のおかげです。', 'The read was right — and the call was yours.'),
     t('承認があったから、動けます。社長の判断どおりです。', 'I could move because you approved. Just as you judged.'),
   ][k];

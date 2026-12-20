@@ -336,7 +336,7 @@ export interface StageMap {
   depts: { id: DeptId; icon: string; name: string; color: string; own: boolean; n: number }[];
 }
 export const STAGE_ICON: Record<Stage, string> = { buy: '🛒', craft: '🔨', haul: '🚚', sell: '🏪' };
-export const STAGE_NAME: Record<Stage, () => string> = { buy: () => t('調達・保管', 'Buy · store'), craft: () => t('製造', 'Craft'), haul: () => t('輸送', 'Haul'), sell: () => t('販売', 'Sell') };
+export const STAGE_NAME: Record<Stage, () => string> = { buy: () => t('調達・保管', 'Buy · store'), craft: () => t('製造', 'Craft'), haul: () => t('物流', 'Haul'), sell: () => t('販売', 'Sell') };
 export function stageMap(b: Pick<Brief, 'asks' | 'dept'>, touched: Stage[], bn0: Stage, bn1: Stage, per: Partial<Record<Stage, number>> = {}): StageMap {
   const stages = (['buy', 'craft', 'haul', 'sell'] as Stage[]).map((id) => {
     const d = per[id] ?? 0;

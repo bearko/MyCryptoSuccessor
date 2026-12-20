@@ -62,7 +62,7 @@ export function flameCard(ctx: Ctx, s: P1State, hooks: CsHooks = {}): HTMLElemen
         : t(`先月は期限切れの問い合わせが ${FLAME.ignored} 件以上ありました。今月も続くと炎上します。`, `${FLAME.ignored}+ inquiries expired last month. If it happens again this month, a backlash follows.`),
     ),
   );
-  if (W.done) box.append(h('small', 'isl-good', t('お詫びの告知を出しました。この予告からは炎上しません。', 'You posted an apology. This warning will not turn into a backlash.')));
+  if (W.done) box.append(h('small', 'isl-good', t('お詫びの告知を出しました。今回は炎上しません。', 'You posted an apology. This warning will not turn into a backlash.')));
   else {
     box.append(h('small', 'isl-dim', W.cause === 'out' ? t('手の打ち方：今月の品切れを減らす（作る・運ぶ・品出しを増やす）か、お詫びの告知を出す。', 'Fix it: cut sell-outs this month (make, haul, shelve more) or post an apology.') : t('手の打ち方：受信箱の問い合わせに返事をするか、お詫びの告知を出す。', 'Fix it: answer the inquiries in your inbox or post an apology.')));
     const cost = noticeCost(s);

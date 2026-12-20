@@ -84,7 +84,7 @@ export const DUO_TALK: Record<string, DuoPage[]> = {
   twoheroes: [
     P(5003, () => t('劉備よ、天下の英雄はおぬしとわしだけだと言ったな。', 'Liu Bei, I once said the only true heroes are you and I.')),
     P(5009, () => t('恐れ入ります。ですが、私は人の和で勝負いたします。', 'You honor me. But I will compete through harmony among people.')),
-    P(5003, () => t('社長、どちらのやり方が客をつかむか、ご覧ください。', 'Chief, watch which way wins the customers.')),
+    P(5003, () => t('社長、どちらのやり方がお客様をつかむか、ご覧ください。', 'Chief, watch which way wins the customers.')),
   ],
   kawanakajima: [
     P(4025, () => t('謙信殿、同じ部門とは。川中島より手強い勝負になりそうじゃ。', 'Kenshin, the same department? This may be harder than Kawanakajima.')),

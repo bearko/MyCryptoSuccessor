@@ -197,9 +197,9 @@ export function refillHint(v?: Pick<AreaVacant, 'months'>): { from: number; by: 
 /** 空き店舗の見込みの一文（営業の画面のお知らせ） */
 export function refillText(v?: Pick<AreaVacant, 'months'>): string {
   const { from, by } = refillHint(v);
-  if (from <= 1 && by <= 1) return t('次の締めで、ほかの他社が入る', 'Another rival moves in at the next close');
-  if (from <= 1) return t(`次の締めから、ほかの他社が入るかもしれない（${by} か月までに必ず）`, `Another rival may move in from the next close (surely within ${by} mo)`);
-  return t(`${from} か月後から、ほかの他社が入るかもしれない（${by} か月までに必ず）`, `Another rival may move in from ${from} mo (surely within ${by} mo)`);
+  if (from <= 1 && by <= 1) return t('次の締めで、別の会社が入る', 'Another rival moves in at the next close');
+  if (from <= 1) return t(`次の締めから、別の会社が入るかもしれない（${by} か月までに必ず）`, `Another rival may move in from the next close (surely within ${by} mo)`);
+  return t(`${from} か月後から、別の会社が入るかもしれない（${by} か月までに必ず）`, `Another rival may move in from ${from} mo (surely within ${by} mo)`);
 }
 /** 空き店舗の札の文 */
 export const vacantLabel = () => t('空き店舗', 'Vacant');

@@ -475,13 +475,13 @@ export function askText(s: P1State, d: DeptId, a: BudgetAsk): string {
   const B = deptBudget(s, d);
   switch (a.why) {
     case 'over':
-      return t(`次の施策に予算から ${g(a.cost ?? 0)} 要るが、今月の予算の残りは ${g(restOf(s, d))}。予算を増やしてほしい`, `The next move needs ${g(a.cost ?? 0)} from the budget, but only ${g(restOf(s, d))} is left. Please raise the budget`);
+      return t(`次の施策に予算から ${g(a.cost ?? 0)} 要りますが、今月の残りは ${g(restOf(s, d))} です。増額をお願いします`, `The next move needs ${g(a.cost ?? 0)} from the budget, but only ${g(restOf(s, d))} is left. Please raise the budget`);
     case 'spent':
-      return t(`今月の予算 ${g(amountOf(s, d))} を使い切った。打てる手がまだある`, `This month’s ${g(amountOf(s, d))} is spent, and there is more to do`);
+      return t(`今月の予算 ${g(amountOf(s, d))} を使い切りました。打てる手はまだあります`, `This month’s ${g(amountOf(s, d))} is spent, and there is more to do`);
     case 'labor':
-      return t(`人手が ${a.need ?? 0} 人日足りない。従業員の上限 ${B.cap} 人では回らない`, `Short by ${a.need ?? 0} person-days. A cap of ${B.cap} staff isn’t enough`);
+      return t(`人手が ${a.need ?? 0} 人日足りません。従業員の上限 ${B.cap} 人では回りません`, `Short by ${a.need ?? 0} person-days. A cap of ${B.cap} staff isn’t enough`);
     case 'idle':
-      return t(`${B.dry ?? 0} か月、予算の中で打てる手が無く、成果が出ていない`, `For ${B.dry ?? 0} months the budget hasn’t covered a single move`);
+      return t(`${B.dry ?? 0} か月、予算の中で打てる手が無く、成果が出ていません`, `For ${B.dry ?? 0} months the budget hasn’t covered a single move`);
   }
 }
 /** 月次報告の「担当の報告」に足す 1 行（予算で任せた部門・施策・従業員） */

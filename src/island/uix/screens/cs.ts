@@ -104,7 +104,7 @@ export function flameRow(ctx: Ctx, s: P1State): HTMLElement | null {
         ico: 'warn',
         title: t('炎上のおそれ', 'Backlash risk'),
         lines: W.done
-          ? [t('お詫びの告知を出した。この予告からは炎上しない。', 'Apology posted. This warning will not become a backlash.')]
+          ? [t('お詫びの告知を出した。今回は炎上しない。', 'Apology posted. This warning will not become a backlash.')]
           : [
               W.cause === 'out' ? t(`先月、主力商品の品切れが ${B.FLAME.outDays} 日以上あった。`, `Main product sold out ${B.FLAME.outDays}+ days last month.`) : t(`先月、期限切れの問い合わせが ${B.FLAME.ignored} 件以上あった。`, `${B.FLAME.ignored}+ inquiries expired last month.`),
               W.cause === 'out' ? t('今月も続くと炎上。品切れを減らすか、お詫びを。', 'If it repeats, a backlash. Cut sell-outs or apologize.') : t('今月も続くと炎上。返事をするか、お詫びを。', 'If it repeats, a backlash. Reply or apologize.'),

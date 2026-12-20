@@ -67,8 +67,8 @@ export const MAPSET_ITEMS: Item[] = [
   {
     key: 'flow',
     name: () => t('物の流れの線', 'Flow lines'),
-    note: () => t('素材の店 → 工房（橙の線＝調達）と、工房 → お店（青の線＝輸送）を地図に線で出します。どこから何が運ばれているかが分かります。', 'Draws material shop → workshop (orange = supply) and workshop → shops (blue = haul) on the map, so you can see what moves where.'),
-    keys: () => [lineKey(MAPVIZ_COLOR.supply, t('調達', 'Supply')), lineKey(MAPVIZ_COLOR.haul, t('輸送', 'Haul'))],
+    note: () => t('素材の店 → 工房（橙の線＝調達）と、工房 → お店（青の線＝物流）を地図に線で出します。どこから何が運ばれているかが分かります。', 'Draws material shop → workshop (orange = supply) and workshop → shops (blue = haul) on the map, so you can see what moves where.'),
+    keys: () => [lineKey(MAPVIZ_COLOR.supply, t('調達', 'Supply')), lineKey(MAPVIZ_COLOR.haul, t('物流', 'Haul'))],
   },
   {
     key: 'marks',
