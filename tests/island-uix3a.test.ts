@@ -385,14 +385,16 @@ describe('お知らせ：管制卓の信号の帯', () => {
     expect(legacy).toMatch(/if \(hud && hud\.height\) top = hud\.bottom \+ 6;/);
     expect(legacy).not.toMatch(/\? 8 : y\)/);
   });
-  it('せまい画面：帯が出ているあいだ、ミッションの札は見出しだけにたたんで下へよける（クリアの印が出ているあいだは、たたまない）', () => {
+  it('せまい画面：帯が出ても、ミッションの札（「次の一手」の行）は動かさない。帯は札の下から出す（束 R・R9a・所見 W5Q3-01）', () => {
     expect(TS).toContain("root.classList.toggle('uxc-toasting', hgt > 0);");
-    // 印のある札の目印は c-dress.ts が付ける（段 UIX3k：:not(:has(...)) だと、せまい画面でどこを書き換えても文書全体の見た目の計算が走る）
-    // 束 Q（W5F・所見 W5Q1-07 の 2）：「次の一手」の 1 行はたたまない（お知らせのあいだ行が消えて押せなかった）。小項目だけたたむ
-    expect(CSS).toMatch(/\.uxc-toasting \.isl-missions:not\(\.uxc-stamped\) > :not\(\.isl-missions-head\):not\(\.isl-nextline\),\s*html\.is-uxc #isl-ui\.uxc-toasting \.isl-missions:not\(\.uxc-stamped\) \.isl-nextline-items \{\s*display: none;/);
     expect(TS).toContain("m.classList.toggle('uxc-stamped', !!m.querySelector('.isl-mis-stamp'))");
     expect(CSS).not.toMatch(/:not\(:has\(/);
-    expect(CSS).toMatch(/translate: 0 var\(--uxc-toast-h, 0px\);/);
+    // 前は帯の高さだけ札を下へよけ、小項目をたたんでいた（行が 50〜90px 動いて、押した瞬間に地図の建物を押した）
+    expect(CSS).not.toMatch(/translate: 0 var\(--uxc-toast-h, 0px\);/);
+    expect(CSS).not.toMatch(/\.uxc-toasting \.isl-missions/);
+    const legacy = src('uix/legacy.ts');
+    expect(legacy).toContain("const ms = ui.querySelector<HTMLElement>(':scope > .isl-missions');");
+    expect(legacy).toContain('top = Math.max(top, r.bottom + 6);');
   });
   it('音は間引く。セリフには、名前の札と小さな顔。トロフィーは、表に無い絵ならトロフィーのドットの絵', () => {
     expect(TOAST_SFX_GAP).toBeGreaterThanOrEqual(300);

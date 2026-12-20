@@ -12,7 +12,7 @@ import { t } from '../../i18n';
 import { assetUrl } from '../../render/images';
 import { DEPT, DEPT_DUTIES, DUTY, TASKS, aptitude, type DeptId } from './data';
 import { actName, approve, headFx, pickList, headOf, heroNm, hold, propEst, propWhy, qText, quality, reject, setHead } from './deleg';
-import { approveCard, choiceText, chooseCard, goneLine, planOfChoice, quipOfCard, roleOfCard, sayOf, shownRec, starOf, withdrawStale, type Card, type Choice, speechOf, inTutorial } from './card';
+import { approveCard, choiceText, chooseCard, planOfChoice, quipOfCard, roleOfCard, sayOf, shownRec, starOf, withdrawStale, type Card, type Choice, speechOf, inTutorial } from './card';
 import { charismaLine, moraleAvg, payroll, wantsToQuit } from './hr';
 import { hrReportText, moraleChip } from './hrui';
 import { orgChart } from './org';
@@ -30,6 +30,7 @@ import { after, open, type Ctx } from './screens';
 import { btn, h, heroIcon, money, recLine, recTag, rich } from './ui';
 import { ux } from '../uix/hooks';
 import { uxt } from '../uix/screens/t-slots';
+import { goneToast } from './gonetoast';
 import { checkItems, detailOf, doneLine, laterLine, hireCard, itemLine, openLine, talkMode, topicLine, topicsOf, type CheckItem, type TopicId } from './headtalk';
 
 export interface TalkHooks {
@@ -84,7 +85,8 @@ function prep(ctx: Ctx) {
     c.say = null;
   }
   // 段 UI7h：推奨が承認にならなくなった提案は、確認事項に出さずに取り下げ（理由の一行をトーストで）
-  for (const g of withdrawStale(s)) ctx.toast(`🗂 ${goneLine(g)}`);
+  // 束 R（R9a）：知らせは 20 字まで（取り下げの理由は受け箱の「取り下げ」に残る）
+  for (const g of withdrawStale(s)) ctx.toast(goneToast(g));
   const H = headOf(s, dept);
   const items = checkItems(s, dept);
   if (c.topic === 'check' && c.k >= items.length && !c.say) {
@@ -267,7 +269,7 @@ function optList(ctx: Ctx, s: P1State, dept: DeptId, mode: 'head' | 'mine', item
   const out: HtOpt[] = [];
   const c = cur!;
   const opt: OptFn = (label, on, cls = '', k = 'open', id) => void out.push({ label, on, cls, k, ...(id ? { id } : {}) });
-  const back = () => opt(t('← 話題に戻る', '← Back'), () => go(ctx, null), 'is-back', 'back');
+  const back = () => opt(t('← 戻る', '← Back'), () => go(ctx, null), 'is-back', 'back');
   if (item) {
     itemOpts(ctx, s, item, opt);
     return out;
@@ -281,13 +283,14 @@ function optList(ctx: Ctx, s: P1State, dept: DeptId, mode: 'head' | 'mine', item
         const plan = planOfChoice(s, card, k);
         if (plan) opt(t('📄 提案書を見る', '📄 See the proposal'), () => showPlan(ctx, card, plan, true, k), '', 'plan');
       }
-      opt(t('人材登用を開く', 'Open recruiting'), () => hooks.detail('hire'));
+      // 束 R（R9a）：「人材登用を開く」は上のサブタブ「登用」と同じなので出さない（選択肢は 3 つまで）
       back();
       return out;
     }
     case 'org':
-      opt(t('組織図を開く', 'Open org chart'), () => hooks.detail('org'));
-      opt(t('給与・労務を開く', 'Open pay & welfare'), () => hooks.detail('pay'));
+      // 束 R（R9a）：「任せ方」は組織の話題の中へ。「給与・労務を開く」は上のサブタブ「給与」と同じなので出さない
+      opt(t('組織図', 'Org chart'), () => hooks.detail('org'));
+      if (mode === 'head') opt(t('任せ方', 'Who runs it'), () => go(ctx, 'deleg'), '', 'topic', 'deleg');
       back();
       return out;
     case 'deleg': {
@@ -296,9 +299,9 @@ function optList(ctx: Ctx, s: P1State, dept: DeptId, mode: 'head' | 'mine', item
         delegDone(ctx, setHead(s, dept, hero), t(`${heroNm(hero)}を${DEPT[dept].name}部長にしました`, `${heroNm(hero)} now heads ${DEPT[dept].name}`));
         go(ctx, null);
       }));
-      opt(t('部長を外す（自分で決める）', 'Remove the head (do it myself)'), () => {
+      opt(t('部長を外す', 'Remove the head'), () => {
         if (H) sayToast(ctx.toast, H.hero, 'rejected', s.day);
-        delegDone(ctx, setHead(s, dept, null), t(`${DEPT[dept].name}部長を外しました。細かいことも全部あなたが決めます`, `Head removed. Every decision in ${DEPT[dept].name} is yours now`));
+        delegDone(ctx, setHead(s, dept, null), t(`${DEPT[dept].name}部長を外しました`, `${DEPT[dept].name} head removed`));
         go(ctx, null);
       });
       back();

@@ -15,6 +15,8 @@ html.is-uxc .ux-vh {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+  /* 束 R（R9a）：読み上げ用の字は、見た目の重なりの数えに入れない（読み上げは opacity に関係なく読む） */
+  opacity: 0;
 }
 html.is-uxc b,
 html.is-uxc strong {
@@ -748,7 +750,7 @@ html.is-uxc .ux-pop-foot {
   height: 22px;
   color: var(--ux-ink);
 }
-html.is-uxc .ux-pop-count { color: var(--ux-paper3); }
+html.is-uxc .ux-pop-count { color: #6a5f40; } /* 束 R（R9a）：紙の上で 4.5:1 以上 */
 html.is-uxc .ux-pop-next { opacity: 0; color: var(--ux-bad-lo); }
 html.is-uxc .ux-pop-next.is-on { opacity: 1; animation: ux-nextbob 0.7s steps(2, end) infinite; }
 @keyframes ux-nextbob {
@@ -916,7 +918,8 @@ html.is-uxc .ux-prop-lamps .ux-lamp { width: 16px; height: 16px; }
 html.is-uxc .ux-prop-done {
   background: var(--ux-k0);
   box-shadow: inset 0 0 0 2px var(--ux-k3);
-  color: #3d4468;
+  /* 束 R（R9a）：まだのときの「未承認」も読める明るさ（承認すると緑の面に変わる） */
+  color: var(--ux-k5);
   text-align: center;
   min-height: 36px;
   display: grid;
@@ -996,7 +999,8 @@ html.is-uxc .ux-lever-goal {
   font-family: var(--ux-num);
   font-size: var(--ux-n15);
   line-height: 1rem;
-  color: var(--ux-good-lo);
+  /* 束 R（R9a）：暗いしまの上で読める明るさ */
+  color: var(--ux-good);
 }
 html.is-uxc .ux-lever.is-on .ux-lever-goal { color: var(--ux-ink); }
 /* 行き先：黄と黒のしま（ここまで引く） */
@@ -1367,3 +1371,9 @@ html.is-uxc .ux-end-keys {
 html.is-uxc .ux-prop-foot { min-height: 58px; }
 html.is-uxc .ux-prop-foot [hidden] { display: none; }
 html.is-uxc .ux-prop-back { flex: 1; }
+
+/* 束 R（R9a）：紙の上の強調の字（.isl-em）は、紙の色に対して 4.5:1 以上の濃い朱に */
+html.is-uxc .ux-rl .isl-em,
+html.is-uxc .uxp-paper .isl-em {
+  color: #a3470a;
+}
