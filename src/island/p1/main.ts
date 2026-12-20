@@ -6590,7 +6590,8 @@ function afterReport() {
 function clearModal() {
   s.flags.clearSeen = true;
   save();
-  const acts: UxwAct[] = [[t('関所を見る', 'View the gate'), () => ((speed = 1), showGate(), renderHud()), 'is-on'], [t('続ける', 'Keep going'), () => ((speed = 1), renderHud())]];
+  // 束 R（R9a・所見 W5Q3-03）：「関所を見る」は、開いている画面（前の札で開いたトロフィーの棚など）を閉じてから関所へ
+  const acts: UxwAct[] = [[t('関所を見る', 'View the gate'), () => ((speed = 1), closeSheet(), showGate(), renderAll()), 'is-on'], [t('続ける', 'Keep going'), () => ((speed = 1), renderHud())]];
   // 段 UIX3w：管制卓のお祝いの札（中身は同じ）
   return uxw.cheer!({ host: root, kind: 'clear', title: t('はじめての町を制覇！', 'First town conquered!'), say: CLEAR_LINE(gateToll(s)), actions: acts });
 }

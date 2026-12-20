@@ -350,7 +350,11 @@ export const LEARN_TALK = (): TutPage[] => [
 /** 束 Q（W2A）：「買う人を雇おう」の途中の、画面の中の一言（もとの段 recruit・hire の tips） */
 export const LEARN_TIPS: Partial<Record<string, (s: P1State) => string>> = {
   skills: (s) => (s.skills.includes('hire') ? t('研究できた！ [[✕]]で戻って、雇う人を選ぼう。', 'Researched! Close with [[✕]] and pick who to hire.') : t('光る[[人材の募集]]の「研究する 30 RP」を押そう！', 'Press Research 30 RP on the glowing [[Recruiting]] panel!')),
-  hire: () => t('光っているのが[[調達]]のいちばん得意な人。「雇う」を押そう！', 'The glowing one is the best [[buyer]]. Tap Hire!'),
+  // 束 R（R9a・所見 W5Q3-04）：雇ったあと（待機中の人がいる）は、次にすること（置く）を言う
+  hire: (s) =>
+    s.staff.some((x) => x.task == null && !x.heads?.length)
+      ? t('雇えた！ 光る「待機中の 1 人を置く」を押そう！', 'Hired! Tap the glowing “Assign 1 free”!')
+      : t('光っているのが[[調達]]のいちばん得意な人。「雇う」を押そう！', 'The glowing one is the best [[buyer]]. Tap Hire!'),
   staff: () => t('① 調達の光る四角で、雇った人を選ぼう！', 'Pick your new hire in the glowing ① Buy square!'),
 };
 
