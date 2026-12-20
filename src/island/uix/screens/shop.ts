@@ -273,7 +273,7 @@ function build(ctx: Ctx, uid: number) {
           x.muLast ? uxpRow(t('先月 売れた数', 'Units sold last month'), t(`${B.fmt(x.muLast.sold)} 個`, `${B.fmt(x.muLast.sold)}`), { tone: 'dim' }) : null,
           bHead(t('お客さん', 'Customers'), {
             ico: 'people',
-            right: uxHelp(t('お客さん', 'Customers'), [t('棚が空の日が続くと、満足が下がります。', 'Empty shelves lower the mood and slow sales.'), t('新しい店は、宣伝すると早く知られます。', 'Ads spread the word about a new shop faster.')]),
+            right: uxHelp(t('お客さん', 'Customers'), [t('棚が空の日が続くと、満足が下がります。', 'Empty shelves lower the mood and slow sales.'), t('新しい店は宣伝すると早く知られます。', 'Ads spread the word about a new shop faster.')]),
           }),
           el('div.uxb-field', el('span.uxb-field-k', bDim('smile'), t('お客さんの満足', 'Customer mood')), satM.el, el('span.uxb-field-v', num(`${Math.round(x.sat * 100)}%`), el('span', satWord(x.sat)))),
           el('div.uxb-field', el('span.uxb-field-k', bDim('eye'), t('お店の認知度', 'Shop awareness')), awM.el, el('span.uxb-field-v', num(`${Math.round(aw * 100)}%`))),

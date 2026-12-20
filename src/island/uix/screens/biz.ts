@@ -112,7 +112,7 @@ export function openSalesUx(ctx: Ctx) {
           ico: 'bars',
           right: uxHelp(t('売上と利益率', 'Shop sales and margin'), [
             lastMo ? t('先月の数字です。', 'Last month’s figures.') : t('今月のここまでの数字です。', 'This month so far.'),
-            t('利益率は、売上から素材代とアルバイト代を引いた割合。', 'Margin = (sales − materials and part-timers) ÷ sales (upkeep not included).'),
+            t('利益率は売上から素材代とアルバイト代を引いた割合。', 'Margin = (sales − materials and part-timers) ÷ sales (upkeep not included).'),
           ]),
         }),
         uxpBars(bs.map((x, k) => ({ label: many ? names[k].short : names[k].full, value: x.x, kind: x.y < 0 ? 'bad' : x === best ? 'main' : '', text: many ? '' : undefined })), { height: 132 }).el,
@@ -139,7 +139,7 @@ export function openSalesUx(ctx: Ctx) {
           ico: 'bars',
           right: uxHelp(t('1 日の数', 'Daily units by shop'), [
             t('棒の高さは、来るはずのお客さんの数。', 'Bar height = would-be customers.'),
-            t('自店どうしの取り合いは、離して建てると減ります。', 'Build farther apart, or take Dominant clustering, to cut overlap.'),
+            t('自店どうしの取り合いは離して建てると減ります。', 'Build farther apart, or take Dominant clustering, to cut overlap.'),
           ]),
         }),
         el('div.uxb-stacks', { role: 'list' }, cols),
