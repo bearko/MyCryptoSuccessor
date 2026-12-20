@@ -136,7 +136,7 @@ export function lessonGrant(s: P1State, k: MsKey, prefer?: number | null, late =
 
 /**
  * 毎日（model.ts の step の終わり）と、セーブを開いたとき：過ぎた節目で、まだ渡していない物を渡す。返り値は渡したヒーロー。
- * late：セーブを開いたとき（前に過ぎていた節目。いつ・どの町かを残さない・受け取る場面は 1 つだけ大きく）
+ * late：セーブを開いたとき（前に過ぎていた節目。いつ・どの町かを残さない・過ぎたこととして軽いお知らせだけ：束 Q・W5F）
  */
 export function lessonMilestones(s: P1State, late = false): number[] {
   if (LESSON_OFF.on) return [];
