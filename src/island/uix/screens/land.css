@@ -715,3 +715,32 @@ html.is-uxc .uxw-vbar-name > .ux-ico { flex: none; }
 html.is-uxc .uxw-ln-node:not(.is-can):not(.is-here):not(.is-mine):not(.is-sel) .uxw-ln-name {
   display: none;
 }
+
+/* 束 R（R9a）：置くモードの場所の見込み（数字 1 つ・印 1 つ・「？」） */
+html.is-uxc #isl-ui .uxw-site .isl-site-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html.is-uxc #isl-ui .uxw-site .isl-site-head > b {
+  margin-left: auto;
+}
+html.is-uxc #isl-ui .uxw-site-l {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+html.is-uxc #isl-ui .uxw-site-l > b {
+  margin-left: auto;
+  font-weight: 700;
+}
+html.is-uxc #isl-ui .uxw-site-l.is-good > b { color: var(--ux-good); }
+html.is-uxc #isl-ui .uxw-site-l.is-warn > b { color: var(--ux-amber); }
+html.is-uxc #isl-ui .uxw-site-l.is-bad > b { color: #ff8a90; }
+/* 置く建物の下の札は地図を押せるまま（今の決まり）。「？」だけは押せる */
+html.is-uxc #isl-ui .uxw-site .uxv-help {
+  pointer-events: auto;
+}

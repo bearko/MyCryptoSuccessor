@@ -1949,9 +1949,11 @@ function renderPlaceBar(err: PlaceErr | 'spot' | null, canRotate: boolean) {
   // 段 FACTORY1a：建て替えは「その場で」か「移転して」かも出す（移転の費用は値段に含む）
   const here = placing.up ? upNow()?.spots.find((p) => p.i === placing!.i && p.j === placing!.j && p.dir === placing!.dir)?.here : undefined;
   const note = placing.up ? (here == null ? '' : here ? t('その場で広げる', 'Grow in place') : t('移転して建て替え（移転費込み）', 'Move and rebuild (move included)')) : '';
-  head.append(h('b', '', placing.up ? upLabel(placing.up) : DEF[placing.id].name), h('small', 'isl-dim', err ? reasonOf(err) : placing.up ? t(`費用 ${money(cost)}・${FACTORY.days[placing.up]} 日・${note}`, `Cost ${money(cost)} · ${FACTORY.days[placing.up]}d · ${note}`) : moving ? t(`移転費 ${money(cost)}`, `Move cost ${money(cost)}`) : cost ? t(`費用 ${money(cost)}`, `Cost ${money(cost)}`) : t('無料', 'Free')));
+  // 束 R（R9a）：新しい画面では、置けない理由は置く建物の下の札だけ（下の帯は値段）
+  head.append(h('b', '', placing.up ? upLabel(placing.up) : DEF[placing.id].name), h('small', 'isl-dim', err && !uxw.site ? reasonOf(err) : placing.up ? t(`費用 ${money(cost)}・${FACTORY.days[placing.up]} 日・${note}`, `Cost ${money(cost)} · ${FACTORY.days[placing.up]}d · ${note}`) : moving ? t(`移転費 ${money(cost)}`, `Move cost ${money(cost)}`) : cost ? t(`費用 ${money(cost)}`, `Cost ${money(cost)}`) : t('無料', 'Free')));
   // 段 MAP1：ヒートマップの数字（お店：見込み N 軒・被り N／倉庫など：工房から N 日）。色で見て、数字はここで確かめる
-  const heat = placeHeat();
+  // 束 R（R9a）：新しい画面では、下の帯は名前・値段・キーだけ（見込みは置く建物の下の札）
+  const heat = uxw.site ? null : placeHeat();
   const hc = heat?.data.cells.get(placing.j * s.n + placing.i);
   if (heat?.kind === 'shop') {
     const v = hc ?? { ...shopHeatAt(s, placing.i, placing.j, placing.move), k: 0 };
@@ -2028,6 +2030,18 @@ function siteCard(id: string, i: number, j: number, dir: Dir, move?: number): HT
       c.append(p);
     }
     const name = PRODUCT[info.key]?.name ?? info.key;
+    // 束 R（R9a）：新しい画面では、見込みの数字 1 つと印 1 つ（くわしい行は「？」の窓。uix/screens/site.ts）
+    if (uxw.site) {
+      const nU0 = (v: number) => (v >= 10 ? Math.round(v).toLocaleString('en-US') : v.toFixed(1));
+      const rows: { label: string; value: string; tone: '' | 'good' | 'warn' | 'bad' }[] = [];
+      if (info.fromMine >= unitsX(0.5)) rows.push({ label: t('自社の店と取り合い', 'Cannibalized'), value: t(`−${nU0(info.fromMine)} 個`, `−${nU0(info.fromMine)}`), tone: 'bad' });
+      if (info.rivals) rows.push({ label: t('近くの競合', 'Rivals nearby'), value: t(`${info.rivals} 社`, `${info.rivals}`), tone: 'warn' });
+      if (info.fromRivals >= unitsX(0.5)) rows.push({ label: t('他社から奪う', 'Taken from rivals'), value: t(`${nU0(info.fromRivals)} 個`, `${nU0(info.fromRivals)}`), tone: 'good' });
+      if (s.area && surveyed(s) && info.share != null) rows.push({ label: t('商圏の取り分（予測）', 'Trade-area share (forecast)'), value: `${Math.round(info.share * 1000) / 10}%`, tone: 'good' });
+      rows.push({ label: t('近くの家', 'Homes nearby'), value: t(`${info.homes} 軒`, `${info.homes}`), tone: '' });
+      rows.push({ label: t('工房から', 'From workshop'), value: info.days < 0.5 ? t('すぐ近く', 'Right nearby') : t(`片道 ${info.days.toFixed(1)} 日`, `${info.days.toFixed(1)} d one way`), tone: info.days > 2.5 ? 'warn' : '' });
+      return uxw.site({ say: c.firstChild as HTMLElement | null, head: t(`${name}の見込み`, `${name} forecast`), value: t(`月 ${Math.round(info.units)} 個`, `${Math.round(info.units)}/mo`), rows });
+    }
     const head = h('div', 'isl-site-head');
     head.append(h('small', '', t(`${name}の見込み`, `${name} forecast`)), h('b', '', t(`月 ${Math.round(info.units)} 個`, `${Math.round(info.units)}/mo`)));
     c.append(head);

@@ -359,8 +359,9 @@ export function uxInfo(o: InfoOpts): UxInfo {
 }
 
 /** 見出しの「？」キー：押すと説明の窓（遊び方の解説・保存の場所の話のような、長い説明の置き場） */
-export function uxHelp(title: string, lines: string[], o: { root?: HTMLElement } = {}): HTMLButtonElement {
-  const k = uxKey(el('b', t('？', '?')), () => uxInfo({ title, lines, long: true, root: o.root ?? k.closest<HTMLElement>('#isl-ui') ?? undefined }), {
+export function uxHelp(title: string, lines: string[], o: { root?: HTMLElement; facts?: readonly (readonly [string, Kid])[] } = {}): HTMLButtonElement {
+  // 束 R（R9a）：数字の表も置ける（facts。置くモードの場所の見込みなど）
+  const k = uxKey(el('b', t('？', '?')), () => uxInfo({ title, lines, facts: o.facts, long: true, root: o.root ?? k.closest<HTMLElement>('#isl-ui') ?? undefined }), {
     kind: 'weak',
     cls: 'uxv-help',
     attrs: { 'aria-label': t('説明', 'Explain') },
