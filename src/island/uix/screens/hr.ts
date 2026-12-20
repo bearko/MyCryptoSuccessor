@@ -278,7 +278,7 @@ function payScreen(ctx: Ctx, body: HTMLElement) {
           [t('相場の段', 'Market step'), H.marketStep(st).toFixed(1)],
         ],
         from: row,
-        cls: 'uxh-pay-info',
+        cls: 'uxh-pay-info is-tall',
         main: talk
           ? { label: t(`引き止め（士気 +${H.has(s, 'hr_talk') ? H.MORALE.quit.talkPanel : H.MORALE.quit.talk}）`, `Stay talk (morale +${H.has(s, 'hr_talk') ? H.MORALE.quit.talkPanel : H.MORALE.quit.talk})`), ico: 'check', cls: 'uxh-talk isl-quit-talk', onPick: act(() => H.talk(s, st.hero) || ctx.toast(t('面談しました', 'Talked it over'))) }
           : upMax

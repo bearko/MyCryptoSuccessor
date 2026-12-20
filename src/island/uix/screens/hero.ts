@@ -248,6 +248,7 @@ function dexInfo(s: P1State, row: HTMLElement) {
   const found = H.duoDex(s).filter((r) => r.found);
   const info = uxInfo({
     long: true,
+    cls: 'is-tall',
     ico: 'people',
     title: t('組み合わせ図鑑', 'Pairings'),
     lines: [t('史実でつながる人が、同じ会社や町にそろうと見つかる。', 'Found when historically linked heroes work together.')],

@@ -293,13 +293,13 @@ function slotEl(s: P1State, o: { label: string; task: Task; hero: number | null;
 let justHired: { hero: number; from: DOMRect | null; ghost: HTMLElement | null; fee: number } | null = null;
 /** 手引き（買う人を雇う段）で、おすすめの人の説明の窓をもう開いたか（開き直すと、また開く） */
 let recShown = false;
-/** 束 Q（W5F）：「次の一手」（都で 2 人を雇う）から開いた：先頭の候補の説明の窓をはじめから開く（「雇う」が見える） */
-let focusOne = false;
+/** 束 Q（W5F）：「次の一手」（都で 2 人を雇う）から開いたとき、先頭の候補の説明の窓をもう開いたか（「雇う」がすぐ見えるように、はじめから開く） */
+let focusShown = true;
 
 export function openHireUx(ctx: Ctx, opts: { charisma?: boolean; focus?: boolean } = {}) {
   justHired = null;
   recShown = false;
-  focusOne = !!opts.focus;
+  focusShown = !opts.focus;
   keepOpen(ctx, t('人材登用', 'Recruiting'), (c, body) => hireScreen(c, body, opts));
 }
 
@@ -375,11 +375,12 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean; foc
       recShown = true;
       const r = cands[0];
       requestAnimationFrame(() => r.isConnected && candInfo(ctx, recBuy, true, r));
-    } else if (focusOne && pool.length) {
-      // 束 Q（W5F）：「次の一手」から開いた：先頭の候補の説明の窓（「雇う」は窓の下に最初から見える）
-      focusOne = false;
+    } else if (!focusShown && pool.length) {
+      // 行から来た：先頭の候補の説明の窓を開く（押すのは「雇う」の 1 回）
+      focusShown = true;
       const r = cands[0];
-      requestAnimationFrame(() => r.isConnected && candInfo(ctx, pool[0], false, r));
+      const id0 = pool[0];
+      requestAnimationFrame(() => r.isConnected && candInfo(ctx, id0, false, r));
     }
 
     if (motion) enter(cands);
@@ -428,7 +429,8 @@ function hireScreen(ctx: Ctx, body: HTMLElement, opts: { charisma?: boolean; foc
         [t('月給', 'Pay'), H.money(wage)],
       ],
       from: row,
-      cls: 'uxh-cand-info',
+      // is-tall：能力の棒の下の仕事の名前まで、送らずに見える高さに（win.css）
+      cls: 'uxh-cand-info is-tall',
       main: {
         label: t('雇う', 'Hire'),
         ico: 'people',

@@ -197,6 +197,17 @@ html.is-uxc .uxv-info .uxp-drawer-box {
   max-height: 50dvh;
   animation-duration: 200ms;
 }
+/* 背の高い説明の窓（図が入る窓。呼ぶ側が cls に is-tall を足す）：下から出る形のとき、図の下の名前まで送らずに見える高さに */
+html.is-uxc .uxv-info.is-tall:not(.is-side) .uxp-drawer-box {
+  max-height: 64vh;
+  max-height: 64dvh;
+}
+@media (max-height: 700px) {
+  html.is-uxc .uxv-info.is-tall:not(.is-side) .uxp-drawer-box {
+    max-height: 82vh;
+    max-height: 82dvh;
+  }
+}
 html.is-uxc .uxv-info.is-out .uxp-drawer-box,
 html.is-uxc .uxv-info.is-out {
   animation-duration: 150ms;
