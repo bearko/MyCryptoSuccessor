@@ -7,7 +7,7 @@ import { UX_ICONS } from '../src/island/uix/icons';
 import { dateText, dayStep, digitsFor, monthFrac, odoSize } from '../src/island/uix/screens/hud';
 import { uxm } from '../src/island/uix/screens/mhooks';
 import { DEPT_ICO, LABEL_ICO, MARK_ICO, M_ART, NEWS_ICO, STAGE_ICO } from '../src/island/uix/screens/micons';
-import { POP_W, gapMeter, isWide, popCamTarget, popLines, popPlaceUx, popZoom, shortOf, splitEmoji, unquote, voiceOf } from '../src/island/uix/screens/pop';
+import { POP_W, firstSentence, gapMeter, isWide, popCamTarget, popLines, popPlaceUx, popZoom, shortOf, splitEmoji, unquote, voiceOf } from '../src/island/uix/screens/pop';
 import { DEPTS, DEPT_GROUPS } from '../src/island/p1/data';
 import { MARK_KIND } from '../src/island/p1/mapmarks';
 import { DAYS, date, daysToClose, newP1 } from '../src/island/p1/model';
@@ -155,10 +155,13 @@ describe('上の帯の計器', () => {
 });
 
 describe('建物の吹き出し', () => {
-  it('セリフの並び：担当のひと言 → いまの様子 → 建物の説明。何も無ければ建物の名前', () => {
-    expect(popLines({ greet: 'いらっしゃい', status: '今月 0 個', desc: ['本店です。'], title: '工房' })).toEqual(['いらっしゃい', '今月 0 個', '本店です。']);
-    expect(popLines({ desc: ['道路です。', ' '], title: '道路' })).toEqual(['道路です。']);
+  it('セリフは 1 つ（束 R・R3）：担当のひと言 → 要の数字 → 建物の説明の 1 文目。何も無ければ建物の名前', () => {
+    expect(popLines({ greet: 'いらっしゃい', key: { k: '今月作った数', v: '0 個' }, desc: ['本店です。作業台がある。'], title: '工房' })).toEqual(['いらっしゃい']);
+    expect(popLines({ key: { k: '通行料', v: '3,000 G' }, desc: ['関所。通行料を払う。'], title: '関所' })).toEqual(['通行料 3,000 G']);
+    expect(popLines({ desc: ['道路です。入口は道路へ。', ' '], title: '道路' })).toEqual(['道路です。']);
     expect(popLines({ desc: [], title: '海' })).toEqual(['海']);
+    expect(firstSentence('A road. Entrances face it.')).toBe('A road.');
+    expect(firstSentence('句点の無い文')).toBe('句点の無い文');
   });
   it('寄ったときの倍率：1 マスは等倍。大きい建物はスマホで 0.75。いまより引かない', () => {
     expect(popZoom(390, 1, 0.3)).toBe(1);

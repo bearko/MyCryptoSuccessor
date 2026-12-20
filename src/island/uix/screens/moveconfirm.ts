@@ -1,8 +1,9 @@
 /**
  * 束 Q（W1A）：実行の前の確かめ 1 枚（docs/ISLAND_UIX.md「画面：確かめの 1 枚」）。
  * SCM の「いちばんの案」・月次報告の「自分で改善する」・地図の印のうち、お金を使う手・作る物を替える手で共通に使う（入口は p1/scm.ts の openMove）。
- * - 上：見くらべる手（選んである手・同じねらいの別の道・ほかの手）。押すと下の中身が替わる
- * - 中：実行すると変わること（棚・作業台の切り替え・人の持ち場・素材の注文を全部。止まる商品は赤）と、効き目・費用・引き換え・払ったあとの資金
+ * 束 R（R3）：窓の階層の 3 段目（確かめの窓）の形に。出すのは「何が変わるか」と額だけ。
+ * - 上：選んである手の名前・変わること（3 行まで。止まる商品の行を先に）・効き目と費用（いま払う・毎月・残る資金）
+ * - 「ほかの手 N」の行：押すと、同じねらいの別の道・ほかの手の札が開く（押すと上の中身が替わる）
  * - 下：［やめる］と［この案を実行（N G）］（費用はキーの字に入れる）。実行できない手は、理由と、その画面へ行くキー
  * 器は選ぶ引き出し（uxpDrawer）。開いているあいだ時間は止まる（今の目印 .isl-picker）。決め方・文は本体（p1/planmoves.ts）から束（B）で受け取る
  */
@@ -13,13 +14,21 @@ import { uxSfx } from '../sound';
 import { uxpCard, uxpDrawer, uxpGap, uxpRow, uxpSelect } from '../sparts';
 import { B } from './b-deps';
 import { bIcon } from './b-icons';
-import { bHead, dim, whyLine } from './b-kit';
+import { whyLine } from './b-kit';
+import { uxRow } from '../win';
 import './moveconfirm.css';
 import type { Move } from '../../p1/planmoves';
 import type { Ctx } from '../../p1/screens';
 
 /** 手の絵（どの段の手か） */
 const ICO: Record<Move['stage'], string> = { buy: 'box', craft: 'hammer', haul: 'truck', sell: 'shop', goal: 'flag' };
+/** 変わることの行は 3 行まで（止まる商品の行を先に） */
+export const CHANGE_ROWS_MAX = 3;
+/** 変わることの行の並べ方：止まる行（warn）を先に、3 行まで。残りの数も返す */
+export function changeRows<T extends { warn?: boolean }>(ch: readonly T[], max = CHANGE_ROWS_MAX): { rows: T[]; more: number } {
+  const ord = [...ch.filter((c) => c.warn), ...ch.filter((c) => !c.warn)];
+  return { rows: ord.slice(0, max), more: Math.max(0, ord.length - max) };
+}
 /** 札の言葉：先頭＝選んである手／別の道（alts）／ほかの手 */
 export const moveTag = (k: number, alts: number) => (k === 0 ? t('この案', 'This plan') : k <= alts ? t('別の道', 'Another way') : t('ほかの手', 'Other move'));
 /** 実行のキーの字（費用を入れる）。実行できない手は、行き先 */
@@ -35,8 +44,7 @@ export function openMoveConfirmUx(ctx: Ctx, moves: Move[], hooks: { run: (m: Mov
   const cancel = uxKey(el('b', t('やめる', 'Cancel')), () => d.close(), { cls: 'uxb-mv-cancel', attrs: { 'data-mv': 'cancel' } });
   const d = uxpDrawer({
     root: ctx.root,
-    title: t('この案を確かめる', 'Check this plan'),
-    note: sel.why,
+    title: t('この案', 'This plan'),
     ico: 'info',
     cls: 'uxb-mv',
     decide: { label: decideLabel(sel), onDecide: () => decide() },
@@ -62,30 +70,45 @@ export function openMoveConfirmUx(ctx: Ctx, moves: Move[], hooks: { run: (m: Mov
     cards.set(m, card);
     list.append(card);
   });
-  // ---- 選んだ手の中身（変わること・効き目と費用）を先に。見くらべる手（別の道・ほかの手）は、その下
+  // ---- 選んだ手の中身（変わること・効き目と費用）を先に。見くらべる手（別の道・ほかの手）は「ほかの手」の行から開く
   const detail = el('div.uxb-mv-detail');
   host.append(detail);
-  if (moves.length > 1) host.append(bHead(t('ほかの手と見くらべる', 'Compare moves'), { ico: 'list' }), dim(t('押すと、上の中身がその手に替わります。', 'Tap one to see its details above.')), list);
+  if (moves.length > 1) {
+    list.hidden = true;
+    const more: HTMLElement = uxRow({
+      ico: 'list',
+      name: t('ほかの手', 'Other moves'),
+      value: moves.length - 1,
+      cls: 'uxb-mv-more',
+      attrs: { 'data-mv': 'more', 'aria-expanded': 'false' },
+      onPick: () => {
+        list.hidden = !list.hidden;
+        more.classList.toggle('is-sel', !list.hidden);
+        more.setAttribute('aria-expanded', String(!list.hidden));
+        uxSfx(list.hidden ? 'close' : 'open');
+        if (!list.hidden) list.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      },
+    });
+    host.append(more, list);
+  }
 
   function paint() {
     const m = sel;
-    d.note.replaceChildren(m.why);
     const kids: (Node | null)[] = [];
-    const ch = B.moveChanges(s, m);
+    const ch = changeRows(B.moveChanges(s, m));
     kids.push(el('b.uxb-mv-title', { 'data-title': m.id }, m.title));
-    kids.push(bHead(t('実行すると変わること', 'What changes'), { ico: 'next' }));
-    if (ch.length) {
+    if (ch.rows.length) {
       const rows = el('div.uxb-mv-rows');
-      for (const c of ch) rows.append(el(`div.uxb-mv-row${c.warn ? '.is-warn' : ''}`, { 'data-warn': c.warn ? '1' : '0' }, c.warn ? bIcon('warn', { scale: 1 }) : bIcon('next', { scale: 1, color: '#97a1cf' }), el('span.uxb-mv-row-t', c.text), c.cost ? el('span.uxb-mv-row-c', c.cost) : null));
+      for (const c of ch.rows) rows.append(el(`div.uxb-mv-row${c.warn ? '.is-warn' : ''}`, { 'data-warn': c.warn ? '1' : '0' }, c.warn ? bIcon('warn', { scale: 1 }) : bIcon('next', { scale: 1, color: '#97a1cf' }), el('span.uxb-mv-row-t', c.text), c.cost ? el('span.uxb-mv-row-c', c.cost) : null));
+      if (ch.more) rows.append(el('div.uxb-mv-row.is-more', el('span'), el('span.uxb-mv-row-t', t(`ほか ${ch.more} 件`, `${ch.more} more`)), null));
       kids.push(rows);
-    } else kids.push(dim(m.title));
-    // 効き目・費用・引き換え
-    kids.push(bHead(t('効き目と費用', 'Effect and cost'), { ico: 'up' }));
+    }
+    // 効き目・費用（いま払う・毎月・残る資金）
     const info = el('div.uxb-mv-info');
-    if (m.units > 0) info.append(uxpRow(t('効き目', 'Effect'), t(`+${Math.round(m.units)} 個／月（${B.sizeWord(m.size)}）`, `+${Math.round(m.units)} / mo (${B.sizeWord(m.size)})`), { ico: 'up', tone: 'good' }));
+    if (m.units > 0) info.append(uxpRow(t('効き目', 'Effect'), t(`+${Math.round(m.units)} 個／月`, `+${Math.round(m.units)} / mo`), { ico: 'up', tone: 'good' }));
     info.append(uxpRow(t('いま払う', 'Pay now'), B.costText(m), { ico: 'coin', tone: m.cost.money > 0 || m.cost.rp > 0 ? 'amber' : 'dim' }));
-    if (m.cost.monthly > 0) info.append(uxpRow(t('毎月かかる', 'Each month'), `${B.fmt(m.cost.monthly)} G`, { ico: 'coin', tone: 'amber' }));
-    if (m.cost.money > 0 && !m.block) info.append(uxpRow(t('払ったあとの資金', 'Funds after'), `${B.fmt(Math.round(s.money - m.cost.money))} G`, { tone: m.thin ? 'bad' : 'dim', note: m.thin ? t('ひと月の給料と維持費の半分を切ります', 'Under half a month of wages and upkeep') : undefined }));
+    if (m.cost.monthly > 0) info.append(uxpRow(t('毎月', 'Monthly'), `${B.fmt(m.cost.monthly)} G`, { ico: 'coin', tone: 'amber' }));
+    if (m.cost.money > 0 && !m.block) info.append(uxpRow(t('残る資金', 'Funds left'), `${B.fmt(Math.round(s.money - m.cost.money))} G`, { tone: m.thin ? 'bad' : 'dim', note: m.thin ? t('ひと月の費用の半分を切る', 'Under half a month of costs') : undefined }));
     kids.push(info);
     for (const x of m.trade) kids.push(whyLine(x, 'info'));
     // 実行できない：理由と「あと N」
@@ -94,7 +117,7 @@ export function openMoveConfirmUx(ctx: Ctx, moves: Move[], hooks: { run: (m: Mov
       w.classList.add('is-bad');
       kids.push(w);
       if (m.cost.money > s.money) kids.push(uxpGap(s.money, m.cost.money).el);
-      else if (m.cost.rp > (s.rp ?? 0)) kids.push(uxpGap(s.rp ?? 0, m.cost.rp, { unit: 'RP', hint: t('発掘で貯まります', 'Earned by digging') }).el);
+      else if (m.cost.rp > (s.rp ?? 0)) kids.push(uxpGap(s.rp ?? 0, m.cost.rp, { unit: 'RP', hint: t('発掘で貯まる', 'Earned by digging') }).el);
     }
     detail.replaceChildren(...kids.filter((x): x is Node => !!x));
     detail.dataset.move = m.id;
