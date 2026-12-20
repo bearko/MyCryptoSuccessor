@@ -110,7 +110,7 @@ export function notesUx(body: HTMLElement, v: NotesView) {
         const info = uxInfo({
           title: t('町を選ぶ', 'Pick a town'),
           from: row,
-          cls: 'is-tall',
+          cls: 'uxnt-pick is-tall',
           side: far.length ? { label: t(`ほかの町 ${far.length}`, `${far.length} more`), onPick: () => (box.replaceChildren(...keys(far)), info.el.querySelector<HTMLElement>('.uxv-side')?.setAttribute('hidden', '')) } : undefined,
         });
         info.body.append(box);

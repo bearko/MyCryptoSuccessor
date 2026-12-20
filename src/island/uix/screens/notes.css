@@ -66,9 +66,9 @@ html.is-uxc .uxnt-chart .uxh-rp > :first-child {
   display: none;
 }
 /* 町を選ぶ窓：キーを詰めて、送らずに全部見えるように */
-html.is-uxc .uxv-info .uxnt-tabs {
+html.is-uxc .uxnt-pick .uxnt-tabs {
   gap: 2px 4px;
 }
-html.is-uxc .uxv-info .uxv-side[hidden] {
+html.is-uxc .uxnt-pick button[hidden] {
   display: none;
 }
