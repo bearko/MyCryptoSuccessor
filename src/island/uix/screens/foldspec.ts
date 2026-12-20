@@ -125,30 +125,8 @@ export const FOLD_SPECS: Record<string, FoldSpec> = {
     press: '.ux-key--main',
     calm: () => t('いま買える設備はありません', 'No upgrades you can buy now'),
   },
-  // 経営企画 → 予算と部門
-  budget: {
-    notes: NOTE,
-    lists: [{ item: '.uxk-bd-list > section', head: '.uxk-bd-top', hot: '.uxk-bd-rest.is-bad', keep: 5 }],
-    say: (n) => t(`予算を超えた部門が ${n} つあります`, `${n} departments are over budget`),
-    label: (nm) => t(`${nm}の予算を見る`, `See ${nm}’s budget`),
-    calm: () => t('予算を超えた部門はありません', 'No department is over budget'),
-  },
-  // 経営企画 → 受け箱（提案の並べ方だけ。カードの中身は提案の束の物）
-  props: {
-    notes: NOTE,
-    lists: [
-      { item: '.uxd-inbox-list > .uxp-card', keep: 3 },
-      { item: '.uxd-dl-paper, .uxr-heads', head: ':first-child', keep: 9 },
-      { item: '.uxd-iss-row', keep: 1, row: false },
-      { item: '.uxd-gone-row', keep: 1, row: false },
-    ],
-    hot: '.uxd-inbox-list > .uxp-card',
-    say: (n) => t(`届いている提案が ${n} 件あります`, `${n} proposals are waiting`),
-    press: '.ux-key',
-    label: () => t('いちばん上の提案を開く', 'Open the top proposal'),
-    first: '.uxd-inbox',
-    calm: () => t('いまは提案がありません（月の締めで届きます）', 'No proposals now (they arrive at month end)'),
-  },
+  // budget：束 R・R5a で決まりを外した（要点＝予算を使った割合・部門の行。部門の板は説明の窓へ）
+  // props：束 R・R5a で決まりを外した（要点＝届いた提案の数・提案の行と 1 行ずつの項目。中身は今のカードと説明の窓へ）
   // 総務 → 職場
   env: {
     notes: NOTE,

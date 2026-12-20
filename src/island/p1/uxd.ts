@@ -282,7 +282,7 @@ export function inboxView(ctx: Ctx) {
     .map((x) => {
       const role = roleOfCard(s, x);
       const loss = (x.iss && x.issues?.find((y) => y.key === x.iss!.key)?.loss) || '';
-      return { id: x.id, hero: x.hero, color: role.color, roleIcon: role.icon, title: `${role.text}${x.hero != null ? t(`・${heroName(x.hero)}`, ` · ${heroName(x.hero)}`) : ''}`, say: sayOf(s, x), iss: x.iss ? { icon: ISSUE_ICON[x.iss.key], text: loss ? t(`${issueTag(x.iss)}・${loss}`, `${issueTag(x.iss)} · ${loss}`) : issueTag(x.iss) } : null, held: !!x.held, open: () => showCard(ctx, x, hooks) };
+      return { id: x.id, hero: x.hero, color: role.color, roleIcon: role.icon, title: `${role.text}${x.hero != null ? t(`・${heroName(x.hero)}`, ` · ${heroName(x.hero)}`) : ''}`, say: sayOf(s, x), tag: x.iss ? issueTag(x.iss) : null, iss: x.iss ? { icon: ISSUE_ICON[x.iss.key], text: loss ? t(`${issueTag(x.iss)}・${loss}`, `${issueTag(x.iss)} · ${loss}`) : issueTag(x.iss) } : null, held: !!x.held, open: () => showCard(ctx, x, hooks) };
     });
   const trusted = (s.cards?.trust ?? []).map((key) => ({
     key,

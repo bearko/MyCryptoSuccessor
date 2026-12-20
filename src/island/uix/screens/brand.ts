@@ -1,6 +1,6 @@
 /**
  * 束 R（R5a）：ブランド力（docs/ISLAND_UIX.md「窓の階層」）。中身は本体（p1/brandui.ts の brandView）から受け取る（ここは本体を読まない）。
- * 1 段目：要点「★ 399」と「？」／行：炎上（あるときだけ）・売り場の強さ・上限・企業の格・推移・開くスキル・最近の動き。
+ * 1 段目：要点「★ 399」と「？」／行：炎上（あるときだけ。cs.ts の flameRow）・売り場の強さ・上限・企業の格・推移・開くスキル・最近の動き。
  * 2 段目：行を押すと説明の窓（1〜2 文・数字の表・推移は縦の棒）。上がるとき・下がるときの決まりは「？」へ。
  */
 import { t } from '../../../i18n';
@@ -10,6 +10,7 @@ import { uxHelp, uxInfo, uxRow, uxRows } from '../win';
 import { sheet } from './b-kit';
 import { kIcon } from './k-icons';
 import { LITE } from './d-kit';
+import { flameRow } from './cs';
 import './brand.css';
 import type { Ctx } from '../../p1/screens';
 import type { P1State } from '../../p1/model';
@@ -32,9 +33,6 @@ export interface BrandView {
   /** 上がるとき・下がるとき（「？」の窓） */
   how: string[];
   log: { d: number; why: string }[];
-  flame: 'fire' | 'warn' | 'done' | null;
-  /** 炎上の札（今の csui.ts の札。押すと開く説明の窓に入れる） */
-  flameCard: () => HTMLElement | null;
 }
 
 const sg = (d: number) => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '±0');
@@ -47,24 +45,9 @@ export function openBrandUx(ctx: Ctx, mk: (s: P1State) => BrandView) {
     // 要点：いまのブランド力（★）と「？」
     host.append(el('div.uxb-brand-top', uxpNum(star(v.v), 'uxb-brand-big'), uxHelp(t('ブランド力', 'Brand power'), v.how)));
     const rows: HTMLElement[] = [];
-    // 炎上（あるときだけ。いちばん上。押すと今の札＝お詫びの告知・火消し のキーつき）
-    if (v.flame) {
-      const fire = v.flame === 'fire';
-      rows.push(
-        uxRow({
-          ico: ico(fire ? 'fire' : 'warn', fire || v.flame === 'warn' ? '#ff6a4a' : undefined),
-          name: fire ? t('炎上中', 'Backlash') : v.flame === 'done' ? t('炎上のおそれ（済）', 'Backlash risk (handled)') : t('炎上のおそれ', 'Backlash risk'),
-          lamp: v.flame === 'done' ? 'good' : { kind: 'bad', on: true, blink: true },
-          cls: 'uxb-brand-flame',
-          attrs: { 'data-focus': fire ? 'flame' : 'flame-warn' },
-          onPick: (row) => {
-            const info = uxInfo({ title: fire ? t('炎上中', 'Backlash') : t('炎上のおそれ', 'Backlash risk'), long: true, cls: 'is-tall uxb-brand-fi', from: row });
-            const c = v.flameCard();
-            if (c) info.body.append(c);
-          },
-        }),
-      );
-    }
+    // 炎上（あるときだけ。いちばん上）：CS の画面と同じ行（押すと説明の窓：お詫びの告知・火消し）
+    const fire = flameRow(ctx, ctx.s());
+    if (fire) rows.push(fire);
     rows.push(
       uxRow({
         ico: ico('shop'),

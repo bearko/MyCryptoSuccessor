@@ -132,7 +132,8 @@ const ul = (lines: string[]) => el('ul.uxb-ul', lines.map((x) => el('li', x)));
 
 // ---------------------------------------------------------------- 炎上の行（束 R・R6a：押すと、わけと手を打つキーの説明の窓）
 
-function flameRow(ctx: Ctx, s: P1State): HTMLElement | null {
+/** 炎上の行（束 R・R5a：ブランド力の画面でも同じ行を使う） */
+export function flameRow(ctx: Ctx, s: P1State): HTMLElement | null {
   const C = s.cs;
   if (!C || (!C.warn && !C.flame)) return null;
   if (C.flame) {

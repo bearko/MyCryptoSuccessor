@@ -43,8 +43,8 @@ describe('並べ方とたたみ方（foldOrder）', () => {
 });
 
 describe('当てる画面（指示書の表の 10 画面）には決まりがある', () => {
-  // staff・hire は束 R（R4）で外した（要点 1 つと一覧の窓・説明の窓。island-uix3h.test.ts）
-  const MUST: ScreenId[] = ['data', 'outlook', 'buy', 'bom', 'growth', 'pay', 'patent', 'invest', 'org', 'side', 'budget', 'props', 'ceo'];
+  // staff・hire は束 R（R4）で、budget・props は束 R（R5a）で外した（要点 1 つと一覧の窓・説明の窓。island-uix3h.test.ts・island-uix3d.test.ts）
+  const MUST: ScreenId[] = ['data', 'outlook', 'buy', 'bom', 'growth', 'pay', 'patent', 'invest', 'org', 'side', 'ceo'];
   it.each(MUST)('%s', (id) => {
     expect(FOLD_SPECS[id], id).toBeTruthy();
   });

@@ -49,7 +49,9 @@ describe('切り替え：入のときだけ新しい画面に分かれる（切�
     expect(MAIN).toMatch(/mineTip\(ctx, 'build', body\);\n[\s\S]{0,1600}if \(uxr\.build\) \{/);
     expect(MAIN).not.toContain("const tabs = h('div', 'isl-bcats');");
     // 任せる画面（UIX3d の deleg.ts）のセクター長の節・ランドマップ（UIX3w の land.ts）の箱
-    expect(src('uix/screens/deleg.ts')).toContain('if (uxr.sectorHeads) {\n    body.append(uxr.sectorHeads(s));\n    return;\n  }');
+    // 束 R（R5a）：受け箱ではセクター長の札を「セクター長」の行から開く説明の窓に入れる
+    expect(src('uix/screens/deleg.ts')).toContain('if (uxr.sectorHeads && K.sectorLines(s).length) {');
+    expect(src('uix/screens/deleg.ts')).toContain('info.body.append(sh(s));');
     expect(src('uix/screens/land.ts')).toContain('box.append(mb.dataset.uxr ? mb : legacyBox(mb));');
     const boot = src('uix/screens/r-boot.ts');
     for (const k of ['managerBox', 'reviveBox', 'delegate', 'sectorHeads', 'missions', 'build', 'settings']) expect(boot, k).toMatch(new RegExp(`uxr\\.${k} = \\w+;`));
@@ -148,12 +150,14 @@ describe('建築の札', () => {
   it('今の目印：建物は .isl-bcard（is-guide・is-poor・is-off・is-secret）・並びは .isl-bgrid。押す順は今と同じ（札を 1 回押す）', () => {
     expect(B).toContain("button.isl-bcard.uxr-bcard${c.secret ? '.is-secret' : ''}${poor ? '.is-poor' : ''}${off ? '.is-off' : ''}${c.guide ? '.is-guide.ux-front' : ''}");
     expect(B).toContain("el('div.isl-bgrid.uxr-bgrid'");
-    expect(B).toContain('press(card, () => c.pick());');
+    // 束 R（R5a）：手引きが光らせている札は今と同じ 1 回で建てる。ほかの札は説明の窓（「建てる」で同じ c.pick()）
+    expect(B).toContain('if (c.guide) return c.pick();');
+    expect(B).toContain('onPick: (i) => (i.drop(), c.pick())');
     // 光る枠（c-dress.ts）は、札の中の .isl-bcard.is-guide を指す（今と同じ）
     expect(GUIDE_SEL).toContain('.isl-sheet .isl-bcard.is-guide');
   });
-  it('出す中身が今の札とそろう：種類（名前・N/M・錠・開いたばかり）・建物（絵・名前・値段／建設済み／条件・種類の一言・工期と維持費・あと N G）・？の札', () => {
-    for (const x of ['c.known}/${c.total}', 'c.isNew', "c.err === 'limit'", "c.err === 'locked'", 'uxpPrice(c.costN)', 'c.note', 'c.spec', 'uxpGap(money, c.costN)', "'???'", 'c.hint', 'v.lotNote', 'v.emptyNote']) expect(B).toContain(x);
+  it('出す中身が今の札とそろう：種類（名前・N/M・錠・開いたばかり）・建物（絵・名前・値段／建設済み／条件。種類の一言・工期と維持費・あと N G は説明の窓）・？の札', () => {
+    for (const x of ['c.known}/${c.total}', 'c.isNew', "c.err === 'limit'", "c.err === 'locked'", 'uxpPrice(c.costN)', 'c.note', 'specFacts(c.spec)', "t('足りない', 'Short')", "'???'", 'c.hint', 'v.lotNote', 'v.emptyNote']) expect(B).toContain(x);
     for (const x of ["t(`工期 ${b.days} 日・維持費 ${money(b.upkeep)}/月`", 'secretHint(id)', 'lockNote(id)', "t('建設済み', 'Built')", 'kindNote(b)']) expect(MAIN).toContain(x);
   });
   it('主役：チュートリアルで押す札だけが前の層（ux-front）', () => {

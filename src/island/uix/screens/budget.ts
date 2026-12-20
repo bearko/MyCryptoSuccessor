@@ -17,7 +17,8 @@ import { later } from '../loop';
 import { uxKey, uxLamp, uxMeter, uxTape } from '../parts';
 import { isCalm } from '../prefs';
 import { uxSfx } from '../sound';
-import { uxpEmpty, uxpFace, uxpHead, uxpRow, uxpSeg, uxpStat, type Tone } from '../sparts';
+import { uxpEmpty, uxpFace, uxpNum, uxpRow, uxpSeg, type Tone } from '../sparts';
+import { uxHelp, uxInfo, uxRow, uxRows, type UxInfo } from '../win';
 import { K } from './k-deps';
 import { kIcon, noEmoji } from './k-icons';
 import { DEPT_ICO } from './tree';
@@ -42,10 +43,8 @@ export const heatText = (pct: number, step: number) => (step >= 4 ? t(`超 ${pct
 /** ★の数（1〜3。今の画面と同じ ★☆ の並び） */
 export const stars = (n: number) => `${'★'.repeat(n)}${'☆'.repeat(3 - n)}`;
 const g = (v: number) => `${Math.round(v).toLocaleString('en-US')} G`;
-const sg = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
 
 // ---------------------------------------------------------------- 画面
-const ink = { color: '#1a1c2e', hi: '#1a1c2e', lo: '#8a7f5c', scale: 1 };
 const lite = { color: '#f4ecd4', hi: '#fffdf3', lo: '#0b0d17', scale: 1 };
 const built = new WeakMap<HTMLElement, { draw: (anim: boolean) => void }>();
 /** 計器の前の値（作り直しても前の値から振れる） */
@@ -77,6 +76,9 @@ function screen(ctx: Ctx, body: HTMLElement) {
   let swing = false;
   /** 数字の欄を開いている部門 */
   let editing: DeptId | null = null;
+  /** 説明の窓を開いている部門（押したあとの描き直しで開き直す） */
+  let openD: DeptId | null = null;
+  let infoNow: UxInfo | null = null;
   const redo = () => {
     swing = true;
     K.after(ctx);
@@ -104,74 +106,137 @@ function screen(ctx: Ctx, body: HTMLElement) {
     const ds: DeptId[] = K.budgetDepts(s);
     const tot = ds.reduce((a, d) => a + (K.headOf(s, d) ? K.amountOf(s, d) : 0), 0);
     const used = ds.reduce((a, d) => a + K.deptBudget(s, d).used, 0);
-    const crew = ds.reduce((a, d) => a + K.deptBudget(s, d).crew, 0);
-    const asks = ds.filter((d) => K.headOf(s, d) && K.deptBudget(s, d).ask).length;
     const out: HTMLElement[] = [];
 
-    const lead = el('p.uxk-bd-lead');
-    lead.append(K.rich(t(`部長に[[月の予算]]を渡して任せます。部長は月の締めに、予算と[[労力]]（部長の手＋従業員）の中で施策を選んで実行します。余った予算は会社に戻ります。足りない施策は、いままでどおり部長の提案として届きます。`, `Hand each head a [[monthly budget]]. At month end they pick and run moves within the budget and their [[labor]] (their own hands + staff). Leftovers stay with the company; anything that doesn’t fit arrives as a proposal as before.`)));
-    out.push(lead);
-    const askStat = uxpStat(t('部長からの頼み', 'Requests'), asks, { key: 'uxk.bd.asks', size: 's', digits: Math.max(1, String(Math.round(Math.max(0, asks))).length), tone: asks ? 'bad' : '' });
-    if (asks) askStat.el.querySelector('.uxp-stat-k')?.prepend(uxLamp('bad', true, true));
+    // ---- 要点：今月の予算（部長のいる部門）の使った割合と計器・「？」
     const useM = meter('all', useRatio(used, tot));
     out.push(
       el(
-        'div.uxp-stats.uxk-bd-kpis',
-        uxpStat(t('今月の予算（部長のいる部門）', 'Budget (headed depts)'), tot, { key: 'uxk.bd.tot', unit: 'G', size: 's', tone: 'amber' }).el,
-        uxpStat(t('使った', 'Used'), used, { key: 'uxk.bd.used', unit: 'G', size: 's', note: useM.el }).el,
-        uxpStat(t('従業員', 'Staff'), crew, { key: 'uxk.bd.crew', unit: t('人', ''), size: 's', digits: Math.max(1, String(Math.round(Math.max(0, crew))).length) }).el,
-        askStat.el,
+        'div.uxk-bd-sum',
+        uxpNum(`${Math.round(useRatio(used, tot) * 100)}%`, 'uxk-bd-big'),
+        el('span.uxk-bd-k', t('予算を使った', 'of budget used')),
+        el('span.uxk-bd-summ', useM.el),
+        uxHelp(t('予算と部門', 'Budgets'), [
+          t('部長に月の予算を渡して任せる。部長は月の締めに、予算と労力（部長の手＋従業員）の中で施策を選んで実行する。', 'Hand each head a monthly budget. At month end they pick and run moves within the budget and their labor (own hands + staff).'),
+          t('余った予算は会社に戻る。足りない施策は部長の提案として受け箱に届く。', 'Leftovers stay with the company; anything that doesn’t fit arrives as a proposal.'),
+          t(`段の額はいまの町の先月の売上 × 小 ${K.BUDGET.rate.S * 100}%・中 ${K.BUDGET.rate.M * 100}%・大 ${K.BUDGET.rate.L * 100}%（部門ごと）。「数字」で好きな額にも。`, `Levels are last month’s sales here × S ${K.BUDGET.rate.S * 100}% · M ${K.BUDGET.rate.M * 100}% · L ${K.BUDGET.rate.L * 100}% per department, or set any amount.`),
+        ]),
       ),
     );
 
-    // ---- 部門ごとの予算の使い方（ます目の表）
-    const heat = K.budgetHeat(s.reports);
-    if (heat.cols.length && heat.rows.length) {
-      const idle = heat.rows.filter((_: unknown, i: number) => heat.cells[i].every((c: { pct: number } | null) => !c || c.pct === 0)).map((r: { name: string }) => r.name);
-      const grid = el('div.uxk-bd-heat', { role: 'table', 'aria-label': t('部門 × 月の予算の使い方', 'Budget use by department and month'), style: `--cols:${heat.cols.length}` });
-      grid.append(el('span.uxk-bd-hc.is-corner', { role: 'columnheader' }), ...heat.cols.map((c: { label: string }) => el('span.uxk-bd-hc', { role: 'columnheader' }, c.label)));
-      heat.rows.forEach((r: { key: DeptId; name: string; color: string }, i: number) => {
-        grid.append(el('span.uxk-bd-hr', { role: 'rowheader', style: `--c:${r.color}` }, kIcon(DEPT_ICO[r.key] ?? 'star4', { ...lite, color: r.color }), el('span', r.name)));
-        heat.cells[i].forEach((c: { pct: number; used: number; amt: number; acts: number } | null, k: number) => {
-          if (!c) return grid.append(el('span.uxk-bd-cell.is-none', { role: 'cell', 'aria-label': t('記録なし', 'No record') }, '—'));
-          const step = K.heatStep(c.pct);
-          const tip = t(`${r.name}・${heat.cols[k].label}：${g(c.used)} / ${g(c.amt)}・施策 ${c.acts} 件`, `${r.name}, ${heat.cols[k].label}: ${g(c.used)} / ${g(c.amt)}, ${c.acts} moves`);
-          grid.append(el(`span.uxk-bd-cell.is-h${step}`, { role: 'cell', title: tip, 'aria-label': tip }, heatText(c.pct, step)));
-        });
-      });
-      out.push(el('section.uxk-sec', sect(t('部門ごとの予算の使い方（月の締め）', 'Budget use by department (month close)'), 'bars', { dark: true, note: idle.length ? t(`ずっと使っていない：${idle.join('・')}`, `Never used: ${idle.join(', ')}`) : t('濃いほど使った・「超」は予算を超えた', 'Darker = more used · “Over” = over budget') }), el('div.uxk-bd-heatwrap', grid)));
-    }
-
-    // ---- 全部門の予算
-    const bulk = el(
-      'div.uxk-bd-bulk',
-      el('span.uxk-bd-k', t('全部門の予算を', 'All departments:')),
-      ...(['S', 'M', 'L'] as const).map((lv) =>
-        uxKey(t(`${K.lvName(lv)}（${Math.round(K.amountFor(s, lv) / 1000)}k）`, `${K.lvName(lv)} (${Math.round(K.amountFor(s, lv) / 1000)}k)`), () => {
-          K.setBudgets(s, Object.fromEntries(ds.map((d) => [d, { lv }])));
-          ctx.toast(t(`全部門の予算を「${K.lvName(lv)}」にしました`, `All budgets set to ${K.lvName(lv)}`));
-          uxSfx('lever', { step: lv === 'S' ? 1 : lv === 'M' ? 3 : 5 });
-          redo();
-        }, { ico: null, cls: 'uxk-bd-bulkkey' }),
-      ),
-    );
-    out.push(el('section.uxk-sec', bulk, el('p.uxk-note', t(`段の額は、いまの町の先月の売上 × 小 ${K.BUDGET.rate.S * 100}%・中 ${K.BUDGET.rate.M * 100}%・大 ${K.BUDGET.rate.L * 100}%（部門ごと）。「数字」で好きな額にも。`, `Levels are last month’s sales here × S ${K.BUDGET.rate.S * 100}% · M ${K.BUDGET.rate.M * 100}% · L ${K.BUDGET.rate.L * 100}% per department, or set any amount.`))));
-
-    // ---- 部門の板（部長のいる部門を先に）
+    // ---- 部門の行（部長のいる部門を先に）：絵・名前・使った割合・印（部長からの頼み／部長なし）→ 説明の窓に部門の板
     const ifs = K.ifsOf(s);
     const order = [...ds].sort((a, b) => Number(!!K.headOf(s, b)) - Number(!!K.headOf(s, a)));
     const firstAsk = order.find((d) => K.headOf(s, d) && K.deptBudget(s, d).ask) ?? null;
-    out.push(el('div.uxk-bd-list', order.map((d) => deptCard(s, d, ifs, d === firstAsk, meter))));
+    const rowOf = new Map<DeptId, HTMLElement>();
+    const rows = order.map((d) => {
+      const D = K.DEPT[d];
+      const B = K.deptBudget(s, d);
+      const H = K.headOf(s, d);
+      const amt = K.amountOf(s, d);
+      const row = uxRow({
+        ico: kIcon(DEPT_ICO[d] ?? 'star4', { ...lite, color: D.color, scale: 2 }),
+        name: D.name,
+        value: H ? `${Math.round(useRatio(B.used, amt) * 100)}%` : null,
+        lamp: H && B.ask ? { kind: 'bad', on: true, blink: true, text: t('頼み', 'Ask') } : !H ? { text: t('なし', 'None') } : B.used > amt ? { kind: 'bad', on: true, text: t('超', 'Over') } : null,
+        dim: !H,
+        cls: 'uxk-bd-drow',
+        attrs: { 'data-dept': d },
+        onPick: (r) => showDept(d, r),
+      });
+      row.style.setProperty('--c', D.color);
+      rowOf.set(d, row);
+      return row;
+    });
+    out.push(el('div.uxk-bd-list', uxRows(rows)));
+    // 説明の窓：部門の板（決める所＝段のキー・−／＋・頼みのキー）
+    function showDept(d: DeptId, r: HTMLElement) {
+      openD = d;
+      const H = K.headOf(s, d);
+      const info = uxInfo({
+        title: H ? t(`${K.DEPT[d].name}・${K.heroNm(H.hero)}`, `${K.DEPT[d].name} · ${K.heroNm(H.hero)}`) : K.DEPT[d].name,
+        long: true,
+        cls: 'is-tall uxk-bd-info',
+        from: r,
+        onClose: () => {
+          if (openD === d && infoNow === info) openD = null;
+        },
+      });
+      infoNow = info;
+      info.body.append(deptCard(s, d, ifs, d === firstAsk, meter));
+    }
+
+    // ---- そのほか：使い方の推移（ます目の表）・全部門の予算
+    const more: HTMLElement[] = [];
+    const heat = K.budgetHeat(s.reports);
+    if (heat.cols.length && heat.rows.length) {
+      more.push(
+        uxRow({
+          ico: kIcon('bars', { ...lite, scale: 2 }),
+          name: t('使い方の推移', 'Use by month'),
+          cls: 'uxk-bd-heatrow',
+          onPick: (r) => {
+            const idle = heat.rows.filter((_: unknown, i: number) => heat.cells[i].every((c: { pct: number } | null) => !c || c.pct === 0)).map((x: { name: string }) => x.name);
+            const grid = el('div.uxk-bd-heat', { role: 'table', 'aria-label': t('部門 × 月の予算の使い方', 'Budget use by department and month'), style: `--cols:${heat.cols.length}` });
+            grid.append(el('span.uxk-bd-hc.is-corner', { role: 'columnheader' }), ...heat.cols.map((c: { label: string }) => el('span.uxk-bd-hc', { role: 'columnheader' }, c.label)));
+            heat.rows.forEach((x: { key: DeptId; name: string; color: string }, i: number) => {
+              grid.append(el('span.uxk-bd-hr', { role: 'rowheader', style: `--c:${x.color}` }, kIcon(DEPT_ICO[x.key] ?? 'star4', { ...lite, color: x.color }), el('span', x.name)));
+              heat.cells[i].forEach((c: { pct: number; used: number; amt: number; acts: number } | null, k: number) => {
+                if (!c) return grid.append(el('span.uxk-bd-cell.is-none', { role: 'cell', 'aria-label': t('記録なし', 'No record') }, '—'));
+                const step = K.heatStep(c.pct);
+                const tip = t(`${x.name}・${heat.cols[k].label}：${g(c.used)} / ${g(c.amt)}・施策 ${c.acts} 件`, `${x.name}, ${heat.cols[k].label}: ${g(c.used)} / ${g(c.amt)}, ${c.acts} moves`);
+                grid.append(el(`span.uxk-bd-cell.is-h${step}`, { role: 'cell', title: tip, 'aria-label': tip }, heatText(c.pct, step)));
+              });
+            });
+            const info = uxInfo({
+              ico: 'chart',
+              title: t('予算の使い方（月の締め）', 'Budget use (month close)'),
+              lines: [idle.length ? t(`ずっと使っていない：${idle.join('・')}`, `Never used: ${idle.join(', ')}`) : t('濃いほど使った。「超」は予算を超えた月。', 'Darker = more used. “Over” = over budget.')],
+              long: true,
+              cls: 'is-tall',
+              from: r,
+            });
+            info.body.append(el('div.uxk-bd-heatwrap', grid));
+          },
+        }),
+      );
+    }
+    more.push(
+      uxRow({
+        ico: kIcon('coin', { ...lite, scale: 2 }),
+        name: t('全部門の予算を', 'All departments'),
+        cls: 'uxk-bd-bulkrow',
+        onPick: (r) => {
+          const info = uxInfo({ ico: 'coin', title: t('全部門の予算', 'All budgets'), lines: [t('全部の部門を同じ段にそろえる。', 'Set every department to the same level.')], from: r });
+          info.body.append(
+            el(
+              'div.uxk-bd-bulk',
+              ...(['S', 'M', 'L'] as const).map((lv) =>
+                uxKey(t(`${K.lvName(lv)}（${Math.round(K.amountFor(s, lv) / 1000)}k）`, `${K.lvName(lv)} (${Math.round(K.amountFor(s, lv) / 1000)}k)`), () => {
+                  K.setBudgets(s, Object.fromEntries(ds.map((d) => [d, { lv }])));
+                  ctx.toast(t(`全部門の予算を「${K.lvName(lv)}」に`, `All budgets set to ${K.lvName(lv)}`));
+                  uxSfx('lever', { step: lv === 'S' ? 1 : lv === 'M' ? 3 : 5 });
+                  info.drop();
+                  redo();
+                }, { ico: null, cls: 'uxk-bd-bulkkey' }),
+              ),
+            ),
+          );
+        },
+      }),
+    );
+    out.push(el('div.uxk-bd-more', uxRows(more)));
 
     page.replaceChildren(...out);
     if (meters.length) later(isCalm() ? 0 : 120, () => meters.forEach(({ m, v }) => m.set(v)));
-    const num = editing ? page.querySelector<HTMLInputElement>(`.uxk-bd-dept[data-dept="${editing}"] .uxk-bd-input`) : null;
+    // 押したあとの描き直し：開いていた部門の窓を、新しい値で開き直す
+    if (openD && infoNow && !infoNow.closed) {
+      const r = rowOf.get(openD);
+      if (r) showDept(openD, r);
+    }
+    const num = editing ? document.querySelector<HTMLInputElement>(`.uxk-bd-dept[data-dept="${editing}"] .uxk-bd-input`) : null;
     num?.focus();
   };
-
-  function sect(title: string, ico: string, o: { dark?: boolean; note?: string } = {}) {
-    return uxpHead([kIcon(ico, o.dark ? lite : ink), el('b', title)], { kind: o.dark ? 'dark' : 'amber', note: o.note || undefined });
-  }
 
   /** 部門 1 つ（担当・予算・従業員・施策と成果・頼み）。今の deptCard と同じ中身 */
   function deptCard(s: P1State, d: DeptId, ifs: ReturnType<typeof K.ifsOf>, mainAsk: boolean, meter: (key: string, v: number, kind?: '' | 'good' | 'cyan') => ReturnType<typeof uxMeter>): HTMLElement {
@@ -194,8 +259,8 @@ function screen(ctx: Ctx, body: HTMLElement) {
           () => K.delegDone(ctx, K.setHead(s, d, null), t(`${D.name}部長を外しました（あなたに戻る）`, `${D.name} head removed (back to you)`)),
         ), { ico: null, cls: 'uxk-bd-head', attrs: { title: t('部長を替える', 'Change the head') } });
       who.append(face, nm);
-    } else who.append(el('span.uxk-bd-nohead', t('部長なし（あなた）', 'No head (you)')), uxKey(t('部長を置く', 'Appoint'), () => K.pickHead(ctx, d, null), { ico: 'people', cls: 'uxk-bd-add' }));
-    card.append(el('div.uxk-bd-top', el('span.uxk-bd-name', el('span.uxk-bd-ic', kIcon(DEPT_ICO[d] ?? 'star4', { ...lite, color: D.color, scale: 2 })), el('b', D.name)), who));
+    } else who.append(el('span.uxk-bd-nohead', t('部長なし', 'No head')), uxKey(t('部長を置く', 'Appoint'), () => K.pickHead(ctx, d, null), { ico: 'people', cls: 'uxk-bd-add' }));
+    card.append(el('div.uxk-bd-top', who));
 
     // 予算：使った ／ 予算・段のキー（決める所：動かすと数字が回り、計器が振れる）
     const amt = K.amountOf(s, d);
@@ -217,7 +282,7 @@ function screen(ctx: Ctx, body: HTMLElement) {
         }
         editing = null;
         K.setBudget(s, d, lv);
-        ctx.toast(t(`${D.name}の予算を「${K.lvName(lv)}」（${g(K.amountOf(s, d))}／月）にしました`, `${D.name} budget set to ${K.lvName(lv)} (${g(K.amountOf(s, d))}/mo)`));
+        ctx.toast(t(`${D.name}の予算は「${K.lvName(lv)}」`, `${D.name} budget set to ${K.lvName(lv)} (${g(K.amountOf(s, d))}/mo)`));
         if (B.ask && K.budgetRetry(s, d) === 'done') ctx.toast(t(`${D.name}部長が施策を実行しました`, `${D.name} head carried out a move`));
         redo();
       },
@@ -228,9 +293,8 @@ function screen(ctx: Ctx, body: HTMLElement) {
       'div.uxk-bd-row',
       el(
         'div.uxk-bd-line',
-        el('span.uxk-bd-k', t('予算', 'Budget')),
-        uxpStat(t('使った', 'Used'), B.used, { key: `uxk.bd.u.${d}`, unit: 'G', size: 's', tone: B.used > amt ? 'bad' : '' }).el,
-        uxpStat(t('月の予算', 'Monthly budget'), amt, { key: `uxk.bd.a.${d}`, unit: 'G', size: 's', tone: 'amber' }).el,
+        el('span.uxk-bd-k', t('月の予算', 'Monthly budget')),
+        uxpNum(g(amt), 'uxk-bd-amt'),
       ),
       el('div.uxk-bd-gauge', um.el, el(`span.uxk-bd-rest${rest < 0 ? '.is-bad' : ''}`, rest >= 0 ? t(`残り ${g(rest)}`, `${g(rest)} left`) : t(`${g(-rest)} 超えた`, `${g(-rest)} over`))),
       seg.el,
@@ -246,7 +310,7 @@ function screen(ctx: Ctx, body: HTMLElement) {
         uxSfx('tick');
         redo();
       }, { ico: null, cls: 'uxk-bd-pm', attrs: { 'aria-label': t('上限を 1 人減らす', 'Cap −1') } }),
-      uxpStat(t('上限', 'Cap'), B.cap, { key: `uxk.bd.cap.${d}`, size: 's', digits: Math.max(1, String(Math.round(Math.max(0, B.cap))).length) }).el,
+      el('span.uxk-bd-capn', t('上限', 'Cap'), uxpNum(String(B.cap))),
       uxKey(kIcon('plus', { ...lite, scale: 2 }), () => {
         K.setCrewCap(s, d, B.cap + 1);
         uxSfx('tick');
@@ -256,8 +320,7 @@ function screen(ctx: Ctx, body: HTMLElement) {
     );
     const crewRow = el(
       'div.uxk-bd-row',
-      el('div.uxk-bd-line', el('span.uxk-bd-k', t('従業員', 'Staff')), uxpStat(t('いま', 'Now'), B.crew, { key: `uxk.bd.c.${d}`, unit: t('人', ''), size: 's', digits: Math.max(1, String(Math.round(Math.max(0, B.crew))).length) }).el, capKeys),
-      el('span.uxk-bd-fine', t(`1 人 ${g(K.crewWageMonth())}／月`, `${g(K.crewWageMonth())}/mo each`)),
+      el('div.uxk-bd-line', el('span.uxk-bd-k', t(`従業員 ${B.crew} 人`, `Staff ${B.crew}`)), capKeys),
     );
     if (H) {
       const cap = K.laborCap(s, d);
@@ -266,13 +329,8 @@ function screen(ctx: Ctx, body: HTMLElement) {
       const effTone: Tone = e.total > 1 ? 'good' : e.total < 1 ? 'bad' : 'dim';
       crewRow.append(
         el('div.uxk-bd-gauge', lm.el, el('span.uxk-bd-rest', t(`労力 ${B.labor} / ${cap} 人日`, `Labor ${B.labor} / ${cap} p-days`))),
-        el('span.uxk-bd-fine', t(`部長の手 ${cap - B.crew * K.BUDGET.crew.labor}＋従業員 ${B.crew * K.BUDGET.crew.labor}`, `head ${cap - B.crew * K.BUDGET.crew.labor} + staff ${B.crew * K.BUDGET.crew.labor}`)),
-        uxpRow(t('予算の効き', 'Budget power'), `×${e.total.toFixed(2)}`, { tone: effTone, note: e.grade ? t(`★ ${sg(e.star)}・適性 ${e.grade} ${sg(e.fit)}`, `★ ${sg(e.star)} · fit ${e.grade} ${sg(e.fit)}`) : t(`★ ${sg(e.star)}`, `★ ${sg(e.star)}`) }),
+        uxpRow(t('予算の効き', 'Budget power'), `×${e.total.toFixed(2)}`, { tone: effTone }),
       );
-    }
-    if (d === 'logistics') {
-      const part = Object.values(s.shops).reduce((a: number, sh) => a + ((sh as { part?: number } | undefined)?.part ?? 0), 0);
-      if (part) crewRow.append(el('span.uxk-bd-fine', t(`ほかに、お店の従業員 ${part} 人（店長が管理・給料はお店の売上から）`, `Plus ${part} shop staff (run by shopkeepers, paid from shop sales)`)));
     }
     card.append(crewRow);
 
@@ -284,13 +342,9 @@ function screen(ctx: Ctx, body: HTMLElement) {
         el('span.uxk-bd-move-nm', done ? kIcon('check', { ...lite, color: '#36e08b' }) : null, el('span', nm)),
         el('span.uxk-bd-move-n', el('span.uxk-bd-cost', kIcon('coin', lite), el('span.ux-num', g(cost))), el('span.uxk-bd-labor', kIcon('people', lite), el('span', t(`${labor} 人日`, `${labor} p-days`))), tag ? el(`span.uxk-bd-tag.is-${tag[1]}`, uxLamp(tag[1] === 'good' ? 'good' : 'bad', true), el('span', tag[0])) : null),
       );
-    if (B.acts.length) {
-      acts.append(el('span.uxk-bd-k', t('今月の施策（実行済み）', 'This month (done)')));
-      for (const x of B.acts) acts.append(moveRow(x.nm, x.cost, x.labor, undefined, true));
-    }
     const wait = (s.deleg?.inbox ?? []).filter((p) => p.dept === d && !p.src && (p.sector ?? s.sector) === s.sector);
     if (wait.length) {
-      acts.append(el('span.uxk-bd-k', t('予算の外：承認を待っている施策', 'Outside the budget: awaiting approval')));
+      acts.append(el('span.uxk-bd-k', t('承認待ち', 'Awaiting approval')));
       for (const p of wait.slice(0, 2)) {
         const row = moveRow(K.actName(s, p.act), K.costNeed(s, d, p.cost), K.laborNeed(s, d, p.act), [t('承認待ち', 'Awaiting'), 'bad']);
         // 直接の承認は会社のお金で定価を払うので、キーに額を書く（今の画面と同じ）
@@ -307,17 +361,12 @@ function screen(ctx: Ctx, body: HTMLElement) {
       }
     }
     if (H) {
-      const next = K.nextMoves(s, d, 2, ifs);
+      const next = K.nextMoves(s, d, 2, ifs).slice(0, 1);
       if (next.length) {
-        acts.append(el('span.uxk-bd-k', t('次に打ちたい施策（月の締めで部長が実行）', 'Next moves (the head acts at month end)')));
+        acts.append(el('span.uxk-bd-k', t('次の施策', 'Next moves')));
         for (const x of next) acts.append(moveRow(x.nm, x.cost, x.labor, FIT_TAG[x.fit as keyof typeof FIT_TAG]()));
-      } else if (!B.acts.length) acts.append(el('span.uxk-bd-fine', t('いま打てる施策はありません。', 'No moves available right now.')));
-    } else acts.append(el('span.uxk-bd-fine', t('部長を置くと、予算の中で施策を選んで実行します。', 'Appoint a head to spend this budget on moves.')));
-    const res = (s.reports[s.reports.length - 1]?.deleg?.results ?? []).filter((x) => x.dept === d);
-    if (res.length) {
-      acts.append(el('span.uxk-bd-k', t('先月の施策の成果', 'Last month’s results')));
-      for (const x of res) acts.append(el(`div.uxk-bd-res${x.real > 0 ? '.is-good' : ''}`, uxLamp('good', x.real > 0), el('span', noEmoji(K.resultText(s, x)))));
-    } else if (B.last?.acts.length) acts.append(el('span.uxk-bd-fine', t(`先月の施策 ${B.last.acts.length} 件（${g(B.last.used)} 使った）`, `${B.last.acts.length} moves last month (${g(B.last.used)} used)`)));
+      } else if (!B.acts.length) acts.append(el('span.uxk-bd-fine', t('いま打てる施策はない。', 'No moves available right now.')));
+    } else acts.append(el('span.uxk-bd-fine', t('部長を置くと、予算の中で施策を打つ。', 'Appoint a head to spend this budget on moves.')));
     card.append(acts);
 
     // 部長からの頼み：顔と吹き出し・推奨の札のキー
@@ -358,7 +407,7 @@ function screen(ctx: Ctx, body: HTMLElement) {
       const v = Number(inp.value);
       if (!Number.isFinite(v) || v < 0) return ctx.toast(t('0 以上の数を入れてください', 'Enter a number of 0 or more'));
       K.setBudget(s, d, 'X', v);
-      ctx.toast(t(`${K.DEPT[d].name}の予算を ${g(K.amountOf(s, d))}／月にしました`, `${K.DEPT[d].name} budget set to ${g(K.amountOf(s, d))}/mo`));
+      ctx.toast(t(`${K.DEPT[d].name}の予算 ${g(K.amountOf(s, d))}`, `${K.DEPT[d].name} budget set to ${g(K.amountOf(s, d))}/mo`));
       if (K.deptBudget(s, d).ask) K.budgetRetry(s, d);
       editing = null;
       redo();
