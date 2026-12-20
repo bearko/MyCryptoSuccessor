@@ -108,7 +108,7 @@ export const pickHeroUx: (...a: Parameters<typeof pickHero>) => void = (root, s,
   const note =
     o.note ??
     (tut
-      ? t(`数字は「${taskName}」の適性。灰色の人は、ほかの担当か休憩中。`, `Numbers are ${taskName} aptitude. Grey heroes are busy or resting.`)
+      ? t(`数字は「${taskName}」の適性。灰色の人はほかの担当か休憩中。`, `Numbers are ${taskName} aptitude. Grey heroes are busy or resting.`)
       : t(`数字は「${taskName}」の適性。ほかの担当の人も、選べば付け替えられる。`, `Numbers are ${taskName} aptitude. Pick a busy hero to move them here.`));
   const warn = el('div.uxc-pick-warn', { hidden: true, role: 'status' });
   const side =
@@ -274,7 +274,7 @@ export const pickHeroUx: (...a: Parameters<typeof pickHero>) => void = (root, s,
     listEl.append(c);
   }
   stagger([...cards.values()]);
-  if (!list.length) d.body.append(uxpEmpty(t('まだ、選べるヒーローがいません', 'No heroes to pick yet'), { ico: 'people', sub: t('人事の「採用」で雇えます。', 'Hire them under HR → Hiring.') }));
+  if (!list.length) d.body.append(uxpEmpty(t('まだ選べるヒーローがいません', 'No heroes to pick yet'), { ico: 'people', sub: t('人事の「採用」で雇えます。', 'Hire them under HR → Hiring.') }));
   else d.body.append(listEl);
   // 束 Q（W1A）：手の空いた人がいない（全員ほかの担当か休憩中）：行き止まりにしない。人材登用へのキーを、いちばん上に
   // （チュートリアルのあと。ほかの担当の人を付け替えることもできるので、一覧はそのまま）
@@ -283,7 +283,7 @@ export const pickHeroUx: (...a: Parameters<typeof pickHero>) => void = (root, s,
       d.drop();
       C.pickHooks.hire?.();
     }, { ico: 'people', cls: 'uxc-pick-hire', attrs: { 'data-go': 'hire' } });
-    d.body.prepend(el('div.uxc-pick-nofree', { role: 'status' }, el('span', t('手の空いている人がいません。新しく雇うか、下のほかの担当の人を付け替えます。', 'Nobody is free. Hire someone new, or move a busy hero below.')), go));
+    d.body.prepend(el('div.uxc-pick-nofree', { role: 'status' }, el('span', t('待機中の人がいません。新しく雇うか、下のほかの担当の人を付け替えます。', 'Nobody is free. Hire someone new, or move a busy hero below.')), go));
   }
   // はじめに選んでおく：空いている枠は、いちばん向いている待機中の人（そのまま下のキーで決められる）
   const pre = preselect(list.map((st) => ({ hero: st.hero, kind: C.pickKind(st, o.current), apt: aptOf(st) })), o.current);
@@ -417,7 +417,7 @@ export const pickExtUx: (...a: Parameters<typeof pickExt>) => void = (root, s, o
     );
     stagger(els);
     grid.replaceChildren(...els);
-    if (!els.length) grid.append(uxpEmpty(t('いま、選べる商品がありません', 'Nothing to pick right now'), { ico: 'hammer' }));
+    if (!els.length) grid.append(uxpEmpty(t('いま選べる商品がありません', 'Nothing to pick right now'), { ico: 'hammer' }));
     // はじめに選んでおく：いま並べている物 → 印をつけた物 → いちばん効率のよい物
     const pre = [o.current, o.badge?.x, best].find((x): x is Sku => !!x && cards.has(x) && !off(x));
     if (pre) setSel(pre, () => o.onPick(pre), false);

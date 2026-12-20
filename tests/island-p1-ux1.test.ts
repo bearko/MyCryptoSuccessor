@@ -17,8 +17,8 @@ describe('A. 時間の止まり方', () => {
     expect(body).not.toContain('toast(');
     expect(m).toContain('function nextMonth(v = 1)');
     expect(m).toContain('speed = v;');
-    // 日付の札に「⏸ 計画中 — ▶ で N 月へ」
-    expect(m).toContain('計画中 — ▶ で ${d.month} 月へ');
+    // 日付の札に「⏸ 計画中。▶ で N 月へ」
+    expect(m).toContain('計画中。▶ で ${d.month} 月へ');
   });
   it('A-2：懐中時計は画面・吹き出し・メニューを開いていても隠さない（窓・案内・建てるモードのあいだだけ）', () => {
     const m = src('main.ts');

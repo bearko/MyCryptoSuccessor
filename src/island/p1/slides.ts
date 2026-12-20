@@ -522,7 +522,7 @@ export function coreOfBrief(B: Pick<Brief, 'issue' | 'iss' | 'asks' | 'cost' | '
   const whatNow = x ? (isEn ? `${issueName(x.key)}.` : `[[${issueName(x.key)}]]になっています。`) : t('いまの流れに大きな課題はありません。', 'There is no major issue in the current flow.'); // i18n-ja
   // 根拠：述語のある文（括弧の補足は ② の表に任せ、セリフには入れない）
   const evidence = x ? (isFlowKey(x.key) ? t(`いまの処理量は月[[ ${Math.round(x.now)} 個]]です。${lossSentence(x)}`, `Throughput is [[${Math.round(x.now)}]]/mo.${lossSentence(x)}`) : x.key === 'store' ? t(`倉庫は[[ ${Math.round(x.now)}%]]まで埋まっています。${lossSentence(x)}`, `Storage is [[${Math.round(x.now)}%]] full.${lossSentence(x)}`) : lossSentence(x)) : '';
-  const cause = x?.limit ? t(`[[${limitWord(x.limit)}]]が制約で、ここを解かないと処理量が伸びません。`, `The constraint is [[${limitWord(x.limit)}]]; throughput won’t rise until it is resolved.`) : x?.grow ? t('まだ伸ばせます。放っても損はしませんが、機会を逃します。', 'There is room to grow; leaving it costs nothing but misses the upside.') : t('このままだといまの数字が続きます。', 'As is, today’s figures continue.');
+  const cause = x?.limit ? t(`[[${limitWord(x.limit)}]]が制約で、ここを解消しないと処理量が伸びません。`, `The constraint is [[${limitWord(x.limit)}]]; throughput won’t rise until it is resolved.`) : x?.grow ? t('まだ伸ばせます。放っても損はしませんが、機会を逃します。', 'There is room to grow; leaving it costs nothing but misses the upside.') : t('このままだといまの数字が続きます。', 'As is, today’s figures continue.');
   const cost = B.cost.money > 0 ? t(`初期投資[[ ${Math.round(B.cost.money).toLocaleString('en-US')} G]]`, `[[${Math.round(B.cost.money).toLocaleString('en-US')} G]] up front`) : '';
   // 効果の数字は KPI と同じ定義（短期利益 ＝ 来月の利益の差 − 導入費用・長期利益）
   const effect = B.cost.money > 0 ? t(`導入費用を引いて来月の利益[[ ${sgG(S)}]]、${POLICY.months} か月で[[ ${sgG(L)}]]`, `next month’s profit [[${sgG(S)}]] net of setup and [[${sgG(L)}]] over ${POLICY.months} months`) : t(`来月から月の利益[[ ${sgG(S)}]]、${POLICY.months} か月で[[ ${sgG(L)}]]`, `[[${sgG(S)}]]/mo from next month and [[${sgG(L)}]] over ${POLICY.months} months`);
@@ -706,7 +706,7 @@ export function counterOf(k: Risk['kind']): string {
     case 'stock':
       return t('売れ残りはセールか、別の品を作って減らす', 'Clear unsold stock with a sale or by crafting something else');
     case 'ops':
-      return t('主力の切り替えは、工房の画面でいつでも戻せる', 'The main-product switch can be undone any time in the workshop');
+      return t('主力の切り替えは工房の画面でいつでも戻せる', 'The main-product switch can be undone any time in the workshop');
     case 'dept':
       return t('依頼先が動けなければ、その行だけ見送る', 'If the other division can’t act, drop just that line');
     case 'flow':

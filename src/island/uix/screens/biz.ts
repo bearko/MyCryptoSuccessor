@@ -138,7 +138,7 @@ export function openSalesUx(ctx: Ctx) {
         bHead(t('1 日の数', 'Daily units by shop'), {
           ico: 'bars',
           right: uxHelp(t('1 日の数', 'Daily units by shop'), [
-            t('棒の高さは、来るはずのお客さんの数。', 'Bar height = would-be customers.'),
+            t('棒の高さは来るはずのお客さんの数。', 'Bar height = would-be customers.'),
             t('自店どうしの取り合いは離して建てると減ります。', 'Build farther apart, or take Dominant clustering, to cut overlap.'),
           ]),
         }),
@@ -395,7 +395,7 @@ export function openDataUx(ctx: Ctx) {
     // 束 R（R6a）：1 段目＝おすすめの主のキーと「？」・行（絵・商品・ニーズ・印）。2 段目＝値段・売っている会社・きのう売れた・認知・素材と「工房で作る」
     const help = uxHelp(t('市場データ', 'Market data'), [
       t('数は国民のニーズ（月）。おすすめの印はマインちゃんの見立て。', 'Numbers are monthly demand. “Pick” is Mine-chan’s choice.'),
-      t('薄い行は、他店で供給が足りている商品。', 'Faded rows are well supplied by other shops.'),
+      t('薄い行は他店で供給が足りている商品。', 'Faded rows are well supplied by other shops.'),
       satNames.length ? t(`供給が足りている商品（${satNames.join('・')}）は、並べてもあまり売れない。`, `Goods other shops already supply (${satNames.join(', ')}) barely sell.`) : t('売れ筋のランタンと鋏は競争が激しい。最初は避けるのがおすすめ。', 'Lanterns and scissors are crowded. Avoid them at first.'),
     ]);
     // 他社の反撃中

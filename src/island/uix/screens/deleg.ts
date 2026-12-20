@@ -309,7 +309,7 @@ export function propsBody(ctx: Ctx, body: HTMLElement) {
       el('b.ux-num.uxd-dl-big', String(n)),
       el('span', t('提案', n === 1 ? 'proposal' : 'proposals')),
       uxHelp(t('受信箱', 'Inbox'), [
-        t('月の締めのあとに、持ち場のヒーローや手の空いたヒーローが提案を持ってくる。時間を止めて出すのは月に数枚までで、あふれた物がここに入る。', 'After each close, heroes bring proposals. Only a few pop up each month; the rest wait here.'),
+        t('月の締めのあとに、持ち場のヒーローや待機中のヒーローが提案を持ってくる。時間を止めて出すのは月に数枚までで、あふれた物がここに入る。', 'After each close, heroes bring proposals. Only a few pop up each month; the rest wait here.'),
         t('事業部長は月に 1 回、いま打てる手の中から効果の見込みが大きいものを持ってくる。部長の出来が高いほど、見込みの誤差が小さい。承認すると、すぐに実行する。', 'Each month your heads bring the move they expect to pay off most. Better heads misjudge less. Approving carries it out right away.'),
         t('セクター長のいるセクターは任せきり。部長たちの提案をセクター長が自分で承認し、1 件ごとに利益の 1 割をそのセクターへ投資する。', 'Sectors with a head run on their own: the sector head approves proposals and puts 10% of the profit back.'),
       ]),
