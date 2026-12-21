@@ -93,6 +93,8 @@ describe('W8C-B 都の 2 幕の行', () => {
     const s = act2();
     if (!s.skills.includes('hire')) s.skills.push('hire');
     s.hirePool = pickHires(s);
+    // 束 Q（W8C）：行の順は 部長の手 → 都の工房を太くする手（cap:boost）→ 雇う手。工房の手が無い状態（工房の工事中）で見る
+    if (line(s)?.id === 'cap:boost') for (const b of s.buildings) if (b.owner === 'me' && b.id === 'workshop') b.left = 5;
     const n0 = s.staff.length;
     const m = line(s)!;
     expect(m.id).toBe('cap:hire');

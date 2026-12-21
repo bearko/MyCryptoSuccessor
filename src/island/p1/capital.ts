@@ -620,12 +620,27 @@ let prepProbe: ((s: P1State) => boolean) | null = null;
 export function setPrepProbe(f: ((s: P1State) => boolean) | null) {
   prepProbe = f;
 }
+/**
+ * 束 Q（W8C）：工房を太くしている途中か（建て替えの工事中・作業台の投資・職人・調達係の手が残っている。capgo.ts が入れる）。
+ * そのあいだは、割合が上がらない月も待つ（建て替えの直後は素材が追いつかず、売上がいったん下がる）。上限は CAP_HOLD か月のまま
+ */
+let buildProbe: ((s: P1State) => boolean) | null = null;
+export function setBuildProbe(f: ((s: P1State) => boolean) | null) {
+  buildProbe = f;
+}
 /** 2 幕の信用がそろったあとの締め：3 幕を始めるか（待ちの月と、準備の手の無い月を数える） */
 function capStart(s: P1State, c: CapitalState, r: Pick<Report, 'revenue' | 'area'>): boolean {
   const ratio = capRatio(r, s.seed);
   if (c.go || ratio >= CAP_READY) return true;
   // 上限に来ていた月の次の締め：押されなくても始める
   if (capDue(c)) return true;
+  // 束 Q（W8C）：工房を太くしている途中は待つ（割合が上がらない月も。待ちの上限は同じ）
+  if (buildProbe?.(s)) {
+    c.wait = 1 + (c.wait ?? 0);
+    c.lastR = ratio;
+    c.dry = 0;
+    return false;
+  }
   // 作る力・売り場を上げる手が無い月は、待たずに始める（最後の通し W5Q4-07：倉庫だけの月を 2 か月はさんでも、王者に対する割合は 51% のままで、
   // 負けの数は変わらず月だけ延びた）。待つのは、準備の手で割合が上がるあいだだけ
   if (prepProbe && !prepProbe(s)) return true;

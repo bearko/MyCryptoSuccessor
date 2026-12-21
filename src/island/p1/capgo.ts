@@ -4,10 +4,10 @@
  * 本体（main.ts）は画面を開く手だけを渡す（ここは画面の DOM を持たない）。
  */
 import type { DeptId } from './data';
-import { craftCheck, invLv, investCost, myWorkshop, poolCap, poolUsed, startUp, upCheck, upSpots, type P1State, type Stage, type StageIf } from './model';
+import { craftCheck, invLv, investCost, myWorkshop, wsAny, poolCap, poolUsed, startUp, upCheck, upSpots, type P1State, type Stage, type StageIf } from './model';
 import { t } from '../../i18n';
 import { CAPITAL, FACTORY, INVEST } from './data';
-import { CAPITAL_ID, CAP_READY, capReady, inCapital, setPrepProbe, tasksDone } from './capital';
+import { CAPITAL_ID, CAP_READY, capReady, inCapital, setBuildProbe, setPrepProbe, tasksDone } from './capital';
 import { factoryMove, idleBatchMove, personMove, planMoves, runMove, runnable, stepMove, storeMove, thinNow, widenMove, type Move } from './planmoves';
 import type { Step } from './plan';
 
@@ -250,7 +250,7 @@ export function capBoostMove(s: P1State): Move | null {
   const trade: string[] = [];
   if (benchUp > 0) trade.push(t(`作業台の投資 ${benchUp} 段（足した台に人と作る物）`, `${benchUp} bench upgrade${benchUp > 1 ? 's' : ''} (with a crafter and goods)`));
   if (empty > 0) trade.push(t(`人のいない作業台 ${empty} 台に職人（待機中の人から。いなければ雇います）`, `Crafters on ${empty} empty bench${empty > 1 ? 'es' : ''} (idle staff first, else hires)`));
-  if (facLv) trade.push(t(`建て替えの工事は ${FACTORY.days[facLv]} 日。そのあいだも工房は動きます（その場で広げる置き方から）`, `Rebuilding takes ${FACTORY.days[facLv]} days; the workshop keeps running (growing in place first)`));
+  if (facLv) trade.push(t(`建て替えの工事は ${FACTORY.days[facLv]} 日。そのあいだも工房は動きます。いまの場所で広げます（広げられなければ近くへ移ります）`, `Rebuilding takes ${FACTORY.days[facLv]} days; the workshop keeps running. It grows where it stands (or moves nearby if it can’t)`));
   if (facLv) trade.push(t('素材が多く要ります（調達係・倉庫も）', 'Needs more materials (buyers and storage too)'));
   const cost = (INVEST.bench?.cost.slice(inv, FACTORY.needBench) ?? []).reduce((a, x) => a + x, 0) + (facLv ? FACTORY.cost[facLv] : 0);
   return {
@@ -316,3 +316,6 @@ setPrepProbe((s) => {
   if (m.stage === 'craft' || m.stage === 'sell') return true;
   return m.stage === 'buy' && s.slots.some((sl) => sl.sku && sl.worker != null && !sl.running && craftCheck(s, sl.sku, sl.worker) === 'mats');
 });
+
+// 束 Q（W8C）：工房を太くしている途中（建て替えの工事中か、工房の手が残っている）は、3 幕を待つ月に数える（capital.ts の capStart）
+setBuildProbe((s) => !!wsAny(s)?.up || !!capBuildStep(s, ''));

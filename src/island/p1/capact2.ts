@@ -43,7 +43,8 @@ export function headPicks(s: P1State): { dept: DeptId; hero: number }[] {
 export function capHeadBatch(s: P1State): Move | null {
   const ps = headPicks(s);
   if (!ps.length) return null;
-  const who = ps.map((p) => t(`${DEPT[p.dept].name}：${heroNm(p.hero)}`, `${DEPT[p.dept].name}: ${heroNm(p.hero)}`)).join(t('・', ', '));
+  // 束 Q（W8C・通しの確かめ）：1 部門 1 行（中黒でつないだ 1 文は追いにくかった）
+  const who = ps.map((p) => t(`${DEPT[p.dept].name}：${heroNm(p.hero)}`, `${DEPT[p.dept].name}: ${heroNm(p.hero)}`));
   return {
     id: 'cap:heads',
     src: 'goal',
@@ -53,7 +54,7 @@ export function capHeadBatch(s: P1State): Move | null {
     cost: { money: 0, rp: 0, monthly: 0 },
     units: 0,
     size: null,
-    trade: [who, t('部長の役は持ち場の仕事と兼ねます（給料は増えません）', 'Heads keep their current posts (no extra pay)')],
+    trade: [...who, t('部長の役は持ち場の仕事と兼ねます（給料は増えません）', 'Heads keep their current posts (no extra pay)')],
     run: (x) => {
       const did: string[] = [];
       for (const p of headPicks(x)) {
