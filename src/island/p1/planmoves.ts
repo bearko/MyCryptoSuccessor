@@ -532,6 +532,8 @@ export function idleBatchMove(s: P1State): Move | null {
   const n = steps.length;
   return { ...withPlan(s, mk({ id: 'assign:batch', src: 'stall', stage: 'craft', why: t(`空いている持ち場が ${posts.length} か所あります`, `${posts.length} posts are open`), title: t(`待機中の ${n} 人を、空いている持ち場に置く`, `Put ${n} waiting staff on open posts`) }), manual(steps)), free: true };
 }
+/** 束 Q（W8C）：手順を並べた手（都の手を capgo.ts で組む。費用と「足りない」は plan.ts の見積もり） */
+export const stepMove = (s: P1State, m: Partial<Move> & Pick<Move, 'id' | 'src' | 'stage' | 'title' | 'why'>, steps: Step[]): Move => withPlan(s, mk(m), manual(steps));
 /** その仕事に置ける手空きの人（適性の高い順） */
 function idleFor(s: P1State, task: Task, x?: Sku): number | null {
   const xs = idle(s)
@@ -542,7 +544,7 @@ function idleFor(s: P1State, task: Task, x?: Sku): number | null {
 /** 持ち場の無い人を作業台に置く（休んでいる人も置ける：持ち場の移動） */
 const benchHero = (slot: number, hero: number): Step => ({ k: 'act', a: { k: 'assign', hero, task: 'craft', target: slot } });
 /** 雇える候補のうち、その仕事にいちばん向いている人（人材の募集が要る） */
-function hireFor(s: P1State, task: Task): number | null {
+export function hireFor(s: P1State, task: Task): number | null {
   if (!has(s, 'hire')) return null;
   return [...s.hirePool].sort((a, b) => aptitude(heroStats(b), task) - aptitude(heroStats(a), task))[0] ?? null;
 }
@@ -840,7 +842,7 @@ function fromIf(s: P1State, w: StageIf, src: Move['src'], why: string, bal: () =
  * 人を置く手：手空きの人がいれば置く（費用なし・1 押し）。いなければ雇う（契約金と月給）。雇える候補もいなければ null
  * （「雇う」を指して行き止まりにしない）
  */
-function personMove(s: P1State, stage: Exclude<Stage, 'sell'>, src: Move['src'], why: string, units: number, slot?: number): Move | null {
+export function personMove(s: P1State, stage: Exclude<Stage, 'sell'>, src: Move['src'], why: string, units: number, slot?: number): Move | null {
   const task = TASK_OF[stage];
   const free = stage === 'craft' ? (slot ?? s.slots.findIndex((sl) => sl.worker == null)) : null;
   if (stage === 'craft' && (free == null || free < 0)) return null;

@@ -15,9 +15,10 @@ import { clearGoal, gateToll, has, letterProgress, myShops, recipeOf, type P1Sta
 import { sectorDef, sectorState } from './company';
 import { letterLocked } from './land';
 import { digDue, idleBatchMove, planMoves, type Move } from './planmoves';
-import { CAPITAL_ID, TASK_OF, capDue, capReady, capTaskPick, capitalLine, duelLast, tasksDone } from './capital';
+import { CAPITAL_ID, TASK_OF, capDue, capReady, capTaskPick, capitalLine, duelLast, flagshipOf, tasksDone } from './capital';
 import { deptOpen } from './dept';
-import { capPrepMove, capSupplyMove, idleStalls } from './capgo';
+import { capBoostMove, capPrepMove, capSupplyMove, idleStalls } from './capgo';
+import { capAct2Line } from './capact2';
 import { lampItems, lampsOf } from './goallamps';
 import { surplusOf } from './surplus';
 
@@ -160,9 +161,26 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     // 束 Q（W5F）：止まっている所（職人・調達係・店員がいない）に手空きの人がいれば、まとめて置くのが先（3 幕は今月のカードのあと）。
     // 都に着くと 10 人ほどが手空きになり、行が幕の手だけを出していたので、都の売上が 0 G の月が続いた（通しの確かめ）
     // 束 Q（W3H の 7 回目）：3 幕のあいだも、作業台が素材切れで止まっていれば、素材を直す手が 1 番目（カード・幕の手は 2 番目）
-    const sup = capSupplyMove(s);
+    // 束 Q（W8C）：ただし今月のカードがまだなら、カードが先（ひと月に 1 手しか打たない人は、素材の手でカードを出しそびれて、その月を落としていた）
+    const sup = duel && !duel.card ? null : capSupplyMove(s);
     if (sup) return { kind: 'move', title: sup.title, items: [{ label: sup.why, st: 'todo' }, { label: cap.text, st: duel && !duel.card ? 'todo' : 'booked' }], go: { k: 'move', move: sup } };
-    if (c && c.act < 4 && !(duel && !duel.card)) {
+    const hb = c?.act === 2 && capAct2Line(s, cap.text, 'head'); // 束 Q（W8C-B）：2 幕は、部長のいない部門に部長をまとめて置く手が先頭
+    if (hb) return hb;
+    // 束 Q（W8C・所見 W5Q4-07）：1 幕は旗艦店が先（旗艦店が開いて援軍が届くまで 2 幕が始まらない。人を置く手・工房の手はそのあと）
+    const flagFirst = c?.act === 1 && !flagshipOf(s);
+    if (c && c.act < 4 && !(duel && !duel.card) && !flagFirst) {
+      // 束 Q（W8C）：都の売上は作る数で頭打ちになる。作業台の投資・職人・工房の建て替えを 1 手にまとめて、人を 1 人ずつ置く手より先に
+      const bo = capBoostMove(s);
+      if (bo) {
+        // 2 幕の信用がそろったあと（準備のあいだ）は、2 行目に「王者に挑む（N%）」。待ちの上限に来ていれば「押さなくても、次の締めで始まる」
+        const ready = c.act === 2 && tasksDone(c) >= CAPITAL.tasks && !c.go;
+        const second: NextItem = ready
+          ? capDue(c)
+            ? { label: t('押さなくても、次の締めで始まる', 'Starts at the next close anyway'), st: 'todo' }
+            : { label: t(`王者に挑む（王者の売上の ${Math.round(capReady(s) * 100)}%）`, `Challenge the champion (${Math.round(capReady(s) * 100)}% of their sales)`), st: 'todo' }
+          : (gap[0] ?? { label: cap.text, st: c.act === 3 ? 'booked' : 'todo' });
+        return { kind: 'move', title: bo.title, items: [{ label: bo.why, st: 'todo' }, second], go: { k: 'move', move: bo } };
+      }
       // 束 Q（W3H の 4 回目・所見 W5Q3-11）：空いている持ち場に、待機中の人をまとめて置く（雇った人・前の町から来た人が待機中のまま残らない）
       const bm = idleBatchMove(s);
       if (bm) return { kind: 'move', title: bm.title, items: [{ label: bm.why, st: 'todo' }], go: { k: 'move', move: bm } };
@@ -183,6 +201,8 @@ export function nextStep(s: P1State, moves: (s: P1State) => Move[] = (x) => plan
     }
     // 束 Q（W5F・所見 W5Q2-06）：2 幕は、残っている「社長の手」のうちいちばん早く済む物が題（押すとその画面）。前は「都の総力戦：2 幕…」のままで、押すと札が開くだけだった
     const pick = c?.act === 2 ? capTaskPick(s, (d) => deptOpen(s, d)) : null;
+    const a2 = pick === 'hr' && capAct2Line(s, cap.text, pick); // 束 Q（W8C-B）：「都で 2 人を雇う」は 1 手で雇って持ち場へ（p1/capact2.ts）
+    if (a2) return a2;
     if (pick && c) {
       const T = TASK_OF[pick];
       const n = `${tasksDone(c)} / ${CAPITAL.tasks}`;

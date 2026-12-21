@@ -12,7 +12,7 @@ import { PREP_NUDGE, PREP_NUDGE_DAYS, placeStart, prepNudgeDue, setupSpot, setup
 import { nextStep } from '../src/island/p1/nextstep';
 import { idleBatchMove, planMoves } from '../src/island/p1/planmoves';
 import { allowedDirs, build, deserializeP1, newP1, openGate, serializeP1, step, tutSpot, type P1State, type PBuilding } from '../src/island/p1/model';
-import { capTaskGo, idleStalls, placeIdle } from '../src/island/p1/capgo';
+import { capBoostMove, capTaskGo, idleStalls, placeIdle } from '../src/island/p1/capgo';
 
 function lot(s: P1State, id: string, skip = 0): [number, number, 'rd' | 'ld' | 'lu' | 'ru'] {
   let n = 0;
@@ -144,6 +144,11 @@ describe('W5Q2-06 都の 2 幕の行', () => {
     const s = act2();
     const d = capTaskPick(s)!;
     expect(d).toBe(FAST_TASKS.find((x) => s.capital!.tasks[x]?.done == null)!);
+    // 束 Q（W8C）：都の工房を太くする手（作業台の投資・建て替え）が残っていれば、それが先。工房が工事中（打てない）なら社長の手
+    const b0 = nextStep(s)!;
+    if (capBoostMove(s)) expect(b0.go?.k === 'move' && b0.go.move.id).toBe('cap:boost');
+    for (const b of s.buildings) if (b.owner === 'me' && b.id === 'workshop') b.left = 5;
+    expect(capBoostMove(s)).toBeNull();
     const n = nextStep(s)!;
     expect(n.go).toEqual({ k: 'capTask', dept: d });
     expect(n.title).toMatch(new RegExp(`信用 \\d+ / ${CAPITAL.tasks}`));
@@ -195,7 +200,9 @@ describe('W5Q2-07 都の 3 幕の行', () => {
     const ms = planMoves(s, 3);
     const n = nextStep(s)!;
     // 束 Q（W3H の 4 回目）：待機中の人を置ける持ち場があれば、それを先に（雇った人・前の町の人が待機中のまま残らない）
-    if (idleBatchMove(s)) expect(n.go?.k === 'move' && n.go.move.id).toBe('assign:batch');
+    // 束 Q（W8C）：都の工房を太くする手（待機中の人を置く手も含む）が、カードのあとの 1 番目
+    if (capBoostMove(s)) expect(n.go?.k === 'move' && n.go.move.id).toBe('cap:boost');
+    else if (idleBatchMove(s)) expect(n.go?.k === 'move' && n.go.move.id).toBe('assign:batch');
     else if (ms.some((m) => m.stage === 'sell')) expect(n.go?.k === 'move' && n.go.move.stage).toBe('sell');
     else expect(n.go?.k).toBe('move');
   });
@@ -234,7 +241,9 @@ describe('束 Q（W3H の 5 回目）都の 3 幕は王者の 85% に届いて�
     expect(k).toBeLessThanOrEqual(CAP_HOLD);
     expect(c3.act).toBe(2);
     const n3 = nextStep(s3)!;
-    expect(n3.go?.k).toBe('challenge');
+    // 束 Q（W8C）：準備の手（都の工房を太くする手）が残っていれば先頭はそれ。2 行目が「次の締めで始まる」
+    if (capBoostMove(s3)) expect(n3.go?.k === 'move' && n3.go.move.id).toBe('cap:boost');
+    else expect(n3.go?.k).toBe('challenge');
     expect(n3.items.some((x) => /次の締めで始まる/.test(x.label))).toBe(true);
     capitalMonth(s3, low);
     expect(c3.act).toBe(3);
